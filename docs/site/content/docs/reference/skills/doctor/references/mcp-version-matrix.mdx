@@ -21,7 +21,6 @@ Tracks OrchestKit's integrated MCP servers against upstream latest. Sourced from
 |---|---|---|---|---|---|---|---|
 | **context7** | `@upstash/context7-mcp` (stdio) **or** hosted `https://mcp.context7.com/mcp` | `@latest`, hosted URL unversioned | **4.0.2** | 2026-08-11 | 2.2.0 → 4.0.2 (**two majors**) | Most agents (live count: docs site, MCP Servers page), plus chain-patterns, implement, fix-issue, cover | Active. Both majors expose the **same two tools**, so the bump grants nothing new |
 | **sequential-thinking** | `@modelcontextprotocol/server-sequential-thinking` | unpinned | **2025.12.18** | 2026-02-06 | unchanged | chain-patterns, brainstorm, setup | Stable, calendar-versioned |
-| **memory** | `@modelcontextprotocol/server-memory` | unpinned | **2026.1.26** | 2026-02-06 | unchanged | 46 files (cross-cutting) | Stable, calendar-versioned |
 | **tavily** | `tavily-mcp` | `@latest` | **0.2.19** | 2026-04-24 | 0.2.18 → 0.2.19 (patch) | chain-patterns fallback (tier-fallbacks.md) | Low direct usage |
 | **21st-dev-magic** | `@21st-dev/magic` | **`@0.1.0` (pinned)** | **0.1.0** | 2025-12-23 | unchanged | None in core (mentioned as option in `component-search`) | Pre-1.0, stale upstream, pinned 2026-04-26 to lock current state |
 | **fal** | `fal-ai-mcp` | `@latest` | **0.2.1** | 2026-03-07 | unchanged | None in core (available for multimodal skills) | Active upstream |
@@ -92,7 +91,7 @@ being exported. With it unset, the unexpanded literal is transmitted as the toke
 
 | Tier | Criteria | Servers |
 |---|---|---|
-| **LOW** | Stable API, calendar-versioned, low release velocity | `sequential-thinking`, `memory` |
+| **LOW** | Stable API, calendar-versioned, low release velocity | `sequential-thinking` |
 | **MEDIUM** | Active upstream, semver, used in many skills | `context7`, `tavily`, `fal` |
 | **HIGH** | Pre-1.0 upstream, API may change without notice | `21st-dev-magic` (0.1.0, **now pinned**) |
 
@@ -136,7 +135,7 @@ See `mcp-audit-runbook.md` (sibling reference) for the re-run script, interpreta
 
 ```bash
 for pkg in @upstash/context7-mcp tavily-mcp fal-ai-mcp @21st-dev/magic \
-           @modelcontextprotocol/server-sequential-thinking @modelcontextprotocol/server-memory \
+           @modelcontextprotocol/server-sequential-thinking \
            notebooklm-mcp; do
   v=$(npm view "$pkg" version 2>/dev/null)
   pub=$(npm view "$pkg" time.modified 2>/dev/null)

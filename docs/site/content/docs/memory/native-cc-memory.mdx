@@ -5,7 +5,7 @@ description: "How Claude Code's native MEMORY.md works beside OrchestKit, and wh
 
 import { Callout } from 'fumadocs-ui/components/callout';
 
-CC Native memory is Tier 3, the **survivability layer**. Claude Code maintains a file at `~/.claude/projects/<project>/memory/MEMORY.md` that it automatically injects into the system prompt for every session. What is in that file persists even if the plugin is removed, reinstalled, or upgraded.
+CC Native memory is the **primary layer**, and the survivability layer too. Claude Code maintains a file at `~/.claude/projects/<project>/memory/MEMORY.md` that it automatically injects into the system prompt for every session. What is in that file persists even if the plugin is removed, reinstalled, or upgraded.
 
 ## How Claude Code Native Memory Works
 
@@ -24,7 +24,7 @@ No OrchestKit hook writes MEMORY.md, and nothing scores decisions. Claude writes
 
 ## Size Limits
 
-MEMORY.md is injected into the system prompt, so keep it short. OrchestKit enforces no entry limit and archives nothing: trimming the file is up to you or to Claude. Decisions removed from it stay in Tier 1 (Graph) and Tier 2 (Local JSONL) if they were stored there.
+MEMORY.md is injected into the system prompt, so keep it short: Claude Code loads only the first 200 lines or 25KB, and the tail is dropped. `/ork:memory status` reports the index size, and `/ork:memory dream` demotes old entries. A removed index line leaves its memory file on disk; `status` lists files missing from the index.
 
 ## File Location
 
@@ -60,20 +60,20 @@ If you edit MEMORY.md while a Claude Code session is active, the changes take ef
 
 ## The Survivability Guarantee
 
-The core design principle behind Tier 3:
+The core design principle behind this layer:
 
 ```
-OrchestKit installed     -->  All 3 tiers active, decisions flow everywhere
-OrchestKit removed       -->  Tier 3 still works, MEMORY.md still injected
-Different plugin version -->  Tier 3 still works, previous decisions visible
-New machine, same repo   -->  Tier 3 works if ~/.claude/ is synced/backed up
+OrchestKit installed     ->  Memory files and index active
+OrchestKit removed       ->  Memory files still work, MEMORY.md still injected
+Different plugin version ->  Memory files still work, previous decisions visible
+New machine, same repo   ->  Memory files work if ~/.claude/ is synced/backed up
 ```
 
 This means the decisions you keep there are not locked into OrchestKit. They are plain text in a file that Claude Code itself manages. Even if you stop using OrchestKit entirely, Claude remembers what matters.
 
-## Relationship to Other Tiers
+## Relationship to Local JSONL Artifacts
 
-Tier 3 is the curated tier. What it holds is what Claude or you chose to write, not the output of a threshold. A decision can sit in the graph without reaching MEMORY.md, or the other way round.
+This layer holds what Claude or you chose to write, not the output of a threshold. The optional JSONL files under `.claude/memory/` are a separate, secondary surface; see [Local Persistence](/docs/memory/local-memory).
 
 ## Troubleshooting
 
@@ -83,7 +83,7 @@ Nothing writes this file automatically. Ask Claude to keep the decision, or edit
 
 ### MEMORY.md Growing Too Large
 
-OrchestKit enforces no limit. Edit the file to remove obsolete entries.
+Past 200 lines or 25KB the tail is not loaded. Run `/ork:memory dream` to demote old entries, or edit the file to remove obsolete ones.
 
 ### Entries From a Different Project
 
@@ -91,6 +91,6 @@ Verify the project path mapping. The directory name conversion replaces all path
 
 ## Next Steps
 
-- [Architecture Overview](/docs/memory/overview): see how Tier 3 fits into the full system
-- [Graph Memory](/docs/memory/graph-memory): the primary tier
+- [Architecture Overview](/docs/memory/overview): see how the layers fit together
+- [Graph memory (retired)](/docs/memory/graph-memory): what replaced the graph
 - [Set Up Cross-Session Memory](/docs/cookbook/setup-memory): end-to-end cookbook

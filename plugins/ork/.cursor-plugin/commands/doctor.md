@@ -119,7 +119,7 @@ The `doctor` command performs comprehensive health checks on your OrchestKit ins
 6. **Schema Compliance** - Validates JSON files against schemas
 7. **Coordination System** - Checks lock health and registry integrity
 8. **Context Budget** - Monitors token usage against budget
-9. **Memory System** - Graph memory health
+9. **Memory System** - Native memory files: index budget, index and files drift
 10. **Claude Code Version** - Validates CC >= the `supported_floor` in `shared/cc-support.json` (read it; it is the single source). Everything the old "recommends 2.1.154+" note gated (`xhigh` effort, `/ultrareview`, stream-json `plugin_errors`) is floor-guaranteed now, so there is nothing left to recommend
 11. **External Dependencies** - Checks optional tool availability (agent-browser), plus one line per peer skill installed from another marketplace: `typesafe@typesafe-ai` installed version against the marketplace's, via `<ORK_PLUGIN_DIR>/skills/doctor/scripts/check-peer-skill.py` (missing marketplace and missing plugin are separate verdicts, the vendor's update commands are the fix text; #4233)
 12. **MCP Status** - Active vs disabled vs misconfigured, API key presence for paid MCPs. CC 2.1.110: detects duplicate definitions across config scopes. Sub-check warns when HIGH-tier servers resolve to `@latest` in `.mcp.json` (closes #1462)
@@ -175,7 +175,7 @@ doctor --json    # Machine-readable for CI
 
 | Category | What It Checks | Reference |
 |----------|---------------|-----------|
-| **4. Memory** | .claude/memory/ graph integrity + queue depth; auto-memory MEMORY.md index budget; per-agent `.claude/agent-memory/NAME/MEMORY.md` (orphans, staleness, 150-line warn, secret/PII) | load `skills/doctor/references/memory-health.md` and `skills/doctor/references/agent-memory-dir.md` |
+| **4. Memory** | native memory status (index and files drift); auto-memory MEMORY.md index budget; per-agent `.claude/agent-memory/NAME/MEMORY.md` (orphans, staleness, 150-line warn, secret/PII) | load `skills/doctor/references/memory-health.md` and `skills/doctor/references/agent-memory-dir.md` |
 | **5. Build** | plugins/ sync with src/, manifest counts, orphans | load `skills/doctor/rules/diagnostic-checks.md` |
 
 > **Analytics writer liveness (System Health):** the local analytics pipeline has several independent JSONL writers under `~/.claude/analytics/` (skill-usage, agent-usage, hook-timing). A writer can die silently while its siblings stay hot — observed once for four months (skill-usage.jsonl, 2026-03 to 2026-07). The check is a peer comparison: flag any watched file whose last write is ≥48h old while a sibling wrote within 24h (`stat -f '%m %N' ~/.claude/analytics/*.jsonl`). Nothing runs it for you: the SessionStart hook that did was removed because its warning went to async stderr, which no one sees.

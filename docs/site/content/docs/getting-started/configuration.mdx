@@ -68,15 +68,14 @@ export CONTEXT7_API_KEY="ctx7sk-your-key-here"
 
 Then restart Claude Code or open a new terminal.
 
-## Memory Tiers
+## Memory
 
-OrchestKit has 3 memory tiers. Tiers 2 and 3 need no setup; tier 1 needs a memory MCP server, which OrchestKit does not bundle (see [Set up memory](/docs/cookbook/setup-memory)):
+OrchestKit memory has 2 layers, both plain files, and needs no MCP server (see [Set up memory](/docs/cookbook/setup-memory)):
 
-| Tier | Storage | Config Needed | What It Does |
+| Layer | Storage | Config Needed | What It Does |
 |---|---|---|---|
-| **1. Graph** | MCP `mcp__memory__*` | Needs a memory MCP server (not bundled) | Knowledge graph: entities + relations |
-| **2. Local** | `.claude/memory/*.jsonl` | None (auto-created) | Session persistence |
-| **3. CC Native** | `~/.claude/projects/*/memory/MEMORY.md` | None | Injected into system prompt |
+| **1. CC Native** | `~/.claude/projects/*/memory/` (files plus a `MEMORY.md` index) | None | Primary. The index is loaded into the system prompt |
+| **2. Local** | `.claude/memory/*.jsonl` | None (auto-created) | Optional session artifacts |
 
 Decisions written to CC Native persist even without OrchestKit installed. Nothing promotes them there automatically: Claude writes them, or you do.
 
@@ -95,7 +94,7 @@ See the full **[MCP Servers guide](/docs/foundations/mcp-servers)** for:
 - Complete agent-to-MCP mapping (all <Count k="agents" /> agents)
 - Setup instructions, token overhead, and graceful degradation
 
-**Quick start**: memory and sequential-thinking each need one MCP server entry (OrchestKit does not bundle them). context7 needs
+**Quick start**: sequential-thinking needs one MCP server entry (OrchestKit does not bundle it). Memory needs no MCP server: `/ork:memory` uses Claude Code's native memory files. context7 needs
 one `.mcp.json` entry, and is the one server not to skip; the free tier (1,000 requests,
 public repos) needs no API key, and a Context7 Pro key raises that to 5,000 per seat with
 private repo parsing. Tavily needs a free API key from [app.tavily.com](https://app.tavily.com).
@@ -192,4 +191,4 @@ Run `/ork:setup --configure` to adjust:
 ## Next Steps
 
 - **[The 3 Building Blocks](/docs/foundations/skills-agents-hooks)**: Understand the architecture
-- **[Memory System](/docs/memory/overview)**: Deep dive into 3-tier memory
+- **[Memory System](/docs/memory/overview)**: Deep dive into memory

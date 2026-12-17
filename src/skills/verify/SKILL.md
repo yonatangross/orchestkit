@@ -1,17 +1,16 @@
 ---
 name: verify
 license: MIT
-compatibility: "Claude Code 2.1.345+. Requires memory MCP server."
+compatibility: "Claude Code 2.1.345+."
 description: "Grades work for merge: runs unit, integration and E2E suites plus security and type checks, scores 0-10 with a VERIFIED vs CLAIMED manifest. Use when deciding if work can ship. Not for adding missing tests (use cover)."
 argument-hint: "[feature-or-scope]"
 user-invocable: true
-allowed-tools: "SendMessage AskUserQuestion Bash Read Write Edit Grep Glob Agent Workflow TaskCreate TaskUpdate TaskList TaskStop mcp__memory__search_nodes ToolSearch CronCreate CronDelete Monitor PushNotification"
+allowed-tools: "SendMessage AskUserQuestion Bash Read Write Edit Grep Glob Agent Workflow TaskCreate TaskUpdate TaskList TaskStop ToolSearch CronCreate CronDelete Monitor PushNotification"
 skills: [testing-unit, chain-patterns]
 effort: high
 model: sonnet
 metadata:
   category: workflow-automation
-  mcp-server: memory
   version: "4.7.0"
   author: "OrchestKit"
   complexity: "high"
@@ -131,9 +130,7 @@ Default: **Workflow** (star, `workflows/verify-dispatch.js` runs Phase 2). Choos
 ### MCP Probe + Resume
 
 ```python
-# memory may be absent from the user's .mcp.json; probe so the memory steps below are skipped, not failed:
-ToolSearch(query="select:mcp__memory__search_nodes")
-Write(".claude/chain/capabilities.json", { memory, timestamp })
+Write(".claude/chain/capabilities.json", { timestamp })
 
 Read(".claude/chain/state.json")  # resume if exists
 ```

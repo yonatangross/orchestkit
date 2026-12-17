@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What the health endpoint tells a caller</title>
+<meta name="description" content="Pick a failing dependency and compare the old health response, which carried the exception text, with the new one, which carries only the word unhealthy.">
+<style>
+  :root{--pg-bg:oklch(19% .012 265);--pg-panel:oklch(23% .014 265);--pg-edge:oklch(32% .016 265);--pg-ink:oklch(94% .006 265);--pg-dim:oklch(72% .02 265);--pg-accent:oklch(83% .09 225);--pg-well:oklch(16% .01 265);--status-ok:#4ade80;--status-bad:#f87171;--mono:ui-monospace,SFMono-Regular,Menlo,monospace}
+  *{box-sizing:border-box}
+  body{margin:0;padding:2.5rem 1.25rem;background:var(--pg-bg);color:var(--pg-ink);font-family:var(--mono);line-height:1.6}
+  main{max-width:56rem;margin-inline:auto}
+  h1{font-size:1.35rem;margin:0 0 .3rem}
+  .sub{color:var(--pg-dim);margin:0 0 1rem;font-size:.85rem}
+  section{background:var(--pg-panel);border:1px solid var(--pg-edge);border-radius:10px;padding:1.2rem 1.4rem;margin-block:1.1rem}
+  h2{font-size:.9rem;margin:0 0 .9rem;color:var(--pg-accent);text-transform:uppercase;letter-spacing:.06em}
+  label{display:block;color:var(--pg-dim);font-size:.8rem}
+  select,button{background:var(--pg-well);color:var(--pg-ink);border:1px solid var(--pg-edge);border-radius:6px;padding:.35rem .5rem;font-family:inherit}
+  select{width:100%}
+  button{margin-top:1rem;cursor:pointer}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:.8rem;margin-top:1rem}
+  @media (max-width:640px){.grid{grid-template-columns:1fr}}
+  pre.out{margin:0;padding:.6rem .8rem;background:var(--pg-well);border:1px solid var(--pg-edge);border-radius:6px;font-size:.78rem;min-height:6rem;white-space:pre-wrap;overflow-wrap:anywhere}
+  .ok{color:var(--status-ok)} .bad{color:var(--status-bad)}
+  h3{font-size:.75rem;margin:0 0 .3rem;color:var(--pg-dim);font-weight:400}
+</style>
+</head>
+<body><main>
+<h1>What the health endpoint tells a caller</h1>
+<p class="sub">Branch fix/template-health-no-exception-text. Code scanning alerts 537, 538 and 539 (py/stack-trace-exposure). Error texts below are made-up examples.</p>
+<section><h2>Pick a failing dependency</h2>
+<label for="pick">Dependency and failure</label>
+<select id="pick"></select>
+<div class="grid">
+  <div><h3>Before: HTTP response</h3><pre class="out bad" id="before"></pre></div>
+  <div><h3>Now: HTTP response</h3><pre class="out ok" id="after"></pre></div>
+</div>
+<h3 style="margin-top:1rem">Now: server log only</h3>
+<pre class="out" id="log"></pre>
+<p class="sub" id="why"></p>
+<button id="copy" type="button">Copy prompt</button>
+</section>
+<script>
+const cases = [
+  ["database", "connection refused to db.internal:5432 as app_user", "A driver message can carry the host, port and user name. The caller no longer sees it."],
+  ["redis", "Error 111 connecting to cache.internal:6379. Connection refused.", "The cache address stays in the log. The caller still gets a 503 and can retry."],
+  ["database", "password authentication failed for user app_user", "Auth failures name the account. Only the log keeps that detail now."]
+];
+const $ = (id) => document.getElementById(id);
+cases.forEach((c, i) => $("pick").add(new Option(c[0] + ": " + c[1], i)));
+const body = (dep, state) => JSON.stringify({status: "unhealthy", checks: {[dep]: state}}, null, 2);
+function show() {
+  const [dep, msg, why] = cases[$("pick").value];
+  $("before").textContent = "503\n" + body(dep, "unhealthy: " + msg);
+  $("after").textContent = "503\n" + body(dep, "unhealthy");
+  $("log").textContent = "event=health_check_failed dependency=" + dep + " level=error\n" + msg + " (traceback attached)";
+  $("why").textContent = why;
+}
+$("pick").addEventListener("change", show);
+$("copy").addEventListener("click", () => {
+  navigator.clipboard.writeText("Check src/skills/python-backend/assets/fastapi-app-template.py: the /health response must hold only healthy or unhealthy per dependency, with the cause logged by logger.exception.");
+});
+show();
+</script>
+</main></body>
+</html>

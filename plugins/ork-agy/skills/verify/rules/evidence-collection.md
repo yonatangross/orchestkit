@@ -43,17 +43,17 @@ cd frontend && npm run test -- --coverage
 
 ## Phase 7: Metrics Tracking
 
-Store verification metrics in memory for trend analysis:
+Store verification metrics as a memory file for trend analysis:
 
 ```python
-mcp__memory__create_entities(entities=[{
-  "name": "verification-{date}-{feature}",
-  "entityType": "VerificationMetrics",
-  "observations": [f"composite_score: {score}", ...]
-}])
+# Writes need the user's yes: ask first, write only on yes
+AskUserQuestion(questions=[{"question": "Save the verification metrics as a memory file?", "header": "Memory", "multiSelect": False,
+  "options": [{"label": "Save", "description": "Write one memory file plus its MEMORY.md line"}, {"label": "Skip", "description": "Keep nothing"}]}])
+# On Save only:
+Bash(command='node "${CLAUDE_PLUGIN_ROOT}/skills/memory/scripts/native-memory.mjs" remember --type project --name "VerificationMetrics {date} {feature}" --description "composite_score {score}, ..."')
 ```
 
-Query trends: `mcp__memory__search_nodes(query="VerificationMetrics")`
+Query trends: `node "${CLAUDE_PLUGIN_ROOT}/skills/memory/scripts/native-memory.mjs" search VerificationMetrics`
 
 ## Phase 2.5: Visual Evidence Collection
 
@@ -86,6 +86,6 @@ verification-output/{timestamp}/
 
 ## Phase 8.5: Post-Verification Feedback
 
-After report compilation, store verification scores in the memory graph for KPI baseline tracking:
+After report compilation, store verification scores as a memory file for KPI baseline tracking:
 
-Query trends: `mcp__memory__search_nodes(query="VerificationScores")`
+Query trends: `/ork:memory search VerificationScores`

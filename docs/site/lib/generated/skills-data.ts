@@ -118,7 +118,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "assess",
     "description": "Rates code, designs or approaches 0-10 across quality dimensions with pros, cons and fixes. Use when evaluating or comparing options. Not for fixing or building (use implement or fix-issue), PR review (use review-pr) or running tests (use verify).",
     "version": "1.10.0",
-    "sha256": "5fb4a4f76a2457193553a5a5b44ed558aba9740d33bd3cfe0799e94779a05075",
+    "sha256": "0b5fe0670dae6b59aad16e657ad805dd2f70b43b3d78af1119c180264825c13b",
     "author": "OrchestKit",
     "tags": [
       "assessment",
@@ -142,7 +142,6 @@ export const SKILLS: Record<string, SkillMeta> = {
       "TaskUpdate",
       "TaskList",
       "ToolSearch",
-      "mcp__memory__search_nodes",
       "Bash"
     ],
     "skills": [
@@ -176,7 +175,6 @@ export const SKILLS: Record<string, SkillMeta> = {
       ],
       "scripts": [
         "decision",
-        "memory_writeback.py",
         "render-spec.mjs"
       ],
       "checklists": [
@@ -229,7 +227,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "brainstorm",
     "description": "Design ideation with parallel agents: 10+ ideas, feasibility filter, devil's-advocate scoring, trade-offs. Use when brainstorming or comparing alternatives. Not for building or fixing code (use implement or fix-issue) or scoring a design (use assess).",
     "version": "4.10.0",
-    "sha256": "b4f344c3685b106bda5b1c2a389c13742479c8858af97979d230f82a727fcbba",
+    "sha256": "ee7052523ab083ed149f2c787daf62b37cf3ad390c79b71451663b16e3de74af",
     "author": "OrchestKit",
     "tags": [
       "planning",
@@ -253,8 +251,7 @@ export const SKILLS: Record<string, SkillMeta> = {
       "TaskStop",
       "ToolSearch",
       "ExitWorktree",
-      "PushNotification",
-      "mcp__memory__search_nodes"
+      "PushNotification"
     ],
     "skills": [
       "testing-unit",
@@ -379,7 +376,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "chain-patterns",
     "description": "Multi-phase pipeline patterns: MCP detection, handoff files, checkpoint-resume, worktree agents, cron monitoring. Use when building or debugging a pipeline skill.",
     "version": "1.0.0",
-    "sha256": "20a9aa7f251ee1d4d9cb53c43b1ddfc19381237f3ae13c3fa62700d19a7461ec",
+    "sha256": "8deedda2cd46ff9e24fce991bc3c22947d7c46de7513d408035fb258aa011622",
     "author": "OrchestKit",
     "tags": [
       "pipeline",
@@ -592,7 +589,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "cover",
     "description": "Writes tests that do not exist yet across unit, integration and end-to-end tiers, healing failures up to 3 times. Use when code lacks tests. Not for grading existing tests (use verify) or running a suite.",
     "version": "1.3.0",
-    "sha256": "9db119c21cb61aca3a7c2065b54045adb30d8532398ef5010ec1f14a5c207055",
+    "sha256": "00ac7a102510dd983fd94d53561356177abfbd427926e2465724be7fd669335a",
     "author": "OrchestKit",
     "tags": [
       "testing",
@@ -626,7 +623,6 @@ export const SKILLS: Record<string, SkillMeta> = {
       "CronDelete",
       "Monitor",
       "PushNotification",
-      "mcp__memory__search_nodes",
       "mcp__context7__resolve-library-id",
       "mcp__context7__query-docs"
     ],
@@ -659,7 +655,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "create-pr",
     "description": "Opens a PR after pre-flight checks (tests, lint, types, security) with a conventional title and body. Use only when asked for this skill; an everyday gh pr create stays plain tooling.",
     "version": "2.7.0",
-    "sha256": "2c0a58d32abf3efe7c66b7ef5f2b1c740c5e096f8c1859adc4ebb344b6d4e486",
+    "sha256": "3caa78df5afd43e2d16b5da6da3f6293cc4935a0cd19606f4d4285246f1f0de3",
     "author": "OrchestKit",
     "tags": [
       "git",
@@ -679,7 +675,6 @@ export const SKILLS: Record<string, SkillMeta> = {
       "TaskCreate",
       "TaskUpdate",
       "Skill",
-      "mcp__memory__search_nodes",
       "CronCreate",
       "CronDelete"
     ],
@@ -932,7 +927,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "doctor",
     "description": "Diagnoses OrchestKit and project health: manifests, hooks, skills, agents, MCP servers, CC version and permissions. Use for doctor checks or pre-release health. Not CC's built-in /doctor.",
     "version": "3.3.0",
-    "sha256": "251e681dc0c0e3851cd6cfb278ea83aa45fbeec687ad509f042c3ac2331b7680",
+    "sha256": "1bb3176f776a3abaa2321142c58e1962b9d4bedc3902e4f00d5cb1b7122da27e",
     "author": "OrchestKit",
     "tags": [
       "health-check",
@@ -1000,7 +995,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "expect",
     "description": "Diff-aware browser testing: maps the git diff to affected pages, plans and runs targeted checks via agent-browser. Use when testing UI changes before merge. Not for writing tests (use cover), grading a suite (use verify) or unit tests.",
     "version": "1.2.0",
-    "sha256": "f4c312857dbd62c29c9fdbbb26df6436480a3fd5d3b72b8305f15573ae775554",
+    "sha256": "0ae8b4b33ba5c70f2679ab13198b23c30561b9b6f261e131acbf0fc7ec89f058",
     "author": "OrchestKit",
     "tags": [
       "testing",
@@ -1029,8 +1024,7 @@ export const SKILLS: Record<string, SkillMeta> = {
       "ToolSearch",
       "WebFetch",
       "Monitor",
-      "PushNotification",
-      "mcp__memory__search_nodes"
+      "PushNotification"
     ],
     "skills": [
       "chain-patterns"
@@ -1077,7 +1071,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "fix-issue",
     "description": "Triages and fixes a GitHub issue given its number or URL: root cause and culprit (stack trace, blame), a fix with tests, a linked PR, prevention notes. Use for issue #N or a URL; it stops without one.",
     "version": "2.6.0",
-    "sha256": "c5f0f644b66dd8774903e7642693fdd1023313406709fef89ec551d8bd173b16",
+    "sha256": "28acad0cd62a64fe29ce80ac3788d2647b5f8323cd65f422f9a0024cbec3aa48",
     "author": "OrchestKit",
     "tags": [
       "issue",
@@ -1107,8 +1101,6 @@ export const SKILLS: Record<string, SkillMeta> = {
       "CronCreate",
       "CronDelete",
       "PushNotification",
-      "mcp__memory__search_nodes",
-      "mcp__memory__create_entities",
       "mcp__context7__resolve-library-id",
       "mcp__context7__query-docs"
     ],
@@ -1136,8 +1128,6 @@ export const SKILLS: Record<string, SkillMeta> = {
         "runbook-entry-template.md"
       ],
       "scripts": [
-        "prior_fix_lookup.py",
-        "signature_lib.py",
         "similar-issue-finder.sh"
       ],
       "checklists": [
@@ -1227,7 +1217,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "implement",
     "description": "Builds a new feature with parallel backend, frontend, test and security agents in worktrees, then verifies. Use when asked to build, add or scaffold a feature, endpoint or component. Not for fixing, reviewing or testing existing code.",
     "version": "2.8.0",
-    "sha256": "924ad64f60ce3a9237a95543dfa70601f357452dce53aa8e28cdfd72ac381a75",
+    "sha256": "be5504f1111ae044785c5ddac9a0575520013b4fc2cc1f82e8116b74e199c16c",
     "author": "OrchestKit",
     "tags": [
       "implementation",
@@ -1261,8 +1251,7 @@ export const SKILLS: Record<string, SkillMeta> = {
       "Monitor",
       "PushNotification",
       "mcp__context7__resolve-library-id",
-      "mcp__context7__query-docs",
-      "mcp__memory__search_nodes"
+      "mcp__context7__query-docs"
     ],
     "skills": [
       "testing-unit",
@@ -1313,14 +1302,13 @@ export const SKILLS: Record<string, SkillMeta> = {
   },
   "memory": {
     "name": "memory",
-    "description": "Memory in five verbs: remember (store a decision or pattern), search (search, load, history, viz, status), dream (consolidate stale memory files), handoff (add a note to the automatic session handoff) and resume (check that handoff against live state). Use when storing, finding, cleaning up or resuming.",
+    "description": "Memory in five verbs: remember (store a decision or pattern), search (search, load, history, status), dream (consolidate stale memory files), handoff (add a note to the automatic session handoff) and resume (check that handoff against live state). Use when storing, finding, cleaning up or resuming.",
     "version": "3.0.0",
-    "sha256": "b40483c1bf34e1c3c530fd00245a67a1d378809c907fc366981d2bd4b9d376db",
+    "sha256": "b2c2a46ef6f6bdb20764396310c648a3de7c2099a590054a4415bbc4ec4c849b",
     "author": "OrchestKit",
     "tags": [
       "memory",
       "best-practices",
-      "graph",
       "session",
       "context",
       "search",
@@ -1336,13 +1324,7 @@ export const SKILLS: Record<string, SkillMeta> = {
       "Grep",
       "Glob",
       "Bash",
-      "AskUserQuestion",
-      "mcp__memory__search_nodes",
-      "mcp__memory__read_graph",
-      "mcp__memory__open_nodes",
-      "mcp__memory__create_entities",
-      "mcp__memory__create_relations",
-      "mcp__memory__add_observations"
+      "AskUserQuestion"
     ],
     "skills": [],
     "agent": null,
@@ -1351,28 +1333,19 @@ export const SKILLS: Record<string, SkillMeta> = {
       "references": [
         "category-detection.md",
         "confirmation-templates.md",
-        "entity-extraction-workflow.md",
         "examples.md",
-        "graph-operations.md",
         "housekeeping.md",
         "index-budget.md",
         "memory-commands.md",
-        "mermaid-patterns.md",
         "safe-deletes.md",
         "session-resume-patterns.md",
         "verb-dream.md",
         "verb-handoff.md"
       ],
       "scripts": [
-        "graph-utils.mjs",
         "handoff.mjs",
         "index-budget.mjs",
-        "native-memory.mjs",
-        "playground-template.html",
-        "render-graph.mjs",
-        "render-playground.mjs",
-        "staleness_cron.py",
-        "staleness_lib.py"
+        "native-memory.mjs"
       ]
     },
     "plugins": [
@@ -1492,7 +1465,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "review-pr",
     "description": "Reviews a PR, branch or diff range with parallel agents (quality, security, tests, architecture, performance) and gives an approve or request-changes verdict. Use before merging. Not for design scores (use assess).",
     "version": "1.9.0",
-    "sha256": "3f1ace7fb113903f1a21a46850b59a8fd9acbc791b6ba287fba315d774ae55ef",
+    "sha256": "9771098781cd6fde2a6071c7363a8a26c7db754f4f368ddf252909faa3e901a5",
     "author": "OrchestKit",
     "tags": [
       "code-review",
@@ -1515,9 +1488,6 @@ export const SKILLS: Record<string, SkillMeta> = {
       "TaskCreate",
       "TaskUpdate",
       "TaskStop",
-      "mcp__memory__search_nodes",
-      "mcp__memory__create_entities",
-      "mcp__memory__add_observations",
       "ToolSearch",
       "Monitor"
     ],
@@ -1535,7 +1505,6 @@ export const SKILLS: Record<string, SkillMeta> = {
         "cross-model-refuter.md",
         "gh-read-wrapper.md",
         "git-read-wrapper.md",
-        "memory-persistence.md",
         "review-report-template.md",
         "review-template.md",
         "rule-check-mode.md",
@@ -1549,8 +1518,7 @@ export const SKILLS: Record<string, SkillMeta> = {
         "post-review.mjs",
         "resolve-target.sh",
         "review-clean.sh",
-        "stage-input.mjs",
-        "verdict_writeback.py"
+        "stage-input.mjs"
       ]
     },
     "plugins": [
@@ -1634,7 +1602,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "setup",
     "description": "Onboarding wizard: scans the codebase and stack, recommends skills and MCP servers, scores readiness. Use when setting up OrchestKit in a project or rescanning after big changes.",
     "version": "2.1.0",
-    "sha256": "a375370d116d3c9b003eeb6d6640c2cc10cca5b252c63a0a6353d3e446a1505e",
+    "sha256": "dfa19a69a07a1dde2bcd76a036744b0db619f775698fadb7da55e9dfc676aca8",
     "author": "OrchestKit",
     "tags": [
       "onboarding",
@@ -1657,10 +1625,7 @@ export const SKILLS: Record<string, SkillMeta> = {
       "Bash",
       "AskUserQuestion",
       "TaskCreate",
-      "TaskUpdate",
-      "mcp__memory__search_nodes",
-      "mcp__memory__create_entities",
-      "mcp__memory__create_relations"
+      "TaskUpdate"
     ],
     "skills": [
       "help"
@@ -1752,7 +1717,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "verify",
     "description": "Grades work for merge: runs unit, integration and E2E suites plus security and type checks, scores 0-10 with a VERIFIED vs CLAIMED manifest. Use when deciding if work can ship. Not for adding missing tests (use cover).",
     "version": "4.7.0",
-    "sha256": "4b83fdbb41177cc2b8bb4d8b7eae5f09fe43b4848aaaf9c3cf62f68e5991606d",
+    "sha256": "aa8e52f7c3969c9f217d6cc3a0a7ccd9567cefc73d3ee1596443f4f03257df24",
     "author": "OrchestKit",
     "tags": [
       "verification",
@@ -1779,7 +1744,6 @@ export const SKILLS: Record<string, SkillMeta> = {
       "TaskUpdate",
       "TaskList",
       "TaskStop",
-      "mcp__memory__search_nodes",
       "ToolSearch",
       "CronCreate",
       "CronDelete",
@@ -1834,7 +1798,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "visualize-plan",
     "description": "Renders planned changes as before/after architecture, risk heat maps, execution order and dependency graphs in ASCII, HTML or NotebookLM. Use when reviewing a plan. Not for an inline chart (use glyph).",
     "version": "2.1.0",
-    "sha256": "ab939bd3f72bf82dbae168403516b6fa6c79924c443b011304e38f3d8b8015d1",
+    "sha256": "58b57965eafc2c39adff7a0fa88d344093fb61f354ebefeeb023716d393b573f",
     "author": "OrchestKit",
     "tags": [
       "visualization",
@@ -1861,8 +1825,6 @@ export const SKILLS: Record<string, SkillMeta> = {
       "AskUserQuestion",
       "Bash",
       "Write",
-      "mcp__memory__search_nodes",
-      "mcp__memory__create_entities",
       "ToolSearch",
       "mcp__notebooklm-mcp__studio_create"
     ],
@@ -1908,7 +1870,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "write-prd",
     "description": "Writes a PRD: 8-section template, user stories, acceptance criteria. Use when asked to write a PRD or user stories. Not for a business case (use business-case).",
     "version": "2.0.1",
-    "sha256": "8d73394ca0d5b050f233c4b414aad07f6ac5e25e1dab5b914c0f23e880aaae73",
+    "sha256": "0907fd26cfcf1553b29cf0d6972a6ec195c3009a2c82bcf2b3a6ce223d01e4e7",
     "author": "OrchestKit",
     "tags": [
       "prd",
@@ -1933,11 +1895,7 @@ export const SKILLS: Record<string, SkillMeta> = {
       "AskUserQuestion",
       "TaskCreate",
       "TaskUpdate",
-      "Agent",
-      "mcp__memory__search_nodes",
-      "mcp__memory__create_entities",
-      "mcp__memory__add_observations",
-      "mcp__memory__create_relations"
+      "Agent"
     ],
     "skills": [],
     "agent": "product-strategist",

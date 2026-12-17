@@ -96,7 +96,7 @@ Common frontmatter issues:
 
 **Symptom:** Decisions stored with `/ork:memory remember` do not appear in the next session.
 
-**Cause:** The MCP memory server is not configured, or local memory files are not being written.
+**Cause:** The native memory directory is not writable, or `autoMemoryDirectory` points somewhere else than you expect. No MCP server is involved.
 
 **Fix:**
 
@@ -104,20 +104,15 @@ Common frontmatter issues:
 # Check memory system health
 /ork:memory status
 
-# Verify local memory files exist
-ls .claude/memory/
-
-# Check if MCP memory server is running
-claude mcp list
+# Search the memory files
+/ork:memory search "your topic"
 ```
 
-The memory system has 3 tiers. If Tier 1 (Graph) is not configured, decisions fall back to Tier 2 (Local files). If those are not writable, nothing persists.
+Memory is Claude Code's native auto memory and needs no MCP server. If the native memory directory is not writable, nothing persists.
 
-| Tier | Check | Fix |
+| Store | Check | Fix |
 |------|-------|-----|
-| 1. Graph | `claude mcp list` shows memory server | Configure MCP memory server |
-| 2. Local | `.claude/memory/` directory exists | Create it: `mkdir -p .claude/memory` |
-| 3. CC Native | `MEMORY.md` exists in project memory | Automatic, no action needed |
+| CC Native | `/ork:memory status` shows the directory, and `MEMORY.md` exists there | Run `/ork:memory remember` once to create it |
 
 ---
 

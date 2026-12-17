@@ -6,7 +6,7 @@ context: fork
 user-invocable: true
 name: setup
 background: false
-allowed-tools: "Read Write Grep Glob Bash AskUserQuestion TaskCreate TaskUpdate mcp__memory__search_nodes mcp__memory__create_entities mcp__memory__create_relations"
+allowed-tools: "Read Write Grep Glob Bash AskUserQuestion TaskCreate TaskUpdate"
 ---
 
 ## Before running a script from this command (Cursor)
@@ -178,7 +178,7 @@ Present skill categories using `AskUserQuestion` with 4 focus options (Full-stac
 
 Check installed vs recommended MCPs by reading `.mcp.json` and `~/.claude/settings.json`. Load `Read("skills/setup/references/stack-skill-mapping.md")` for the MCP recommendation matrix. Present as toggles with install commands.
 
-**CC 2.1.121+ tip (#1541):** for the universally-needed T2 trio (memory, context7, sequential-thinking), recommend setting `"alwaysLoad": true` in their `.mcp.json` entries. This skips per-skill `ToolSearch` probes and shaves ~150ms off cold starts. The key is silently ignored on older CC, so it's safe to add eagerly.
+**CC 2.1.121+ tip (#1541):** for the universally-needed T2 pair (context7, sequential-thinking), recommend setting `"alwaysLoad": true` in their `.mcp.json` entries. This skips per-skill `ToolSearch` probes and shaves ~150ms off cold starts. The key is silently ignored on older CC, so it's safe to add eagerly.
 
 **Plugin lifecycle cleanup (CC 2.1.121+, #1544):** mention `claude plugin uninstall <name> --prune` in the cleanup section — it cascades and removes auto-installed deps that became orphaned. Standalone `claude plugin prune` runs the same cleanup without uninstalling anything; `dream` runs it weekly.
 

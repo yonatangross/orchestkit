@@ -1,17 +1,16 @@
 ---
 name: assess
 license: MIT
-compatibility: "Claude Code 2.1.345+. Requires memory MCP server."
+compatibility: "Claude Code 2.1.345+."
 description: "Rates code, designs or approaches 0-10 across quality dimensions with pros, cons and fixes. Use when evaluating or comparing options. Not for fixing or building (use implement or fix-issue), PR review (use review-pr) or running tests (use verify)."
 user-invocable: true
-allowed-tools: "AskUserQuestion Read Write Grep Glob Agent Workflow TaskCreate TaskUpdate TaskList ToolSearch mcp__memory__search_nodes Bash"
+allowed-tools: "AskUserQuestion Read Write Grep Glob Agent Workflow TaskCreate TaskUpdate TaskList ToolSearch Bash"
 skills: [chain-patterns]
 argument-hint: "[code-path-or-topic] [--render=markdown|json-render|both] [--effort=low|medium|high|xhigh] | decision <subcommand>"
 effort: high
 model: sonnet
 metadata:
   category: document-asset-creation
-  mcp-server: memory
   version: "1.10.0"
   author: "OrchestKit"
   complexity: "high"
@@ -99,18 +98,13 @@ Use `EFFORT` to gate dimension count, agent count, and the optional `xhigh` unce
 > Load: `Read("../chain-patterns/references/mcp-detection.md")`
 
 ```python
-# 1. Probe MCP servers (once at skill start)
-# memory may be absent from the user's .mcp.json; probe so the memory steps below are skipped, not failed:
-ToolSearch(query="select:mcp__memory__search_nodes")
-
-# 2. Store capabilities
+# 1. Store capabilities (no memory probe: past decisions come from memory files)
 Write(".claude/chain/capabilities.json", {
-  "memory": probe_memory.found,
   "skill": "assess",
   "timestamp": now()
 })
 
-# 3. Check for resume
+# 2. Check for resume
 state = Read(".claude/chain/state.json")  # may not exist
 if state.skill == "assess" and state.status == "in_progress":
     last_handoff = Read(f".claude/chain/{state.last_handoff}")
@@ -219,7 +213,7 @@ resolved, which is not necessarily what the user typed.
 # PARALLEL - Gather context
 Read(file_path=TARGET)                                   # only when TARGET is a path
 Grep(pattern=TARGET, output_mode="files_with_matches")   # topic or symbol
-mcp__memory__search_nodes(query=TARGET)                  # past decisions
+Bash(command='node "${CLAUDE_PLUGIN_ROOT}/skills/memory/scripts/native-memory.mjs" search "TARGET" --limit 5')  # past decisions, native memory files
 ```
 
 `Read` failing is NOT a reason to stop. A target resolved from the conversation is usually a
@@ -346,33 +340,6 @@ This guarantees JSON spec and markdown report stay in sync.
 
 ---
 
-## Phase 7c: Memory Writeback (signal-fired, optional)
-
-When the assessment lands with a composite score, optionally persist scores + summary to the memory MCP knowledge graph as a typed entity. Future `memory` queries can then surface assessment lineage (which decisions did this codebase score 9/10 on testability? when did security regress below 7.0?).
-
-```bash
-python3 ${CLAUDE_SKILL_DIR}/scripts/memory_writeback.py "<assessment-dir>"
-```
-
-`<assessment-dir>` is the dir containing `assessment.json` (typically the session's `.claude/chain/`). The script writes a `memory-writeback.json` handoff alongside it.
-
-Auto-skip conditions (all exit 0, all WARN-logged):
-
-| Skip reason | Trigger |
-|-------------|---------|
-| `no composite score` | `assessment.json` has no top-level `composite` numeric field |
-| `yg-mcp-core not importable` | `yg-mcp-core>=0.3.0` not installed (orchestkit is public; yg-mcp-core lives on private `pypi.yonyon.ai` — HQ-only) |
-| `memory MCP unreachable` | memory MCP server down OR `.mcp.json` doesn't define `memory` |
-
-The created entity has:
-- `name`: `<slug-or-dir>@<timestamp>` (stable across re-runs — re-runs create new entities)
-- `entityType`: `assessment` (override with `--entity-type <type>`)
-- `observations`: `composite=X.XX`, one `<dim>=X.XX` per scored dimension, optional `summary: ...` and `topic: ...`
-
-Mirrors `Yonatan-HQ/hq-ext-plugin#194` (audio_podcast handler) and orchestkit#1886 (post-synthesis podcast) pattern. Unblocked by `Yonatan-HQ/core#993` (yg-mcp-core 0.3.0).
-
----
-
 ## Phase 7d: Emit Chain Verdict (stop-gating)
 
 After the composite and grade are final (post-refutation, Phase 2.5), ALWAYS write the machine-readable verdict: this is the stop-gate `implement` reads before Phase 1. On the Workflow path it is the returned `chainVerdict` (or `chainVerdictIfConfirmed` after a yes in Phase 2.5). Mirror the Phase 7b spec-emit pattern: write compact JSON, never a partial file.
@@ -398,7 +365,7 @@ Verdict rules — thresholds come from `rubric.json` (schema: `../../shared/rubr
 - Every dimension below its `min_blocker` gets a `blockers[]` entry — dimension, score, one evidence-backed reason. `blockers` is `[]` on pass.
 - Scores are the post-refutation numbers — the same ones in the report. Refutation never silently flips a fail to pass.
 
-Consumers: `implement` Step -0.5 blocks Phase 1 on `verdict == "fail"` (user must fix-first or explicitly override); Phase 7c memory writeback persists the verdict + dimension scores to the memory graph (add a `verdict=pass|fail` observation) for cross-session learning.
+Consumers: `implement` Step -0.5 blocks Phase 1 on `verdict == "fail"` (user must fix-first or explicitly override).
 
 ---
 

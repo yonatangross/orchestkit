@@ -82,19 +82,15 @@ Verifies hooks are properly configured:
 
 ## 4. Memory System
 
-Validates graph memory with file-level integrity checks:
+Validates the native auto memory directory (memory files plus the `MEMORY.md` index):
 
 ```bash
-# Automated checks:
-# - Graph: .claude/memory/ exists, decisions.jsonl valid JSONL, queue depth
-
-# Run these commands to gather memory health data:
-wc -l .claude/memory/decisions.jsonl 2>/dev/null || echo "No decisions yet"
-wc -l .claude/memory/graph-queue.jsonl 2>/dev/null || echo "No graph queue"
-ls -la .claude/memory/ 2>/dev/null || echo "Memory directory missing"
+# Directory, file count by type, index budget, index and files drift
+node "${CLAUDE_PLUGIN_ROOT}/skills/memory/scripts/native-memory.mjs" status
 ```
 
-Read `.claude/memory/decisions.jsonl` directly to validate JSONL integrity (each line must parse as valid JSON). Count total lines, corrupt lines, and report per-category breakdown.
+A non-empty `filesNotIndexed` or `indexedButMissing`, or `overBudget: true`, is a warning whose
+fix is `/ork:memory dream`.
 
 See [Memory Health](../references/memory-health.md) for details.
 

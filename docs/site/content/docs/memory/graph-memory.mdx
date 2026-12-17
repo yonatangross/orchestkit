@@ -1,236 +1,58 @@
 ---
-title: "Graph Memory (Primary)"
-description: "The knowledge graph that stores entities and typed relations as OrchestKit's primary memory tier. Needs a memory MCP server."
+title: "Graph memory (retired)"
+description: "OrchestKit no longer uses the MCP memory graph. Memory files replace it, and your own graph data is left alone."
 ---
 
 import { Callout } from 'fumadocs-ui/components/callout';
 
-Graph memory is Tier 1, the **primary** storage layer in OrchestKit's memory architecture. It uses the `@modelcontextprotocol/server-memory` MCP server to maintain a knowledge graph of entities and their relationships. OrchestKit does not bundle that server: add it once with `claude mcp add --scope user memory -- npx -y @modelcontextprotocol/server-memory` and confirm it with `claude mcp list`. Without it, the graph tier is not available.
+The MCP memory graph (the `mcp__memory__*` tools) is retired. No OrchestKit skill, agent, hook or settings file calls, grants or recommends it, and the shipped MCP templates no longer include a `memory` server. This page keeps its old address so existing links still work.
 
-## How It Works
+## What was retired and why
 
-The knowledge graph stores two things:
+- **Memory files cover the job.** Claude Code already keeps a memory directory with a `MEMORY.md` index. `/ork:memory` now runs entirely on those files, so there is one store instead of two.
+- **Saves could silently write nothing.** The graph tools were absent in worktree sessions, so a `remember` there could finish without storing anything. Files do not have that failure.
+- **The relations went unused.** The maintainer's own graph held 0 relations, which was the one thing a graph had that files lack.
 
-1. **Entities**: named nodes with a type and a list of observations
-2. **Relations**: directed, typed edges between entities
+## What replaced it
 
-When you run `/ork:memory remember "database-engineer uses pgvector for RAG applications"`, the system creates:
-
-```
-Entities:
-  - database-engineer (Agent)     observations: ["Uses pgvector for RAG"]
-  - pgvector (Technology)         observations: ["Used for RAG applications"]
-  - RAG (Pattern)                 observations: ["Implemented with pgvector"]
-
-Relations:
-  database-engineer --USES--> pgvector
-  pgvector --USED_FOR--> RAG
-```
-
-This structure enables precise queries that flat text search cannot answer: "What does database-engineer use?" returns `pgvector` via the `USES` relation. "What is pgvector used for?" returns `RAG` via the `USED_FOR` relation.
-
-## MCP Commands
-
-All graph operations go through the MCP memory server. OrchestKit wraps these in hooks and skills so you rarely call them directly, but understanding the API helps when debugging or doing advanced queries.
-
-### Creating Entities
-
-```
-mcp__memory__create_entities
-{
-  "entities": [
-    {
-      "name": "cursor-pagination",
-      "entityType": "Pattern",
-      "observations": [
-        "Chosen for all list endpoints",
-        "Scales well for 2M+ row tables"
-      ]
-    },
-    {
-      "name": "PostgreSQL",
-      "entityType": "Technology",
-      "observations": [
-        "Primary database for transactional data"
-      ]
-    }
-  ]
-}
-```
-
-### Creating Relations
-
-```
-mcp__memory__create_relations
-{
-  "relations": [
-    {
-      "from": "project",
-      "to": "cursor-pagination",
-      "relationType": "CHOSE"
-    },
-    {
-      "from": "cursor-pagination",
-      "to": "offset-pagination",
-      "relationType": "CHOSE_OVER"
-    }
-  ]
-}
-```
-
-### Searching the Graph
-
-```
-mcp__memory__search_nodes
-{
-  "query": "pagination database"
-}
-```
-
-Returns matching entities with their observations and connected relations.
-
-### Opening Entity Details
-
-```
-mcp__memory__open_nodes
-{
-  "names": ["cursor-pagination", "PostgreSQL"]
-}
-```
-
-Returns full entity details including all observations and all relations where the entity appears (as source or target).
-
-### Adding Observations
-
-```
-mcp__memory__add_observations
-{
-  "observations": [
-    {
-      "entityName": "cursor-pagination",
-      "contents": ["Confirmed to handle 5M rows with sub-100ms response"]
-    }
-  ]
-}
-```
-
-Appends new observations to an existing entity without creating duplicates. The `/ork:memory remember` skill uses this when it detects that an entity already exists in the graph.
-
-## Entity Types
-
-`/ork:memory remember` infers entity types from the content of your text:
-
-| Entity Type | Examples | When Assigned |
-|---|---|---|
-| `Technology` | PostgreSQL, React, FastAPI, pgvector | Capitalized technology names |
-| `Pattern` | cursor-pagination, connection-pooling, CQRS | Named patterns and conventions |
-| `Decision` | "Use JWT for auth" | Text with "decided", "chose", "selected" |
-| `Preference` | "Prefer TypeScript over JavaScript" | User preferences |
-| `AntiPattern` | offset-pagination (failed) | Patterns marked with `--failed` |
-| `Agent` | database-engineer, backend-system-architect | OrchestKit agent names |
-| `Tool` | grep, jest, pytest | Development tools |
-| `Workflow` | CI/CD pipeline, release process | Process descriptions |
-| `Solution` | "Fixed N+1 with DataLoader" | Problem-solution records |
-
-## Relation Types
-
-| Relation | Meaning | Example |
-|---|---|---|
-| `CHOSE` | Active selection | `project --CHOSE--> JWT` |
-| `CHOSE_OVER` | Rejected alternative | `JWT --CHOSE_OVER--> session-cookies` |
-| `USES` | Active usage | `auth-service --USES--> JWT` |
-| `USED_FOR` | Purpose | `pgvector --USED_FOR--> RAG` |
-| `REQUIRES` | Dependency | `auth-service --REQUIRES--> PostgreSQL` |
-| `ENABLES` | Capability | `pgvector --ENABLES--> semantic-search` |
-| `PREFERS` | Preference | `user --PREFERS--> TypeScript` |
-| `RELATES_TO` | Co-occurrence | `PostgreSQL --RELATES_TO--> pgvector` |
-| `CONSTRAINT` | Limiting factor | `decision --CONSTRAINT--> "must be HIPAA compliant"` |
-| `TRADEOFF` | Accepted cost | `decision --TRADEOFF--> "more complex deployment"` |
-| `MENTIONS` | Reference | `decision --MENTIONS--> FastAPI` |
-| `SOLVED_BY` | Resolution | `N+1-problem --SOLVED_BY--> DataLoader` |
-
-## Hooks That Read the Graph
-
-No hook reads the graph on its own. Reads happen when Claude calls the graph MCP, for example through `/ork:memory search`.
-
-## Hooks That Write to the Graph
-
-No hook writes to the graph. Claude writes to it when you run `/ork:memory remember`.
-
-## Agent Domain Mapping
-
-When a subagent is spawned, Claude uses the agent's domain to search for relevant graph entities. The mapping from agent type to domain keywords enables targeted graph search:
-
-| Agent | Search Keywords |
-|---|---|
-| `database-engineer` | database schema SQL PostgreSQL migration pgvector |
-| `backend-system-architect` | API REST architecture backend FastAPI microservice |
-| `frontend-ui-developer` | React frontend UI component TypeScript Tailwind |
-| `security-auditor` | security OWASP vulnerability audit authentication |
-| `workflow-architect` | LangGraph workflow agent orchestration state |
-| `llm-integrator` | LLM API OpenAI Anthropic embeddings RAG function-calling |
-
-This means a `database-engineer` agent automatically inherits all graph knowledge about PostgreSQL, schemas, and migrations stored in previous sessions.
-
-## User-Facing Commands
-
-### Storing Knowledge
+`/ork:memory` has these verbs: `remember`, `search`, `load`, `history`, `status`, `dream`, `handoff` and `resume`. There is no `viz` subcommand and no graph or Mermaid output any more, and nothing to sync to a graph.
 
 ```bash
-# The /ork:memory remember skill writes to graph as primary
-/ork:memory remember "Use PostgreSQL with pgvector for vector search"
+# Save one decision: one markdown file plus one line in MEMORY.md
+/ork:memory remember "We chose cursor pagination for all list endpoints"
+
+# Find past decisions before you start work
+/ork:memory search "pagination"
+
+# Check the memory directory and the index size
+/ork:memory status
+
+# Merge or demote stale files when the index grows
+/ork:memory dream
 ```
 
-Behind the scenes, the skill calls `mcp__memory__create_entities` and `mcp__memory__create_relations` to build the graph. It also writes to Tier 2 (local JSONL) as a backup.
+Skills that used to query the graph now find past decisions by running `/ork:memory search` over your memory files. See [Set up memory](/docs/cookbook/setup-memory) for the full walkthrough.
 
-### Searching Knowledge
+## What happens to existing graph data
 
-```bash
-# The /ork:memory search skill queries the graph
-/ork:memory search "database indexing strategy"
+If you configured a graph server yourself and it holds data, that data is untouched. OrchestKit does not read it, migrate it or delete it. If you want to keep it, export it yourself with your server's own tools.
+
+## Keeping typed relations
+
+Files have no typed edges. The substitute is to link memory files to each other with `[[name]]` in the body:
+
+```markdown
+We chose cursor pagination for list endpoints.
+Builds on [[postgres-keyset-index]]. Replaces [[offset-pagination-timeouts]].
 ```
 
-This calls `mcp__memory__search_nodes` and formats results showing entity types, observations, and relations.
-
-### Visualizing the Graph
-
-```bash
-# Render as Mermaid diagram
-/ork:memory viz
-
-# Focus on specific entity
-/ork:memory viz --entity PostgreSQL --depth 2
-
-# Filter by entity type
-/ork:memory viz --type Technology
-```
-
-## MCP Server Configuration
-
-The knowledge graph MCP server is configured automatically by Claude Code. If you need to verify or troubleshoot the setup, the server configuration is:
-
-```json
-{
-  "mcpServers": {
-    "memory": {
-      "command": "npx",
-      "args": ["-y", "@modelcontextprotocol/server-memory"]
-    }
-  }
-}
-```
+A later `/ork:memory search` finds the linked names like any other text.
 
 <Callout type="info">
-The graph MCP server stores data locally on your machine. No data is sent to external servers. The graph persists across sessions automatically; you do not need to configure storage paths or databases.
+If you still run your own memory MCP server, you can keep doing so. It lives outside OrchestKit: nothing here reads from it or writes to it.
 </Callout>
-
-## Graph Size and Performance
-
-The graph search includes a practical threshold: if the graph contains fewer than 3 entities, searches return minimal results. As you store more decisions, the graph grows richer and the surfaced context becomes more valuable.
-
 
 ## Next Steps
 
-- [Local Persistence](/docs/memory/local-memory): how local JSONL files back up and queue graph operations
-- [Architecture Overview](/docs/memory/overview): see how graph memory fits into the 3-tier system
-- [Set Up Cross-Session Memory](/docs/cookbook/setup-memory): hands-on walkthrough
+- [Memory overview](/docs/memory/overview): how memory files and the optional local artifacts fit together
+- [Set up memory](/docs/cookbook/setup-memory): hands-on cookbook

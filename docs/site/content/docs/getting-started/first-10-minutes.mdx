@@ -94,7 +94,7 @@ OrchestKit remembers across sessions. Try:
 /ork:memory remember "We use JWT tokens for auth, not session cookies"
 ```
 
-This stores your decision in the knowledge graph. In future sessions, when you or an agent works on authentication, this context is automatically injected.
+This stores your decision as a memory file plus a line in the project's `MEMORY.md` index. In future sessions Claude Code loads the index, and `/ork:memory search authentication` finds the full entry.
 
 Check what's remembered:
 

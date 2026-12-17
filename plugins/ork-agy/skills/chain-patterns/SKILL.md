@@ -31,13 +31,11 @@ Run BEFORE any MCP tool call. Probes are parallel and instant.
 
 ```python
 # FIRST thing in any pipeline skill — all in ONE message:
-ToolSearch(query="select:mcp__memory__search_nodes")
 ToolSearch(query="select:mcp__context7__resolve-library-id")
 ToolSearch(query="select:mcp__sequential-thinking__sequentialthinking")
 
 # Store results for all phases:
 Write(".claude/chain/capabilities.json", JSON.stringify({
-  "memory": true_or_false,
   "context7": true_or_false,
   "sequential": true_or_false,
   "timestamp": "ISO-8601"
@@ -46,9 +44,9 @@ Write(".claude/chain/capabilities.json", JSON.stringify({
 
 **Usage in phases:**
 ```python
-# BEFORE any mcp__memory__ call:
-if capabilities.memory:
-    mcp__memory__search_nodes(query="...")
+# BEFORE any mcp__context7__ call:
+if capabilities.context7:
+    mcp__context7__query-docs(libraryId="...", query="...")
 # else: skip gracefully, no error
 ```
 

@@ -1,19 +1,19 @@
 ---
 name: fix-issue
 license: MIT
-compatibility: "Claude Code 2.1.345+. Requires memory MCP server, context7 MCP server, gh CLI."
+compatibility: "Claude Code 2.1.345+. Requires context7 MCP server, gh CLI."
 description: "Triages and fixes a GitHub issue given its number or URL: root cause and culprit (stack trace, blame), a fix with tests, a linked PR, prevention notes. Use for issue #N or a URL; it stops without one."
 argument-hint: "[issue-number]"
 context: fork
 # user-typed commands stay interactive; CC >= 2.1.218 backgrounds forks by default (#3093)
 background: false
 user-invocable: true
-allowed-tools: "SendMessage AskUserQuestion Bash Read Write Edit Agent TaskCreate TaskUpdate TaskStop Grep Glob ToolSearch ExitWorktree CronCreate CronDelete PushNotification mcp__memory__search_nodes mcp__memory__create_entities mcp__context7__resolve-library-id mcp__context7__query-docs"
+allowed-tools: "SendMessage AskUserQuestion Bash Read Write Edit Agent TaskCreate TaskUpdate TaskStop Grep Glob ToolSearch ExitWorktree CronCreate CronDelete PushNotification mcp__context7__resolve-library-id mcp__context7__query-docs"
 skills: [verify, chain-patterns]
 model: sonnet
 metadata:
   category: workflow-automation
-  mcp-server: memory, context7
+  mcp-server: context7
   version: "2.6.0"
   author: "OrchestKit"
   complexity: "medium"
@@ -69,13 +69,10 @@ gh issue view "$ISSUE_NUMBER" --json title,body,labels,milestone,state
 
 ```python
 # Probe MCPs (parallel — all in ONE message):
-# memory is alwaysLoad in .mcp.json (CC 2.1.121+, #1541) — probe below kept as fallback for older CC:
-ToolSearch(query="select:mcp__memory__search_nodes")
 ToolSearch(query="select:mcp__context7__resolve-library-id")
 
 # Write capability map:
 Write(".claude/chain/capabilities.json", JSON.stringify({
-  "memory": <true if found>,
   "context7": <true if found>,
   "timestamp": now()
 }))
@@ -96,26 +93,6 @@ Write(".claude/chain/state.json", JSON.stringify({
 ```
 
 > Load pattern details: `Read("../chain-patterns/references/mcp-detection.md")`
-
-## Phase 0b — Prior-fix lookup (signal-fired, optional)
-
-Before diagnosis kicks off, optionally invoke `scripts/prior_fix_lookup.py <session-dir>` to surface similar fixes already recorded in the memory MCP. READ-ONLY — no writeback. Self-skips on every non-happy-path so it never blocks the fix:
-
-```bash
-python3 ${CLAUDE_SKILL_DIR}/scripts/prior_fix_lookup.py "$CLAUDE_JOB_DIR"
-```
-
-Auto-skip conditions (all exit 0, all WARN-logged):
-
-| Skip reason | Trigger |
-|-------------|---------|
-| `signal absent` | `error_text` missing OR signature extractor returns `None` |
-| `yg-mcp-core not importable` | `yg-mcp-core>=0.3.0` not installed (orchestkit is public; yg-mcp-core lives on private `pypi.yonyon.ai` — HQ-only) |
-| `memory MCP unreachable` | MCP server down OR `.mcp.json` doesn't define `memory` |
-
-Session dir must contain `fix-issue-input.json` (with `error_text: str`). The signature extractor (`signature_lib.extract_signature`) normalizes Python tracebacks, JS stack traces, and generic `<Type>: <msg>` errors to a `<error_type> <primary_path>:<lineno>` shape used as the `search_nodes` query. Handoff JSON at `<session-dir>/prior-fix-matches.json` records `status`, `signature`, and `matches_count`; the top-3 matches land in `<session-dir>/prior-fix-matches.md` as a Markdown table.
-
-Mirrors the memory-consumer pattern from PR #1889 but read-only. Closes orchestkit#1895.
 
 **Finish line.** Done means: the root cause is confirmed by a failing test that now passes, the full suite is green, and the PR links the issue. Follow `Read("../../shared/rules/long-run-protocol.md")`: keep going when a step needs no input from the user, stop and ask only when you can't continue without them or before anything destructive, check each subagent's evidence before accepting it, and mark anything you couldn't confirm with where you looked.
 
@@ -350,15 +327,14 @@ Every `EnterWorktree` or `isolation: "worktree"` agent must have a matching clea
 
 ### Fix Pattern Memory
 
-If memory MCP is available (from Step -1 probe), save the fix pattern:
+Save the fix pattern as a memory file so later sessions can find it:
 
 ```python
-if capabilities.memory:
-  mcp__memory__create_entities([{
-    name: "fix-pattern-{slug}",
-    entityType: "fix-pattern",
-    observations: [root_cause, fix_description, regression_test, issue_ref]
-  }])
+# Writes need the user's yes: ask first, write only on yes
+AskUserQuestion(questions=[{"question": "Save this fix pattern as a memory file?", "header": "Memory", "multiSelect": False,
+  "options": [{"label": "Save", "description": "Write one memory file plus its MEMORY.md line"}, {"label": "Skip", "description": "Keep nothing"}]}])
+# On Save only:
+Bash(command='node "${CLAUDE_PLUGIN_ROOT}/skills/memory/scripts/native-memory.mjs" remember --type project --success --name "fix pattern {slug}" --description "Root cause {root_cause}; fix {fix_description}; regression test {regression_test}; issue {issue_ref}"')
 ```
 
 > **Full phase details**: Load `Read("references/fix-phases.md")` for bash commands, templates, and procedures for each phase.

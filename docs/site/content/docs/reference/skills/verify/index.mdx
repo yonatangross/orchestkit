@@ -120,9 +120,7 @@ Default: **Workflow** (star, `workflows/verify-dispatch.js` runs Phase 2). Choos
 ### MCP Probe + Resume
 
 ```python
-# memory may be absent from the user's .mcp.json; probe so the memory steps below are skipped, not failed:
-ToolSearch(query="select:mcp__memory__search_nodes")
-Write(".claude/chain/capabilities.json", { memory, timestamp })
+Write(".claude/chain/capabilities.json", { timestamp })
 
 Read(".claude/chain/state.json")  # resume if exists
 ```

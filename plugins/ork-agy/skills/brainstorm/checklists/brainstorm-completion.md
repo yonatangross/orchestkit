@@ -30,6 +30,6 @@ Verify brainstorm quality before concluding.
 
 ## Documentation
 
-- [ ] Decision stored in knowledge graph
+- [ ] Decision saved as a memory file (`/ork:memory remember`)
 - [ ] Tasks marked complete
 - [ ] ADR created if architectural decision

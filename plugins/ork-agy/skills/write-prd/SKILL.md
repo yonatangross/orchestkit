@@ -15,7 +15,7 @@ metadata:
   author: "OrchestKit"
   complexity: "medium"
   tags: "prd, requirements, user-story, acceptance-criteria, invest, value-proposition, go-no-go"
-allowed-tools: "Read Write Edit Glob Grep Bash WebFetch WebSearch AskUserQuestion TaskCreate TaskUpdate Agent mcp__memory__search_nodes mcp__memory__create_entities mcp__memory__add_observations mcp__memory__create_relations"
+allowed-tools: "Read Write Edit Glob Grep Bash WebFetch WebSearch AskUserQuestion TaskCreate TaskUpdate Agent"
 ---
 
 # PRD — Product Requirements Document
@@ -84,15 +84,15 @@ TaskUpdate(taskId="2", status="completed")    # When done — repeat for each su
 ## Memory Integration
 
 ```python
-# Search for prior PRDs and product decisions
-mcp__memory__search_nodes(query="{PRODUCT} PRD requirements")
+# Search memory files for prior PRDs and product decisions
+Bash(command='node "${CLAUDE_PLUGIN_ROOT}/skills/memory/scripts/native-memory.mjs" search "{PRODUCT} PRD requirements" --limit 5')
 
-# After PRD is written, store key decisions
-mcp__memory__create_entities(entities=[{
-  "name": "PRD-{product-slug}",
-  "entityType": "document",
-  "observations": ["PRD written for {PRODUCT}", "Key objectives: ..."]
-}])
+# After PRD is written, offer to store key decisions as a memory file
+# Writes need the user's yes: ask first, write only on yes
+AskUserQuestion(questions=[{"question": "Save the PRD decisions as a memory file?", "header": "Memory", "multiSelect": False,
+  "options": [{"label": "Save", "description": "Write one memory file plus its MEMORY.md line"}, {"label": "Skip", "description": "Keep nothing"}]}])
+# On Save only:
+Bash(command='node "${CLAUDE_PLUGIN_ROOT}/skills/memory/scripts/native-memory.mjs" remember --type project --name "PRD {product-slug}" --description "PRD for {PRODUCT}. Key objectives: ..."')
 ```
 
 ## The 8-Section PRD Template

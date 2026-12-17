@@ -5,8 +5,7 @@
       "Read",
       "Glob",
       "Grep",
-      "mcp__context7__*",
-      "mcp__memory__*"
+      "mcp__context7__*"
     ],
     "deny": [
       "Bash(rm -rf /)",

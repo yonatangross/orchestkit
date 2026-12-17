@@ -18,17 +18,17 @@ gh issue list --label "bug" --state closed --limit 20
 gh issue list --search "auth login 401" --state all --json number,title,closedAt
 ```
 
-## Memory/Knowledge Graph Queries
+## Memory File Queries
 
 ```python
 # Search for past fixes
-mcp__memory__search_nodes(query="fix authentication error")
+Bash(command='node "${CLAUDE_PLUGIN_ROOT}/skills/memory/scripts/native-memory.mjs" search "fix authentication error" --limit 5')
 
 # Search by error type
-mcp__memory__search_nodes(query="TypeError resolution")
+Bash(command='node "${CLAUDE_PLUGIN_ROOT}/skills/memory/scripts/native-memory.mjs" search "TypeError resolution" --limit 5')
 
 # Search by component
-mcp__memory__search_nodes(query="UserService bug")
+Bash(command='node "${CLAUDE_PLUGIN_ROOT}/skills/memory/scripts/native-memory.mjs" search "UserService bug" --limit 5')
 ```
 
 ## Stack Trace Similarity Matching

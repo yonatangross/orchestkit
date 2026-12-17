@@ -1,17 +1,16 @@
 ---
 name: brainstorm
 license: MIT
-compatibility: "Claude Code 2.1.345+. Requires memory MCP server."
+compatibility: "Claude Code 2.1.345+."
 description: "Design ideation with parallel agents: 10+ ideas, feasibility filter, devil's-advocate scoring, trade-offs. Use when brainstorming or comparing alternatives. Not for building or fixing code (use implement or fix-issue) or scoring a design (use assess)."
 argument-hint: "[topic-or-idea]"
 disable-model-invocation: false  # #3194: true also blocked USER-typed mid-turn invocations
 user-invocable: true
-allowed-tools: "AskUserQuestion Agent Workflow Read Grep Glob Bash TaskCreate TaskUpdate TaskList TaskStop ToolSearch ExitWorktree PushNotification mcp__memory__search_nodes"
+allowed-tools: "AskUserQuestion Agent Workflow Read Grep Glob Bash TaskCreate TaskUpdate TaskList TaskStop ToolSearch ExitWorktree PushNotification"
 skills: [testing-unit, chain-patterns, component-search, security-patterns]
 model: sonnet
 metadata:
   category: workflow-automation
-  mcp-server: memory
   version: "4.10.0"
   author: "OrchestKit"
   complexity: "medium"
@@ -159,7 +158,7 @@ EnterPlanMode("Brainstorm exploration: $TOPIC")
 
 # 2. Research phase — Read/Grep/Glob ONLY, no Write/Edit
 #    - Scan existing codebase for related patterns
-#    - Search for prior decisions on this topic (memory graph)
+#    - Search for prior decisions on this topic (memory files, `/ork:memory search`)
 #    - Identify constraints, dependencies, and trade-offs
 
 # 3. Produce structured exploration plan:
@@ -235,7 +234,7 @@ TaskCreate(
 
 # 2. Create subtasks for each phase
 TaskCreate(subject="Analyze topic and select agents", activeForm="Analyzing topic")          # id=2
-TaskCreate(subject="Search memory for past decisions", activeForm="Searching knowledge graph") # id=3
+TaskCreate(subject="Search memory for past decisions", activeForm="Searching memory files") # id=3
 TaskCreate(subject="Generate divergent ideas (10+)", activeForm="Generating ideas")          # id=4
 TaskCreate(subject="Feasibility fast-check", activeForm="Checking feasibility")              # id=5
 TaskCreate(subject="Evaluate with devil's advocate", activeForm="Evaluating ideas")          # id=6
@@ -258,7 +257,7 @@ TaskUpdate(taskId="2", status="completed")    # When done — repeat for each su
 | Phase | Activities | Output |
 |-------|------------|--------|
 | **0. Topic Analysis** | Classify keywords, select 3-5 agents | Agent list |
-| **1. Memory + Context** | Search graph, check codebase, read experiment journal | Prior patterns |
+| **1. Memory + Context** | Search memory files, check codebase, read experiment journal | Prior patterns |
 | **2. Divergent Exploration** | Generate 10+ ideas WITHOUT filtering | Idea pool |
 | **3. Keep/Discard Gate** | Binary viability: keep, discard, or crash (10s per idea) | Survivors only |
 | **4. Evaluation & Rating** | Rate 0-10 (7 dimensions incl. **simplicity**), devil's advocate | Ranked ideas |
@@ -426,7 +425,7 @@ ExitWorktree(action="keep")  # Keep branch for follow-up implement
 |-----------|-------------|
 | **Dynamic agent selection** | Select agents based on topic keywords |
 | **Parallel research** | Launch 3-5 agents in ONE message |
-| **Memory-first** | Check graph for past decisions before research |
+| **Memory-first** | Search memory files for past decisions before research |
 | **Divergent-first** | Generate 10+ ideas BEFORE filtering |
 | **Task tracking** | Use TaskCreate/TaskUpdate for progress visibility |
 | **YAGNI ruthlessly** | Remove unnecessary complexity |

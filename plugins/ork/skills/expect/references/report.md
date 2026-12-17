@@ -113,7 +113,7 @@ When running in CI (`CI=true` or `GITHUB_ACTIONS=true`):
 ## Post-Report Actions
 
 1. Update fingerprint if all passed (`scripts/fingerprint.sh save`)
-2. Persist critical failures to memory graph (if MCP available)
+2. Optionally save critical failures with `/ork:memory remember --failed`
 3. Suggest next steps:
    - All passed → "Safe to push."
    - Failed → "Fix {N} failures before pushing."

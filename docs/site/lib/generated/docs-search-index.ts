@@ -323,7 +323,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/hooks/memory-hooks",
     "title": "Memory Bridge and Context Injection",
-    "description": "OrchestKit ships no memory hooks; use the memory skill and your MCP memory server directly."
+    "description": "OrchestKit ships no memory hooks; the memory skill reads and writes Claude Code's native memory files, with no MCP server."
   },
   {
     "url": "/docs/hooks/overview",
@@ -367,8 +367,8 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   },
   {
     "url": "/docs/memory/graph-memory",
-    "title": "Graph Memory (Primary)",
-    "description": "The knowledge graph that stores entities and typed relations as OrchestKit's primary memory tier. Needs a memory MCP server."
+    "title": "Graph memory (retired)",
+    "description": "OrchestKit no longer uses the MCP memory graph. Memory files replace it, and your own graph data is left alone."
   },
   {
     "url": "/docs/memory",
@@ -387,8 +387,8 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   },
   {
     "url": "/docs/memory/overview",
-    "title": "3-Tier Memory Architecture",
-    "description": "OrchestKit stores your decisions once and brings them back in later Claude Code sessions. See the three memory tiers, the confidence rule and the hooks."
+    "title": "Memory Architecture",
+    "description": "OrchestKit keeps your decisions in native Claude Code memory files and recalls them later. See the two layers, the read and write paths and the health check."
   },
   {
     "url": "/docs/reference/agents/backend-system-architect",
@@ -783,7 +783,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/reference/skills/doctor/references/memory-health",
     "title": "Doctor: Memory Health",
-    "description": "OrchestKit uses graph memory for knowledge persistence."
+    "description": "OrchestKit memory is Claude Code's native auto memory: one markdown file per memory plus one line per file in that directory's MEMORY.md index."
   },
   {
     "url": "/docs/reference/skills/doctor/references/permission-rules",
@@ -903,7 +903,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/reference/skills/memory",
     "title": "Memory",
-    "description": "Memory in five verbs: remember (store a decision or pattern), search (search, load, history, viz, status), dream (consolidate stale memory files), handoff (add a note to the automatic session handoff) and resume (check that handoff against live state). Use when storing, finding, cleaning up or resuming."
+    "description": "Memory in five verbs: remember (store a decision or pattern), search (search, load, history, status), dream (consolidate stale memory files), handoff (add a note to the automatic session handoff) and resume (check that handoff against live state). Use when storing, finding, cleaning up or resuming."
   },
   {
     "url": "/docs/reference/skills/page-serve",
@@ -928,7 +928,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/reference/skills/review-pr/references",
     "title": "Review Pr: References",
-    "description": "11 references for the Review Pr skill: Adversarial Refutation; Claude Code; Cross Model Refuter; Gh Read Wrapper; Git Read Wrapper; Memory Persistence; Review Report Template; Review Template; Rule Check Mode; Task Metrics Template; Ultrareview Gate"
+    "description": "10 references for the Review Pr skill: Adversarial Refutation; Claude Code; Cross Model Refuter; Gh Read Wrapper; Git Read Wrapper; Review Report Template; Review Template; Rule Check Mode; Task Metrics Template; Ultrareview Gate"
   },
   {
     "url": "/docs/reference/skills/security-patterns",
@@ -1093,7 +1093,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/skills/spotlights/memory",
     "title": "/ork:memory",
-    "description": "Search, load, sync, and visualize your knowledge graph across sessions."
+    "description": "Remember, search, load, and consolidate native memory files across sessions."
   },
   {
     "url": "/docs/skills/spotlights/review-pr",

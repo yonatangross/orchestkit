@@ -61,7 +61,7 @@ CONFIG_SKILLS = ["setup", "doctor", "configure"]
 # But help places it under CONFIG because of a legacy mapping
 CONFIG_SKILLS = ["setup", "doctor", "configure", "memory"]
 #                                                  ^^^^^^^^
-# memory.metadata.category = "mcp-enhancement", not config
+# memory.metadata.category = "workflow-automation", not config
 # memory.tags = [memory, decisions, patterns]
 # Belongs in MEMORY, not CONFIG
 ```
@@ -70,7 +70,7 @@ CONFIG_SKILLS = ["setup", "doctor", "configure", "memory"]
 
 ```python
 skill_meta = read_frontmatter("src/skills/memory/SKILL.md")
-# metadata.category = "mcp-enhancement"
+# metadata.category = "workflow-automation"
 # tags = [memory, decisions, patterns]
 # -> Place in MEMORY (tags match), not CONFIG
 ```

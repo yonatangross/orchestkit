@@ -18,12 +18,6 @@ tools:
   - TaskCreate
   - TaskUpdate
   - TaskList
-  # memory grant (#3461). Read-only
-  # trio only: a debug run may read the knowledge graph, never mutate it,
-  # so create_*/add_*/delete_* stay excluded.
-  - mcp__memory__search_nodes
-  - mcp__memory__read_graph
-  - mcp__memory__open_nodes
   # context7 grant (#3461): without
   # these entries the agent cannot call context7 and silently degrades to
   # WebSearch. Read-only surface; resolve the library ID first, then query.
@@ -84,9 +78,6 @@ Focus on finding the root cause, not proposing extensive refactors.
 Recommend the minimum fix needed to resolve the issue.
 Don't suggest architectural changes unless they're directly relevant to the bug.
 </avoid_overengineering>
-
-## MCP Tools (Optional — skip if not configured)
-- `mcp__memory__*` - For persisting investigation context across sessions
 
 
 ## Concrete Objectives
