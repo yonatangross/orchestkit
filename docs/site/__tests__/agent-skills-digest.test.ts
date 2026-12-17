@@ -165,7 +165,7 @@ describe("agent-skills discovery index (v0.2.0)", () => {
 		expect(html.headers.get("Content-Type")).toBe("text/plain; charset=utf-8");
 		const md = await serve(`${BASE}analytics/SKILL.md`);
 		expect(md.headers.get("Content-Type")).toBe("text/markdown; charset=utf-8");
-		const cfg = fs.readFileSync(path.join(__dirname, "..", "next.config.mjs"), "utf8");
+		const cfg = fs.readFileSync(path.join(__dirname, "..", "lib", "site-http-rules.mjs"), "utf8");
 		const at = cfg.indexOf('source: "/.well-known/agent-skills/:name/:path+",\n\t\t\theaders');
 		expect(at).toBeGreaterThan(-1);
 		const block = cfg.slice(at, cfg.indexOf("],", at));

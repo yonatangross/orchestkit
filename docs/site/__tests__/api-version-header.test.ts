@@ -19,7 +19,7 @@ import { API_ALIAS_PATHS, API_VERSION, isApiPath, isSupportedApiVersion } from "
 import { buildOpenApiSpec } from "@/lib/openapi/spec";
 import { deprecationHeaders } from "@/lib/problem";
 import { middleware } from "@/middleware";
-import nextConfig from "../next.config.mjs";
+import { siteRewrites } from "../lib/site-http-rules.mjs";
 
 const SITE_ROOT = resolve(__dirname, "..");
 const API_DIR = join(SITE_ROOT, "app", "api");
@@ -45,7 +45,7 @@ function apiRoutePaths(): string[] {
 
 type Rewrite = { source: string; destination: string };
 async function apiRewrites(): Promise<Rewrite[]> {
-	const raw = await (nextConfig as { rewrites: () => Promise<unknown> }).rewrites();
+	const raw: unknown = siteRewrites();
 	const list = Array.isArray(raw)
 		? (raw as Rewrite[])
 		: [
@@ -162,7 +162,7 @@ describe("API-Version header on every API response", () => {
 	});
 
 	it("is exposed to cross-origin readers", () => {
-		const config = readFileSync(join(SITE_ROOT, "next.config.mjs"), "utf8");
+		const config = readFileSync(join(SITE_ROOT, "lib/site-http-rules.mjs"), "utf8");
 		expect(config).toMatch(/"Access-Control-Expose-Headers",[\s\S]{0,900}?"API-Version",/);
 	});
 });

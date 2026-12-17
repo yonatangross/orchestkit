@@ -183,7 +183,7 @@ describe("rateLimitHeaders", () => {
 // explicit expose list, a browser agent gets `null` from every RateLimit-*
 // lookup while curl sees them, with no error on either side.
 describe("rate-limit headers are readable cross-origin", () => {
-	const config = readFileSync(resolve(__dirname, "../next.config.mjs"), "utf8");
+	const config = readFileSync(resolve(__dirname, "../lib/site-http-rules.mjs"), "utf8");
 	const exposed =
 		config.match(/Access-Control-Expose-Headers[\s\S]{0,900}?\.join\(", "\)/)?.[0] ?? "";
 

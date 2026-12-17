@@ -1,0 +1,13 @@
+{
+  "slug": "5855-docs-test-config-stall",
+  "source": "docs/fix--docs-test-config-stall-5855/index.html",
+  "title": "Docs-site tests: stop loading next.config.mjs",
+  "description": "Pick one of the four test files that imported next.config.mjs and compare what loading it did before with what it does now. Numbers are from a local repro loop, a concurrent-import stress run and the failed CI log.",
+  "tags": [
+    "docs-site",
+    "testing",
+    "fumadocs",
+    "5855"
+  ],
+  "date": "2026-12-17"
+}

@@ -10,17 +10,15 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { runInNewContext } from "node:vm";
 import { describe, expect, it } from "vitest";
+import { siteHeaders } from "../lib/site-http-rules.mjs";
 import { labFooterScript } from "./helpers/lab-footer-script";
 
 const SITE = resolve(__dirname, "..");
 const REFERRING = "https://orchestkit.dev/docs?q=x&filter=y#f";
 
 describe("the site Referrer-Policy", () => {
-	it("is the base strict-origin-when-cross-origin on every rule that sets one", async () => {
-		const mod = (await import(resolve(SITE, "next.config.mjs"))) as {
-			default: { headers: () => Promise<{ source: string; headers: { key: string; value: string }[] }[]> };
-		};
-		const rules = await mod.default.headers();
+	it("is the base strict-origin-when-cross-origin on every rule that sets one", () => {
+		const rules = siteHeaders();
 		const policies = rules.flatMap((rule) =>
 			rule.headers.filter((h) => h.key === "Referrer-Policy").map((h) => h.value),
 		);

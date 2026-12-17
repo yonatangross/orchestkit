@@ -218,7 +218,7 @@ describe("the discovery chain from /auth.md resolves at every hop", () => {
 		]) {
 			expect(isServedPath(p), `${p} would be 404ed by middleware`).toBe(true);
 		}
-		const config = readFileSync(resolve(__dirname, "../next.config.mjs"), "utf8");
+		const config = readFileSync(resolve(__dirname, "../lib/site-http-rules.mjs"), "utf8");
 		expect(config).toContain('source: "/.well-known/oauth-authorization-server"');
 	});
 });
