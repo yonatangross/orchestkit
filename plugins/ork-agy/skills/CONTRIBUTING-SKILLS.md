@@ -192,6 +192,8 @@ It does not go through `run-hook.mjs`, which fails open on a bundle error and de
 >
 > **Handler requirement**: Every `skill/<name>` reference must be registered in `src/hooks/src/entries/skill.ts`. `src/hooks/src/__tests__/registry.test.ts` checks the review gate's reference against the entry maps, and `src/hooks/scripts/check-committed-bundles.mjs` (CI) fails on any skill frontmatter reference that the shipped bundles have no handler for.
 
+> **Fail closed on a bundle mismatch**: `skill/*` handlers load from `dist/skill.mjs`, then `dist/pretool.mjs`. When both are present and their build ids differ (or either id line is present but unreadable), `bin/run-hook.mjs` exits 2 for every `skill/*` hook, whatever the event. That is right for the one handler registered today, `skill/review-post-gate` (PreToolUse, a security gate). It is wrong for an advisory handler: on UserPromptSubmit or Stop, exit 2 blocks the prompt or the stop. A non-security handler therefore does not belong under `skill/*`. Give it a script in the skill's own `scripts/` (see Lifetime above), or change the runner so the mismatch check applies per handler, in the same PR.
+
 ### Invocation Hooks (CC 2.1.89+)
 
 Shell commands that run when a skill activates — before the skill body is loaded. Use for precondition checks and setup:

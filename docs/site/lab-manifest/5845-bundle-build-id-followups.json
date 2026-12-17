@@ -1,0 +1,8 @@
+{
+  "slug": "5845-bundle-build-id-followups",
+  "source": "docs/fix--bundle-followups-5845/index.html",
+  "title": "Hook bundles: what the runner does with two id lines",
+  "description": "Pick the build id line of two hook bundles and see whether the runner loads the hook or blocks it, before and after the unreadable-id fix.",
+  "tags": ["hooks", "build", "fail-closed"],
+  "date": "2026-12-17"
+}

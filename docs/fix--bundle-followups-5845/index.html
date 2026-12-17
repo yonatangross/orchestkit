@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hook bundle build ids: which pairs the runner blocks</title>
+<meta name="description" content="Pick the build id line of two hook bundles and see whether the runner loads the hook or blocks it, before and after the unreadable-id fix. Every row is a case in run-hook-fail-closed.test.ts.">
+<style>
+body{margin:0;background:#0f1115;color:#e8eaf0;font:15px/1.6 system-ui,sans-serif}
+main{max-width:960px;margin:0 auto;padding:28px 20px 60px}
+h1{font-size:24px;margin:0 0 6px}p.sub{color:#9aa3b2;margin:0 0 20px}
+.card{background:#171a21;border:1px solid #2a2f3a;border-radius:10px;padding:16px 18px;margin:0 0 16px}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:760px){.cols{grid-template-columns:1fr}}
+select,pre{width:100%;box-sizing:border-box;background:#0b0d12;color:#e8eaf0;border:1px solid #2a2f3a;border-radius:8px;padding:10px;font:13px ui-monospace,Menlo,monospace}
+pre{white-space:pre-wrap;margin:8px 0 0;min-height:60px}
+.ok{color:#3ccf8e}.bad{color:#ef6461}.mute{color:#9aa3b2}
+label{display:block;margin:8px 0 4px;color:#9aa3b2}
+h2{font-size:15px;margin:0}
+button{background:#232838;color:#e8eaf0;border:1px solid #2a2f3a;border-radius:8px;padding:6px 12px;cursor:pointer}
+</style>
+</head>
+<body><main>
+<h1>Hook bundles: what the runner does with two id lines</h1>
+<p class="sub">Issue 5845. <code>bin/run-hook.mjs</code> compares the build id line of <code>skill.mjs</code> and <code>pretool.mjs</code> before it runs <code>skill/review-post-gate</code>. A line that was present but damaged used to read as "no id", so two damaged lines skipped the comparison.</p>
+<div class="card">
+  <div class="cols">
+    <div><label for="a">skill.mjs line 2</label>
+      <select id="a"></select></div>
+    <div><label for="b">pretool.mjs line 2</label>
+      <select id="b"></select></div>
+  </div>
+  <div class="cols">
+    <div><h2>Before the fix</h2><pre id="before"></pre></div>
+    <div><h2>After the fix</h2><pre id="after"></pre></div>
+  </div>
+  <p id="note" class="mute"></p>
+  <button id="copy">Copy as prompt</button>
+</div>
+<div class="card"><b>Scope:</b> <span class="mute">Only <code>skill/review-post-gate</code> (PreToolUse) is registered under <code>skill/*</code>. The runner blocks every <code>skill/*</code> hook on a mismatch whatever the event, so an advisory handler on UserPromptSubmit or Stop does not belong there (CONTRIBUTING-SKILLS.md).</span></div>
+<script>
+const LINES = {
+  good1: '// ork-build-id: aaaaaaaaaaaaaaaa',
+  good2: '// ork-build-id: bbbbbbbbbbbbbbbb',
+  trunc: '// ork-build-id: aaaa',
+  junk:  '// ork-build-id: not-a-hex-id',
+  none:  '// OrchestKit Hooks - bundle (no id line)'
+};
+const NAMES = {good1:'valid id aaaa...', good2:'valid id bbbb...', trunc:'truncated id', junk:'unreadable id', none:'no id line'};
+const kind = k => k.startsWith('good') ? 'id' : (k === 'none' ? 'none' : 'bad');
+// before: a damaged line read as null, same as no line
+const before = (a, b) => {
+  const x = kind(a) === 'id' ? LINES[a] : null, y = kind(b) === 'id' ? LINES[b] : null;
+  if (x === null && y === null) return {ok: true, t: 'loads skill.mjs (comparison skipped)'};
+  return x === y ? {ok: true, t: 'loads skill.mjs'} : {ok: false, t: 'exit 2: bundles from different builds'};
+};
+const after = (a, b) => {
+  if (kind(a) === 'bad' || kind(b) === 'bad') return {ok: false, t: 'exit 2: bundles from different builds (unreadable build id)'};
+  if (kind(a) === 'none' && kind(b) === 'none') return {ok: true, t: 'loads skill.mjs (dist built before stamping)'};
+  return LINES[a] === LINES[b] ? {ok: true, t: 'loads skill.mjs'} : {ok: false, t: 'exit 2: bundles from different builds'};
+};
+const A = document.getElementById('a'), B = document.getElementById('b');
+for (const s of [A, B]) for (const k of Object.keys(LINES)) s.add(new Option(NAMES[k] + ': ' + LINES[k], k));
+A.value = 'junk'; B.value = 'junk';
+const show = (el, r) => { el.textContent = r.t; el.className = r.ok ? 'ok' : 'bad'; };
+function go() {
+  const b = before(A.value, B.value), a = after(A.value, B.value);
+  show(document.getElementById('before'), b); show(document.getElementById('after'), a);
+  document.getElementById('note').textContent = b.ok !== a.ok ? 'This pair changes: the fix turns a silent pass into a block.' : 'Same result before and after.';
+}
+A.onchange = B.onchange = go; go();
+document.getElementById('copy').onclick = () => {
+  navigator.clipboard.writeText('Hook bundle build ids (issue 5845): skill.mjs line 2 = "' + LINES[A.value] + '", pretool.mjs line 2 = "' + LINES[B.value] + '". Expected runner result: ' + after(A.value, B.value).t + '.');
+};
+</script>
+</main></body></html>
