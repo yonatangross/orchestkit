@@ -111,8 +111,8 @@ def parse_frontmatter(text: str) -> tuple[dict, str]:
 # reading meta["tags"], meta["category"] etc. A top-level value wins. The value
 # here is the separator a list was joined with under metadata (the key is a
 # list to callers), or None for a plain string; examplePrompts joins on "|"
-# because a prompt may hold commas. Mirrors scripts/lib/parse-frontmatter.js
-# LIFT_SEPARATORS.
+# because a prompt may hold commas. Same table as LIFT_SEPARATORS in
+# scripts/lib/parse-frontmatter.js, enforced by tests/unit/test-parse-frontmatter.sh.
 LIFT_SEPARATORS: dict[str, str | None] = {
     "version": None,
     "author": None,

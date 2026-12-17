@@ -32,7 +32,7 @@ CURSOR = PLUGIN / ".cursor-plugin"
 COMMANDS = CURSOR / "commands"
 RULES = CURSOR / "rules"
 
-# Keep in lockstep with SKILL_SUBDIRS in scripts/_cursor-export.py.
+# Same tuple as SKILL_SUBDIRS in scripts/_cursor-export.py; test_skill_subdirs_match_exporter fails if they differ.
 SKILL_SUBDIRS = (
     "references",
     "rules",
@@ -172,7 +172,16 @@ def test_repo_local_rules_are_not_shipped() -> None:
     assert not leaked, f"repo-local rules leaked into the Cursor export: {leaked}"
 
 
+def test_skill_subdirs_match_exporter() -> None:
+    """SKILL_SUBDIRS above is a copy of the exporter's; both comments claim they match."""
+    source = (ROOT / "scripts" / "_cursor-export.py").read_text(encoding="utf-8")
+    match = re.search(r"^SKILL_SUBDIRS = \((.*?)\)", source, re.S | re.M)
+    assert match, "SKILL_SUBDIRS not found in scripts/_cursor-export.py"
+    assert tuple(re.findall(r'"([^"]+)"', match.group(1))) == SKILL_SUBDIRS
+
+
 TESTS = [
+    test_skill_subdirs_match_exporter,
     test_export_exists,
     test_no_placeholder_used_as_a_path,
     test_no_bare_same_skill_reference,

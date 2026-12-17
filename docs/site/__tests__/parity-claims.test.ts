@@ -14,7 +14,8 @@
 //      KNOWN_UNENFORCED is the backlog, one entry per claim. It only shrinks:
 //      fix the claim and delete its entry, never add one to land a change.
 //
-// Not covered here: src/ hook comments (the other half of #3713).
+// The src/, scripts/ and bin/ comments were swept by hand under #3713; this scan does
+// not read them.
 
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
@@ -119,6 +120,39 @@ describe("the DID document and the signature directory share one key", () => {
 		expect(sigKey.x, "directory key has no x").toBeTruthy();
 		expect(didKey.x).toBe(sigKey.x);
 		expect(didKey.kid).toBe(sigKey.kid);
+	});
+});
+
+describe("the DID document and the ai-catalog name the same host identity", () => {
+	// app/api/well-known/did/route.ts builds its did:web id with a copy of the
+	// HOST_ID expression in lib/discovery.ts. The comment claimed the two never
+	// name different identities and named no check; this is the check.
+	it("publishes the id the catalog host identifier points at", async () => {
+		const did = (await (await import("@/app/api/well-known/did/route")).GET().json()) as {
+			id: string;
+		};
+		const { discoveryResponse } = await import("@/lib/discovery");
+		const catalog = (await discoveryResponse("catalog").json()) as {
+			host: { identifier: string; trustManifest: { identity: string } };
+		};
+		expect(did.id).toBe(catalog.host.identifier);
+		expect(did.id).toBe(catalog.host.trustManifest.identity);
+	});
+});
+
+describe("the hero poster frames the factory the way the canvas does", () => {
+	// app/global.css says its poster transform mirrors PORTRAIT_FILL and
+	// PORTRAIT_ANCHOR_Y in components/world/factory-ride.tsx. Compare the numbers.
+	it("uses the same scale and vertical anchor", () => {
+		const ride = readFileSync(resolve(SITE_ROOT, "components/world/factory-ride.tsx"), "utf8");
+		const css = readFileSync(resolve(SITE_ROOT, "app/global.css"), "utf8");
+		const fill = ride.match(/const PORTRAIT_FILL = ([\d.]+);/)?.[1];
+		const anchor = ride.match(/const PORTRAIT_ANCHOR_Y = ([\d.]+);/)?.[1];
+		expect(fill, "PORTRAIT_FILL not found in factory-ride.tsx").toBeTruthy();
+		expect(anchor, "PORTRAIT_ANCHOR_Y not found in factory-ride.tsx").toBeTruthy();
+		const posterRule = css.slice(css.indexOf("Same values as PORTRAIT_FILL"));
+		expect(posterRule).toContain(`transform: scale(${fill})`);
+		expect(posterRule).toContain(`transform-origin: center ${Math.round(Number(anchor) * 100)}%`);
 	});
 });
 

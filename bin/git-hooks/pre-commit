@@ -1,6 +1,6 @@
 #!/bin/bash
 # Git Pre-commit Hook for OrchestKit Plugin
-# Mirrors CI checks - fail fast locally before pushing
+# A local subset of CI's checks, to fail fast before pushing. Not an exact mirror and nothing checks that they agree.
 # Version: 3.0.0 — added frontmatter schema + test-case rule validation
 
 set -uo pipefail
@@ -62,7 +62,7 @@ if [[ -n "$JSON_FILES" ]]; then
   [[ $JSON_ERRORS -eq 0 ]] && echo "OK" || ERRORS=$((ERRORS + JSON_ERRORS))
 fi
 
-# ===== 4. Component Counts Validation (mirrors CI) =====
+# ===== 4. Component Counts Validation (runs bin/validate-counts.sh, which plugin-validation.yml also runs) =====
 echo -n "  Validating component counts... "
 if [[ -x "bin/validate-counts.sh" ]]; then
   if ! ./bin/validate-counts.sh >/dev/null 2>&1; then

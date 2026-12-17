@@ -32,12 +32,13 @@ SLEEP_BETWEEN="${SLEEP_BETWEEN:-1}"
 
 note() { echo "[backfill] $*"; }
 
-# Portable sha256 of stdin → bare hex (must match cc-file-adoption-issues.sh).
+# Portable sha256 of stdin → bare hex (same as cc-file-adoption-issues.sh; the backfill test hashes a reference).
 sha256_hex() {
   if command -v sha256sum >/dev/null 2>&1; then sha256sum | cut -d' ' -f1; else shasum -a 256 | cut -d' ' -f1; fi
 }
 
-# MUST stay byte-identical to cc-file-adoption-issues.sh's normalize_ref — strip a
+# Byte-identical to cc-file-adoption-issues.sh's normalize_ref, enforced by
+# tests/integration/test-cc-backfill-changelog-ref.sh (compares the sed program) — strip a
 # leading bullet marker + collapse/trim whitespace so the backfilled key matches the
 # filer's key for the same line (#2041).
 normalize_ref() {

@@ -65,7 +65,8 @@ export function GET() {
 				annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
 			},
 		],
-		// tools[] mirrors tools/list on the live server: three advertised tools.
+		// tools[] lists the same three advertised tools as tools/list on the live server, pinned by
+		// __tests__/mcp-skill-card-install-picker.test.ts.
 		// orchestkit_install and orchestkit_host_support remain callable as
 		// deprecated aliases but are not advertised (app/api/mcp/route.ts).
 	};

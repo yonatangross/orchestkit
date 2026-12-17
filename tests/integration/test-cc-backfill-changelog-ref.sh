@@ -160,6 +160,18 @@ else
   log_fail "cross-format parity" "expected hash $EXPECTED_HASH for bulleted body (see $ORK_TMP/bf-6.out)"
 fi
 
+# The backfill script says its normalize_ref is byte-identical to the filer's (#3713).
+# Compare the sed program text of the two functions; behaviour tests above only run
+# the backfill copy against this file's own reference.
+nr_body() { grep -a -A2 '^normalize_ref()' "$1" | grep -a "sed -E" | sed -E 's/^[[:space:]]+//'; }
+BF_NR=$(nr_body scripts/cc-backfill-changelog-ref.sh)
+FILER_NR=$(nr_body scripts/cc-file-adoption-issues.sh)
+if [ -n "$BF_NR" ] && [ "$BF_NR" = "$FILER_NR" ]; then
+  log_pass "normalize_ref sed program identical in the backfill and the filer"
+else
+  log_fail "normalize_ref drift" "backfill='$BF_NR' filer='$FILER_NR'"
+fi
+
 echo "========================================================="
 echo -e "Passed: ${GREEN}${PASS}${NC}  Failed: ${RED}${FAIL}${NC}"
 [ "$FAIL" -eq 0 ]

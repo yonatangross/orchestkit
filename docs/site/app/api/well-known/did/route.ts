@@ -17,8 +17,8 @@ import { SITE } from "@/lib/constants";
 
 export const revalidate = false;
 
-// Derived from the host, the same way ai-catalog derives HOST_ID, so the two
-// never name different identities.
+// Copy of the HOST_ID expression in lib/discovery.ts (the ai-catalog identity), enforced by
+// __tests__/parity-claims.test.ts, which compares this id with the catalog identity.
 const DID = `did:web:${SITE.domain.replace(/^https?:\/\//, "")}`;
 // Mirror of the JWK in http-message-signatures-directory/route.ts (kid must match;
 // enforced by __tests__/parity-claims.test.ts, which compares x and kid).

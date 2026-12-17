@@ -9,7 +9,7 @@
 #   skills : src/skills/*/SKILL.md      vs  tests/evals/skills/*.eval.yaml
 #   agents : src/agents/*.md            vs  tests/evals/agents/*.eval.yaml
 #
-# Enumeration mirrors scripts/eval/static-analysis.sh (SKILL.md presence for
+# Enumeration follows scripts/eval/static-analysis.sh (a hand copy, nothing checks it: SKILL.md presence for
 # skills, top-level *.md for agents), so src/shared/ and src/agents/shared/
 # are naturally excluded (no SKILL.md / not top-level) and never counted.
 #

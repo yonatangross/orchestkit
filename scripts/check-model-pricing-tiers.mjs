@@ -33,7 +33,7 @@
  *   node scripts/check-model-pricing-tiers.mjs           print the comparison
  *   node scripts/check-model-pricing-tiers.mjs --check   same, exit non-zero on 1/2/3
  *
- * Reads only. The binary lookup mirrors derive-cc-output-keys.mjs (native
+ * Reads only. The binary lookup is a copy of derive-cc-output-keys.mjs's (nothing checks they agree; native
  * installer versions dir first, then PATH with symlinks resolved).
  */
 import { existsSync, readFileSync, readdirSync, realpathSync, statSync } from 'node:fs';

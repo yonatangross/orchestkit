@@ -4,8 +4,13 @@
 /**
  * Tests for normalizeInput() from run-hook.mjs
  *
- * Mirrors the actual implementation in bin/run-hook.mjs (lines 92-147)
- * since the .mjs module has top-level side effects that prevent direct import.
+ * Runs a COPY of normalizeInput from bin/run-hook.mjs, because the .mjs module has
+ * top-level side effects that prevent direct import. Nothing checks the copy, and it has
+ * already drifted: the real function also falls back to CLAUDE_SESSION_ID and
+ * CLAUDE_PROJECT_DIR, resolves cwd through projectDirFromCwd, sets plugin_root, skips the
+ * agent_type backfill for skill/review-post-gate and copies parent_agent_id. A pass here
+ * does not prove run-hook.mjs. Proper fix: move normalizeInput into an importable module
+ * (#3713).
  *
  * @see src/hooks/bin/run-hook.mjs — normalizeInput, isValidPath
  */
@@ -13,7 +18,7 @@
 import { describe, it, expect } from 'vitest';
 
 // ---------------------------------------------------------------------------
-// Mirror implementations (safe to import in test context)
+// Copies of the run-hook.mjs functions (not the real code, see the header)
 // ---------------------------------------------------------------------------
 
 function isValidPath(s: unknown): s is string {
@@ -66,7 +71,7 @@ function normalizeInput(input: Record<string, unknown>): Record<string, unknown>
   if ((input as Record<string, unknown>).agent_id && !toolInput.agent_id) {
     toolInput.agent_id = (input as Record<string, unknown>).agent_id;
   }
-  // Mirror of the real impl: non-enumerable internal marker (sc34 review
+  // Copy of the real impl's non-enumerable internal marker (sc34 review
   // finding) — readable, invisible to Object.keys / JSON.stringify / spread.
   Object.defineProperty(input, '__orkEmptyPayload', {
     value: emptyPayload,

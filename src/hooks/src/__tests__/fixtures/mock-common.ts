@@ -190,15 +190,16 @@ export function mockCommonBasic(
         permissionDecisionReason: reason,
       },
     })),
-    // Mirrors the real outputPreToolAdvisory: user (systemMessage) + Claude
+    // Same result as the real outputPreToolAdvisory: user (systemMessage) + Claude
     // (additionalContext), and deliberately NO permissionDecision (#2947).
+    // Enforced by mock-parity.test.ts, which compares it with the real function.
     outputPreToolAdvisory: vi.fn((message: string): HookResult => ({
       continue: true,
       systemMessage: message,
       hookSpecificOutput: { hookEventName: 'PreToolUse', additionalContext: message },
     })),
-    // Mirrors the real outputPreToolModelHint: Claude only, no systemMessage,
-    // no permissionDecision (#4652).
+    // Same result as the real outputPreToolModelHint: Claude only, no systemMessage,
+    // no permissionDecision (#4652). Enforced by mock-parity.test.ts.
     outputPreToolModelHint: vi.fn((message: string): HookResult => ({
       continue: true,
       suppressOutput: true,

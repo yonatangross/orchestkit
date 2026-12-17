@@ -26,11 +26,10 @@ import os
 import sys
 import unicodedata
 
-# The closed vocabulary from src/rules/visual-style.md. Keep BYTE-IDENTICAL to
-# the rule's table — codepoints (not literal glyphs) so this source stays pure
-# ASCII and the set is unambiguous. The drift-guard test
-# (tests/unit/visual-style-vocab.test.js) asserts this set matches the rule doc
-# and the workflow, so edits here must be mirrored there.
+# The closed vocabulary from src/rules/visual-style.md, copied by hand as codepoints
+# (not literal glyphs) so this source stays pure ASCII. Nothing compares the members with
+# the rule's table: tests/integration/test-visual-style-validator.sh pins only the SIZE
+# (21) and that the workflow carries no second copy, so change the rule and this set together.
 VOCAB = {
     # Core 13 (12 + the v3 caveat glyph)
     "✅",  # white check mark

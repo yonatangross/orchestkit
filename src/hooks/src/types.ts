@@ -79,8 +79,8 @@ export interface HookInput {
    * Permission mode (CC 2.1.25: dontAsk mode makes quality gates warn-only;
    * CC 2.1.88: 'auto' mode, classifier-based approval).
    *
-   * The union mirrors CC 2.1.222's own mode enum verbatim, read from the
-   * binary: `acceptEdits | auto | bypassPermissions | default | dontAsk | plan`.
+   * The union was copied from CC 2.1.222's own mode enum, read from the
+   * binary (not re-read since, and nothing checks it): `acceptEdits | auto | bypassPermissions | default | dontAsk | plan`.
    * It previously listed only 4, so `bypassPermissions` — the mode
    * `--dangerously-skip-permissions` selects — was not expressible and no hook
    * could gate on it.

@@ -1,6 +1,7 @@
 #!/bin/bash
 # Git Pre-push Hook for OrchestKit Plugin
-# Mirrors CI version-check.yml - fail fast locally before pushing
+# Fail fast locally before pushing. The branch skip pattern is the file version-check.yml also reads
+# (scripts/ci/version-skip-pattern.sh); the other checks are written separately and nothing compares them with CI.
 # Version: 1.0.0
 
 set -uo pipefail
@@ -763,7 +764,7 @@ else
   echo "SKIP (verify-imports.js not found)"
 fi
 
-# ===== Unit Tests (mirrors CI exactly) =====
+# ===== Unit Tests (same discovery rule as CI's scripts/ci/run-tests.sh, not an exact mirror: this hook has modes CI lacks) =====
 #
 # HQ_CI_ONLY=1 is the lane switch for a push whose diff is already gated by
 # CI's required checks: the unit tier is skipped, and with it every headless

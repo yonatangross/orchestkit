@@ -1099,7 +1099,8 @@ article blockquote {
   object-fit: cover;
   opacity: 0.4;
 }
-/* Mirrors PORTRAIT_FILL / PORTRAIT_ANCHOR_Y in factory-ride.tsx. The poster
+/* Same values as PORTRAIT_FILL / PORTRAIT_ANCHOR_Y in factory-ride.tsx, enforced by
+   __tests__/parity-claims.test.ts. The poster
    is the LCP image and is what a phone shows before any frame decodes, so
    it must frame the factory the same way the canvas will or the hero
    visibly re-frames the moment the ride takes over. `object-position`
