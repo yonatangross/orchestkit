@@ -22,11 +22,12 @@ button{background:#111;color:#fff;border:0;border-radius:8px;padding:9px 16px;fo
 code{background:#f4f4f4;padding:1px 4px;border-radius:4px}
 #out{margin-top:10px;font-size:15px}
 </style>
-<!-- ork-lab-head:start --><meta property="og:type" content="website"><meta property="og:site_name" content="OrchestKit"><meta property="og:title" content="Every catalog count is a claim unless marked as usage"><meta property="og:description" content="Every count of a catalog noun is a claim at any size and any digit width, in prose, hyphen form, frontmatter, any table column or wrapped across a line, and must equal the tree. A usage phrase exempts only the count it governs, and catalog phrasing next to a count (&quot;ship with OrchestKit&quot;) wins over it. Try the rule on your own text."><meta property="og:url" content="https://orchestkit.dev/lab/docs-facts-scan-all-5827-r6.html"><meta property="og:image" content="https://orchestkit.dev/opengraph-image"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Every catalog count is a claim unless marked as usage"><meta name="twitter:description" content="Every count of a catalog noun is a claim at any size and any digit width, in prose, hyphen form, frontmatter, any table column or wrapped across a line, and must equal the tree. A usage phrase exempts only the count it governs, and catalog phrasing next to a count (&quot;ship with OrchestKit&quot;) wins over it. Try the rule on your own text."><meta name="twitter:image" content="https://orchestkit.dev/opengraph-image"><!-- ork-lab-head:end --></head>
+</head>
 <body>
 <main>
 <h1>Every catalog count is a claim unless marked as usage</h1>
-<p class="small">Branch: feat/docs-facts-scan-all-5827-r6. Issue #5827.</p>
+<p class="small">Branch: feat/docs-facts-scan-all-5827-r7. Issue #5827.</p>
+<div class="verdict"><b>Latest review, fixed in this branch:</b> two README lines main rejects were accepted. (1) A unit word exempts a number only when it is the counted noun: "14 characters" is a measure, "14 character design agents" counts agents. (2) An ignore reason that starts with <code>*</code>, <code>/</code>, <code>&gt;</code> or <code>-</code> is invalid, as on main, and it still needs two real words.</div>
 <div class="verdict"><b>Round 4 review, fixed in this branch:</b> (1) a usage phrase or a run row exempts only the count it describes, and catalog phrasing next to a count wins: "Up to 14 skills ship with OrchestKit" and "## Phase 2: OrchestKit ships 14 agents" fail, "up to 14 agents per run" passes; (2) a bare number in column zero is read against its header ("| Skills | Platform |" over "| 14 | OrchestKit |" fails); (3) only an identified history section (CHANGELOG.md, release notes, a "What's New", "Version History" or "Registry changelog" heading in markdown) is skipped, not any line after a mention of the word, and compat-table markers count only in the two generated files the compat test pins; (4) any digit width ("ships 10000 skills") and a claim wrapped across a line break inside one paragraph fail.</div>
 <div class="verdict"><b>Before (r4):</b> the gate guessed which phrasings are catalog claims ("ships N", a catalog heading) and let every other skill, agent or command count under 20 through. Natural phrasings sat in that gap: "ships 35 skills, 14 agents and 14 commands", "OrchestKit: 14 skills", "a 14-skill plugin", a frontmatter description, a "| Skills | 14 |" table row. <b>After:</b> the default is inverted. Every count of a catalog noun is a claim at any size, in prose, in the hyphen form, with one word between number and noun ("14 core skills"), and in a table row or column. It must equal the total, or a subset the text names. Only an explicit, tested usage list ("up to 14 agents per run", "5 parallel agents", "the Phase 2 agents", a skill's own effort or Tier rows) or a <code>docs-facts-ignore</code> marker with a reason exempts it. Unknown means claim.</div>
 
@@ -55,6 +56,13 @@ Launch it with the Phase 2 agents, then 5 parallel agents.
 76 skills listed on Devin (docs-facts-ignore: dated Devin measurement)
 Up to 14 skills ship with OrchestKit.
 OrchestKit ships 10000 skills.
+
+OrchestKit ships 14 character design agents.
+
+OrchestKit ships 14 agents. docs-facts-ignore: > verified example
+
+The limit is 14 characters.
+
 OrchestKit ships 14
 core skills.
 
@@ -79,15 +87,15 @@ const SUBSETS=[
 const USAGE_B=/(?:\b(?:up\s+to|at\s+(?:most|least)|max(?:imum)?(?:\s+of)?|no\s+more\s+than|(?:fewer|less|more|greater)\s+than|spawn(?:s|ed|ing)?|launch(?:es|ed|ing)?|dispatch(?:es|ed|ing)?|runs?|running|pick(?:s|ed)?|select(?:s|ed)?|load(?:s|ed)?|using|top|remaining)|[<>]=?)\s+(?:(?:the|its|their|a|another|only|just|all)\s+)*$/i;
 const USAGE_A=/^\s*(?:in\s+parallel|at\s+once|concurrently|per\s+(?:run|pass|wave|task|turn|session|request|call|step|phase|batch)\b|across\s+\d+\s+(?:phases|waves|steps)\b|(?:it|they)\s+(?:uses?|spawns?|loads?|runs?)\b|(?:implement|investigat|review|evaluat|validat|collaborat)\w*\b|(?:(?:read-only|parallel)\s+)*(?:fan-out|team|brainstorm|pipeline|ceiling|cap|limit)\b)/i;
 const STEP=/\b(?:phase|tier|stage|step|wave|round|level|pass)\s*$/i;
-const STOP='of|or|and|to|in|on|at|for|from|the|a|an|by|per|so|as|every|each|is|are|was|were|than|with|s|ms|sec|min|minutes?|seconds?|kb|mb|tokens?|lines?|characters?';
+const STOP='of|or|and|to|in|on|at|for|from|the|a|an|by|per|so|as|every|each|is|are|was|were|than|with|s|ms|sec|min|minutes|seconds|kb|mb|tokens|lines|characters';
 const CAT_B=/(?:\borchestkit(?:'s)?|\bship(?:s|ped|ping)?|\bbundl(?:es|ed))\s+(?:(?:with|the|its|a|all|only|just|up\s+to|at\s+(?:most|least)|over|about|around)\s+)*$/i;
 const CAT_A=/^\s*(?:(?:are\s+|is\s+)?(?:ship(?:s|ped)?|bundled|included)\b|(?:in|with|from)\s+(?:orchestkit|the\s+(?:ork\s+)?(?:plugin|catalog))\b)/i;
-const NOUN=new RegExp(`(?<![\\w.#$/@:,-])(\\d{1,3}(?:,\\d{3})+|\\d+)\\+?(?:-|[ ](?:(?!(?:${STOP})[ ])([A-Za-z][\\w-]*)[ ])?)(skills?|agents?|hooks?|commands?|wrappers?)\\b(?![.\\/-]\\w)`,'gi');
+const NOUN=new RegExp(`(?<![\\w.#$/@:,-])(\\d{1,3}(?:,\\d{3})+|\\d+)\\+?(?:-|[ ](?:(?!(?:${STOP})[ ]|(?:minute|second|token|line|character)[ ](?:skill|agent|hook|command|wrapper)\\b)([A-Za-z][\\w-]*)[ ])?)(skills?|agents?|hooks?|commands?|wrappers?)\\b(?![.\\/-]\\w)`,'gi');
 const CELL=/^(?:(\w+)\s+)?(skills?|agents?|hooks?|commands?|wrappers?)$/i;
 function fam(w){let k=w.toLowerCase().replace(/s$/,'');return k==='wrapper'?'command':k;}
 function reasonOk(line){
   const at=line.indexOf('docs-facts-ignore');if(at<0)return null;
-  const rest=line.slice(at+17);if(rest[0]!==':')return false;
+  const rest=line.slice(at+17);if(!/^:\s*[^\s*\/>-]/.test(rest))return false;
   const words=rest.slice(1).split(/-->|\*\/|\}|\)/)[0].replace(/[^A-Za-z0-9\s-]/g,' ').split(/\s+/).filter(w=>/[A-Za-z]{2,}/.test(w)&&!/^(reason|why|todo|tbd)$/i.test(w));
   return words.length>=2;
 }
@@ -121,6 +129,8 @@ function scan(text){
       if(m[2]&&/^(?:parallel|concurrent|background)$/i.test(m[2]))continue;
       judge(hits,i,m[0],+m[1].replace(/,/g,''),fam(m[3]),all.slice(Math.max(0,m.index-48),m.index+m[0].length+48));
     }
+    // Two plain words after the number, the first a singular unit: "14 character design agents".
+    for(const m of line.matchAll(/(?<![\w.#$\/@:,-])(\d+) (?:minute|second|token|line|character) (?!(?:of|or|and|to|in|on|at|for|from|the|a|an|by|per) )[A-Za-z][\w-]* (skills|agents|hooks|commands|wrappers)\b/gi))judge(hits,i,m[0],+m[1],fam(m[2]),line);
     if(/^\s*\|/.test(line)){
       const cells=line.trim().replace(/^\||\|$/g,'').split('|').map(c=>c.trim());
       if(cells.every(c=>/^:?-{2,}:?$/.test(c))){header=prev;prev=null;return;}
@@ -148,5 +158,5 @@ document.getElementById('copy').onclick=()=>{
 document.getElementById('scan').click();
 </script>
 </main>
-<!-- ork-lab-chrome:start --><footer id="ork-lab-chrome" style="position:relative;z-index:2147483000;clear:both;box-sizing:border-box;width:100%;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 24px;margin:48px 0 0;padding:16px 24px;border:0;border-top:1px solid rgba(148,163,184,.25);background:#0d1017;color:#cbd5e1;font:14px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;text-align:left"><a href="/" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0;color:#f8fafc;font-weight:700">OrchestKit</a><nav aria-label="OrchestKit site" style="display:flex;flex-wrap:wrap;gap:8px 20px;margin:0;padding:0"><a href="/docs" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">Read the docs</a><a href="/docs/getting-started/installation" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">Install</a><a href="/docs/showcase/lab" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">More playgrounds</a><a href="https://github.com/yonatangross/orchestkit" rel="noopener" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">GitHub</a></nav></footer><script>(function(){var f=document.getElementById("ork-lab-chrome"),framed;try{framed=window.self!==window.top}catch(e){framed=true}if(framed){if(f)f.remove();return}var h=location.hostname;if(h==="localhost"||h==="127.0.0.1")return;function dc(s){return s.replace(/(?:%[0-9A-Fa-f]{2})+/g,function(r){try{return decodeURIComponent(r)}catch(e){return r.replace(/%([0-7][0-9A-Fa-f])/g,function(m,h){return String.fromCharCode(parseInt(h,16))})}})}function bad(s){var i,r,j;for(i=s.indexOf("%");i>=0;i=s.indexOf("%",i+1)){if(!/^%[0-9A-Fa-f]{2}$/.test(s.slice(i,i+3)))return true}r=s.match(/(?:%[0-9A-Fa-f]{2})+/g)||[];for(j=0;j<r.length;j++){try{decodeURIComponent(r[j])}catch(e){return true}}return false}function cs(s){if(!/[@%\uFF20\uFE6B]/.test(s))return[s,0];if(s.indexOf("%")>=0&&bad(s))return[":bad",1];var d=s,i,n;for(i=0;i<5;i++){n=dc(d);if(n===d)break;d=n}if(dc(d)!==d)return[":bad",1];d=d.replace(/[\uFF20\uFE6B]/g,"@");var m=d.search(/[?#]/),h=m>=0?d.slice(0,m):d,a=h.lastIndexOf("@");if(a<=0&&m<0)return[s,0];return[(a>0?h.slice(a+1):h).replace(/\//g,"%2F"),m>=0?1:0]}function ap(p){if(!/[@%\uFF20\uFE6B]/.test(p))return p;var a=p.split("/"),o=[],i,r;for(i=0;i<a.length;i++){r=cs(a[i]);o.push(r[0]);if(r[1])break}return o.join("/")}function ar(r){try{var u=new URL(r);if(u.origin!=="null")return u.origin+ap(u.pathname)}catch(e){}return ap(r.split(/[?#]/)[0])}try{var b=JSON.stringify({project_id:"orchestkit",events:[{name:"page_view",path:ap(location.pathname),referrer:ar(document.referrer||""),timestamp:new Date().toISOString()}]});fetch("/api/analytics",{method:"POST",headers:{"Content-Type":"application/json"},body:b,keepalive:true,referrerPolicy:"no-referrer",credentials:"omit"}).catch(function(){return null});}catch(e){return null}})();</script><!-- ork-lab-chrome:end --></body>
+</body>
 </html>

@@ -1,6 +1,6 @@
 {
-  "slug": "docs-facts-scan-all-5827-r6",
-  "source": "docs/feat--docs-facts-scan-all-5827-r6/index.html",
+  "slug": "docs-facts-scan-all-5827-r7",
+  "source": "docs/feat--docs-facts-scan-all-5827-r7/index.html",
   "title": "Every catalog count is a claim unless marked as usage",
   "description": "Every count of a catalog noun is a claim at any size and any digit width, in prose, hyphen form, frontmatter, any table column or wrapped across a line, and must equal the tree. A usage phrase exempts only the count it governs, and catalog phrasing next to a count (\"ship with OrchestKit\") wins over it. Try the rule on your own text.",
   "tags": [
