@@ -27,7 +27,7 @@
 </head>
 <body><main>
 <h1>When bun install would write into another checkout</h1>
-<p class="sub">Branch fix/bun-guard-small-5771. The worktree is /wt. /wt/node_modules and /wt/hooks/node_modules are symlinks into the main checkout. /wt/app has a real one. The verdicts were recorded from the guard.</p>
+<p class="sub">Branch fix/bun-guard-small-5771. The worktree is /wt. /wt/node_modules and /wt/hooks/node_modules are symlinks into the main checkout. /wt/app has a real one, and so has /wt/pkgs/tool. The workspace list of /wt names pkgs/*. The verdicts were recorded from the guard.</p>
 <section><h2>Pick a command</h2>
 <label for="pick">Run in /wt</label>
 <select id="pick"></select>
@@ -46,9 +46,11 @@ const cases = [
   ["git pull && bun install && bun test", MAIN, "/wt/node_modules", "A step in a plain list is read too. git pull does not move the shell or the link."],
   ["cd hooks && bun install 2>&1 | tail -5", MAIN, "/wt/hooks/node_modules", "After cd DIR && only DIR counts."],
   ["cd app && bun install", OWN, null, "The starting directory is linked, but bun never runs there."],
+  ["cd pkgs/tool && bun install", OWN, null, "The workspace list matches pkgs/tool, but its package.json has no name, so bun does not take it as a member and installs right there."],
   ["unlink node_modules && bun install", OWN, null, "This is the fix itself. A command that may change the link ends the certainty."],
   ["bun install --dry-run", NONE, null, "The flag leaves node_modules alone."],
   ["bun --cwd hooks install", NONE, null, "Bun 1.4.5 looks for a script named install here and fails."],
+  ["git checkout missing-branch && bun install", NONE, "/wt/node_modules", "Known behaviour: the guard reads the line before it runs, so it cannot know that the checkout will fail and bun will not start."],
   ['cd "$DIR" && bun install', "writes wherever $DIR points", null, "Known limit: the directory is not certain, so the guard allows it and does not ask."],
   ["timeout 60 bun install", MAIN, null, "Known limit: wrappers are not read, so this write is missed."]
 ];

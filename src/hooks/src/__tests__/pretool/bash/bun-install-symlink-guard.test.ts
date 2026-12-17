@@ -8,12 +8,13 @@
 import { execFileSync } from 'node:child_process';
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { HookInput } from '../../../types.js';
 import { bunInstallSymlinkGuard } from '../../../pretool/bash/bun-install-symlink-guard.js';
 import { guards } from '../../../pretool/guards.js';
 
+const PROBE = new URL('../../../lib/fs-probe.ts', import.meta.url).href;
 const DEPS = { dependencies: { lib: '1.0.0', other: '1.0.0' } };
 let base: string;
 let root: string;
@@ -22,18 +23,26 @@ const manifest = (dir: string, body: unknown): void => {
   mkdirSync(join(root, dir), { recursive: true });
   writeFileSync(join(root, dir, 'package.json'), typeof body === 'string' ? body : JSON.stringify(body));
 };
+const file = (path: string, text: string): void => {
+  mkdirSync(dirname(join(root, path)), { recursive: true });
+  writeFileSync(join(root, path), text);
+};
 const link = (dir: string): void => {
   mkdirSync(join(root, dir), { recursive: true });
   symlinkSync(join(root, 'shared'), join(root, dir, 'node_modules'));
 };
 
-/** `wt` and its `hooks`, `my dir` and `pkgs/a` (a workspace member) are the linked side; `real` and `free` are not. */
+/**
+ * `wt` and its `hooks`, `my dir`, `pkgs/a` (a workspace member) and `pkgs/u` (listed, but no member
+ * because it has no name) are the linked side; `real` and `free` are not.
+ */
 function fixture(): void {
   rmSync(root, { recursive: true, force: true });
   mkdirSync(join(root, 'shared'), { recursive: true });
   manifest('wt', { workspaces: ['pkgs/*'], ...DEPS });
-  for (const dir of ['wt/hooks', 'wt/my dir', 'wt/real', 'free', 'free/linked', 'home/proj', 'cdpath/hooks', 'wt/pkgs/a']) manifest(dir, DEPS);
-  for (const dir of ['wt', 'wt/hooks', 'wt/my dir', 'free/linked', 'home/proj', 'wt/nopkg', 'wt/pkgs/a']) link(dir);
+  for (const dir of ['wt/hooks', 'wt/my dir', 'wt/real', 'free', 'free/linked', 'home/proj', 'cdpath/hooks', 'wt/pkgs/u']) manifest(dir, DEPS);
+  manifest('wt/pkgs/a', { name: 'a', ...DEPS });
+  for (const dir of ['wt', 'wt/hooks', 'wt/my dir', 'free/linked', 'home/proj', 'wt/nopkg', 'wt/pkgs/a', 'wt/pkgs/u']) link(dir);
   mkdirSync(join(root, 'wt/real/node_modules'));
   symlinkSync(join(root, 'wt/hooks'), join(root, 'wt/alias'));
   symlinkSync(join(root, 'wt/hooks'), join(root, 'free/alias'));
@@ -98,6 +107,8 @@ describe.each(BUN)('%s', (bun) => {
     ['git pull\n\ncd hooks &&\n  X\necho done', 'wt/hooks'],
     ['cd missing; X', 'wt'],
     ['X && echo "done $(date)"', 'wt'],
+    ['git rev-parse HEAD; X', 'wt'],
+    ['export PATH="@/bin:$PATH"; X', 'wt'],
   ])('denies %s', (shape, where) => {
     const command = shape.replaceAll('X', bun);
     expect(verdict(command)).toBe(where);
@@ -119,6 +130,9 @@ describe.each(BUN)('%s', (bun) => {
     'if false; then X; fi', 'for d in real; do X; done', 'while false; do X; done', 'case a in b) X;; esac', 'f() { X; }', '{ cd real; X; }', 'cd real & X', 'X & unlink node_modules', 'X | unlink node_modules',
     'eval "X"', "bash -c 'X'", 'alias bun=true; X', 'bun() { :; }; X', 'env -C real X', 'cat <<EOF\nX\nEOF', 'X <<EOF\nEOF', "echo 'X'", 'echo "\nX\n"', '# X',
     'X > missing/out.log', 'X < missing', 'X; fi', 'X && && echo', '(X', "X; echo 'open", 'X |& tail',
+    'git rev-parse -q --verify nosuch && X', 'git show HEAD:nosuch && X', 'git show HEAD:nosuch || exit 0; X',
+    'PATH=/usr/bin:$PATHS; X', 'PATH=$PATH_S X', "export PATH='$PATH'; X", "PATH='$PATH' X", 'path=/x; X',
+    'HOME=/x X', 'NPM_CONFIG_USERCONFIG=/x X', 'echo dry-run=true > .npmrc; X',
   ])('allows %s', (shape) => expect(verdict(shape.replaceAll('X', bun))).toBe('allow'));
 });
 
@@ -144,11 +158,133 @@ describe('the directory bun writes in', () => {
     ['an empty list', { workspaces: [], ...DEPS }, 'wt/pkgs/a'],
     ['an exclusion', { workspaces: ['pkgs/*', '!pkgs/a'], ...DEPS }, 'allow'],
     ['a pattern it does not read', { workspaces: ['p*/a'], ...DEPS }, 'allow'],
+    ['a path it does not read', { workspaces: ['pkgs//a'], ...DEPS }, 'allow'],
     ['a package.json it cannot parse', '{ // note\n}', 'allow'],
   ])('reads a workspace root with %s', (_, body, where) => {
     manifest('wt', body);
     expect(verdict('bun install', 'wt/pkgs/a')).toBe(where);
   });
+
+  describe.each(['bun install', 'bun add zod'])('in a listed directory that bun does not take as a member: %s', (command) => {
+    it.each([
+      ['no name', ['pkgs/*'], 'pkgs/a', DEPS],
+      ['no name, exact path', ['pkgs/a'], 'pkgs/a', DEPS],
+      ['an empty name', ['pkgs/*'], 'pkgs/a', { name: '', ...DEPS }],
+      ['a name that is not a string', ['pkgs/*'], 'pkgs/a', { name: 5, ...DEPS }],
+      ['a dot directory', ['*'], '.tool', { name: 'a', ...DEPS }],
+      ['a dot directory on the way', ['pkgs/**'], 'pkgs/x/.h/a', { name: 'a', ...DEPS }],
+      ['a nested node_modules', ['pkgs/**'], 'pkgs/x/node_modules/q', { name: 'a', ...DEPS }],
+    ])('allows %s', (_, workspaces, dir, body) => {
+      manifest('wt', { workspaces, ...DEPS });
+      manifest(`wt/${dir}`, body);
+      expect(verdict(command, `wt/${dir}`)).toBe('allow');
+      expect(verdict(`cd ${dir} && ${command}`)).toBe('allow');
+    });
+  });
+
+  it.each([
+    ['a dot directory named by its path', ['.tool'], '.tool'],
+    ['a wildcard under a dot directory', ['.tools/*'], '.tools/a'],
+    ['the directory of a deep list itself', ['pkgs/**'], 'pkgs'],
+    ['a deep list, two levels down', ['pkgs/**'], 'pkgs/x/y'],
+    ['one list entry that skips it and one that names it', ['*', '.tool'], '.tool'],
+  ])('takes as a member: %s', (_, workspaces, dir) => {
+    manifest('wt', { workspaces, ...DEPS });
+    manifest(`wt/${dir}`, { name: 'm' });
+    expect(verdict('bun install', `wt/${dir}`)).toBe('wt');
+  });
+
+  describe('a workspace root with no dependencies of its own', () => {
+    const at = (workspaces: unknown, member: unknown, dir = 'pkgs/a'): void => {
+      rmSync(join(root, 'wt/pkgs'), { recursive: true });
+      manifest('wt', { name: 'r', workspaces });
+      if (member !== undefined) manifest(`wt/${dir}`, member);
+    };
+    it.each([
+      ['a wildcard', ['pkgs/*'], 'pkgs/a'],
+      ['an exact path', ['pkgs/a'], 'pkgs/a'],
+      ['a bare wildcard', ['*'], 'a'],
+      ['a deep wildcard', ['pkgs/**'], 'pkgs/a'],
+      ['an object list', { packages: ['pkgs/*'] }, 'pkgs/a'],
+      ['a dot directory named by its path', ['.tool'], '.tool'],
+    ])('is written for one named member without dependencies: %s', (_, workspaces, dir) => {
+      at(workspaces, { name: 'a' }, dir);
+      for (const command of ['bun install', 'bun install --production', 'bun update']) expect(verdict(command)).toBe('wt');
+    });
+    it.each([
+      ['no member', ['pkgs/*'], undefined, 'pkgs/a'],
+      ['a missing exact path', ['pkgs/a'], undefined, 'pkgs/a'],
+      ['only an unnamed one', ['pkgs/*'], DEPS, 'pkgs/a'],
+      ['only an empty name', ['pkgs/a'], { name: '' }, 'pkgs/a'],
+      ['only a dot directory', ['*'], { name: 'a' }, '.tool'],
+      ['only a node_modules directory', ['pkgs/*'], { name: 'a' }, 'pkgs/node_modules'],
+      ['an excluded one', ['pkgs/*', '!pkgs/a'], { name: 'a' }, 'pkgs/a'],
+      ['only itself', ['.'], undefined, 'pkgs/a'],
+    ])('is allowed with %s', (_, workspaces, member, dir) => {
+      at(workspaces, member, dir);
+      expect(verdict('bun install')).toBe('allow');
+    });
+  });
+
+  it('does not count an optional peer', () => {
+    const peer = { peerDependencies: { lib: '1' } };
+    manifest('wt/hooks', peer);
+    expect(verdict('cd hooks && bun install')).toBe('wt/hooks');
+    manifest('wt/hooks', { ...peer, peerDependenciesMeta: { lib: { optional: true } } });
+    expect(verdict('cd hooks && bun install')).toBe('allow');
+    manifest('wt/hooks', { ...peer, devDependencies: { lib: '1' }, peerDependenciesMeta: { lib: { optional: true } } });
+    expect(verdict('cd hooks && bun install')).toBe('wt/hooks');
+  });
+
+  it.each([
+    ['wt/.npmrc', 'dry-run=true\n'],
+    ['wt/.npmrc', 'omit=dev\n'],
+    ['home/.npmrc', 'dry-run=true\n'],
+    ['home/.bunfig.toml', '[install]\ndryRun = true\n'],
+    ['xdg/.bunfig.toml', '[install]\ndryRun = true\n'],
+    ['userconfig', 'dry-run=true\n'],
+    ['wt/bunfig.toml', '[install]\nproduction = true\n'],
+    ['wt/bunfig.toml', '[install]\ndev = false\n'],
+    ['wt/bunfig.toml', 'install.dev = false\n'],
+    ['wt/bunfig.toml', '[install]\noptional = false\n'],
+    ['wt/bunfig.toml', '[install]\npeer = false\n'],
+  ])('allows when %s holds %j', (path, text) => {
+    manifest('wt', { devDependencies: { lib: '1' } });
+    vi.stubEnv('XDG_CONFIG_HOME', join(root, 'xdg'));
+    vi.stubEnv('NPM_CONFIG_USERCONFIG', join(root, 'userconfig'));
+    expect(verdict('bun install')).toBe('wt');
+    file(path, text);
+    expect(verdict('bun install')).toBe('allow');
+  });
+
+  it('allows when the command moves the config directory', () => {
+    expect(verdict('export XDG_CONFIG_HOME=/x; bun install')).toBe('allow');
+  });
+
+  it('still denies with config that does not bear on it', () => {
+    file('wt/.npmrc', 'legacy-peer-deps=true\n@x:registry=https://npm.pkg.dev/\n');
+    file('wt/bunfig.toml', '[install]\nexact = true\nlinker = "hoisted"\n');
+    expect(verdict('bun install')).toBe('wt');
+  });
+
+  it.each(['package.json', 'bunfig.toml', '.npmrc'])('allows without waiting when %s is very large, a directory or a named pipe', (name) => {
+    const path = join(root, 'wt/hooks', name);
+    const text = name === 'package.json' ? JSON.stringify(DEPS) : '';
+    writeFileSync(path, text.padEnd(1024 * 1024));
+    expect(verdict('cd hooks && bun install')).toBe('wt/hooks');
+    writeFileSync(path, text.padEnd(1024 * 1024 + 1));
+    expect(verdict('cd hooks && bun install')).toBe('allow');
+    rmSync(path);
+    mkdirSync(path);
+    expect(verdict('cd hooks && bun install')).toBe('allow');
+    rmSync(path, { recursive: true });
+    execFileSync('mkfifo', [path]);
+    // First in a child with a time limit: a blocking read would hang this process, not fail the test.
+    const probe = `import { readTextPath } from ${JSON.stringify(PROBE)}; try { readTextPath(${JSON.stringify(path)}); } catch { process.stdout.write('refused'); }`;
+    const args = ['--experimental-strip-types', '--no-warnings', '--input-type=module', '-e', probe];
+    expect(execFileSync(process.execPath, args, { timeout: 20_000, encoding: 'utf8' })).toBe('refused');
+    expect(verdict('cd hooks && bun install')).toBe('allow');
+  }, 30_000);
 
   it('allows an install with nothing to install', () => {
     manifest('wt/hooks', { name: 'empty', devDependencies: {} });
@@ -182,6 +318,8 @@ describe('through pretool/guards', () => {
     const out = guards(input('cd hooks && bun install', 'wt')).hookSpecificOutput;
     expect(out?.permissionDecision).toBe('deny');
     expect(out?.permissionDecisionReason).toContain(`Run unlink on ${join(root, 'wt/hooks/node_modules')} first`);
+    // "may": an up to date tree reports no changes.
+    expect(out?.permissionDecisionReason).toContain('bun may write into the shared tree');
     expect(guards(input('cd real && bun install', 'wt')).hookSpecificOutput?.permissionDecision).toBeUndefined();
   });
 });
@@ -203,11 +341,11 @@ while [ $# -gt 0 ]; do
 done
 [ -n "$sub" ] && [ -z "$BUN_OPTIONS" ] || exit 0
 while [ ! -f "$d/package.json" ]; do d=$(dirname "$d"); [ "$d" = / ] && exit 1; done
-case $d in */wt/pkgs/*) d=\${d%/pkgs/*} ;; esac
+case $d in */wt/pkgs/*) grep -q '"name":"[^"]' "$d/package.json" && d=\${d%/pkgs/*} ;; esac
 [ -L "$d/node_modules" ] && echo "$d/node_modules" >> "$BUN_LOG"
 exit 0
 `;
-  const DIRS = ['hooks', './hooks', '"my dir"', 'real', 'nopkg', 'pkgs/a', '..', '../free', '../free/linked', 'alias', 'alias/..', '../free/alias/..', 'missing', '~/proj', '$D', '"$D"', 'hook*', 'my\\ dir', '~/"proj"', '-'];
+  const DIRS = ['hooks', './hooks', '"my dir"', 'real', 'nopkg', 'pkgs/a', 'pkgs/u', '..', '../free', '../free/linked', 'alias', 'alias/..', '../free/alias/..', 'missing', '~/proj', '$D', '"$D"', 'hook*', 'my\\ dir', '~/"proj"', '-'];
   const BUNS = ['bun install', 'bun i', 'bun update', 'bun install --silent', 'bun install --dry-run', 'bun install --bad', 'bun install --cwd DIR', 'bun i --cwd=DIR', 'bun --cwd=DIR install', 'bun --cwd DIR install', 'A=1 bun i', 'BUN_OPTIONS=--dry-run bun i', 'bun i $NONE', 'bun i "--dry-run"', 'bun i \\\n --dry-run', 'bun i --dry\\-run', 'env -C real bun i', 'HOME=/x bun i'];
   const ENDS = ['', '', '', ' 2>&1', ' 2>&1 | tail -2', ' | cat', ' > out.log', ' > missing/x', ' < missing', ' # x', ' |& cat', ' <<< x'];
   const OTHERS = ['cd DIR', 'cd DIR', 'cd DIR', 'cd DIR || exit 1', 'cd DIR | cat', 'echo a', 'pwd', 'ls missing', 'true', 'false', 'exit 0', 'set -e', 'set -n', 'unlink node_modules', 'rm hooks/node_modules', 'mkdir -p missing', "echo '{}' > nopkg/package.json", 'test -L node_modules',

@@ -17,11 +17,11 @@ import type { HookContext, HookInput, HookResult } from '../../types.js';
 import { outputDeny, outputSilentSuccess } from '../../lib/common.js';
 import { NOOP_CTX } from '../../lib/context.js';
 import { readTree, type Command, type Pipeline, type Redirect, type Word } from '../../lib/shell-tree.js';
-import { isDirPath, isSymlinkPath, readTextPath, realpathPath } from '../../lib/fs-probe.js';
+import { isDirPath, isSymlinkPath, listSubdirs, readTextPath, realpathPath } from '../../lib/fs-probe.js';
 
 const HOOK_NAME = 'bun-install-symlink-guard';
 
-const DEFAULT_DEPS = { isSymlink: isSymlinkPath, isDirectory: isDirPath, realpath: realpathPath, readText: readTextPath, env: process.env };
+const DEFAULT_DEPS = { isSymlink: isSymlinkPath, isDirectory: isDirPath, realpath: realpathPath, readText: readTextPath, listSubdirs, env: process.env };
 export type BunInstallSymlinkGuardDeps = typeof DEFAULT_DEPS;
 
 type Kind = 'install' | 'add' | 'remove' | 'update';
@@ -43,39 +43,68 @@ const KIND_FLAGS: Record<Kind, Set<string>> = {
 };
 /** Commands that neither touch node_modules nor move the shell, and are expected to succeed. */
 const HARMLESS = new Set(['echo', 'pwd', 'true', ':', 'date', 'sleep', 'export']);
-const HARMLESS_GIT = new Set(['pull', 'fetch', 'status', 'log', 'show', 'branch', 'checkout', 'switch', 'add', 'commit', 'push', 'merge', 'rebase', 'rev-parse']);
+const HARMLESS_GIT = new Set(['pull', 'fetch', 'status', 'log', 'branch', 'checkout', 'switch', 'add', 'commit', 'push', 'merge', 'rebase']);
 /** Harmless too, but their exit code carries an answer, so what follows on `&&` or `||` may not run. */
 const ANSWERS = new Set(['test', '[', 'grep', 'ls', 'cat', 'head', 'tail', 'wc']);
+const ANSWERS_GIT = new Set(['rev-parse', 'show']);
 
 /** A word the shell passes on as written, after removing quotes. */
 const isPlain = (w: Word): boolean => /^(?:[^\s'"\\$`*?[{]|'[^']*'|"[^"\\$`]*")+$/.test(w.raw) && w.value !== '' && (w.raw[0] !== '~' || /^~(\/[^'"]*)?$/.test(w.raw));
 /** A word whose expansion can neither fail nor run or assign anything. */
 const isInert = (w: Word): boolean => w.subs.length === 0 && !/\$(\(|\[|\{(?!\w+\}))/.test(w.raw);
 const isAssignment = (w: Word): boolean => /^[A-Za-z_]\w*\+?=/.test(w.raw);
-/** An assignment that leaves bun and the lookup of bun as they are. */
-const isSafeAssignment = (w: Word): boolean => /^(?!BUN_)\w+=(?!\()/.test(w.raw) && isAssignment(w) && (!w.raw.startsWith('PATH=') || w.raw.includes('$PATH'));
+/** An assignment that leaves bun, its config files and the lookup of bun as they are. */
+const isSafeAssignment = (w: Word): boolean => /^(?!BUN_|NPM_CONFIG_|XDG_)\w+=(?!\()/i.test(w.raw) && isAssignment(w) && (!/^PATH=/i.test(w.raw) || /^[^'\\]*\$PATH(?!\w)[^'\\]*$/.test(w.raw));
 
-type Manifest = Record<string, unknown> & { workspaces?: string[] | { packages?: string[] } };
+type Manifest = Record<string, unknown> & { workspaces?: string[] | { packages?: string[] }; peerDependenciesMeta?: Record<string, { optional?: boolean }> };
 
-const dependsOn = (manifest: Manifest, fields: string[]): string[] => fields.flatMap((field) => Object.keys((manifest[field] as object | undefined) ?? {}));
+const dependsOn = (manifest: Manifest, fields: string[]): string[] => fields.flatMap((field) => Object.keys((manifest[field] as object | undefined) ?? {})
+  // Bun does not install an optional peer.
+  .filter((name) => field !== 'peerDependencies' || manifest.peerDependenciesMeta?.[name]?.optional !== true));
 
-/** Whether a workspace list names `path`: true, false, or null for a pattern this does not read. */
-function isMember(manifest: Manifest, path: string): boolean | null {
+/** Config that can make an install write nothing. Naming one of these is enough to allow: the value is not read. */
+const CONFIG_KEYS = /dry-?run|globalDir|(?<![\w-])(production|dev|omit|optional|peer)(?![\w/-])/i;
+
+/** Bun takes a workspace member only when its package.json has a name. */
+const hasName = (manifest: Manifest): boolean => typeof manifest.name === 'string' && manifest.name !== '';
+/** Bun's wildcards do not match these directories. */
+const isSkipped = (segment: string): boolean => segment[0] === '.' || segment === 'node_modules';
+
+/** The workspace list as a directory and the wildcard after it, or null when it has a pattern this does not read. */
+function workspaceGlobs(manifest: Manifest): { dir: string; wild: string }[] | null {
   const list = Array.isArray(manifest.workspaces) ? manifest.workspaces : (manifest.workspaces?.packages ?? []);
-  const globs = list.map((glob) => glob.replace(/^\.\//, '').replace(/\/$/, ''));
-  if (globs.some((glob) => /[*?[{!]/.test(glob.replace(/(^|\/)\*\*?$/, '')))) return null;
-  return globs.some((glob) => {
-    const parent = glob.replace(/(^|\/)\*\*?$/, '');
-    if (parent === glob) return path === glob;
-    return glob.endsWith('**') ? path.startsWith(parent && `${parent}/`) : dirname(path) === (parent || '.');
+  const globs = list.map((glob) => {
+    const path = glob.replace(/^\.\//, '').replace(/\/$/, '');
+    const dir = path.replace(/(^|\/)\*\*?$/, '');
+    return { path, dir, wild: path.slice(dir.length).replace('/', '') };
   });
+  return globs.some(({ path, dir }) => /[*?[{!\\]/.test(dir) || path.split('/').some((part) => /^\.{0,2}$/.test(part))) ? null : globs;
+}
+
+/** Whether a workspace list names `path`: true, false, or null when that is not certain. */
+function isMember(manifest: Manifest, path: string): boolean | null {
+  const globs = workspaceGlobs(manifest);
+  if (globs === null) return null;
+  const matches = globs.flatMap(({ dir, wild }) => {
+    if (path === dir) return wild === '*' ? [] : [true];
+    const rest = path.startsWith(dir && `${dir}/`) ? path.slice(dir ? dir.length + 1 : 0).split('/') : [];
+    return (wild === '**' && rest.length > 0) || (wild === '*' && rest.length === 1) ? [!rest.some(isSkipped)] : [];
+  });
+  return matches.length === 0 ? false : matches.includes(true) || null;
+}
+
+/** Whether the workspace root `dir` certainly has a member. `dir/**` is searched one level deep. */
+function hasMember(manifest: Manifest, root: string, deps: BunInstallSymlinkGuardDeps): boolean {
+  const paths = (workspaceGlobs(manifest) ?? []).slice(0, 16).flatMap(({ dir, wild }) =>
+    wild === '' ? [dir] : deps.listSubdirs(join(root, dir)).filter((name) => !isSkipped(name)).slice(0, 64).map((name) => join(dir, name)));
+  return paths.some((path) => hasName(JSON.parse(deps.readText(join(root, path, 'package.json')) ?? '{}') as Manifest));
 }
 
 /**
  * The directory whose node_modules bun writes: the nearest package.json, or the workspace root
- * above it that lists it. Null when that is not certain or there is nothing to install.
+ * above it that has it as a member. Null when that is not certain or there is nothing to install.
  */
-function writeDir(from: string, kind: Kind, packages: string[], frozen: boolean, deps: BunInstallSymlinkGuardDeps): string | null {
+function writeDir(from: string, kind: Kind, packages: string[], frozen: boolean, home: string | undefined, deps: BunInstallSymlinkGuardDeps): string | null {
   const manifestAbove = (start: string): { dir: string; manifest: Manifest } | null => {
     for (let dir = start; ; dir = dirname(dir)) {
       const text = deps.readText(join(dir, 'package.json'));
@@ -88,13 +117,17 @@ function writeDir(from: string, kind: Kind, packages: string[], frozen: boolean,
   let above = own.dir === dirname(own.dir) ? null : manifestAbove(dirname(own.dir));
   while (above !== null && above.manifest.workspaces === undefined) above = above.dir === dirname(above.dir) ? null : manifestAbove(dirname(above.dir));
   const member = above === null ? false : isMember(above.manifest, relative(above.dir, own.dir));
-  if (member === null) return null;
+  if (member === null || (member && !hasName(own.manifest))) return null;
   const listed = dependsOn(own.manifest, ['dependencies', 'optionalDependencies', 'peerDependencies', ...(frozen ? [] : ['devDependencies'])]);
   const named = packages.map((name) => name.replace(/(?!^)@.*$/, ''));
-  const writes = kind === 'add' || (kind !== 'install' && named.length > 0 ? named.every((name) => listed.includes(name)) : member || listed.length > 0);
+  // A workspace install links every member into the root, so it writes even when nothing has a dependency.
+  const writes = kind === 'add' || (kind !== 'install' && named.length > 0 ? named.every((name) => listed.includes(name)) : member || listed.length > 0 || hasMember(own.manifest, own.dir, deps));
+  if (!writes) return null;
   const root = member && above !== null ? above.dir : own.dir;
-  const dry = [from, root].some((dir) => /dryRun|globalDir/.test(deps.readText(join(dir, 'bunfig.toml')) ?? ''));
-  return writes && !dry ? root : null;
+  const configs = [from, root].flatMap((dir) => [join(dir, 'bunfig.toml'), join(dir, '.npmrc')]);
+  for (const dir of [home, deps.env.XDG_CONFIG_HOME]) if (dir) configs.push(join(dir, '.bunfig.toml'), join(dir, '.npmrc'));
+  if (deps.env.NPM_CONFIG_USERCONFIG) configs.push(deps.env.NPM_CONFIG_USERCONFIG);
+  return configs.some((path) => CONFIG_KEYS.test(deps.readText(path) ?? '')) ? null : root;
 }
 
 /** The symlinked node_modules a bun command in `command` certainly writes through, or null. */
@@ -105,7 +138,8 @@ export function linkedWrite(command: string, cwd: string, deps: BunInstallSymlin
   const tree = readTree(command);
   if (start === null || tree.kind !== 'ok') return null;
   const cdpath = Boolean(deps.env.CDPATH) || command.includes('CDPATH');
-  const home = /(?<!\$)HOME/.test(command) ? undefined : deps.env.HOME;
+  // Null when the line may change it: then neither `~` nor bun's home config is known.
+  const home = /(?<!\$)HOME/.test(command) ? null : deps.env.HOME;
 
   // `logical` is the shell's $PWD, `physical` the real directory. `runs`: the next command runs for
   // certain. `orSafe`: the left side of the last `||` is expected to succeed.
@@ -128,7 +162,7 @@ export function linkedWrite(command: string, cwd: string, deps: BunInstallSymlin
   const canWrite = (to: Word): boolean => {
     const path = resolve(at.logical, to.value);
     const opens = deps.isDirectory(dirname(path)) === true && deps.isDirectory(path) !== true;
-    return isPlain(to) && to.raw[0] !== '~' && opens && !/^(package\.json|bunfig\.toml|node_modules)$/.test(basename(path));
+    return isPlain(to) && to.raw[0] !== '~' && opens && !/^(package\.json|\.?bunfig\.toml|\.npmrc|node_modules)$/.test(basename(path));
   };
   const opens = ({ op, target, fd }: Redirect): boolean => {
     if (fd?.[0] === '{') return false;
@@ -140,7 +174,7 @@ export function linkedWrite(command: string, cwd: string, deps: BunInstallSymlin
   const bun = (args: Word[]): boolean => {
     if (args[0]?.raw === 'test') runs = false;
     if (/^(test|--version|-v)$/.test(args[0]?.raw ?? '')) return true;
-    if (!args.every(isPlain) || probes-- <= 0) return false;
+    if (home === null || !args.every(isPlain) || probes-- <= 0) return false;
     let kind: Kind | undefined;
     let into: ReturnType<typeof enter> | undefined;
     let frozen = false;
@@ -160,7 +194,7 @@ export function linkedWrite(command: string, cwd: string, deps: BunInstallSymlin
     if (kind === 'install' && packages.length > 0) kind = 'add';
     if (kind === undefined || into === null || into === 'missing') return false;
     if (packages.length > 0 ? frozen : kind === 'add' || kind === 'remove') return false;
-    const root = writeDir((into ?? at).physical, kind, packages, frozen, deps);
+    const root = writeDir((into ?? at).physical, kind, packages, frozen, home, deps);
     if (root === null) return false;
     const modules = join(root, 'node_modules');
     if (runs && deps.isSymlink(modules) && deps.isDirectory(modules) === true) found ??= modules;
@@ -206,7 +240,11 @@ export function linkedWrite(command: string, cwd: string, deps: BunInstallSymlin
       case 'printf': return args[0]?.raw[0] !== '-';
       case 'tee': return pipedIn && args.every((w) => w.raw === '-a' || canWrite(w));
       case 'export': return args.every(isSafeAssignment);
-      case 'git': gitRan = true; return HARMLESS_GIT.has(args[0]?.raw ?? '');
+      case 'git':
+        gitRan = true;
+        if (!ANSWERS_GIT.has(args[0]?.raw ?? '')) return HARMLESS_GIT.has(args[0]?.raw ?? '');
+        runs = false;
+        return true;
       default: return HARMLESS.has(name.value);
     }
   };
@@ -245,13 +283,13 @@ export function bunInstallSymlinkGuard(input: HookInput, ctx: HookContext = NOOP
   try {
     modules = linkedWrite(command, input.cwd || ctx.projectDir, deps);
   } catch (err) {
-    // pretool/guards blocks a guard that throws; this one must allow what it cannot read (a package.json with comments).
-    ctx.log(HOOK_NAME, `could not read the command or a package.json, allowed: ${String(err)}`);
+    // pretool/guards blocks a guard that throws; this one must allow what it cannot read (a package.json with comments, a named pipe).
+    ctx.log(HOOK_NAME, `could not read the command, a package.json or a config file, allowed: ${String(err)}`);
   }
   if (modules === null) return outputSilentSuccess();
   ctx.log(HOOK_NAME, `denied bun install through symlinked ${modules}`);
   return outputDeny(
-    `bun would write into the shared tree: ${modules} is a symlink, and bun writes through it into the linked tree ` +
+    `bun may write into the shared tree: ${modules} is a symlink, and bun writes through it into the linked tree ` +
       '(the main repository in a reclaimed worktree) and repoints its workspace links at this one. ' +
       `Run unlink on ${modules} first (it removes only the link), then run the bun command again.`,
   );

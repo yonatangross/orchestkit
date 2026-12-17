@@ -64,11 +64,17 @@ export function isDirPath(path: string): boolean | null {
   }
 }
 
-/** The text of a small config file, or null when it cannot be read. */
+/** More than any package.json or config file needs. */
+const MAX_TEXT_BYTES = 1024 * 1024;
+
+/**
+ * The text of a small config file, or null when there is none. Throws when something is there that
+ * cannot be read as one: a named pipe (reading it would wait for a writer), a directory, a file
+ * over the cap, no permission. The caller decides what an unreadable file means.
+ */
 export function readTextPath(path: string): string | null {
-  try {
-    return readFileSync(path, 'utf8');
-  } catch {
-    return null;
-  }
+  const stat = statSync(path, { throwIfNoEntry: false });
+  if (stat === undefined) return null;
+  if (!stat.isFile() || stat.size > MAX_TEXT_BYTES) throw new Error(`not a small regular file: ${path}`);
+  return readFileSync(path, 'utf8');
 }
