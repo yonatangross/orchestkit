@@ -167,11 +167,11 @@ test_ts_video_implies_thumbnail
 log_section "CSP Headers — media-src"
 
 test_csp_has_media_src() {
-    local config_file="${PROJECT_ROOT}/docs/site/next.config.mjs"
+    local config_file="${PROJECT_ROOT}/docs/site/lib/site-http-rules.mjs"
     if grep -q "media-src.*cdn.sanity.io" "$config_file"; then
-        log_pass "next.config.mjs CSP includes media-src for cdn.sanity.io"
+        log_pass "site-http-rules.mjs CSP includes media-src for cdn.sanity.io"
     else
-        log_fail "next.config.mjs missing media-src for cdn.sanity.io — videos will be blocked by CSP"
+        log_fail "site-http-rules.mjs missing media-src for cdn.sanity.io, videos will be blocked by CSP"
     fi
 }
 

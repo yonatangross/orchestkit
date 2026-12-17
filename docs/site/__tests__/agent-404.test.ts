@@ -179,8 +179,8 @@ describe("SERVED_EXACT covers the (home) route group", () => {
 		// rejects is answered with a JSON 404 and the rewrite never fires. This is
 		// how POST /mcp 404'd in production while /api/mcp worked. Parameterised
 		// sources (`:path*`) live under a served prefix and are skipped here.
-		const cfg = readFileSync(resolve(__dirname, "../next.config.mjs"), "utf8");
-		const rewrites = cfg.slice(cfg.indexOf("rewrites:"), cfg.indexOf("redirects:"));
+		const cfg = readFileSync(resolve(__dirname, "../lib/site-http-rules.mjs"), "utf8");
+		const rewrites = cfg.slice(cfg.indexOf("export function siteRewrites"), cfg.indexOf("export function siteHeaders"));
 		const sources = [...rewrites.matchAll(/source:\s*"([^"]+)"/g)]
 			.map((m) => m[1])
 			.filter((s) => !s.includes(":"));
@@ -192,7 +192,7 @@ describe("SERVED_EXACT covers the (home) route group", () => {
 	});
 
 	it("every /.well-known rewrite in next.config is allowlisted", () => {
-		const cfg = readFileSync(resolve(__dirname, "../next.config.mjs"), "utf8");
+		const cfg = readFileSync(resolve(__dirname, "../lib/site-http-rules.mjs"), "utf8");
 		const sources = [...cfg.matchAll(/source:\s*"(\/\.well-known[^"]*)"/g)].map(
 			(m) => m[1],
 		);

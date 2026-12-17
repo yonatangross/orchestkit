@@ -340,11 +340,11 @@ describe("AI-bot User-Agents get Markdown", () => {
 		// The response-level proof lives in served-markdown-contract.test.ts and
 		// asserts headers on real Response objects.
 		const config = readFileSync(
-			resolve(__dirname, "../next.config.mjs"),
+			resolve(__dirname, "../lib/site-http-rules.mjs"),
 			"utf8",
 		);
 		const vary = config.match(/key:\s*"Vary",\s*value:\s*"([^"]+)"/);
-		expect(vary, "no Vary header in next.config.mjs").not.toBeNull();
+		expect(vary, "no Vary header in lib/site-http-rules.mjs").not.toBeNull();
 		expect(vary?.[1]).toContain("User-Agent");
 		expect(vary?.[1]).toContain("Accept");
 	});

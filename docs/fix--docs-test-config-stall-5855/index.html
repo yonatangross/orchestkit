@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Docs-site tests: stop loading next.config.mjs</title>
+<meta name="description" content="Pick one of the four test files that imported next.config.mjs and compare what loading it did before with what it does now. Numbers are from a local repro loop, a concurrent-import stress run and the failed CI log.">
+<style>
+body{margin:0;background:#0f1115;color:#e8eaf0;font:15px/1.6 system-ui,sans-serif}
+main{max-width:960px;margin:0 auto;padding:28px 20px 60px}
+h1{font-size:24px;margin:0 0 6px}p.sub{color:#9aa3b2;margin:0 0 20px}
+.card{background:#171a21;border:1px solid #2a2f3a;border-radius:10px;padding:16px 18px;margin:0 0 16px}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:760px){.cols{grid-template-columns:1fr}}
+pre,select{width:100%;box-sizing:border-box;background:#0b0d12;color:#e8eaf0;border:1px solid #2a2f3a;border-radius:8px;padding:10px;font:13px ui-monospace,Menlo,monospace}
+pre{white-space:pre-wrap;overflow:auto;margin:8px 0 0;min-height:150px}
+.ok{color:#3ccf8e}.bad{color:#ef6461}.mute{color:#9aa3b2}
+label{display:block;margin:8px 0 4px;color:#9aa3b2}
+h2{font-size:15px;margin:0}
+table{border-collapse:collapse;width:100%;font-size:13px}td,th{border-bottom:1px solid #2a2f3a;padding:6px 8px;text-align:left}
+</style>
+</head>
+<body><main>
+<h1>Docs-site tests: stop loading next.config.mjs</h1>
+<p class="sub">Issue 5855. In one CI run <code>referrer-leak.test.ts</code> hit the 5000 ms limit and failed a required job. Four test files imported <code>next.config.mjs</code>, and that import calls <code>createMDX()</code>, which regenerates the Fumadocs output in the test worker. The rewrites and headers now live in <code>lib/site-http-rules.mjs</code>; the config and the tests both read them from there.</p>
+<div class="card">
+  <label for="sc">Pick a test file</label>
+  <select id="sc">
+    <option value="leak">referrer-leak.test.ts (the one that timed out)</option>
+    <option value="transport">referrer-transport.test.ts</option>
+    <option value="openapi">openapi-discoverability.test.ts</option>
+    <option value="apiver">api-version-header.test.ts</option>
+  </select>
+  <div class="cols">
+    <div><h2 class="bad">Before</h2><pre id="before"></pre></div>
+    <div><h2 class="ok">After</h2><pre id="after"></pre></div>
+  </div>
+  <p id="verdict" class="mute"></p>
+</div>
+<div class="card">
+  <h2>What was measured</h2>
+  <table>
+    <tr><th>Check</th><th>Result</th></tr>
+    <tr><td>Failed CI log: the three importers that printed the generation line</td><td>25 to 31 ms each</td></tr>
+    <tr><td>Failed CI log: referrer-leak.test.ts</td><td>no generation line, timed out at 5009 ms</td></tr>
+    <tr><td>Local loop: the four importing files together, 4 workers, 40 runs</td><td>0 failures, slowest test 772 ms</td></tr>
+    <tr><td>Local stress: 12 processes importing the config at once, 15 rounds</td><td>0 errors, slowest import 340 ms</td></tr>
+    <tr><td>headers(), redirects(), rewrites() before and after, NODE_ENV development, production, test</td><td>byte-identical JSON in all three</td></tr>
+    <tr><td>Full docs-site suite after the change</td><td>208 files, 4476 tests passed</td></tr>
+  </table>
+</div>
+<div class="card"><b>Not proven:</b> <span class="mute">The stall did not reproduce locally, so the cause is still a hypothesis. This change removes the suspected path: no test loads the generating config any more, and one test loads it with createMDX replaced so nothing is generated. If a test times out again, the cause is somewhere else.</span></div>
+<script>
+const D={
+ leak:{b:"await import('next.config.mjs') inside the test\n  -> createMDX() starts generation\n  -> esbuild recompiles source.config.ts into .source/\n  -> the module awaits that generation before it returns\n  -> headers() is read\nThe 5000 ms limit covers all of it.",
+  a:"import { siteHeaders } from '../lib/site-http-rules.mjs'\n  -> a plain function, no generation, no file written\n  -> headers() is read\nThe test body is synchronous.",
+  v:"Timed out once in CI at 5009 ms; the same file took 186 to 446 ms in five green runs."},
+ transport:{b:"documentPolicy() imported next.config.mjs on every call (three tests), so each call paid the config load.",
+  a:"documentPolicy() calls siteHeaders() directly; nothing is loaded.",
+  v:"Printed its generation line at 31 ms in the failed run."},
+ openapi:{b:"Top-level import of next.config.mjs, then await nextConfig.rewrites().",
+  a:"Top-level import of siteRewrites, then siteRewrites().",
+  v:"Printed its generation line at 27 ms in the failed run."},
+ apiver:{b:"Top-level import of next.config.mjs for the rewrites, plus a text read of the same file for Access-Control-Expose-Headers.",
+  a:"Imports siteRewrites; the text read now targets lib/site-http-rules.mjs, where that header list lives.",
+  v:"Printed its generation line at 26 ms in the failed run."}
+};
+const sc=document.getElementById('sc');
+const go=()=>{const s=D[sc.value];before.textContent=s.b;after.textContent=s.a;verdict.textContent=s.v;};
+sc.onchange=go;go();
+</script>
+</main></body></html>

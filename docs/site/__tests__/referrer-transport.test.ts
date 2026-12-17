@@ -1,17 +1,17 @@
 // What the browser would send as the Referer header, and what body, for the first-party search beacon on a
 // same-origin page: anonymous (no choice, Decline, Do Not Track) and accepted, on both transports (sendBeacon and
 // the keepalive fetch). The Referer is computed from the two inputs the browser itself uses: the policy of the
-// document (the real Referrer-Policy header of next.config.mjs, the same as the base 8ac2f670) and the
+// document (the real Referrer-Policy header, from lib/site-http-rules.mjs, which next.config.mjs serves, the same as the base 8ac2f670) and the
 // referrerPolicy option the sender passes on the request, which overrides the document policy. sendBeacon takes
 // no policy option, so it always follows the document. A wire capture in a real browser is not possible in this
 // sandbox: this test pins the options the code passes, not a packet.
 
-import { resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/posthog-mirror", () => ({ mirrorToPostHog: vi.fn() }));
 
 import { track } from "@/lib/search-beacon";
+import { siteHeaders } from "../lib/site-http-rules.mjs";
 
 const ORIGIN = "https://orchestkit.dev";
 const PAGE = `${ORIGIN}/entry?q=PREVIOUS&utm_note=TAG`;
@@ -32,11 +32,8 @@ function refererFor(policy: string | undefined): string | null {
 	}
 }
 
-async function documentPolicy(): Promise<string> {
-	const mod = (await import(resolve(__dirname, "..", "next.config.mjs"))) as {
-		default: { headers: () => Promise<{ headers: { key: string; value: string }[] }[]> };
-	};
-	const rules = await mod.default.headers();
+function documentPolicy(): string {
+	const rules = siteHeaders();
 	const all = rules.flatMap((r) => r.headers.filter((h) => h.key === "Referrer-Policy").map((h) => h.value));
 	return all[0];
 }
@@ -91,7 +88,7 @@ describe("same-origin Referer and body of the first-party beacon", () => {
 	});
 
 	it("the site keeps the base document policy", async () => {
-		expect(await documentPolicy()).toBe(BASE_POLICY);
+		expect(documentPolicy()).toBe(BASE_POLICY);
 	});
 
 	it.each([
@@ -153,7 +150,7 @@ describe("same-origin Referer and body of the first-party beacon", () => {
 		expect(fetches).toHaveLength(0);
 		expect(beacons.filter((b) => b.url === "/api/analytics?consent=1")).not.toHaveLength(0);
 		// sendBeacon takes no policy option: the Referer is what the document policy gives.
-		expect(refererFor(await documentPolicy())).toBe(PAGE);
+		expect(refererFor(documentPolicy())).toBe(PAGE);
 		expect((await beaconBody()).path).toBe("/entry?q=PREVIOUS&utm_note=TAG");
 	});
 
@@ -165,7 +162,7 @@ describe("same-origin Referer and body of the first-party beacon", () => {
 		expect(fetches[0].url).toBe("/api/analytics?consent=1");
 		expect(fetches[0].init.keepalive).toBe(true);
 		expect(fetches[0].init.referrerPolicy).toBeUndefined();
-		expect(refererFor(await documentPolicy())).toBe(PAGE);
+		expect(refererFor(documentPolicy())).toBe(PAGE);
 		expect((await beaconBody()).path).toBe("/entry?q=PREVIOUS&utm_note=TAG");
 	});
 });

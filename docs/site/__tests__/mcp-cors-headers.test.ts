@@ -9,7 +9,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
-const config = readFileSync(resolve(__dirname, "../next.config.mjs"), "utf8");
+const config = readFileSync(resolve(__dirname, "../lib/site-http-rules.mjs"), "utf8");
 
 function headerList(key: string): string[] {
 	const block = config.match(new RegExp(`"${key}",[\\s\\S]{0,900}?\\.join\\(", "\\)`))?.[0] ?? "";
@@ -22,7 +22,7 @@ describe("MCP transport headers pass a cross-origin preflight", () => {
 	const allowed = headerList("Access-Control-Allow-Headers");
 	const exposed = headerList("Access-Control-Expose-Headers");
 
-	it("finds both header lists in next.config.mjs", () => {
+	it("finds both header lists in lib/site-http-rules.mjs", () => {
 		expect(allowed.length, "no Access-Control-Allow-Headers list found").toBeGreaterThan(0);
 		expect(exposed.length, "no Access-Control-Expose-Headers list found").toBeGreaterThan(0);
 	});

@@ -13,7 +13,7 @@ import { GET as getOpenApiJson } from "@/app/api/openapi/route";
 import { GET as getOpenApiYaml } from "@/app/api/openapi-yaml/route";
 import { buildOpenApiSpec } from "@/lib/openapi/spec";
 import { isServedPath } from "@/lib/agent-404";
-import nextConfig from "../next.config.mjs";
+import { siteRewrites } from "../lib/site-http-rules.mjs";
 
 describe("OpenAPI spec content", () => {
 	it("is a valid OpenAPI 3.1 document with paths + components", () => {
@@ -61,7 +61,7 @@ describe("OpenAPI spec content", () => {
 
 	it("resolves every advertised server and path combination to a route handler", async () => {
 		const { servers, paths } = buildOpenApiSpec();
-		const rewrites = await nextConfig.rewrites();
+		const rewrites = siteRewrites();
 		const alias = rewrites.find(({ source }) => source === "/api/v1/:path*");
 		const handlers = new Set(
 			globSync("**/route.ts", { cwd: resolve(__dirname, "../app") }).map(

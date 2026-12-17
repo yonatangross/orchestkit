@@ -25,7 +25,7 @@ async function entries(): Promise<Entry[]> {
 }
 
 it("routes ARD separately and keeps discovery signals out of the catalog", async () => {
-	const config = readFileSync(resolve(__dirname, "../next.config.mjs"), "utf8");
+	const config = readFileSync(resolve(__dirname, "../lib/site-http-rules.mjs"), "utf8");
 	expect(config).toMatch(/source: "\/\.well-known\/ard\.json",\s*destination: "\/api\/well-known\/ard"/);
 	const plain = await catalog().json();
 	const enriched = await entries();
