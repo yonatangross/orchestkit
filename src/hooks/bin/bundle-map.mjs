@@ -33,14 +33,27 @@ export function bundleCandidates(hookName) {
 /** The build id line esbuild.config.mjs stamps as the second line of every bundle. */
 export const BUILD_ID_RE = /^\/\/ ork-build-id: ([0-9a-f]{16,64})$/m;
 
-/** The build id stamped in a bundle file, or null when it carries none (built before stamping). */
+/** Any line that starts the build id marker, readable or not. */
+const BUILD_ID_MARKER_RE = /^\/\/ ork-build-id:/m;
+
+/** What readBuildId returns for a marker line it cannot parse. Never equal to a real (hex) id. */
+export const UNREADABLE_BUILD_ID = '(unreadable)';
+
+/**
+ * The build id stamped in a bundle file; null when it carries no marker line at all (built
+ * before stamping); UNREADABLE_BUILD_ID when the marker line is there but is not a valid id
+ * (truncated, edited, wrong length). A damaged line is not the same as no line.
+ */
 export function readBuildId(file) {
   let fd;
   try {
     fd = openSync(file, 'r');
     const buf = Buffer.alloc(256);
     const n = readSync(fd, buf, 0, buf.length, 0);
-    return BUILD_ID_RE.exec(buf.toString('utf8', 0, n))?.[1] ?? null;
+    const head = buf.toString('utf8', 0, n);
+    const id = BUILD_ID_RE.exec(head)?.[1];
+    if (id) return id;
+    return BUILD_ID_MARKER_RE.test(head) ? UNREADABLE_BUILD_ID : null;
   } catch {
     return null;
   } finally {
@@ -52,8 +65,10 @@ export function readBuildId(file) {
  * The bundle a hook loads from dir: the first candidate present, else the first candidate
  * (or null when the prefix has none). `conflict` is set when two or more candidates are
  * present and their build ids differ: a skill.mjs left over from another build would
- * otherwise shadow a newer pretool.mjs. When no present candidate carries an id (a dist
- * built before ids were stamped) there is no conflict, so old dists load as before.
+ * otherwise shadow a newer pretool.mjs. When no present candidate carries an id line (a dist
+ * built before ids were stamped) there is no conflict, so old dists load as before. A
+ * candidate whose id line is present but unreadable is always a conflict: two damaged lines
+ * must not compare as equal.
  */
 export function pickBundle(hookName, dir) {
   const names = bundleCandidates(hookName);
@@ -61,7 +76,8 @@ export function pickBundle(hookName, dir) {
   const name = present[0] ?? names[0] ?? null;
   if (present.length < 2) return { name, conflict: null };
   const ids = present.map((n) => readBuildId(join(dir, `${n}.mjs`)));
-  if (ids.every((id) => id === null) || ids.every((id) => id === ids[0])) return { name, conflict: null };
-  const conflict = present.map((n, i) => `${n}.mjs ${ids[i] ?? '(no build id)'}`).join(', ');
+  const damaged = ids.includes(UNREADABLE_BUILD_ID);
+  if (!damaged && (ids.every((id) => id === null) || ids.every((id) => id === ids[0]))) return { name, conflict: null };
+  const conflict = present.map((n, i) => `${n}.mjs ${ids[i] === UNREADABLE_BUILD_ID ? '(unreadable build id)' : (ids[i] ?? '(no build id)')}`).join(', ');
   return { name, conflict };
 }

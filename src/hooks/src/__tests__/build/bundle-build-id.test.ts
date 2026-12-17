@@ -8,7 +8,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -38,6 +38,48 @@ describe('bundle build id', () => {
       }
     } finally {
       rmSync(out, { recursive: true, force: true });
+    }
+  });
+
+  // The id must follow the source: a constant id (or one hashed over names only) would pass the
+  // test above and still let a leftover skill.mjs from an older build look current. The real
+  // sources are too big to edit in a test, so this builds a copy of the config over three tiny
+  // entry files in a temp dir (node_modules symlinked so `esbuild` resolves).
+  it('same source gives the same id, changed source gives a different one', () => {
+    const work = mkdtempSync(join(tmpdir(), 'ork-build-id-src-'));
+    try {
+      copyFileSync(join(HOOKS_DIR, 'esbuild.config.mjs'), join(work, 'esbuild.config.mjs'));
+      symlinkSync(join(HOOKS_DIR, 'node_modules'), join(work, 'node_modules'), 'dir');
+      const names = ['pretool', 'posttool', 'skill'];
+      mkdirSync(join(work, 'src'));
+      writeFileSync(join(work, 'bundles.json'), JSON.stringify(Object.fromEntries(names.map((n) => [n, `src/${n}.ts`]))));
+      const write = (name: string, body: string) => writeFileSync(join(work, 'src', `${name}.ts`), `export const ${name} = ${JSON.stringify(body)};\n`);
+      for (const n of names) write(n, `${n} v1`);
+
+      const idOf = (label: string) => {
+        const out = join(work, `out-${label}`);
+        const r = spawnSync(process.execPath, ['esbuild.config.mjs'], {
+          cwd: work,
+          env: { ...process.env, ORK_HOOKS_OUT_DIR: out },
+          encoding: 'utf8',
+        });
+        expect(r.status, r.stderr).toBe(0);
+        const ids = names.map((n) => readBuildId(join(out, `${n}.mjs`)));
+        expect(new Set(ids).size).toBe(1);
+        return ids[0];
+      };
+
+      const first = idOf('first');
+      expect(first).toMatch(/^[0-9a-f]{16}$/);
+      expect(idOf('again')).toBe(first);
+
+      // One bundle's source changes: the id changes, and it changes in every bundle.
+      write('skill', 'skill v2');
+      const changed = idOf('changed');
+      expect(changed).toMatch(/^[0-9a-f]{16}$/);
+      expect(changed).not.toBe(first);
+    } finally {
+      rmSync(work, { recursive: true, force: true });
     }
   });
 });

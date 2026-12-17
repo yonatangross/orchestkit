@@ -209,6 +209,34 @@ describe('skill/review-post-gate bundle choice', () => {
     expect(r.stderr).toContain('skill.mjs (no build id)');
   });
 
+  it('K. blocks when both bundles carry an unreadable build id line (identical damage is not a match)', () => {
+    const damaged = '// ork-build-id: not-a-hex-id\n';
+    writeFileSync(join(dir, 'pretool.mjs'), gate('from-pretool', damaged));
+    writeFileSync(join(dir, 'skill.mjs'), gate('from-skill', damaged));
+    const r = run(hook);
+    expect(r.code).toBe(2);
+    expect(r.stdout).toBe('');
+    expect(r.stderr).toContain('different builds');
+    expect(r.stderr).toContain('skill.mjs (unreadable build id)');
+    expect(r.stderr).toContain('pretool.mjs (unreadable build id)');
+  });
+
+  it('K. blocks when one bundle has a truncated build id line and the other a good one', () => {
+    writeFileSync(join(dir, 'pretool.mjs'), gate('from-pretool', id('a')));
+    writeFileSync(join(dir, 'skill.mjs'), gate('from-skill', '// ork-build-id: aaaa\n'));
+    const r = run(hook);
+    expect(r.code).toBe(2);
+    expect(r.stderr).toContain('skill.mjs (unreadable build id)');
+  });
+
+  it('K. runs skill.mjs when neither bundle has a build id line at all (dist before stamping)', () => {
+    writeFileSync(join(dir, 'pretool.mjs'), gate('from-pretool', '// OrchestKit Hooks - pretool bundle\n'));
+    writeFileSync(join(dir, 'skill.mjs'), gate('from-skill', '// OrchestKit Hooks - skill bundle\n'));
+    const r = run(hook);
+    expect(r.code).toBe(0);
+    expect(reasonOf(r)).toBe('from-skill');
+  });
+
   it('K. runs skill.mjs when both carry the same build id', () => {
     writeFileSync(join(dir, 'pretool.mjs'), gate('from-pretool', id('a')));
     writeFileSync(join(dir, 'skill.mjs'), gate('from-skill', id('a')));

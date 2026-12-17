@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hook bundle build ids: which pairs the runner blocks</title>
+<meta name="description" content="Pick the build id line of two hook bundles and see whether the runner loads the hook or blocks it, before and after the unreadable-id fix. Every row is a case in run-hook-fail-closed.test.ts.">
+<style>
+body{margin:0;background:#0f1115;color:#e8eaf0;font:15px/1.6 system-ui,sans-serif}
+main{max-width:960px;margin:0 auto;padding:28px 20px 60px}
+h1{font-size:24px;margin:0 0 6px}p.sub{color:#9aa3b2;margin:0 0 20px}
+.card{background:#171a21;border:1px solid #2a2f3a;border-radius:10px;padding:16px 18px;margin:0 0 16px}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:760px){.cols{grid-template-columns:1fr}}
+select,pre{width:100%;box-sizing:border-box;background:#0b0d12;color:#e8eaf0;border:1px solid #2a2f3a;border-radius:8px;padding:10px;font:13px ui-monospace,Menlo,monospace}
+pre{white-space:pre-wrap;margin:8px 0 0;min-height:60px}
+.ok{color:#3ccf8e}.bad{color:#ef6461}.mute{color:#9aa3b2}
+label{display:block;margin:8px 0 4px;color:#9aa3b2}
+h2{font-size:15px;margin:0}
+button{background:#232838;color:#e8eaf0;border:1px solid #2a2f3a;border-radius:8px;padding:6px 12px;cursor:pointer}
+</style>
+<!-- ork-lab-head:start --><meta property="og:type" content="website"><meta property="og:site_name" content="OrchestKit"><meta property="og:title" content="Hook bundles: what the runner does with two id lines"><meta property="og:description" content="Pick the build id line of two hook bundles and see whether the runner loads the hook or blocks it, before and after the unreadable-id fix."><meta property="og:url" content="https://orchestkit.dev/lab/5845-bundle-build-id-followups.html"><meta property="og:image" content="https://orchestkit.dev/opengraph-image"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Hook bundles: what the runner does with two id lines"><meta name="twitter:description" content="Pick the build id line of two hook bundles and see whether the runner loads the hook or blocks it, before and after the unreadable-id fix."><meta name="twitter:image" content="https://orchestkit.dev/opengraph-image"><!-- ork-lab-head:end --></head>
+<body><main>
+<h1>Hook bundles: what the runner does with two id lines</h1>
+<p class="sub">Issue 5845. <code>bin/run-hook.mjs</code> compares the build id line of <code>skill.mjs</code> and <code>pretool.mjs</code> before it runs <code>skill/review-post-gate</code>. A line that was present but damaged used to read as "no id", so two damaged lines skipped the comparison.</p>
+<div class="card">
+  <div class="cols">
+    <div><label for="a">skill.mjs line 2</label>
+      <select id="a"></select></div>
+    <div><label for="b">pretool.mjs line 2</label>
+      <select id="b"></select></div>
+  </div>
+  <div class="cols">
+    <div><h2>Before the fix</h2><pre id="before"></pre></div>
+    <div><h2>After the fix</h2><pre id="after"></pre></div>
+  </div>
+  <p id="note" class="mute"></p>
+  <button id="copy">Copy as prompt</button>
+</div>
+<div class="card"><b>Scope:</b> <span class="mute">Only <code>skill/review-post-gate</code> (PreToolUse) is registered under <code>skill/*</code>. The runner blocks every <code>skill/*</code> hook on a mismatch whatever the event, so an advisory handler on UserPromptSubmit or Stop does not belong there (CONTRIBUTING-SKILLS.md).</span></div>
+<script>
+const LINES = {
+  good1: '// ork-build-id: aaaaaaaaaaaaaaaa',
+  good2: '// ork-build-id: bbbbbbbbbbbbbbbb',
+  trunc: '// ork-build-id: aaaa',
+  junk:  '// ork-build-id: not-a-hex-id',
+  none:  '// OrchestKit Hooks - bundle (no id line)'
+};
+const NAMES = {good1:'valid id aaaa...', good2:'valid id bbbb...', trunc:'truncated id', junk:'unreadable id', none:'no id line'};
+const kind = k => k.startsWith('good') ? 'id' : (k === 'none' ? 'none' : 'bad');
+// before: a damaged line read as null, same as no line
+const before = (a, b) => {
+  const x = kind(a) === 'id' ? LINES[a] : null, y = kind(b) === 'id' ? LINES[b] : null;
+  if (x === null && y === null) return {ok: true, t: 'loads skill.mjs (comparison skipped)'};
+  return x === y ? {ok: true, t: 'loads skill.mjs'} : {ok: false, t: 'exit 2: bundles from different builds'};
+};
+const after = (a, b) => {
+  if (kind(a) === 'bad' || kind(b) === 'bad') return {ok: false, t: 'exit 2: bundles from different builds (unreadable build id)'};
+  if (kind(a) === 'none' && kind(b) === 'none') return {ok: true, t: 'loads skill.mjs (dist built before stamping)'};
+  return LINES[a] === LINES[b] ? {ok: true, t: 'loads skill.mjs'} : {ok: false, t: 'exit 2: bundles from different builds'};
+};
+const A = document.getElementById('a'), B = document.getElementById('b');
+for (const s of [A, B]) for (const k of Object.keys(LINES)) s.add(new Option(NAMES[k] + ': ' + LINES[k], k));
+A.value = 'junk'; B.value = 'junk';
+const show = (el, r) => { el.textContent = r.t; el.className = r.ok ? 'ok' : 'bad'; };
+function go() {
+  const b = before(A.value, B.value), a = after(A.value, B.value);
+  show(document.getElementById('before'), b); show(document.getElementById('after'), a);
+  document.getElementById('note').textContent = b.ok !== a.ok ? 'This pair changes: the fix turns a silent pass into a block.' : 'Same result before and after.';
+}
+A.onchange = B.onchange = go; go();
+document.getElementById('copy').onclick = () => {
+  navigator.clipboard.writeText('Hook bundle build ids (issue 5845): skill.mjs line 2 = "' + LINES[A.value] + '", pretool.mjs line 2 = "' + LINES[B.value] + '". Expected runner result: ' + after(A.value, B.value).t + '.');
+};
+</script>
+</main><!-- ork-lab-chrome:start --><footer id="ork-lab-chrome" style="position:relative;z-index:2147483000;clear:both;box-sizing:border-box;width:100%;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 24px;margin:48px 0 0;padding:16px 24px;border:0;border-top:1px solid rgba(148,163,184,.25);background:#0d1017;color:#cbd5e1;font:14px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;text-align:left"><a href="/" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0;color:#f8fafc;font-weight:700">OrchestKit</a><nav aria-label="OrchestKit site" style="display:flex;flex-wrap:wrap;gap:8px 20px;margin:0;padding:0"><a href="/docs" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">Read the docs</a><a href="/docs/getting-started/installation" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">Install</a><a href="/docs/showcase/lab" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">More playgrounds</a><a href="https://github.com/yonatangross/orchestkit" rel="noopener" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">GitHub</a></nav></footer><script>(function(){var f=document.getElementById("ork-lab-chrome"),framed;try{framed=window.self!==window.top}catch(e){framed=true}if(framed){if(f)f.remove();return}var h=location.hostname;if(h==="localhost"||h==="127.0.0.1")return;function dc(s){return s.replace(/(?:%[0-9A-Fa-f]{2})+/g,function(r){try{return decodeURIComponent(r)}catch(e){return r.replace(/%([0-7][0-9A-Fa-f])/g,function(m,h){return String.fromCharCode(parseInt(h,16))})}})}function bad(s){var i,r,j;for(i=s.indexOf("%");i>=0;i=s.indexOf("%",i+1)){if(!/^%[0-9A-Fa-f]{2}$/.test(s.slice(i,i+3)))return true}r=s.match(/(?:%[0-9A-Fa-f]{2})+/g)||[];for(j=0;j<r.length;j++){try{decodeURIComponent(r[j])}catch(e){return true}}return false}function cs(s){if(!/[@%\uFF20\uFE6B]/.test(s))return[s,0];if(s.indexOf("%")>=0&&bad(s))return[":bad",1];var d=s,i,n;for(i=0;i<5;i++){n=dc(d);if(n===d)break;d=n}if(dc(d)!==d)return[":bad",1];d=d.replace(/[\uFF20\uFE6B]/g,"@");var m=d.search(/[?#]/),h=m>=0?d.slice(0,m):d,a=h.lastIndexOf("@");if(a<=0&&m<0)return[s,0];return[(a>0?h.slice(a+1):h).replace(/\//g,"%2F"),m>=0?1:0]}function ap(p){if(!/[@%\uFF20\uFE6B]/.test(p))return p;var a=p.split("/"),o=[],i,r;for(i=0;i<a.length;i++){r=cs(a[i]);o.push(r[0]);if(r[1])break}return o.join("/")}function ar(r){try{var u=new URL(r);if(u.origin!=="null")return u.origin+ap(u.pathname)}catch(e){}return ap(r.split(/[?#]/)[0])}try{var b=JSON.stringify({project_id:"orchestkit",events:[{name:"page_view",path:ap(location.pathname),referrer:ar(document.referrer||""),timestamp:new Date().toISOString()}]});fetch("/api/analytics",{method:"POST",headers:{"Content-Type":"application/json"},body:b,keepalive:true,referrerPolicy:"no-referrer",credentials:"omit"}).catch(function(){return null});}catch(e){return null}})();</script><!-- ork-lab-chrome:end --></body></html>
