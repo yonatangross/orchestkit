@@ -3,7 +3,7 @@
  * themselves (FH-ready policy, .claude/rules/hooks-development.md): the
  * handler takes these through an injected deps object.
  */
-import { lstatSync, readdirSync, realpathSync, statSync } from 'node:fs';
+import { lstatSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs';
 
 /**
  * The names of the real subdirectories of `path` (symbolic links are not followed or listed), or []
@@ -59,6 +59,15 @@ export function realpathPath(path: string): string | null {
 export function isDirPath(path: string): boolean | null {
   try {
     return statSync(path).isDirectory();
+  } catch {
+    return null;
+  }
+}
+
+/** The text of a small config file, or null when it cannot be read. */
+export function readTextPath(path: string): string | null {
+  try {
+    return readFileSync(path, 'utf8');
   } catch {
     return null;
   }

@@ -1,7 +1,7 @@
 /**
  * The one PreToolUse process: every harm-prevention check for Bash, Write and Edit.
- * Order: secret guard, destructive guard, network egress guard, clean-install
- * symlink guard, headless deferral. A deny wins over a defer, a defer over an ask.
+ * Order: secret guard, destructive guard, network egress guard, the npm and
+ * bun symlink guards, headless deferral. A deny wins over a defer, a defer over an ask.
  * A guard that throws blocks the call (it could not decide). A Bash call without
  * a command string is denied, and so is a Bash line that readCommand cannot read
  * (neither guard could judge it).
@@ -16,6 +16,7 @@ import { destructiveGuard } from './destructive-guard.js';
 import { secretGuard } from './secret-guard.js';
 import { networkEgressGuard } from './bash/network-egress-guard.js';
 import { npmCiSymlinkGuard } from './bash/npm-ci-symlink-guard.js';
+import { bunInstallSymlinkGuard } from './bash/bun-install-symlink-guard.js';
 
 type Guard = (input: HookInput, ctx: HookContext) => HookResult;
 
@@ -24,6 +25,7 @@ export const GUARDS: ReadonlyArray<{ name: string; fn: Guard; bashOnly: boolean 
   { name: 'destructive-guard', fn: destructiveGuard, bashOnly: false },
   { name: 'network-egress-guard', fn: networkEgressGuard, bashOnly: true },
   { name: 'npm-ci-symlink-guard', fn: npmCiSymlinkGuard, bashOnly: true },
+  { name: 'bun-install-symlink-guard', fn: bunInstallSymlinkGuard, bashOnly: true },
   { name: 'headless-defer', fn: headlessDefer, bashOnly: true },
 ];
 

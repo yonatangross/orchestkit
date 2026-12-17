@@ -1,0 +1,8 @@
+{
+  "slug": "bun-guard-small-5771",
+  "source": "docs/fix--bun-guard-small-5771/index.html",
+  "title": "When bun install would write into another checkout",
+  "description": "Pick a command run in a worktree whose node_modules is a symlink, and see where bun writes and whether the new guard stops it.",
+  "tags": ["hooks", "bun"],
+  "date": "2026-12-17"
+}
