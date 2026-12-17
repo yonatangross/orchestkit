@@ -1788,5 +1788,48 @@ check("lock: a dead owner's leftover breaker is swept after the lock is taken; a
   assert.deepEqual(readdirSync(dir).filter((name) => !name.includes(".break-")), []);
 });
 
+// #5841: the busy message must warn that a lock written elsewhere may be live, so nobody removes it by hand.
+check("lock: the busy message for another host's record says the owner may run on any host sharing the directory", () => {
+  const dir = scratch("busy-message");
+  writeFileSync(join(dir, "outcomes.lock"), lockRecord(deadPidOf(), { host: HOST_TAG === "0".repeat(16) ? "1".repeat(16) : "0".repeat(16) }));
+  assert.throws(() => withWait(200, () => withLock(dir, () => "ran")), (error) => /if no outcomes command is running on any host sharing this directory, remove /.test(error.message));
+});
+
+// #5841: the sweep is housekeeping. Five nested dead breakers make the sweep's own breaker name too long
+// (ENAMETOOLONG); that must not fail the locked command, leak a path, or touch a live breaker or the lock itself.
+check("lock: a failed breaker sweep does not fail the locked command, leaks no path and removes nothing live", () => {
+  const dir = scratch("sweep-fails");
+  const nested = (hex) => `outcomes.lock${`.break-${hex.repeat(32)}`.repeat(5)}`;
+  const deadNested = join(dir, nested("a"));
+  const liveNested = join(dir, nested("b"));
+  const deadShort = join(dir, `outcomes.lock.break-${"c".repeat(32)}`);
+  writeFileSync(deadNested, lockRecord(deadPidOf()));
+  writeFileSync(liveNested, lockRecord(process.pid));
+  writeFileSync(deadShort, lockRecord(deadPidOf()));
+  let own = null;
+  const result = withLock(dir, () => {
+    own = readFileSync(join(dir, "outcomes.lock"), "utf8");
+    return "ran";
+  });
+  assert.equal(result, "ran", "the locked command did not run");
+  assert.ok(own?.startsWith(`${process.pid}:`), "the lock was not held by this process while the command ran");
+  assert.equal(existsSync(join(dir, "outcomes.lock")), false, "the lock was not released");
+  assert.equal(existsSync(liveNested), true, "a live owner's breaker was removed");
+  assert.equal(existsSync(deadShort), false, "one failing breaker stopped the sweep of the others");
+  assert.deepEqual(readdirSync(dir).filter((name) => !name.startsWith("outcomes.lock.break-")), [], "a temp file or lock was left behind");
+  // The command's own failure still surfaces, and the sweep's error text (which names a path) never does.
+  const failure = (() => {
+    try {
+      withLock(dir, () => {
+        throw new Error("command failed");
+      });
+    } catch (error) {
+      return error;
+    }
+    return null;
+  })();
+  assert.equal(failure?.message, "command failed");
+});
+
 console.log(`\n${failed === 0 ? "all" : "not all"} outcome-recorder checks passed (${failed} failed)`);
 process.exit(failed === 0 ? 0 : 1);
