@@ -80,6 +80,9 @@ function getBundleName(hookName, dir = effectiveDistDir) {
 /** Silent success — tells CC to continue without showing output. */
 const SILENT_OK = JSON.stringify({ continue: true, suppressOutput: true });
 
+/** True once this process has printed its answer. The exit handler below reads it (#5862). */
+let answered = false;
+
 /**
  * Security-critical hooks that CANNOT be disabled via hook-overrides.json.
  * These hooks enforce security boundaries and must always run.
@@ -111,6 +114,7 @@ function printBlock(why, hint = reviewExit) {
   console.log(JSON.stringify(hookName.startsWith('elicitation/')
     ? { continue: true, decision: 'block', reason }
     : { continue: true, hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: reason } }));
+  answered = true;
 }
 
 function answerBlocked(why, hint = reviewInputExit) {
@@ -223,13 +227,18 @@ if (!hookName) {
   process.exit(0);
 }
 
-// A security hook lets a call through only by an explicit exit 0: process.exit(0), or the
-// process.exitCode that runHook() sets once its answer is printed. Every other end blocks: an
-// uncaught error (1), a module whose top-level await never settles (13), a handler that never
-// settles. process.exitCode is read, not the event argument: Node can set 13 after computing it (#5862).
+// How a security hook ends depends on one thing: was an answer printed? If so the exit code is 0, also
+// when something fails afterwards (the printed answer decides, and Claude Code ignores it on exit 1).
+// If not, the call is blocked (exit 2), whatever ended the process: an uncaught error (1), a module whose
+// top-level await never settles (13), a handler that never settles, a process.exit(0) in a module (#5862).
+// Not covered: an answer written to a pipe whose reader is gone. Nobody is left to read the verdict.
 if (SECURITY_HOOKS.has(hookName)) {
   process.on('exit', () => {
-    if (process.exitCode === 0 || process.exitCode === 2) return;
+    if (answered) {
+      process.exitCode = 0;
+      return;
+    }
+    if (process.exitCode === 2) return; // failClosed() or failBundleLoad() has said why
     process.exitCode = 2;
     process.stderr.write(`[orchestkit] BLOCKED: security hook "${hookName}" ended without an answer, so the call was blocked.${reviewExit}\n`);
   });
@@ -320,6 +329,7 @@ const IS_PRECOMPACT_HOOK = hookName.startsWith('lifecycle/pre-compact');
 
 function silentExit() {
   if (!IS_WORKTREE_PATH_HOOK && !IS_PRECOMPACT_HOOK) console.log(SILENT_OK);
+  answered = true;
   process.exit(0);
 }
 
@@ -1025,6 +1035,7 @@ function emitHookResult(result, firingEvent, hookType, emptyPayload = false) {
     return; // empty stdout — never feed the summarizer an envelope
   }
   console.log(JSON.stringify(sanitizeOutput(result, firingEvent, emptyPayload)));
+  answered = true;
 }
 
 /**
@@ -1126,7 +1137,4 @@ async function runHook(parsedInput) {
     // carry session_id only in stdin, are no longer invisible to the census.
     trackHookTriggered(hookName, success, durationMs, projectDir, timing, parsedInput?.session_id, verdict);
   }
-  // The answer is on stdout: tell the exit handler above.
-  // No `??=` in this file: Node 14 cannot parse it, so the version check above could not block (exit 2).
-  if (securityHook && process.exitCode === undefined) process.exitCode = 0;
 }

@@ -153,6 +153,43 @@ describe('something that never settles', () => {
   });
 });
 
+// The exit code follows the printed answer, not the other way round (review of #5864).
+describe('the exit code of a security hook follows its answer', () => {
+  it.each(['bundle-map.mjs', 'output-guard.mjs', 'normalize-input.mjs', 'analytics-rotate.mjs', '../dist/pretool.mjs'])('%s calls process.exit(0) while it loads: blocked', (file) => {
+    damageFile(file, 'process.exit(0);\n');
+    const r = run('pretool/guards');
+    expect(r.code).toBe(2);
+    expect(r.stdout).toBe('');
+    expect(r.stderr).toContain('ended without an answer');
+  });
+
+  it.each([
+    ['allows', '{ continue: true, suppressOutput: true }'],
+    ['denies', "{ continue: true, hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: 'no' } }"],
+  ])('a handler that %s and fails after the answer keeps its answer and exit 0', (_name, result) => {
+    writeFileSync(
+      join(root, 'hooks', 'dist', 'pretool.mjs'),
+      `export const hooks = { 'pretool/guards': () => { setTimeout(() => { throw new Error('late'); }, 50); return ${result}; } };\n`,
+    );
+    const r = run('pretool/guards');
+    expect(r.code).toBe(0);
+    expect(r.stdout.includes('"permissionDecision":"deny"')).toBe(_name === 'denies');
+    expect(JSON.parse(r.stdout)).toMatchObject({ continue: true });
+    expect(r.stderr).toContain('late');
+    expect(r.stderr).not.toContain('ended without an answer');
+  });
+
+  it('a handler that fails outside its own promise before it answers is blocked', () => {
+    writeFileSync(
+      join(root, 'hooks', 'dist', 'pretool.mjs'),
+      "export const hooks = { 'pretool/guards': () => new Promise(() => { setTimeout(() => { throw new Error('early'); }, 10); }) };\n",
+    );
+    const r = run('pretool/guards');
+    expect(r.code).toBe(2);
+    expect(r.stdout).toBe('');
+  });
+});
+
 describe('the review gate keeps its exit guidance', () => {
   it('names /ork:review-pr --done when the module is missing', () => {
     rmSync(join(bin, 'normalize-input.mjs'));
