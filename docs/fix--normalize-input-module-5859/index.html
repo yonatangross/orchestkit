@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hook runner: what happens when a module is missing</title>
+<meta name="description" content="Pick a hook, a state of normalize-input.mjs and a way to import it, and see whether the runner blocks the call. Exit codes are the ones run-hook-missing-module.test.ts pins.">
+<style>
+body{margin:0;background:#0f1115;color:#e8eaf0;font:15px/1.6 system-ui,sans-serif}
+main{max-width:960px;margin:0 auto;padding:28px 20px 60px}
+h1{font-size:24px;margin:0 0 6px}h2{font-size:15px;margin:0}p.sub{color:#9aa3b2;margin:0 0 20px}
+.card{background:#171a21;border:1px solid #2a2f3a;border-radius:10px;padding:16px 18px;margin:0 0 16px}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+@media (max-width:760px){.cols{grid-template-columns:1fr}}
+select,pre{width:100%;box-sizing:border-box;background:#0b0d12;color:#e8eaf0;border:1px solid #2a2f3a;border-radius:8px;padding:10px;font:13px ui-monospace,Menlo,monospace}
+pre{white-space:pre-wrap;margin:8px 0 0;min-height:60px}
+.ok{color:#3ccf8e}.bad{color:#ef6461}.mute{color:#9aa3b2}
+label{display:block;margin:8px 0 4px;color:#9aa3b2}
+button{background:#232838;color:#e8eaf0;border:1px solid #2a2f3a;border-radius:8px;padding:6px 12px;cursor:pointer}
+</style>
+</head>
+<body><main>
+<h1>Hook runner: what happens when a module is missing</h1>
+<p class="sub">Issue 5859. <code>normalizeInput</code> now lives in <code>bin/normalize-input.mjs</code>, so its test runs the real function. The runner is the entry point of every hook, so how it loads that file decides whether a broken install blocks or lets calls through.</p>
+<div class="card">
+  <div class="cols">
+    <div><label for="hook">Hook</label><select id="hook">
+      <option>pretool/guards</option><option>skill/review-post-gate</option><option>elicitation/elicitation-guard</option><option>posttool/secret-handler</option></select></div>
+    <div><label for="state">normalize-input.mjs</label><select id="state">
+      <option value="missing">missing</option><option value="syntax">syntax error</option><option value="throws">throws on load</option><option value="empty">empty file</option><option value="dep">its project-dir.mjs is missing</option><option value="fine">present</option></select></div>
+  </div>
+  <div class="cols">
+    <div><h2>With a static import (not used)</h2><pre id="stat"></pre></div>
+    <div><h2>With the guarded import (shipped)</h2><pre id="dyn"></pre></div>
+  </div>
+  <p id="note" class="mute"></p>
+  <button id="copy">Copy as prompt</button>
+</div>
+<script>
+const $ = (id) => document.getElementById(id);
+const guard = () => $('hook').value !== 'posttool/secret-handler';
+const runs = { ok: true, t: 'exit 0: the handler runs and answers' };
+function dyn() {
+  if ($('state').value === 'fine') return runs;
+  return guard() ? { ok: true, t: 'exit 2: the call is blocked, the reason is on stderr' }
+    : { ok: true, t: 'exit 1: does not block, the error is shown on stderr (same as a broken bundle)' };
+}
+function stat() {
+  if ($('state').value === 'fine') return runs;
+  return guard() ? { ok: false, t: 'exit 1: the runner never starts and the call goes through unchecked' }
+    : { ok: true, t: 'exit 1: does not block, Node prints a stack trace' };
+}
+function show(el, r) { el.textContent = r.t; el.className = r.ok ? 'ok' : 'bad'; }
+function go() {
+  show($('stat'), stat()); show($('dyn'), dyn());
+  $('note').textContent = stat().ok ? 'No security decision is lost in this case.' : 'This is the case the guarded import exists for: Claude Code blocks on exit 2 only.';
+}
+$('hook').onchange = $('state').onchange = go; go();
+$('copy').onclick = () => navigator.clipboard.writeText('Hook runner (issue 5859): hook ' + $('hook').value + ', normalize-input.mjs ' + $('state').selectedOptions[0].text + '. Expected: ' + dyn().t + '. Check it against src/hooks/src/__tests__/bin/run-hook-missing-module.test.ts.');
+</script>
+</main></body></html>

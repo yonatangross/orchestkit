@@ -1,0 +1,8 @@
+{
+  "slug": "5859-runner-missing-module",
+  "source": "docs/fix--normalize-input-module-5859/index.html",
+  "title": "Hook runner: what happens when a module is missing",
+  "description": "Pick a hook and a damaged state of normalize-input.mjs and see whether the runner blocks the call, with a static and with a guarded import.",
+  "tags": ["hooks", "runner", "fail-closed"],
+  "date": "2026-12-17"
+}
