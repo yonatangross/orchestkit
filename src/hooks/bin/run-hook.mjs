@@ -446,11 +446,18 @@ async function loadBundleFallback(hookName) {
  * same way; `runnerModule` is its path and only changes the stderr line.
  */
 function failBundleLoad(failedHookName, err, tAfterImport, runnerModule = null) {
-  const code = (err && (err.code || err.name)) || 'Error';
-  const message = String((err && err.message) || err).split('\n')[0];
+  // A module can throw any value, and formatting one can throw too (an object with no prototype, a
+  // throwing getter). The exit code below must not depend on it.
+  let reason = 'unreadable error';
+  try {
+    const code = (err && (err.code || err.name)) || 'Error';
+    reason = `${code}: ${String((err && err.message) || err).split('\n')[0]}`;
+  } catch {
+    // Keep the fallback text.
+  }
   const what = runnerModule
-    ? `needs the runner module ${runnerModule}, which is missing or failed to load (${code}: ${message}). Every hook is inert until fixed. Reinstall the plugin.`
-    : `bundle at ${join(effectiveDistDir, `${getBundleName(failedHookName)}.mjs`)} exists but failed to load (${code}: ${message}). ` +
+    ? `needs the runner module ${runnerModule}, which is missing or failed to load (${reason}). Every hook is inert until fixed. Reinstall the plugin.`
+    : `bundle at ${join(effectiveDistDir, `${getBundleName(failedHookName)}.mjs`)} exists but failed to load (${reason}). ` +
       'Every hook in this bundle is inert until fixed. Rebuild (cd src/hooks && npm run build) or reinstall the plugin; on Windows see #3817.';
   process.stderr.write(`[orchestkit] ERROR: hook "${failedHookName}" ${what}${reviewExit}\n`);
   try {
@@ -477,8 +484,8 @@ try {
   bundleLoadError = err;
 }
 
-/** t1: after bundle import */
-const t1 = process.hrtime.bigint();
+/** t1: after the imports. Set again once normalize-input.mjs is loaded, so stdin time holds no module load. */
+let t1 = process.hrtime.bigint();
 
 if (bundleLoadError) {
   failBundleLoad(hookName, bundleLoadError, t1);
@@ -556,6 +563,7 @@ try {
   failBundleLoad(hookName, err, process.hrtime.bigint(), join(__dirname, 'normalize-input.mjs'));
 }
 const normalizeInput = (payload) => normalizeWith(payload, { hookName, pluginRoot });
+t1 = process.hrtime.bigint();
 
 // Read stdin with timeout to prevent hanging
 let input = '';

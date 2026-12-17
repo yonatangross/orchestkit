@@ -53,6 +53,7 @@ const DAMAGE: [string, () => void][] = [
   ['missing', () => rmSync(join(bin, 'normalize-input.mjs'))],
   ['a syntax error', () => writeFileSync(join(bin, 'normalize-input.mjs'), 'export function normalizeInput( {\n')],
   ['throwing on load', () => writeFileSync(join(bin, 'normalize-input.mjs'), 'throw new Error("boom");\n')],
+  ['throwing a value that cannot be printed', () => writeFileSync(join(bin, 'normalize-input.mjs'), 'throw Object.create(null);\n')],
   ['empty', () => writeFileSync(join(bin, 'normalize-input.mjs'), '')],
   ['without its project-dir.mjs', () => rmSync(join(bin, 'project-dir.mjs'))],
 ];
@@ -90,5 +91,26 @@ describe('the review gate keeps its exit guidance', () => {
     rmSync(join(bin, 'normalize-input.mjs'));
     expect(existsSync(join(bin, 'normalize-input.mjs'))).toBe(false);
     expect(run('skill/review-post-gate').stderr.trimEnd().endsWith('Type /ork:review-pr --done to release it, or /clear.')).toBe(true);
+  });
+});
+
+describe('a bundle that throws a value that cannot be printed', () => {
+  it.each([['pretool/guards', 'pretool', 2], ['skill/review-post-gate', 'skill', 2], ['posttool/secret-handler', 'posttool', 1]] as const)('%s', (hook, bundle, code) => {
+    writeFileSync(join(root, 'hooks', 'dist', `${bundle}.mjs`), 'throw Object.create(null);\n');
+    const r = run(hook);
+    expect(r.code).toBe(code);
+    expect(r.stdout).toBe('');
+    expect(r.stderr).toContain('unreadable error');
+  });
+});
+
+describe('timing', () => {
+  it('counts the module load as load time, not as stdin time', () => {
+    const file = join(bin, 'normalize-input.mjs');
+    writeFileSync(file, `await new Promise((done) => setTimeout(done, 400));\n${readFileSync(file, 'utf8')}`);
+    expect(run('pretool/guards').code).toBe(0);
+    const row = JSON.parse(readFileSync(join(root, '.claude', 'analytics', 'hook-timing.jsonl'), 'utf8').trim().split('\n')[0]) as Record<string, number>;
+    expect(row.t_bundle_ms).toBeGreaterThanOrEqual(390);
+    expect(row.t_stdin_ms).toBeLessThan(390);
   });
 });
