@@ -63,6 +63,11 @@ for (const [server, n] of Object.entries(facts.mcpGrant)) {
   eq(`mcpGrant.${server} = built agent frontmatter naming mcp__${server}__`, n, builtFm.filter((fm) => fm.includes(`mcp__${server}__`)).length);
 }
 
+// Rules: the Cursor export of src/rules and src/shared/rules (scripts/_cursor-export.py)
+const ruleFiles = git('ls-files', 'src/rules/*.md', 'src/shared/rules/*.md');
+eq('rules.total = tracked src/rules and src/shared/rules *.md', facts.rules.total, ruleFiles.length);
+eq('rules.total = plugins/ork/.cursor-plugin/rules *.mdc', facts.rules.total, readdirSync(join(ROOT, 'plugins/ork/.cursor-plugin/rules')).filter((f) => f.endsWith('.mdc')).length);
+
 // Hooks
 const sh = execFileSync('bash', [join(ROOT, 'bin/count-hooks.sh')], { encoding: 'utf8' });
 const [, g, a, s, t] = sh.match(/GLOBAL=(\d+) AGENT=(\d+) SKILL=(\d+) TOTAL=(\d+)/).map(Number);

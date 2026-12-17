@@ -15,6 +15,9 @@ export const SITE_FACTS = {
       "inherit": 5
     }
   },
+  "rules": {
+    "total": 19
+  },
   "mcpGrant": {
     "21st-dev-magic": 2,
     "context7": 25,
@@ -89,6 +92,8 @@ export const FACT_VALUES = {
   "mcpOnly.tavily": 2,
   "ork": 35,
   "references": 7,
+  "rules": 19,
+  "rules.total": 19,
   "skills": 35,
   "skills.invocable": 28,
   "skills.total": 35

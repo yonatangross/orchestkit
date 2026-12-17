@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Removed commands and spelled-out counts: before and after</title>
+<style>
+  :root { color-scheme: light dark; --bg:#0f1218; --fg:#e8ecf2; --mut:#9aa6b8; --ok:#3ecf8e; --bad:#ff6b6b; --card:#171c26; --line:#2a3242; }
+  @media (prefers-color-scheme: light) { :root { --bg:#f6f7fa; --fg:#151a23; --mut:#546074; --card:#fff; --line:#d8deea; --ok:#0a8f55; --bad:#c62828; } }
+  body { margin:0; background:var(--bg); color:var(--fg); font:15px/1.5 system-ui, sans-serif; }
+  main { max-width:880px; margin:0 auto; padding:28px 20px 60px; }
+  h1 { font-size:22px; margin:0 0 6px; } h2 { font-size:17px; margin:30px 0 8px; }
+  p.lede { color:var(--mut); margin:0 0 18px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px 16px; margin:10px 0; }
+  label { display:block; font-size:12px; color:var(--mut); margin:0 0 4px; }
+  input[type=text] { width:100%; box-sizing:border-box; padding:8px 10px; border-radius:6px; border:1px solid var(--line); background:transparent; color:var(--fg); font:14px ui-monospace, monospace; }
+  .row { display:grid; grid-template-columns:1fr 1fr; gap:12px; } @media (max-width:640px){ .row { grid-template-columns:1fr; } }
+  .verdict { font:600 13px ui-monospace, monospace; margin-top:8px; } .ok { color:var(--ok); } .bad { color:var(--bad); }
+  table { width:100%; border-collapse:collapse; font-size:13.5px; } td, th { text-align:left; padding:6px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
+  code { font:13px ui-monospace, monospace; }
+  button { padding:8px 12px; border-radius:6px; border:1px solid var(--line); background:var(--card); color:var(--fg); cursor:pointer; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Removed commands and spelled-out counts</h1>
+  <p class="lede">Verdict: the removed-command guard now reads live files and recipe workers, and the docs-facts gate flags "fourteen agents" and "999 rules" in catalog phrasing. Try both below; the logic is a small copy of the real rules.</p>
+
+  <h2>1. Recipe worker names</h2>
+  <div class="card">
+    <label for="worker">A Worker cell of a loop recipe (backticks as in the docs)</label>
+    <input id="worker" type="text" value="`explore`">
+    <div class="verdict" id="workerVerdict"></div>
+  </div>
+  <table>
+    <tr><th>Cell</th><th>Before (prefixed names only)</th><th>After</th></tr>
+    <tr><td><code>`/ork:explore`</code></td><td class="bad">found</td><td class="bad">found</td></tr>
+    <tr><td><code>`explore`</code></td><td class="ok">missed</td><td class="bad">found</td></tr>
+    <tr><td><code>`no-such-skill`</code></td><td class="ok">missed</td><td class="bad">found</td></tr>
+    <tr><td><code>`cover`</code>, <code>`memory dream`</code></td><td class="ok">passes</td><td class="ok">passes</td></tr>
+  </table>
+
+  <h2>2. Count phrasing</h2>
+  <div class="card">
+    <label for="line">A line of prose (example totals here: 35 skills, 30 agents, 19 rules)</label>
+    <input id="line" type="text" value="OrchestKit ships fourteen agents.">
+    <div class="verdict" id="lineVerdict"></div>
+  </div>
+  <table>
+    <tr><th>Line</th><th>Before</th><th>After</th></tr>
+    <tr><td>OrchestKit ships fourteen agents.</td><td class="ok">missed</td><td class="bad">finding</td></tr>
+    <tr><td>OrchestKit ships 999 rules.</td><td class="ok">missed</td><td class="bad">finding</td></tr>
+    <tr><td>Two agents typing into the same folder overwrite each other.</td><td class="ok">passes</td><td class="ok">passes (prose, not a catalog claim)</td></tr>
+    <tr><td>9 rules across 8 categories</td><td class="ok">passes</td><td class="ok">passes (a skill's own rule list)</td></tr>
+  </table>
+
+  <h2>3. What the measurement said</h2>
+  <div class="card">Spelled-out counts flagged 55 live lines and <code>N rules</code> flagged 189, nearly all ordinary prose. Both are therefore limited to catalog phrasing: a product or plugin subject with ships, has, includes and similar verbs, or a ship phrase after the noun. After the limit the live tree has no new finding. The gate costs about 0.06 s more CPU (0.51 s to 0.57 s, user plus sys).</div>
+
+  <p><button id="copy">Copy as prompt</button> <span id="copied" class="verdict"></span></p>
+</main>
+<script>
+const SKILLS = new Set(['assess','auto','brainstorm','commit','cover','create-pr','doctor','expect','fix-issue','implement','memory','review-pr','verify','write-prd']);
+const REMOVED = new Set(['demo-producer','dream','explore','performance','product-frameworks','release-sync','web-research-workflow','configure','design-context-extract','distributed-systems','emulate-seed','mcp-visual-output','prd-to-goal','swarm-migrate','telemetry-inspect','testing-e2e']);
+function workers(cell){ const out=[]; for (const m of cell.matchAll(/`([^`]+)`/g)) { const f=m[1].trim().split(/\s+/)[0].replace(/^\/?(ork:)?/,''); if (/^[a-z][a-z0-9-]*$/.test(f)) out.push(f); } return out; }
+function judgeWorker(cell){ const bad=workers(cell).filter(n=>REMOVED.has(n)||!SKILLS.has(n)); return bad.length?{bad:true,t:'finding: '+bad.map(n=>n+(REMOVED.has(n)?' (removed)':' (no such skill)')).join(', ')}:{bad:false,t:'passes'}; }
+const ONES={two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,thirteen:13,fourteen:14,fifteen:15,sixteen:16,seventeen:17,eighteen:18,nineteen:19};
+const TENS={twenty:20,thirty:30,forty:40,fifty:50,sixty:60,seventy:70,eighty:80,ninety:90};
+function num(w){ w=w.toLowerCase().replace(' ','-'); if (/^\d+$/.test(w)) return +w; if (ONES[w]) return ONES[w]; const [t,o]=w.split('-'); return TENS[t]?TENS[t]+(o==='one'?1:ONES[o]||0):null; }
+const TOTAL={skill:35,agent:30,rule:19};
+function judgeLine(l){
+  const m=l.match(/(\d+|(?:(?:twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)[- ](?:one|two|three|four|five|six|seven|eight|nine)|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|two|three|four|five|six|seven|eight|nine))\s+(skill|agent|rule)s?\b/i);
+  if(!m) return {bad:false,t:'no count found'};
+  const spelledOrRule=!/^\d/.test(m[1])||m[2].toLowerCase()==='rule';
+  const catalog=/\b(orchestkit|ork|the plugin)\s+(ships?|has|includes?|contains?|provides?|bundles?|exports?)\b|\bships?\s+with\s+orchestkit/i.test(l);
+  if(spelledOrRule&&!catalog) return {bad:false,t:'passes (not catalog phrasing)'};
+  const v=num(m[1]), want=TOTAL[m[2].toLowerCase()];
+  return v===want?{bad:false,t:'passes ('+v+' is the total)'}:{bad:true,t:'finding: says '+v+', the tree has '+want};
+}
+function render(){ const w=judgeWorker(document.getElementById('worker').value), l=judgeLine(document.getElementById('line').value);
+  const a=document.getElementById('workerVerdict'), b=document.getElementById('lineVerdict');
+  a.textContent=w.t; a.className='verdict '+(w.bad?'bad':'ok'); b.textContent=l.t; b.className='verdict '+(l.bad?'bad':'ok'); }
+document.getElementById('worker').addEventListener('input',render); document.getElementById('line').addEventListener('input',render); render();
+document.getElementById('copy').addEventListener('click',()=>{ const t='Keep the removed-command guard reading live files and recipe workers (bare names too), and keep spelled-out and rule counts limited to catalog phrasing in scripts/lib/count-literals.mjs.'; navigator.clipboard.writeText(t).then(()=>{document.getElementById('copied').textContent='copied';}); });
+</script>
+</body>
+</html>

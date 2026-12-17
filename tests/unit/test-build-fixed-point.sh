@@ -37,8 +37,8 @@ echo "Creating isolated docs-generation fixture..."
 mkdir -p "$FIXTURE"
 # Archive only the inputs and outputs used by the production docs sequence.
 # stamp-counts.sh runs scripts/lib/site-facts.js, which reads shared/cc-support.json,
-# manifests/*.json, src/skills, src/agents, src/hooks/hooks.json, bin/count-hooks.sh and
-# package.json. A new input to that generator must be added to this list.
+# manifests/*.json, src/skills, src/agents, src/rules, src/shared/rules, src/hooks/hooks.json,
+# bin/count-hooks.sh and package.json. A new input to that generator must be added to this list.
 # This avoids cloning the repository's full history for every unit-test shard.
 git -C "$REPO_ROOT" archive --format=tar HEAD -- \
   .claude-plugin \
@@ -48,6 +48,7 @@ git -C "$REPO_ROOT" archive --format=tar HEAD -- \
   scripts/build-docs.sh scripts/_build-docs-generate.py scripts/stamp-counts.sh \
   scripts/generate-docs-data.js scripts/gen-docs-search-index.js scripts/lib \
   src/skills/commit src/agents/code-quality-reviewer.md \
+  src/rules src/shared/rules \
   src/hooks/hooks.json src/hooks/src/lib/models.vocab.json \
   shared/cc-support.json \
   src/hooks/src/lib/cc-version-matrix.ts \

@@ -59,7 +59,7 @@ const FLAT = {
   agents: 30, 'agents.total': 30, 'agents.byModel.sonnet': 18, 'agents.byModel.opus': 4,
   'mcpGrant.context7': 25, 'mcpOnly.context7': 19,
   hooks: 9, 'hooks.total': 9, 'hooks.global': 8, 'hooks.byEvent.PostToolUse': 2, 'hooks.events': 7,
-  commands: 28,
+  commands: 28, rules: 19,
 };
 const EXPECT = expectedFrom(FLAT, 8);
 // [label, text, want number of findings]
@@ -245,6 +245,39 @@ const RUN_DOC_CASES = [
   ['[R6] F1: the same heading in the generated skill reference', '## Phase 2: OrchestKit ships 14 agents', 'docs/site/content/docs/reference/skills/setup/index.mdx', 1],
   ['[R6] F1 control: a Phase heading counting its own run', '## Phase 2: Spawn (5 agents)', 'src/skills/setup/SKILL.md', 0],
 ];
+// [#5850] Spelled-out counts and rule counts. Both are read only in catalog phrasing: measured on
+// the live tree, unrestricted words flagged 55 lines and rules 189, almost all ordinary prose.
+CASES.push(
+  ['[#5850] word: fourteen agents', 'OrchestKit ships fourteen agents.', 1],
+  ['[#5850] word: hyphenated, plugin subject', 'The plugin has forty-two skills.', 1],
+  ['[#5850] word: tens and ones with a space', 'OrchestKit includes twenty one hooks.', 1],
+  ['[#5850] word: hyphen noun', 'OrchestKit ships a fourteen-skill catalog.', 1],
+  ['[#5850] word: noun first, ship phrase after', 'Forty agents ship with OrchestKit.', 1],
+  ['[#5850] word: capitalised, bold', 'OrchestKit ships **Fourteen** agents.', 1],
+  ['[#5850] word: the true total passes', 'OrchestKit ships thirty agents.', 0],
+  ['[#5850] word: the true total in hyphen form passes', 'OrchestKit ships thirty-five skills.', 0],
+  ['[#5850] word: two to ninety-nine only, one is prose', 'OrchestKit ships one agent.', 0],
+  ['[#5850] word: ordinary prose is not a catalog claim', 'Two agents typing into the same folder overwrite each other.', 0],
+  ['[#5850] word: usage after the noun', 'Run these two agents in parallel.', 0],
+  ['[#5850] word: usage list still works', 'Spawn five agents at once.', 0],
+  ['[#5850] word: the agents it uses', 'The three agents it uses are listed below.', 0],
+  ['[#5850] word: a hook kind is not the catalog', 'OrchestKit ships three agent hooks.', 0],
+  ['[#5850] word: other subject with has', 'The review has fourteen agents.', 0],
+  ['[#5850] word: a subset the text names passes', 'OrchestKit ships eighteen sonnet agents.', 0],
+  ['[#5850] word: a wrong subset fails', 'OrchestKit ships twenty sonnet agents.', 1],
+  ['[#5850] word: bound beats nothing, catalog phrasing wins', 'OrchestKit ships up to fourteen skills.', 1],
+  ['[#5850] rules: 999 rules', 'OrchestKit ships 999 rules.', 1],
+  ['[#5850] rules: the true total passes', 'OrchestKit ships 19 rules.', 0],
+  ['[#5850] rules: word form', 'The plugin includes nineteen rules.', 0],
+  ['[#5850] rules: word form, wrong', 'The plugin includes ninety rules.', 1],
+  ['[#5850] rules: ship phrase after the noun', '999 rules ship with OrchestKit.', 1],
+  ['[#5850] rules: exports', 'OrchestKit exports 12 rules to Cursor.', 1],
+  ['[#5850] rules: a skill rule list is not the catalog', '**Total: 9 rules across 8 categories**', 0],
+  ['[#5850] rules: a section heading is not the catalog', '## 2. Communication (communication) — HIGH — 1 rule', 0],
+  ['[#5850] rules: a kind of rule is not the catalog', 'OrchestKit ships 26 deny rules.', 0],
+  ['[#5850] rules: other subject', 'The skill has 6 rules.', 0],
+  ['[#5850] rules: inline formatting does not hide it', 'OrchestKit ships **`999`** rules.', 1],
+);
 for (const [label, text, want] of CASES) {
   const got = staleClaimsInText(text, EXPECT).length;
   if (got === want) ok(`${label} (${got})`);
@@ -316,7 +349,7 @@ for (const [marker, want] of [
 const SCRATCH = mkdtempSync(join(process.env.TMPDIR || tmpdir(), 'ork-stale-counts-'));
 const GATE = join(ROOT, 'scripts/check-docs-facts.mjs');
 const COPY = [
-  'bin/count-hooks.sh', 'src/agents', 'src/skills', 'src/hooks/hooks.json', 'manifests/ork.json',
+  'bin/count-hooks.sh', 'src/agents', 'src/skills', 'src/rules', 'src/shared/rules', 'src/hooks/hooks.json', 'manifests/ork.json',
   'shared/cc-support.json', 'package.json', 'plugins/ork/hooks/hooks.json',
   'docs/site/content/docs', 'docs/site/lib/generated/site-facts.ts', 'docs/site/lib/host-installs.ts',
   'docs/site/lib/host-support.ts', 'docs/site/components/setup-wizard.tsx', 'plugins/ork/.cursor-plugin',
@@ -387,6 +420,9 @@ try {
     ['packages/x/lib/thing.rb', '# 999 skills\n'],
     // [F5] formatting in a real file.
     ['docs/site/lib/formatted.md', 'OrchestKit ships `999` agents.\n'],
+    // [#5850] a spelled-out count and a rule count, in files the old gate never read.
+    ['docs/site/lib/spelled.md', 'OrchestKit ships fourteen agents.\n'],
+    ['docs/site/lib/rules-claim.md', 'OrchestKit ships 999 rules.\n'],
   ];
   for (const [rel, text] of PLANTED) {
     fresh();

@@ -270,9 +270,10 @@ export function literalsInText(text) {
 //
 // A catalog claim, lexically (no grammar, the lesson of #5535 / #5558), on a line with inline
 // formatting removed (`999` agents, **999** agents, [999 agents](url) read as 999 agents):
-//   - `N skills|agents|hooks|commands|wrappers`, one space or a hyphen after the number
+//   - `N skills|agents|hooks|commands|wrappers|rules`, one space or a hyphen after the number
 //     ("14 skills", "a 14-skill plugin"), or `N <qualifier> <noun>` with a qualifier from
-//     QUALIFIERS ("18 sonnet agents");
+//     QUALIFIERS ("18 sonnet agents"); N may be spelled out ("fourteen agents"), and rules and
+//     spelled-out counts are read in catalog phrasing only (see below);
 //   - a table row whose label cell is a catalog noun and whose value cell is a bare number
 //     ("| Skills | 14 |"), and a bare number under a catalog-noun column header;
 //   - `starter N`, `N starter`, `starter ... N skills`: the skills.sh starter size.
@@ -292,6 +293,18 @@ export function literalsInText(text) {
 // Look-alikes that never count catalog members: a number after a product name is its version
 // ("React 19 hooks"); "hook events", "hook ids", "hook processes", "hooks.json" are not hooks;
 // "14 agent hooks" counts hooks of a kind, not agents; "46 agent runs" counts runs.
+//
+// Spelled-out counts and rule counts (#5850) are claims too, but only in catalog phrasing. Measured
+// on the live tree before the limit: "fourteen agents" style words flagged 55 lines and `N rules`
+// flagged 189, almost all ordinary prose ("two agents typing in one folder", "9 rules across 8
+// categories" in a skill's own rule list). Those are not catalog claims, so a spelled-out count
+// (two to ninety-nine, hyphen or space joined) and a rule count are read only when the text says
+// what OrchestKit has: a product or plugin subject with ships, has, includes, contains, provides,
+// bundles, exports and the like ("OrchestKit ships fourteen agents", "the plugin has 999 rules"),
+// or a ship phrase after the noun ("999 rules ship with OrchestKit"). Digit counts of skills,
+// agents, hooks and commands keep the stricter default above: every one is a claim. A rule with a
+// word between number and noun ("26 deny rules", "7 routing rules") counts a kind of rule, not the
+// catalog, and is never read.
 //
 // Also exempt: a number inside a URL, a link target, a date or an issue ref.
 // ════════════════════════════════════════════════════════════════════════════
@@ -331,7 +344,11 @@ const RUN_ROW = /^\s*(?:#{1,6}\s+|\|\s*)(?:\*\*)?(?:(?:tier|phase|wave|step|stag
 // ships 14 agents", "ships up to 14 skills"), or a ship phrase right after its noun ("14 skills
 // ship with OrchestKit", "14 agents in OrchestKit"). It governs that count only, and it beats
 // the usage list and run rows: a bound or a Phase heading does not make a catalog total usage.
-const CATALOG_BEFORE = /(?:\borchestkit(?:['\u2019]s)?|\bship(?:s|ped|ping)?|\bbundl(?:es|ed))\s+(?:(?:with|the|its|a|all|only|just|up\s+to|at\s+(?:most|least)|over|about|around)\s+)*$/i;
+// The product or plugin as the subject of a verb that says what it has: "OrchestKit has 14 agents",
+// "the ork plugin includes 999 rules". A bare "has" with any other subject is not catalog phrasing.
+const CATALOG_SUBJECT = String.raw`(?:\borchestkit|\bork\b|\bthe\s+(?:ork\s+)?(?:plugin|catalog))(?:['\u2019]s)?`;
+const CATALOG_HAS = String.raw`(?:(?:now|currently|also|already)\s+)?(?:has|have|includes?|contains?|provides?|offers?|carries|registers?|exports?)`;
+const CATALOG_BEFORE = new RegExp(String.raw`(?:\borchestkit(?:['\u2019]s)?|\bship(?:s|ped|ping)?|\bbundl(?:es|ed)|${CATALOG_SUBJECT}\s+${CATALOG_HAS})\s+(?:(?:with|the|its|a|all|only|just|up\s+to|at\s+(?:most|least)|over|about|around)\s+)*$`, 'i');
 const CATALOG_AFTER = /^\s*(?:(?:are\s+|is\s+)?(?:ship(?:s|ped)?|bundled|included)\b|(?:in|with|from)\s+(?:orchestkit|the\s+(?:ork\s+)?(?:plugin|catalog))\b)/i;
 const RUN_DOCS = /^(?:src\/skills\/|docs\/site\/content\/docs\/reference\/skills\/|docs\/site\/content\/docs\/skills\/spotlights\/)/;
 
@@ -463,7 +480,23 @@ const RUN_MIDDLE = /^(?:parallel|concurrent|simultaneous|background)$/i;
 // "14 useState hooks": React hooks, not plugin hooks.
 const REACT_HOOK = /^use[A-Z]/;
 const CATALOG_NOUN = /^(?:skills?|agents?|hooks?|commands?|wrappers?)$/i;
-const NOUN_RE = new RegExp(String.raw`(?<![\w.#$/@:,-])(\d{1,3}(?:,\d{3})+|\d+)\+?(?:-|[ ](?:(${INNER_QUALIFIER})[ ]|(?!(?:${MIDDLE_STOP.join('|')})[ ]|${SINGULAR_MEASURE})([A-Za-z][\w-]*)[ ])?)(skills?|agents?|hooks?|commands?|wrappers?)\b(?![.\/-]\w)(?!\s+(?:events?|ids?|process(?:es)?|outputs?|hooks?)\b)`, 'gi');
+const W_ONES = ['two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'];
+const W_TEENS = ['ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen'];
+const W_TENS = ['twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'];
+// "fourteen" is 14, "forty-two" and "forty two" are 42. "one" is a word of ordinary prose, not a count.
+const WORD_VALUE = new Map();
+W_ONES.forEach((w, i) => WORD_VALUE.set(w, i + 2));
+W_TEENS.forEach((w, i) => WORD_VALUE.set(w, i + 10));
+W_TENS.forEach((t, i) => {
+  WORD_VALUE.set(t, (i + 2) * 10);
+  ['one', ...W_ONES].forEach((o, j) => WORD_VALUE.set(`${t}-${o}`, (i + 2) * 10 + j + 1));
+});
+const NUM_WORD = `(?:(?:${W_TENS.join('|')})(?:[- ](?:one|${W_ONES.join('|')}))?|${W_TEENS.join('|')}|${W_ONES.join('|')})`;
+/** The value of a matched count: digits, or a spelled-out number from two to ninety-nine. */
+function countValue(text) {
+  return WORD_VALUE.get(text.toLowerCase().replace(/ /g, '-')) ?? Number(text.replace(/,/g, ''));
+}
+const NOUN_RE = new RegExp(String.raw`(?<![\w.#$/@:,-])(\d{1,3}(?:,\d{3})+|\d+|${NUM_WORD}\b)\+?(?:-|[ ](?:(${INNER_QUALIFIER})[ ]|(?!(?:${MIDDLE_STOP.join('|')})[ ]|${SINGULAR_MEASURE})([A-Za-z][\w-]*)[ ])?)(skills?|agents?|hooks?|commands?|wrappers?|rules?)\b(?![.\/-]\w)(?!\s+(?:events?|ids?|process(?:es)?|outputs?|hooks?)\b)`, 'gi');
 // "46 agent runs", "481 Agent calls", "15 skill pages", "3 agent spawns", "13 command prefixes": a singular noun
 // before one of these counts that thing, not catalog members.
 const RUNS_OR_CALLS = /^\s+(?:runs?|calls?|pages?|entry|entries|prefix(?:es)?|batch(?:es)?|indexes|indices|invocations?|spawns?|sessions?|rows?)\b/i;
@@ -493,7 +526,7 @@ const STARTER_PATTERNS = [
   /\bstarter\b[^\n.]{0,24}?\b(\d+)\s+skills\b/gi,
 ];
 
-const TOTALS = { skill: 'skills', agent: 'agents', hook: 'hooks', command: 'commands' };
+const TOTALS = { skill: 'skills', agent: 'agents', hook: 'hooks', command: 'commands', rule: 'rules' };
 
 /** Replace what can hold a number that is not a claim. */
 function scrubClaims(line) {
@@ -575,11 +608,15 @@ function cellNoun(cell) {
   return { family: noun === 'wrapper' ? 'command' : noun, inner: m[1] };
 }
 
-// Cheap tests that decide whether the patterns below can match at all. Every pattern needs a digit,
-// and plainText and scrubClaims only remove or blank characters, so a raw line without a digit
-// holds no count. Most lines stop here, which keeps the every-file scan fast.
+// Cheap tests that decide whether the patterns below can match at all. Every pattern needs a digit
+// or, for a spelled-out count, a number word, and plainText and scrubClaims only remove or blank
+// characters, so a raw line with neither holds no count. Most lines stop here, which keeps the
+// every-file scan fast.
 const HAS_DIGIT = /\d/;
-const HAS_NOUN = /skill|agent|hook|command|wrapper/i;
+const HAS_NOUN = /skill|agent|hook|command|wrapper|rule/i;
+// A spelled-out count needs a number word, so a line with neither a digit nor a number word stops
+// at the first test below and never has its plain text built. Most lines stop at the digit test.
+const HAS_NUMWORD = new RegExp(String.raw`\b${NUM_WORD}\b`, 'i');
 const HAS_STARTER = /starter/i;
 
 /** One line that is read. Its plain text is worked out on first use: most lines never need it. */
@@ -674,7 +711,7 @@ export function staleClaimsInText(text, expect, rel = '') {
     } else {
       prevRow = cells;
     }
-    if (exempt || !HAS_DIGIT.test(raw)) return;
+    if (exempt || !(HAS_DIGIT.test(raw) || HAS_NUMWORD.test(raw))) return;
     const { line } = row;
     const claim = (col, snippet, value, family, inner, context) => {
       const verdict = judge(expect, family, value, inner, context);
@@ -687,12 +724,17 @@ export function staleClaimsInText(text, expect, rel = '') {
     const to = from + line.length;
     for (const m of HAS_NOUN.test(text) ? text.matchAll(NOUN_RE) : []) {
       if (m.index < from || m.index >= to) continue;
-      const value = Number(m[1].replace(/,/g, ''));
+      const value = countValue(m[1]);
       const middle = m[3];
       const noun = m[4].toLowerCase().replace(/s$/, '');
       const family = noun === 'wrapper' ? 'command' : noun;
       const end = m.index + m[0].length;
       const before = text.slice(0, m.index);
+      // A spelled-out count and a rule count are claims only in catalog phrasing (see the header).
+      if (/^[a-z]/i.test(m[1]) || family === 'rule') {
+        if (family === 'rule' && (middle || m[2])) continue;
+        if (!CATALOG_BEFORE.test(before) && !CATALOG_AFTER.test(text.slice(end))) continue;
+      }
       if (VERSIONED.test(before) || STEP_LABEL.test(before)) continue;
       if (STARTER_BEFORE.test(before) || STARTER_AFTER.test(text.slice(end))) continue;
       // Every count is a claim unless the usage list says otherwise; size decides nothing.

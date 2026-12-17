@@ -212,7 +212,7 @@ function singlePageSkillRedirects(slugs) {
 // The site's own path redirects (canonical host).
 function pathRedirects(skillSlugs = []) {
 	return [
-		// The ork-extras plugin was removed; its two skills ship in ork.
+		// The ork-extras plugin was removed; the skills it still held ship in ork.
 		// Slash and Markdown spellings need their own rules
 		// (skipTrailingSlashRedirect is on).
 		...["", "/"].map((tail) => ({

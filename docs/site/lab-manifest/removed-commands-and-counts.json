@@ -1,0 +1,12 @@
+{
+  "slug": "removed-commands-and-counts",
+  "source": "docs/fix--removed-commands-and-counts-5763-5850/index.html",
+  "title": "Removed commands and spelled-out counts: before and after",
+  "description": "The removed-command guard reads live files and recipe workers, and the docs-facts gate flags spelled-out and rule counts in catalog phrasing.",
+  "tags": [
+    "guard",
+    "docs-facts",
+    "counts"
+  ],
+  "date": "2026-12-17"
+}

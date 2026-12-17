@@ -100,6 +100,18 @@ function computeFacts(root, { lenient = false } = {}) {
     }
   }
 
+  // Rules: the files the Cursor export turns into the plugin's `rules` key
+  // (scripts/_cursor-export.py export_rules: every *.md in src/rules and src/shared/rules, and a
+  // slug collision aborts the build, so files and exported rules are one-to-one). Skill rule
+  // files under src/skills/*/rules are not part of this set.
+  const ruleFiles = ['src/rules', 'src/shared/rules'].flatMap((dir) => {
+    const abs = path.join(root, dir);
+    return fs.existsSync(abs) ? fs.readdirSync(abs).filter((f) => f.endsWith('.md')) : [];
+  });
+  if (ruleFiles.length === 0) {
+    throw new Error(`site-facts: no rule files under src/rules or src/shared/rules in ${root}. A copied build tree must include them.`);
+  }
+
   const hooks = countHooksSh(root);
   const srcHooksJson = readJson(root, 'src/hooks/hooks.json');
   const byEvent = hooksByEvent(srcHooksJson);
@@ -131,6 +143,7 @@ function computeFacts(root, { lenient = false } = {}) {
       invocable,
     },
     agents: { total: agentFiles.length, byModel: agentsByModel },
+    rules: { total: ruleFiles.length },
     mcpGrant: Object.fromEntries(Object.entries(mcpGrant).sort(([a], [b]) => a.localeCompare(b))),
     mcpOnly: Object.fromEntries(Object.entries(mcpOnly).sort(([a], [b]) => a.localeCompare(b))),
     hooks: {
@@ -176,12 +189,13 @@ function flatFacts(facts) {
       else if (typeof v === 'number') flat[key] = v;
     }
   };
-  walk({ skills: facts.skills, agents: facts.agents, mcpGrant: facts.mcpGrant, mcpOnly: facts.mcpOnly, hooks: facts.hooks }, '');
+  walk({ skills: facts.skills, agents: facts.agents, rules: facts.rules, mcpGrant: facts.mcpGrant, mcpOnly: facts.mcpOnly, hooks: facts.hooks }, '');
   Object.assign(flat, {
     skills: facts.skills.total,
     agents: facts.agents.total,
     hooks: facts.hooks.total,
     commands: facts.skills.invocable,
+    rules: facts.rules.total,
     references: facts.skills.total - facts.skills.invocable,
     ork: facts.skills.total,
   });

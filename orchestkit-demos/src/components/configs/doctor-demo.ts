@@ -83,7 +83,7 @@ Overall Health: 9.2/10 ✓ HEALTHY
 ├─ Integration: 9.5/10
 │  ✓ Listed in manifests/ork.json
 │  ✓ Hook system integration ready
-│  ✓ Can be invoked via /ork:explore
+│  ✓ Can be invoked via /ork:assess
 │
 ├─ Code Quality: 9.0/10
 │  ✓ Examples are valid TypeScript
