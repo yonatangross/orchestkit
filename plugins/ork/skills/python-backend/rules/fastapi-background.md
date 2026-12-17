@@ -40,6 +40,8 @@ app = FastAPI(lifespan=lifespan)
 ## Health Check Endpoint
 
 ```python
+import structlog
+
 logger = structlog.get_logger()
 
 
