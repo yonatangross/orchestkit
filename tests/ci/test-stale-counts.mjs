@@ -28,6 +28,10 @@
  * zero is read against its header; F3 history means an identified section in a markdown file,
  * and compat-table markers count only in the two files the compat test pins; F4 any digit width,
  * and a claim wrapped across a line break inside one paragraph.
+ * Review of r6 (two README lines main rejects and r6 accepted), cases tagged [R7]: a unit word
+ * exempts a number only when it is the counted noun ("14 characters"), not when it describes a
+ * catalog noun ("14 character design agents"); an ignore reason that starts with *, /, > or - is
+ * invalid, as on main, and the two-word check sits on top.
  */
 import { execFileSync, spawnSync } from 'node:child_process';
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -260,6 +264,54 @@ for (const [label, text, rel, want] of FILE_CASES) {
 if (staleClaimsInText('Starter 12', expectedFrom(FLAT, null)).length === 0) ok('no starter size known: the starter rule is skipped');
 else bad('starter rule fired without a known starter size');
 
+// ── A2. [R7] Unit words and ignore reasons ───────────────────────────────────
+for (const [line, want] of [
+  // The unit describes the catalog noun: a count.
+  ['OrchestKit ships 14 character design agents.', 1],
+  ['OrchestKit ships 14 character agents.', 1],
+  ['OrchestKit ships 14 character-design agents.', 1],
+  ['OrchestKit ships 14 **character** design agents.', 1],
+  ['OrchestKit ships 14 characters design agents.', 1],
+  ['OrchestKit ships 14 line agents.', 1],
+  ['OrchestKit ships 14 token budget skills.', 1],
+  // The unit is what is counted: a measure.
+  ['The limit is 14 characters.', 0],
+  ['Subject under 72 characters. The skill enforces it.', 0],
+  ['Roughly 1,200 tokens for skills.', 0],
+  ['A 50 ms hook budget.', 0],
+  ['A 30 second hook timeout.', 0],
+  ['Keep it to 14 lines per agent.', 0],
+]) {
+  const got = lib.literalsInLine(line).length;
+  if (got === want) ok(`[R7] ${want ? 'count' : 'measure'}: "${line}"`);
+  else bad(`[R7] "${line}": ${got} literals, want ${want}`);
+}
+for (const [text, want] of [
+  ['14 character agents', 1],
+  ['14 line skills', 1],
+  ['a 90 character command', 0],
+  ['the 30 second hook timeout', 0],
+]) {
+  const got = staleClaimsInText(text, expectedFrom(FLAT, null)).length;
+  if (got === want) ok(`[R7] every-file scan, ${want ? 'claim' : 'measure'}: "${text}"`);
+  else bad(`[R7] every-file scan "${text}": ${got} claims, want ${want}`);
+}
+for (const [marker, want] of [
+  ['docs-facts-ignore: > verified example', false],
+  ['docs-facts-ignore: - verified example', false],
+  ['docs-facts-ignore: * verified example', false],
+  ['docs-facts-ignore: / verified example', false],
+  ['docs-facts-ignore:> verified example', false],
+  ['docs-facts-ignore: > verified example docs-facts-ignore: verified example', false],
+  ['<!-- docs-facts-ignore: -->', false],
+  ['docs-facts-ignore: verified', false],
+  ['docs-facts-ignore: verified example', true],
+  ['{/* docs-facts-ignore: dated sample */}', true],
+]) {
+  if (lib.hasIgnoreReason(marker) === want) ok(`[R7] reason ${want ? 'valid' : 'invalid'}: "${marker}"`);
+  else bad(`[R7] reason "${marker}" should be ${want ? 'valid' : 'invalid'}`);
+}
+
 // ── B. The gate on a scratch git copy of the tree ────────────────────────────
 const SCRATCH = mkdtempSync(join(process.env.TMPDIR || tmpdir(), 'ork-stale-counts-'));
 const GATE = join(ROOT, 'scripts/check-docs-facts.mjs');
@@ -269,6 +321,25 @@ const COPY = [
   'docs/site/content/docs', 'docs/site/lib/generated/site-facts.ts', 'docs/site/lib/host-installs.ts',
   'docs/site/lib/host-support.ts', 'docs/site/components/setup-wizard.tsx', 'plugins/ork/.cursor-plugin',
   'README.md', 'CHANGELOG.md', 'configs/docs-facts-baseline.json', '.claude-plugin/marketplace.json',
+];
+const MAIN_REJECTS = [
+  'OrchestKit ships 14 character design agents.',
+  'OrchestKit ships 14 agents. docs-facts-ignore: > verified example',
+  'OrchestKit ships 14 agents. docs-facts-ignore: - verified example',
+  'OrchestKit ships 14 agents. docs-facts-ignore: * verified example',
+  'OrchestKit ships 14 agents. docs-facts-ignore: / verified example',
+  'OrchestKit ships 14 agents. <!-- docs-facts-ignore: -->',
+  'OrchestKit ships 14 agents. docs-facts-ignore',
+  'OrchestKit ships 14 character-design agents.',
+  'OrchestKit ships 14 agents.',
+  'OrchestKit ships up to 14 agents per run.',
+  'Over 14 skills and hooks.',
+  'Agents: 14',
+  '14 of 36 agents run on opus.',
+  '| Skills | 14 |',
+  'It has 14 hook events.',
+  'The catalog holds 14 entries.',
+  'A 14-agent plugin.',
 ];
 const at = (rel) => join(SCRATCH, rel);
 const git = (...args) => execFileSync('git', ['-C', SCRATCH, ...args], { stdio: ['ignore', 'pipe', 'pipe'] });
@@ -440,6 +511,21 @@ try {
   }
   if (scanned.has('docs/site/lib/control.ts')) ok('[F6] fixture control: a non-excluded sibling is scanned');
   else bad('[F6] fixture control: docs/site/lib/control.ts was not scanned');
+
+  // [R7] Lines appended to the governed README.md that main's gate rejects (checked by running
+  // main's gate on each) are rejected here too. One at a time, so no line hides another.
+  fresh();
+  const readme = readFileSync(join(ROOT, 'README.md'), 'utf8');
+  const probeLine = `${readme}\n`.split('\n').length;
+  const probe = (line) => writeFileSync(at('README.md'), `${readme}\n${line}\n`);
+  for (const line of MAIN_REJECTS) {
+    probe(line);
+    expectGate(`[R7] main rejects it, so does this gate: "${line}"`, 1, `README.md:${probeLine}`);
+  }
+  for (const line of ['OrchestKit ships 14 agents. docs-facts-ignore: verified example', 'The limit is 14 characters.']) {
+    probe(line);
+    expectGate(`[R7] control, passes: "${line}"`, 0, 'live files scanned for stale totals');
+  }
 } finally {
   rmSync(SCRATCH, { recursive: true, force: true });
 }

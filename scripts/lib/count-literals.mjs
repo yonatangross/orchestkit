@@ -34,6 +34,10 @@ import { closeSync, existsSync, openSync, readdirSync, readFileSync, readSync, s
 import path from 'node:path';
 
 export const IGNORE_MARKER = 'docs-facts-ignore';
+// The floor: a reason whose first character is *, /, > or - is punctuation or the comment's own
+// closer, not words. Read at the first marker of the line, the one the word check below reads,
+// so a second marker cannot vouch for a malformed first one.
+const REASON_START = /^docs-facts-ignore:\s*[^\s*/>-]/;
 
 // A reason is words, not punctuation: `docs-facts-ignore: ""`, `: <reason>`, `: ...` and a
 // one-word stub are malformed. The reason runs to the end of its comment (-->, */, }) or line.
@@ -52,8 +56,10 @@ export function ignoreReason(line) {
     .replace(/\s+/g, ' ')
     .trim();
 }
-/** True when the line carries a marker whose reason is substantive: two or more real words. */
+/** True when the line's first marker has a reason that starts with text and has two or more real words. */
 export function hasIgnoreReason(line) {
+  const at = line.indexOf(IGNORE_MARKER);
+  if (at < 0 || !REASON_START.test(line.slice(at))) return false;
   const reason = ignoreReason(line);
   if (!reason) return false;
   const words = reason.split(' ').filter((w) => /[A-Za-z]{2,}/.test(w) && !REASON_PLACEHOLDERS.has(w.toLowerCase()));
@@ -62,8 +68,14 @@ export function hasIgnoreReason(line) {
 
 const COUNT_NOUNS = new Set(['skill', 'skills', 'agent', 'agents', 'hook', 'hooks', 'event', 'events', 'entry', 'entries']);
 const MODEL_TIERS = new Set(['opus', 'sonnet', 'haiku', 'inherit']);
-// A unit word right after a number makes it a measure, not a count: "52 KB", "50 ms".
-const UNITS = new Set(['kb', 'mb', 'gb', 'ms', 's', 'sec', 'secs', 'second', 'seconds', 'min', 'mins', 'minute', 'minutes', 'hour', 'hours', 'day', 'days', 'token', 'tokens', 'line', 'lines', 'byte', 'bytes', 'char', 'chars', 'character', 'characters', 'percent', 'x']);
+// A unit word right after a number makes it a measure, not a count: "52 KB", "50 ms". The unit
+// must be the counted noun itself (see unitModifies). "character" is not listed: a singular
+// "14 character ..." is always an adjective, only "14 characters" counts characters.
+const UNITS = new Set(['kb', 'mb', 'gb', 'ms', 's', 'sec', 'secs', 'second', 'seconds', 'min', 'mins', 'minute', 'minutes', 'hour', 'hours', 'day', 'days', 'token', 'tokens', 'line', 'lines', 'byte', 'bytes', 'char', 'chars', 'characters', 'percent', 'x']);
+// Spelled-out units in the singular read as an adjective before a noun: "14 line agents".
+const SINGULAR_UNITS = new Set(['second', 'minute', 'hour', 'day', 'token', 'line', 'byte', 'char']);
+// A function word ends a noun phrase.
+const FUNCTION_WORDS = new Set(['of', 'or', 'and', 'to', 'in', 'on', 'at', 'for', 'from', 'the', 'a', 'an', 'by', 'per', 'so', 'as', 'every', 'each', 'is', 'are', 'was', 'were', 'than', 'with']);
 const FORWARD = 3;
 const BACKWARD = 3;
 
@@ -124,6 +136,24 @@ function isCountWord(w) {
   return w && w.kind === 'word' && !w.inPath && (COUNT_NOUNS.has(w.lower) || MODEL_TIERS.has(w.lower));
 }
 
+/**
+ * True when the unit word toks[u] describes a catalog noun instead of being what is counted:
+ * only plain words stand between it and a count word inside the window. A plural count noun is
+ * needed after a singular unit, so "a 30 second hook timeout" (a timeout) stays a measure while
+ * "14 line agents" (agents) is a count. After "characters" any count word will do.
+ */
+function unitModifies(line, toks, u) {
+  const unit = toks[u].lower;
+  const singular = SINGULAR_UNITS.has(unit);
+  if (!singular && unit !== 'characters') return false;
+  for (let j = u + 1; j < toks.length && j < u + FORWARD; j++) {
+    const w = toks[j];
+    if (w.kind !== 'word' || FUNCTION_WORDS.has(w.lower) || !/^[\s*_`-]+$/.test(line.slice(toks[j - 1].end, w.start))) return false;
+    if (isCountWord(w) && (!singular || (COUNT_NOUNS.has(w.lower) && /s$/.test(w.lower)))) return true;
+  }
+  return false;
+}
+
 /** Prepare one line: scrubbed text, tokens, and whether its numbers are exempt. */
 function prepare(raw) {
   const line = scrub(raw);
@@ -148,7 +178,7 @@ function literalsOf(p, before = [], after = []) {
     const next = toks[i + 1];
     const prev = toks[i - 1];
     const gap = next ? line.slice(t.end, next.start) : '';
-    if (next?.kind === 'word' && UNITS.has(next.lower) && !gap.trim()) return;
+    if (next?.kind === 'word' && UNITS.has(next.lower) && !gap.trim() && !unitModifies(line, toks, i + 1)) return;
     // "3-tier", "5-dimension": a hyphen compound with a non-count word is an adjective.
     // "36-agent" stays a literal.
     if (next?.kind === 'word' && gap === '-' && !COUNT_NOUNS.has(next.lower)) return;
@@ -424,13 +454,16 @@ export const MAX_BYTES = 2_000_000;
 // agents"); a function word or a unit there means the number is not the noun's count
 // ("a 404 so agents", "the 5 s hook timeout"). A hyphen joins the number to the noun only
 // ("a 14-skill plugin"; "a 3-phase skill" is not a count).
-const MIDDLE_STOP = ['of', 'or', 'and', 'to', 'in', 'on', 'at', 'for', 'from', 'the', 'a', 'an', 'by', 'per', 'so', 'as', 'every', 'each', 'is', 'are', 'was', 'were', 'than', 'with', ...UNITS];
+// A spelled-out singular unit stops only a singular noun ("a 90 character command", "the 30
+// second hook timeout"); before a plural noun it is an adjective ("14 character agents").
+const MIDDLE_STOP = [...FUNCTION_WORDS, ...[...UNITS].filter((u) => !SINGULAR_UNITS.has(u))];
+const SINGULAR_MEASURE = `(?:${[...SINGULAR_UNITS, 'character'].join('|')})[ ](?:skill|agent|hook|command|wrapper)\\b`;
 // "5 parallel agents", "3 background agents": the word says the count runs at once (usage).
 const RUN_MIDDLE = /^(?:parallel|concurrent|simultaneous|background)$/i;
 // "14 useState hooks": React hooks, not plugin hooks.
 const REACT_HOOK = /^use[A-Z]/;
 const CATALOG_NOUN = /^(?:skills?|agents?|hooks?|commands?|wrappers?)$/i;
-const NOUN_RE = new RegExp(String.raw`(?<![\w.#$/@:,-])(\d{1,3}(?:,\d{3})+|\d+)\+?(?:-|[ ](?:(${INNER_QUALIFIER})[ ]|(?!(?:${MIDDLE_STOP.join('|')})[ ])([A-Za-z][\w-]*)[ ])?)(skills?|agents?|hooks?|commands?|wrappers?)\b(?![.\/-]\w)(?!\s+(?:events?|ids?|process(?:es)?|outputs?|hooks?)\b)`, 'gi');
+const NOUN_RE = new RegExp(String.raw`(?<![\w.#$/@:,-])(\d{1,3}(?:,\d{3})+|\d+)\+?(?:-|[ ](?:(${INNER_QUALIFIER})[ ]|(?!(?:${MIDDLE_STOP.join('|')})[ ]|${SINGULAR_MEASURE})([A-Za-z][\w-]*)[ ])?)(skills?|agents?|hooks?|commands?|wrappers?)\b(?![.\/-]\w)(?!\s+(?:events?|ids?|process(?:es)?|outputs?|hooks?)\b)`, 'gi');
 // "46 agent runs", "481 Agent calls", "15 skill pages", "3 agent spawns", "13 command prefixes": a singular noun
 // before one of these counts that thing, not catalog members.
 const RUNS_OR_CALLS = /^\s+(?:runs?|calls?|pages?|entry|entries|prefix(?:es)?|batch(?:es)?|indexes|indices|invocations?|spawns?|sessions?|rows?)\b/i;
