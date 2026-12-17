@@ -1,0 +1,13 @@
+{
+  "slug": "5841-outcome-followups",
+  "source": "docs/fix--outcome-followups-5841/index.html",
+  "title": "Outcome recorder lock: three follow-ups",
+  "description": "Pick one of the three #5841 follow-ups and compare the old behaviour of the outcome recorder lock with the new one. The sweep result is from a test run: five nested dead breakers, old code against fixed code.",
+  "tags": [
+    "analytics",
+    "outcomes",
+    "lock",
+    "5841"
+  ],
+  "date": "2026-12-17"
+}
