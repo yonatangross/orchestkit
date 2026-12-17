@@ -47,7 +47,7 @@ For each page object:
 - [ ] Set `baseURL` in config
 - [ ] Configure browser(s) for testing
 - [ ] Set up authentication state project
-- [ ] Configure retries for CI (2-3 retries)
+- [ ] Limit CI retries to worker or browser crashes (at most two)
 - [ ] Enable `failOnFlakyTests` in CI
 - [ ] Set appropriate timeouts
 - [ ] Configure screenshot on failure

@@ -3,11 +3,11 @@
 # the standards gate keeps house keys out of SKILL.md frontmatter.
 targets:
   - library: "@playwright/test"
-    version: ">=1.63.0"  # 1.60 adds connectOverCDP({noDefaults}), webError.location(), consoleMessage.location()
+    version: ">=1.66.0"
 ---
 # E2E Testing Patterns
 
-End-to-end testing with Playwright 1.59+, visual regression, accessibility, and AI agent workflows.
+End-to-end testing with Playwright 1.66.0+, visual regression, accessibility, and AI agent workflows.
 
 ## Quick Reference
 
@@ -81,7 +81,9 @@ test('user can complete checkout', async ({ page }) => {
 
 ## Playwright Core
 
-Semantic locator patterns and best practices for resilient tests.
+Run CI on Node.js 22, 24 or 26. When an ARIA snapshot changes after upgrading,
+check required controls for the new `[required]` marker and verify the accessible
+name before accepting the baseline. Hidden text can change role matches.
 
 | Rule | File | Key Pattern |
 |------|------|-------------|
@@ -114,7 +116,7 @@ await checkout.expectConfirmation();
 
 ## AI Agents
 
-Playwright 1.59+ AI agent framework for test planning, generation, and self-healing. Includes a **token-efficient CLI mode** designed for coding agents — minimal output, structured responses, reduced context overhead.
+Playwright 1.66.0+ AI agent framework for test planning, generation, and self-healing. Includes a **token-efficient CLI mode** designed for coding agents — minimal output, structured responses, reduced context overhead.
 
 | Rule | File | Key Pattern |
 |------|------|-------------|
@@ -189,13 +191,13 @@ baseline workflow itself: see the Upstream coverage table above.
 
 | Decision | Recommendation |
 |----------|----------------|
-| E2E framework | Playwright 1.59+ with semantic locators |
+| E2E framework | Playwright 1.66.0+ with semantic locators |
 | Locator strategy | `getByRole` > `getByLabel` > `getByTestId` |
 | Browser | Chromium (Chrome for Testing in 1.59+) |
 | Page pattern | Page Object Model for complex pages |
 | Visual regression | Playwright native `toHaveScreenshot()` |
 | A11y testing | axe-core (E2E) + jest-axe (unit) |
-| CI retries | 2-3 in CI, 0 locally |
+| CI retries | Retry worker crashes up to twice in CI, 0 locally (see `references/playwright-setup.md`) |
 | Flaky detection | `failOnFlakyTests: true` in CI |
 | AI agents | Planner/Generator/Healer via `init-agents` |
 | Type safety | tRPC for end-to-end, Zod for runtime validation |
