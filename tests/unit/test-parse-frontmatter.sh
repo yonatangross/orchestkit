@@ -236,6 +236,23 @@ result=$(node "$PARSER" "$M3_FILE" category)
 rm -f "$M3_FILE"
 [[ "$result" == "frontend" ]] && pass "parser CLI prints the lifted category" || fail "CLI printed '$result'"
 
+# scripts/_build-docs-generate.py carries a second copy of LIFT_SEPARATORS and says it is
+# the same table (#3713). Read both source texts and compare key, separator and order.
+LIFT_CHECK=$(node -e "
+  const fs = require('fs');
+  const grab = (file, re) => {
+    const m = fs.readFileSync(file, 'utf8').match(re);
+    if (!m) return null;
+    return [...m[1].matchAll(/['\"]?(\\w+)['\"]?\\s*:\\s*(null|None|['\"][^'\"]*['\"])/g)]
+      .map((x) => x[1] + '=' + (/^(null|None)\$/.test(x[2]) ? '-' : x[2].slice(1, -1))).join(',');
+  };
+  const js = grab('$PROJECT_ROOT/scripts/lib/parse-frontmatter.js', /const LIFT_SEPARATORS = \\{([\\s\\S]*?)\\};/);
+  const py = grab('$PROJECT_ROOT/scripts/_build-docs-generate.py', /LIFT_SEPARATORS[^=]*= \\{([\\s\\S]*?)\\n\\}/);
+  if (!js || !py) { console.log('NOT-FOUND js=' + js + ' py=' + py); process.exit(0); }
+  console.log(js === py ? 'SAME' : 'DIFF js=' + js + ' py=' + py);
+")
+[[ "$LIFT_CHECK" == "SAME" ]] && pass "LIFT_SEPARATORS identical in parse-frontmatter.js and _build-docs-generate.py" || fail "LIFT_SEPARATORS drift: $LIFT_CHECK"
+
 echo ""
 echo "============================================================================"
 echo "  Results: $PASS passed, $FAIL failed"

@@ -1,0 +1,11 @@
+{
+  "slug": "parity-claims-sweep-3713",
+  "source": "docs/docs--parity-claims-sweep-3713/parity-claims-sweep.html",
+  "title": "80 parity claims in src, scripts, bin and docs/site: which were true?",
+  "description": "Filter the comments that claimed two files stay the same by what held: false, dead pointer, now checked by a test, reworded, or already enforced.",
+  "tags": [
+    "docs",
+    "tests"
+  ],
+  "date": "2026-12-17"
+}

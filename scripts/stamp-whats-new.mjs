@@ -9,7 +9,9 @@
 // scripts/stamp-counts.sh, but "What's New" was hand-written prose with no
 // generator and rotted ~68 minor versions behind (stuck at v8.16.0 while the
 // project shipped v8.84.x). This makes it a derived view of CHANGELOG.md, which
-// release-please keeps authoritative, so it can never drift again.
+// release-please keeps authoritative. It is rewritten by build-plugins.sh and the release
+// workflow; no CI gate fails on a stale block (plugin-validation.yml says why), so a lag
+// self-heals at the next build.
 //
 // It rewrites the content between <!--ork:whats-new--> and <!--/ork--> in
 // README.md with the top N release entries from CHANGELOG.md.

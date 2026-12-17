@@ -67,7 +67,8 @@ const SCORE_BY_CATEGORY = {
 // sub-floor items never file (the recall half). This token-free gate runs over the
 // already-scored features and adjusts gap_score WITHOUT ever dropping an entry.
 //
-// FILE_FLOOR mirrors cc-file-adoption-issues.sh's MIN_GAP_SCORE default. If an
+// FILE_FLOOR equals cc-file-adoption-issues.sh's MIN_GAP_SCORE default, enforced by
+// tests/integration/test-cc-triage.sh (Test 19). If an
 // operator overrides MIN_GAP_SCORE the boost target can mismatch — documented,
 // acceptable (the gate only ever moves items relative to the default floor).
 const FILE_FLOOR = 10;
@@ -88,7 +89,7 @@ const END_USER_SURFACE_RE =
 const PLUGIN_SURFACE_RE =
   /\b(hook|SKILL\.md|frontmatter|sub-?agent|settings\.json|Agent\(|MCP|mcp |slash command|plugin|\.claude|skill |permission rule|deny rule|allowed-types)\b/i;
 
-// Mirror of cc-release-watch.mjs:compareSemver. Inlined here to avoid coupling
+// Copy of cc-release-watch.mjs:compareSemver (nothing checks the two stay equal). Inlined here to avoid coupling
 // the two scripts via a shared module — both files are tiny and the function
 // is trivial. Returns negative if a < b, zero if equal, positive if a > b.
 function compareSemver(a, b) {
@@ -534,8 +535,9 @@ function snapRefToSnapshot(ref, bullets) {
   return score >= SNAP_THRESHOLD ? best : ref;
 }
 
-// Max features persisted per version. Mirrored by FEATURE_CAP in
-// scripts/cc-file-adoption-issues.sh — keep the two in step; the filer uses it
+// Max features persisted per version. Same default (20) as FEATURE_CAP in
+// scripts/cc-file-adoption-issues.sh, enforced by tests/integration/test-cc-triage.sh
+// (the defaults only; the two env overrides are separate variables). The filer uses it
 // to sanity-check what it receives. Raising it is a scoping decision, not a
 // correctness fix: the point of #2950 is that whatever the cap is, exceeding
 // it must be VISIBLE (see the log + features_extracted below).

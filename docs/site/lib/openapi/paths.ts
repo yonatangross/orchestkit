@@ -1,6 +1,6 @@
 // OpenAPI `paths` for the public docs API — referenced from
-// app/api/openapi/route.ts. Each operation mirrors a route handler under
-// app/api/ (or /ask via rewrite); keep the two in sync when either changes.
+// app/api/openapi/route.ts. Each operation describes a route handler under
+// app/api/ (or /ask via rewrite). Hand-written, nothing checks the two agree, so change both together.
 //
 // NOTE: responses and query parameters are deliberately INLINE (shared via consts
 // here, so the serialized spec repeats them per operation). Agent-readiness

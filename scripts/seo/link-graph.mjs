@@ -32,8 +32,8 @@ const CONTENT_DIR = path.join(ROOT, "docs/site/content");
 const DEFAULT_GSC = "/tmp/sc31/gsc-orchestkit.csv";
 
 // ---------------------------------------------------------------------------
-// Page discovery + URL mapping (mirrors scripts/gen-docs-search-index.js so a
-// URL here is the same string the search index and middleware use).
+// Page discovery + URL mapping (a copy of toUrl in scripts/gen-docs-search-index.js, so a
+// URL here should be the same string the search index uses; nothing checks the two stay equal).
 // ---------------------------------------------------------------------------
 
 function walkMdx(dir) {

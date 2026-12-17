@@ -1,6 +1,9 @@
 ---
 paths:
   - "src/**/*.ts"
+  - "src/skills/*/scripts/**"
+  - "scripts/**"
+  - "bin/**"
   - "docs/site/app/**"
   - "docs/site/lib/**"
   - "docs/site/components/**"
@@ -28,7 +31,9 @@ one of these, in the same comment:
 4. **Not exist**: delete the sentence.
 
 Trigger phrases: "kept in sync", "in lockstep", "never drift", "must match",
-"identical to", "same list as", "mirror of".
+"identical to", "same list as", "mirror of", "mirrors", "same as", "in step with".
+"Mirrors" also means "forwards a copy" (analytics) and "reflects" (layout); only
+a claim that two files or implementations are equal counts.
 
 ## Before you write one
 
@@ -45,4 +50,11 @@ Trigger phrases: "kept in sync", "in lockstep", "never drift", "must match",
 
 `docs/site/__tests__/parity-claims.test.ts` scans `docs/site/app`, `lib` and
 `components` for the trigger phrases and fails on a claim that names no check.
-`KNOWN_UNENFORCED` is the backlog and only shrinks. `src/` is not scanned yet, except for one case: `tests/ci/test-no-retired-hook-names.sh` fails on parity wording next to the name of a deleted hook.
+`KNOWN_UNENFORCED` is the backlog and only shrinks. `src/`, `scripts/` and `bin/`
+are not scanned (#3713 swept them by hand once; no lint gate was added), so the
+rule is kept by the author and the reviewer there. `tests/ci/test-no-retired-hook-names.sh`
+fails on parity wording next to the name of a deleted hook.
+
+A copy that nothing compares is allowed; a comment that says it is not. Where a
+cheap check fits, put it in the test file next to the code (a text compare of the
+two values is enough), as `parity-claims.test.ts` does for the DID key and the hero poster.

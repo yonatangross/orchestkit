@@ -26,7 +26,7 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
 	title: {
 		template: `%s | ${SITE.name}`,
-		// Same as the homepage <title>, og:title and twitter:title.
+		// Same as the homepage <title>, og:title and twitter:title (by construction, one constant HOME_TITLE).
 		default: HOME_TITLE,
 	},
 	description: PAGE_SUMMARY.site,

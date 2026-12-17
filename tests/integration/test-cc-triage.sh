@@ -1083,6 +1083,16 @@ else
   log_fail "FILE_FLOOR coupling drift" "gate='$GATE_FLOOR' filer='$FILER_FLOOR' (must match or recall-boosts stop filing)"
 fi
 
+# Test 19b (#3713): the extractor cap and the filer's cap-saturation warning share one
+# default. cc-triage.mjs says so in a comment; this is the check behind that comment.
+GATE_CAP=$(grep -a -oE 'CC_TRIAGE_FEATURE_CAP \|\| [0-9]+' scripts/cc-triage.mjs | grep -oE '[0-9]+$' | head -1 || true)  # silent: known-noise (emptiness asserted below)
+FILER_CAP=$(grep -a -oE 'FEATURE_CAP:-[0-9]+' scripts/cc-file-adoption-issues.sh | grep -oE '[0-9]+' | head -1 || true)  # silent: known-noise (emptiness asserted below)
+if [ -n "$GATE_CAP" ] && [ -n "$FILER_CAP" ] && [ "$GATE_CAP" = "$FILER_CAP" ]; then
+  log_pass "coupling: extractor FEATURE_CAP ($GATE_CAP) == filer FEATURE_CAP default ($FILER_CAP)"
+else
+  log_fail "FEATURE_CAP coupling drift" "extractor='$GATE_CAP' filer='$FILER_CAP' (the filer's saturation warning would fire at the wrong count)"
+fi
+
 # ============================================================================
 # Test 20: #2757 thin announcement graduates token-free (thin_announcement),
 # NOT parse_failed. A single product/model-announcement bullet ("Introducing

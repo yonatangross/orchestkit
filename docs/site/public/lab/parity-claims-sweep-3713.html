@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>80 parity claims in src, scripts, bin and docs/site: which were true?</title>
+<meta name="description" content="Filter the comments that claimed two files stay the same, by what actually held: false, dead pointer, now checked by a test, reworded, or already enforced.">
+<style>
+  :root { color-scheme: light; --paper:#f6f4ee; --ink:#182c30; --muted:#4f6468; --line:#ccd5d1; --good:#17624c; --bad:#a53232; --warn:#8a5a00; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--paper); color:var(--ink); font:16px/1.6 system-ui,sans-serif; }
+  main { max-width:980px; margin:auto; padding:48px 24px 72px; }
+  .eyebrow { font-size:.8rem; font-weight:700; letter-spacing:.12em; text-transform:uppercase; color:var(--good); }
+  h1 { font-size:clamp(1.6rem,4vw,2.4rem); line-height:1.15; margin:14px 0 20px; }
+  h2 { font-size:1.2rem; margin:32px 0 10px; padding-top:24px; border-top:1px solid var(--line); }
+  p { max-width:780px; }
+  button { font:14px system-ui,sans-serif; padding:8px 12px; border:1px solid var(--line); border-radius:6px; background:#fff; cursor:pointer; }
+  button[aria-pressed="true"] { background:var(--ink); color:#fff; }
+  .row { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+  .bars { display:grid; gap:6px; max-width:780px; }
+  .bar { display:grid; grid-template-columns:240px 1fr 40px; gap:10px; align-items:center; font-size:.92rem; }
+  .bar i { display:block; height:14px; border-radius:3px; background:var(--good); }
+  .bar i.bad { background:var(--bad); } .bar i.warn { background:var(--warn); }
+  .verdict { font-weight:700; margin-top:12px; }
+  .scroll { overflow-x:auto; }
+  table { border-collapse:collapse; width:100%; margin-top:12px; font-size:.92rem; background:#fff; }
+  th, td { border:1px solid var(--line); padding:7px 10px; text-align:left; vertical-align:top; }
+  code { font-family:ui-monospace,monospace; }
+  .good { color:var(--good); } .bad { color:var(--bad); } .warn { color:var(--warn); }
+  footer { margin-top:36px; color:var(--muted); font-size:.9rem; }
+  :focus-visible { outline:3px solid #bf7100; outline-offset:3px; }
+</style>
+<!-- ork-lab-head:start --><meta property="og:type" content="website"><meta property="og:site_name" content="OrchestKit"><meta property="og:title" content="80 parity claims in src, scripts, bin and docs/site: which were true?"><meta property="og:description" content="Filter the comments that claimed two files stay the same by what held: false, dead pointer, now checked by a test, reworded, or already enforced."><meta property="og:url" content="https://orchestkit.dev/lab/parity-claims-sweep-3713.html"><meta property="og:image" content="https://orchestkit.dev/opengraph-image"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="80 parity claims in src, scripts, bin and docs/site: which were true?"><meta name="twitter:description" content="Filter the comments that claimed two files stay the same by what held: false, dead pointer, now checked by a test, reworded, or already enforced."><meta name="twitter:image" content="https://orchestkit.dev/opengraph-image"><!-- ork-lab-head:end --></head>
+<body>
+<main>
+  <div class="eyebrow">Docs playground: docs/parity-claims-sweep-3713</div>
+  <h1>A comment says two files match. Eighty of them. How many were true, and who checks?</h1>
+  <p>The first #3713 pass fixed nine claims in <code>docs/site</code>. This pass swept the rest: hook source, skill scripts, <code>scripts/</code>, <code>bin/</code> and the site again. 129 comment lines matched the phrase list; 80 were real claims that two files or implementations are equal. The bars show what each claim turned out to be.</p>
+
+  <h2>What the 80 turned out to be</h2>
+  <div class="bars" id="bars"></div>
+
+  <h2>The ones that needed work</h2>
+  <div class="row" role="group" aria-label="outcome filter">
+    <button type="button" data-v="all" aria-pressed="true">All</button>
+    <button type="button" data-v="false" aria-pressed="false">False or dead pointer</button>
+    <button type="button" data-v="test" aria-pressed="false">Now checked by a test</button>
+    <button type="button" data-v="copy" aria-pressed="false">True, a copy nothing checks</button>
+  </div>
+  <div class="verdict" id="count" aria-live="polite"></div>
+  <div class="scroll">
+  <table>
+    <thead><tr><th>File</th><th>What it claimed</th><th>Outcome</th><th>What changed</th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+  </div>
+
+  <footer>Measured 2026-12-17 against <code>origin/main</code> 4e188c20c7. Not counted: 49 hits that are not equality claims (analytics "mirror" means forward an event copy, history notes, behaviour descriptions). No lint gate was added; the rule is <code>.claude/rules/parity-claims.md</code>.</footer>
+</main>
+<script>
+  var BARS = [
+    ["Already enforced, or true by construction", 40, ""],
+    ["Reworded to say what is true (5 claims were false)", 21, "bad"],
+    ["Now checked by a new test", 8, ""],
+    ["Left: external or style similarity", 11, "warn"]
+  ];
+  var CLAIMS = [
+    ["__tests__/bin/normalize-input.test.ts", "Mirrors the implementation in bin/run-hook.mjs (lines 92-147)", "false", "The copy lacks the CLAUDE_SESSION_ID fallback, the cwd resolution, plugin_root, the review-post-gate skip and parent_agent_id. Comment says it is a copy that drifted. Code follow-up: make normalizeInput importable."],
+    ["bin/validate-visual-style.py", "A drift-guard test (tests/unit/visual-style-vocab.test.js) asserts the set matches the rule doc", "false", "That test file does not exist. The real test pins the set size and that the workflow has no second copy; members are never compared. Comment says so."],
+    ["scripts/stamp-whats-new.mjs", "Derived from CHANGELOG, so it can never drift again", "false", "The CI freshness gate was removed. A lag self-heals at the next build. Comment says so."],
+    ["bin/git-hooks/pre-push", "Unit tests mirror CI exactly", "false", "Targeted and HQ_CI_ONLY modes have no CI counterpart. Comment says same discovery rule, not an exact mirror."],
+    ["app/api/well-known/did/route.ts", "Derived the same way ai-catalog derives HOST_ID", "false", "ai-catalog has no HOST_ID; it lives in lib/discovery.ts. Pointer fixed and a test compares the two identities."],
+    ["__tests__/fixtures/mock-common.ts", "Mock mirrors the real outputPreToolAdvisory and model hint", "test", "mock-parity.test.ts now compares both with the real builders."],
+    ["scripts/cc-triage.mjs", "FEATURE_CAP mirrored in cc-file-adoption-issues.sh", "test", "Test 19b in test-cc-triage.sh compares the two defaults."],
+    ["scripts/cc-backfill-changelog-ref.sh", "normalize_ref byte-identical to the filer's", "test", "The backfill test compares the sed program text of both."],
+    ["scripts/_build-docs-generate.py", "LIFT_SEPARATORS mirrors parse-frontmatter.js", "test", "test-parse-frontmatter.sh compares keys, separators and order."],
+    ["scripts/_cursor-export.py", "SKILL_SUBDIRS kept in lockstep with the cursor paths test", "test", "test_skill_subdirs_match_exporter compares the tuples."],
+    ["docs/site/app/global.css", "Poster transform mirrors PORTRAIT_FILL and PORTRAIT_ANCHOR_Y", "test", "parity-claims.test.ts compares the scale and the vertical anchor."],
+    ["__tests__/e2e/esm-bundle-no-dynamic-require.test.ts", "BUILD_OPTIONS mirrors esbuild.config.mjs", "copy", "True today. Comment says it is a copy of five options and nothing checks it."],
+    ["scripts/cc-triage.mjs", "compareSemver mirrors cc-release-watch.mjs", "copy", "Bodies identical today. Comment says copy, nothing checks."],
+    ["scripts/seo/link-graph.mjs", "URL mapping mirrors gen-docs-search-index.js and the middleware", "copy", "Same as the search index today; the middleware half was never verified and is dropped from the comment."],
+    ["scripts/eval/route-check.mjs", "Classifier mirrors the order in routing-rules.md", "copy", "Hand-written to follow the doc; nothing checks they agree."],
+    ["src/skills/doctor/scripts/check-mcp-pinning.sh", "Tier lists kept in sync with mcp-version-matrix.md", "copy", "Equal today; comment says copied, nothing checks."],
+    ["docs/site/lib/openapi/paths.ts", "Each operation mirrors a route handler", "copy", "Hand-written; comment says change both together."]
+  ];
+  var LABEL = { "false": "false or dead pointer", test: "now checked by a test", copy: "true, copy nothing checks" };
+  var CLASS = { "false": "bad", test: "good", copy: "warn" };
+  var max = 40;
+  var bars = document.getElementById("bars");
+  BARS.forEach(function (b) {
+    var d = document.createElement("div"); d.className = "bar";
+    var l = document.createElement("span"); l.textContent = b[0];
+    var w = document.createElement("span"); var i = document.createElement("i"); i.className = b[2]; i.style.width = (b[1] / max * 100) + "%"; w.appendChild(i);
+    var n = document.createElement("span"); n.textContent = String(b[1]);
+    d.appendChild(l); d.appendChild(w); d.appendChild(n); bars.appendChild(d);
+  });
+  var rows = document.getElementById("rows");
+  var count = document.getElementById("count");
+  function cell(tr, text, code, cls) {
+    var td = document.createElement("td");
+    if (code) { var c = document.createElement("code"); c.textContent = text; td.appendChild(c); }
+    else { td.textContent = text; if (cls) td.className = cls; }
+    tr.appendChild(td);
+  }
+  function render(v) {
+    rows.textContent = "";
+    var shown = CLAIMS.filter(function (c) { return v === "all" || c[2] === v; });
+    shown.forEach(function (c) {
+      var tr = document.createElement("tr");
+      cell(tr, c[0], true); cell(tr, c[1]); cell(tr, LABEL[c[2]], false, CLASS[c[2]]); cell(tr, c[3]);
+      rows.appendChild(tr);
+    });
+    count.textContent = shown.length + " of " + CLAIMS.length + " shown";
+  }
+  document.querySelectorAll("button[data-v]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      document.querySelectorAll("button[data-v]").forEach(function (o) { o.setAttribute("aria-pressed", String(o === b)); });
+      render(b.getAttribute("data-v"));
+    });
+  });
+  render("all");
+</script>
+<!-- ork-lab-chrome:start --><footer id="ork-lab-chrome" style="position:relative;z-index:2147483000;clear:both;box-sizing:border-box;width:100%;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 24px;margin:48px 0 0;padding:16px 24px;border:0;border-top:1px solid rgba(148,163,184,.25);background:#0d1017;color:#cbd5e1;font:14px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;text-align:left"><a href="/" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0;color:#f8fafc;font-weight:700">OrchestKit</a><nav aria-label="OrchestKit site" style="display:flex;flex-wrap:wrap;gap:8px 20px;margin:0;padding:0"><a href="/docs" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">Read the docs</a><a href="/docs/getting-started/installation" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">Install</a><a href="/docs/showcase/lab" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">More playgrounds</a><a href="https://github.com/yonatangross/orchestkit" rel="noopener" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">GitHub</a></nav></footer><script>(function(){var f=document.getElementById("ork-lab-chrome"),framed;try{framed=window.self!==window.top}catch(e){framed=true}if(framed){if(f)f.remove();return}var h=location.hostname;if(h==="localhost"||h==="127.0.0.1")return;function dc(s){return s.replace(/(?:%[0-9A-Fa-f]{2})+/g,function(r){try{return decodeURIComponent(r)}catch(e){return r.replace(/%([0-7][0-9A-Fa-f])/g,function(m,h){return String.fromCharCode(parseInt(h,16))})}})}function bad(s){var i,r,j;for(i=s.indexOf("%");i>=0;i=s.indexOf("%",i+1)){if(!/^%[0-9A-Fa-f]{2}$/.test(s.slice(i,i+3)))return true}r=s.match(/(?:%[0-9A-Fa-f]{2})+/g)||[];for(j=0;j<r.length;j++){try{decodeURIComponent(r[j])}catch(e){return true}}return false}function cs(s){if(!/[@%\uFF20\uFE6B]/.test(s))return[s,0];if(s.indexOf("%")>=0&&bad(s))return[":bad",1];var d=s,i,n;for(i=0;i<5;i++){n=dc(d);if(n===d)break;d=n}if(dc(d)!==d)return[":bad",1];d=d.replace(/[\uFF20\uFE6B]/g,"@");var m=d.search(/[?#]/),h=m>=0?d.slice(0,m):d,a=h.lastIndexOf("@");if(a<=0&&m<0)return[s,0];return[(a>0?h.slice(a+1):h).replace(/\//g,"%2F"),m>=0?1:0]}function ap(p){if(!/[@%\uFF20\uFE6B]/.test(p))return p;var a=p.split("/"),o=[],i,r;for(i=0;i<a.length;i++){r=cs(a[i]);o.push(r[0]);if(r[1])break}return o.join("/")}function ar(r){try{var u=new URL(r);if(u.origin!=="null")return u.origin+ap(u.pathname)}catch(e){}return ap(r.split(/[?#]/)[0])}try{var b=JSON.stringify({project_id:"orchestkit",events:[{name:"page_view",path:ap(location.pathname),referrer:ar(document.referrer||""),timestamp:new Date().toISOString()}]});fetch("/api/analytics",{method:"POST",headers:{"Content-Type":"application/json"},body:b,keepalive:true,referrerPolicy:"no-referrer",credentials:"omit"}).catch(function(){return null});}catch(e){return null}})();</script><!-- ork-lab-chrome:end --></body>
+</html>

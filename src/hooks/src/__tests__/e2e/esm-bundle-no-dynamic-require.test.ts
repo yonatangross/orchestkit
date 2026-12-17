@@ -28,7 +28,7 @@ const HOOKS_DIR = join(__dirname, '..', '..', '..');
 const ENTRIES_DIR = join(HOOKS_DIR, 'src', 'entries');
 const SHIM_MARKER = 'Dynamic require of';
 
-/** Mirrors commonBuildOptions in esbuild.config.mjs (the parts that shape output). */
+/** Copy of the output-shaping parts of commonBuildOptions in esbuild.config.mjs (bundle, format, platform, target, minify). Nothing checks it: change both together. */
 const BUILD_OPTIONS = {
   bundle: true,
   format: 'esm' as const,

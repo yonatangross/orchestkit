@@ -50,7 +50,7 @@ import sys
 from pathlib import Path
 
 # Subdirectories a SKILL.md may reference relative to its own directory.
-# Kept in lockstep with tests/plugins/test-cursor-paths.py.
+# Same tuple as in tests/plugins/test-cursor-paths.py, enforced by test_skill_subdirs_match_exporter there.
 SKILL_SUBDIRS = (
     "references",
     "rules",

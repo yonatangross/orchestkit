@@ -28,8 +28,9 @@ cp -R "$SOURCE_DIR" "$OUTPUT_DIR"
 # The passive hook is a manual configuration fragment, never an installer. Its
 # runtime is a tracked, dependency-free module; the committed manifest pins
 # the exact bytes so bare CI can assemble plugins without installing TypeScript.
-# Package tests compile packages/jev-shadow/src/runtime.ts and prove it remains
-# byte-identical to this artifact before a source change can land.
+# packages/jev-shadow/tests/contract-parity.test.ts compiles packages/jev-shadow/src/runtime.ts and
+# tests/plugins/test-codex-plugin.sh pins this artifact's hash, so a source change cannot land
+# without the two staying identical.
 JEV_RUNTIME="$SOURCE_DIR/runtime/jev-shadow-runtime.mjs"
 JEV_HASH="$(shasum -a 256 "$JEV_RUNTIME" | awk '{print $1}')"
 EXPECTED_JEV_HASH="$(jq -r '.jevShadow.runtime_sha256 // empty' "$CODEX_MANIFEST")"

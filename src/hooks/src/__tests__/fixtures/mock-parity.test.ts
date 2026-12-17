@@ -69,4 +69,13 @@ describe('mock-common parity with real common.js', () => {
     expect(hintResult.hookSpecificOutput?.permissionDecision).toBeUndefined();
     expect(hintResult.hookSpecificOutput?.additionalContext).toBe('ctx');
   });
+
+  // The mock comments in mock-common.ts claim these two builders return what the
+  // real ones do (#3713). Compare them, so the claim is a check and not a comment.
+  it('the advisory and model-hint mocks return exactly what the real builders return', async () => {
+    const real = await import('../../lib/output.js');
+    const mock = mockCommonBasic() as Record<string, (message: string) => HookResult>;
+    expect(mock.outputPreToolAdvisory('note')).toEqual(real.outputPreToolAdvisory('note'));
+    expect(mock.outputPreToolModelHint('note')).toEqual(real.outputPreToolModelHint('note'));
+  });
 });

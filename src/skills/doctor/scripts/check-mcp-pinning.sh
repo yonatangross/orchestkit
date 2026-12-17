@@ -17,7 +17,7 @@
 set -euo pipefail
 
 # =============================================================================
-# Tier classification — keep in sync with mcp-version-matrix.md
+# Tier classification, copied from mcp-version-matrix.md (nothing checks the two agree)
 # =============================================================================
 # A package is HIGH-tier when upstream is pre-1.0 or beta-surface; @latest on
 # these can break agents silently on next `npx -y` fetch.

@@ -11,7 +11,7 @@
  * ork adopts CC features by USE, not by runtime gating, so the rows earned nothing.
  *
  * Keep in sync with: shared/cc-support.json (the floor SoT) — `MIN_CC_VERSION` is stamped
- * from there by scripts/stamp-cc-support.mjs.
+ * from there by scripts/stamp-cc-support.mjs. Enforced by tests/manifests/test-cc-version-floor.sh.
  */
 
 /** Minimum CC version OrchestKit supports (the floor). Stamped from shared/cc-support.json. */

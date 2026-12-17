@@ -3,8 +3,9 @@
  * Phase-0 routing-accuracy PR gate for /ork:auto.
  *
  * Loads src/skills/auto/routing-benchmark.json (labeled goal->category pairs),
- * runs a DETERMINISTIC rule-based classifier that mirrors the disambiguation
- * order documented in src/skills/auto/references/routing-rules.md, and scores
+ * runs a DETERMINISTIC rule-based classifier written by hand to follow the disambiguation
+ * order documented in src/skills/auto/references/routing-rules.md (nothing checks that the
+ * rules and the doc agree), and scores
  * predicted category vs the committed labels.
  *
  * This is a RATCHET, not an aspirational gate:

@@ -1,6 +1,6 @@
 #!/bin/bash
 # Install Git Hooks for OrchestKit
-# Ensures pre-commit and pre-push hooks mirror CI checks
+# Installs the pre-commit and pre-push hooks, which run a local subset of CI's checks
 # Version: 1.0.0
 
 set -euo pipefail
