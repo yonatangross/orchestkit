@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Upstream review for issue #5848</title>
+<meta name="description" content="Inspect the five version changes and the examples that prompted them.">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101a23;color:#edf5fa;font:1rem/1.6 system-ui,sans-serif}
+main{max-width:50rem;margin:auto;padding:clamp(1rem,5vw,4rem) 1.2rem}
+h1{font-size:clamp(1.9rem,5vw,3rem);line-height:1.1;letter-spacing:-.035em;margin:.5em 0}
+h2,header{font:700 .8rem ui-monospace,monospace;letter-spacing:.12em;text-transform:uppercase;color:#8cdace}
+h2{margin:2.4rem 0 1rem}
+details{border:1px solid #385365;background:#192936;border-radius:.7rem;margin:.6rem 0;padding:0 1.1rem}
+summary{cursor:pointer;padding:1rem 0;font-weight:650}
+summary::marker,a{color:#91deff}
+summary:focus-visible{outline:2px solid #91deff}
+code{font: .95em ui-monospace,monospace;color:#ffda99}
+summary code{float:right;line-height:1.65}
+p{color:#c7d6e1;margin:0 0 1rem}
+@media(max-width:32rem){summary code{float:none;display:block;margin-left:1rem}}
+</style>
+</head>
+<body>
+<main>
+<header>OrchestKit / 17 Dec 2026 / #5848</header>
+<h1>What changed in the examples?</h1>
+<p>Open a package to see why its version moved. The probe flagged three skill requirements and two packages under observation.</p>
+<h2>Skill requirements</h2>
+<details open>
+<summary>@playwright/test <code>1.63.0 → 1.66.0</code></summary>
+<p>Should a failed checkout assertion get another attempt? The example retries only a matching browser or worker crash, at most twice in CI. An ordinary assertion failure stops immediately. <a href="https://github.com/microsoft/playwright/releases/tag/v1.66.0">See conditional retries</a>.</p>
+</details>
+<details>
+<summary>FastAPI <code>0.142.2 → 0.168.1</code></summary>
+<p>Use the same session factory in a route and a script. Pass the decorated function to <code>Depends</code> in the route and enter it with <code>async with</code> in the script. Function scope lets a failed commit surface before the response goes out. <a href="https://github.com/fastapi/fastapi/releases/tag/0.168.0">See context manager support</a>.</p>
+</details>
+<details>
+<summary>Vitest <code>5.0.3 → 5.1.2</code></summary>
+<p>After one test fails locally, select that failure from the previous run’s cache. A fresh CI job should still run the full suite. <a href="https://github.com/vitest-dev/vitest/releases/tag/v5.1.0">See the new test filters</a>.</p>
+</details>
+<h2>Track only</h2>
+<details>
+<summary>@wterm/dom and @wterm/react <code>0.2.1 → 0.6.1</code></summary>
+<p>The probe now compares both packages against the reviewed release. Better box drawing helps a live terminal, but these examples need no terminal emulator. Neither package was installed in OrchestKit. <a href="https://github.com/yonatangross/orchestkit/issues/1557">Read the adoption criteria</a>.</p>
+</details>
+</main>
+</body>
+</html>

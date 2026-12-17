@@ -2447,7 +2447,7 @@ export const SKILL_FLOWS: Record<string, SkillFlow> = {
           },
           {
             "num": "",
-            "label": "Vitest 4.1 Features",
+            "label": "Vitest 5.1.2+",
             "does": "",
             "out": null,
             "tag": null

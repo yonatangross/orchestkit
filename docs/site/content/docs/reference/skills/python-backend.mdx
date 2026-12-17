@@ -33,7 +33,9 @@ Patterns for building production Python backends with asyncio, FastAPI, SQLAlche
 ## Quick Start
 
 ```python
-# FastAPI + SQLAlchemy async session
+from contextlib import asynccontextmanager
+
+@asynccontextmanager
 async def get_db() -> AsyncGenerator[AsyncSession, None]:
     async with async_session_factory() as session:
         try:
@@ -44,7 +46,8 @@ async def get_db() -> AsyncGenerator[AsyncSession, None]:
             raise
 
 # Reusable dependency alias (FastAPI's recommended Annotated form)
-SessionDep = Annotated[AsyncSession, Depends(get_db)]
+# Finish the commit before sending a success response.
+SessionDep = Annotated[AsyncSession, Depends(get_db, scope="function")]
 
 @router.get("/users/{user_id}")
 async def get_user(user_id: UUID, db: SessionDep):
@@ -85,7 +88,11 @@ Modern Python asyncio patterns using structured concurrency, TaskGroup, and Pyth
 
 ## FastAPI
 
-Production-ready FastAPI patterns for lifespan, dependencies, middleware, and settings.
+Use Python 3.11+ for FastAPI 0.168.1+. Keep the engine in the application
+lifespan and open one session per request. For a session factory shared with
+scripts, pass the `@asynccontextmanager` function to `Depends` and use
+`async with get_db()` in the script. A plain yield dependency also works
+when only FastAPI calls it.
 
 ### Key Patterns
 

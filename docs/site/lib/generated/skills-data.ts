@@ -1415,8 +1415,8 @@ export const SKILLS: Record<string, SkillMeta> = {
   "python-backend": {
     "name": "python-backend",
     "description": "Async Python: asyncio TaskGroup, FastAPI dependencies and middleware, SQLAlchemy 2.0 async sessions, pool tuning. Not for the API contract (use api-design).",
-    "version": "2.0.0",
-    "sha256": "ed5bfb2ff258e93a00ae8b0452d5b9006107b70b98cb539b11c84aa29865f846",
+    "version": "2.0.1",
+    "sha256": "33cbcf23df3995db9b65c5e41457c56f27188e5e341374a4b4e730b6e997dc63",
     "author": "OrchestKit",
     "tags": [
       "python",
@@ -1657,8 +1657,8 @@ export const SKILLS: Record<string, SkillMeta> = {
   "testing-unit": {
     "name": "testing-unit",
     "description": "Unit test patterns: AAA, parametrized tests, fixture scope, MSW or VCR network mocks, data factories, for Vitest, Jest and pytest. Use when writing unit tests or setting up mocks and fixtures.",
-    "version": "2.1.0",
-    "sha256": "660df9facbe5fd97af37bfca927af81ee4b9ae17401c6e7cbce1ec45ea42e60d",
+    "version": "2.1.1",
+    "sha256": "0fcc50ce1e82be200ba391b6e1954fd8c387dbf774a39a345cb5958eca696d26",
     "author": "OrchestKit",
     "tags": [
       "testing",
@@ -1668,7 +1668,7 @@ export const SKILLS: Record<string, SkillMeta> = {
       "vcr",
       "fixtures",
       "factories",
-      "vitest-4",
+      "vitest-5",
       "aroundEach"
     ],
     "userInvocable": false,
