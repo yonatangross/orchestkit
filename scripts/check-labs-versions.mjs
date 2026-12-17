@@ -48,8 +48,8 @@ const TARGETS = [
 // Packages we want to be notified about but haven't built a skill around yet.
 // Drift is reported but never auto-applied (no SKILL.md to update).
 const TRACK_ONLY = [
-  { pkg: '@wterm/dom', pinned: '0.2.1', note: 'Terminal-emulator-for-web; see #1557 — track-only decision (2026-05-03).' },
-  { pkg: '@wterm/react', pinned: '0.2.1', note: 'React adapter for wterm; same decision as @wterm/dom.' },
+  { pkg: '@wterm/dom', pinned: '0.6.1', note: 'Terminal-emulator-for-web; see #1557 — track-only decision (2026-05-03).' },
+  { pkg: '@wterm/react', pinned: '0.6.1', note: 'React adapter for wterm; same decision as @wterm/dom.' },
   // Upstream itself is dormant; ork teaches hand-rolled supervisors instead. Revisit only if
   // these resume releases — a bump here is a signal to reconsider, not a task.
   { pkg: 'langgraph-supervisor', pinned: '0.0.31', note: 'Dormant upstream (last release 2025-11). ork teaches hand-rolled supervisors — do not adopt without a fresh decision.' },

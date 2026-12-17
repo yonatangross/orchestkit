@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Outcome recorder lock: three follow-ups, before and after</title>
+<meta name="description" content="Pick one of the three #5841 follow-ups and compare the old behaviour of the outcome recorder lock with the new one. The sweep result is from a test run: five nested dead breakers, old code against fixed code.">
+<style>
+body{margin:0;background:#0f1115;color:#e8eaf0;font:15px/1.6 system-ui,sans-serif}
+main{max-width:960px;margin:0 auto;padding:28px 20px 60px}
+h1{font-size:24px;margin:0 0 6px}p.sub{color:#9aa3b2;margin:0 0 20px}
+.card{background:#171a21;border:1px solid #2a2f3a;border-radius:10px;padding:16px 18px;margin:0 0 16px}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:760px){.cols{grid-template-columns:1fr}}
+pre,select{width:100%;box-sizing:border-box;background:#0b0d12;color:#e8eaf0;border:1px solid #2a2f3a;border-radius:8px;padding:10px;font:13px ui-monospace,Menlo,monospace}
+pre{white-space:pre-wrap;overflow:auto;margin:8px 0 0;min-height:120px}
+.ok{color:#3ccf8e}.bad{color:#ef6461}.mute{color:#9aa3b2}
+label{display:block;margin:8px 0 4px;color:#9aa3b2}
+h2{font-size:15px;margin:0}
+</style>
+</head>
+<body><main>
+<h1>Outcome recorder lock: three follow-ups</h1>
+<p class="sub">Issue #5841, from the review of #5840. The breaker sweep runs after the lock is taken and is housekeeping, so it must never fail the command the lock was taken for.</p>
+<div class="card">
+  <label for="sc">Pick a follow-up</label>
+  <select id="sc">
+    <option value="sweep">1. A failed breaker sweep fails the locked command</option>
+    <option value="doc">2. The reference says a foreign-host lock is never broken</option>
+    <option value="busy">3. The busy message for a foreign-host record</option>
+  </select>
+  <div class="cols">
+    <div><h2 class="bad">Before</h2><pre id="before"></pre></div>
+    <div><h2 class="ok">After</h2><pre id="after"></pre></div>
+  </div>
+  <p id="verdict" class="mute"></p>
+</div>
+<div class="card"><b>Not proven:</b> <span class="mute">Only the nesting depth of five was tried. The fix catches any error in the sweep, so other causes (a full disk, a name limit lower than 255) are covered by the same catch, not by their own test.</span></div>
+<script>
+const S={
+ sweep:{b:'withLock(dir, fn) with five nested dead breakers in dir:\nthrows ENAMETOOLONG: name too long, open \'<analytics dir>/outcomes.lock.break-aaaa....break-aaaa....<pid>.<uuid>.tmp\'\nfn never runs. Withdrawal (setting set off) fails the same way.',
+  a:'withLock(dir, fn) with the same five nested dead breakers:\nfn runs and returns; the lock is held while it runs and released after.\nA live breaker stays. A dead short breaker beside the failing one is still swept.\nThe sweep error is swallowed, so no path reaches the user.',
+  v:'Measured: the new check fails on the old outcomes.mjs and passes on the fixed one.'},
+ doc:{b:'"A lock written on another host or in another pid namespace (a shared home, a container) is never broken, because its pid says nothing about the processes here."\nTrue only for records this release writes.',
+  a:'"A lock written by this release on another host or in another pid namespace ... is never broken ... Records an older release wrote (<pid> or <pid>:<token>) carry no host and no namespace, so they are judged by the pid alone."',
+  v:'Docs only. Matches ownerState(): a legacy record has no host field to compare.'},
+ busy:{b:'another outcomes command holds outcomes.lock; nothing was changed (if no outcomes command is running, remove <lock>)',
+  a:'another outcomes command holds outcomes.lock; nothing was changed (if no outcomes command is running on any host sharing this directory, remove <lock>)',
+  v:'A lock from another host is never judged dead, so the owner may be live elsewhere. The new check fails on the old message.'}
+};
+const sc=document.getElementById('sc');
+const go=()=>{const s=S[sc.value];before.textContent=s.b;after.textContent=s.a;verdict.textContent=s.v;};
+sc.onchange=go;go();
+</script>
+</main></body></html>

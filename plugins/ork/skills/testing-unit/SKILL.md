@@ -7,14 +7,14 @@ user-invocable: false
 disable-model-invocation: false
 targets:
   - library: vitest
-    version: ">=5.0.3"
+    version: ">=5.1.2"
 metadata:
   owner-agent: "test-generator"
   category: document-asset-creation
-  version: "2.1.0"
+  version: "2.1.1"
   author: "OrchestKit"
   complexity: "medium"
-  tags: "testing, unit, mocking, msw, vcr, fixtures, factories, vitest-4, aroundEach"
+  tags: "testing, unit, mocking, msw, vcr, fixtures, factories, vitest-5, aroundEach"
 allowed-tools: "Read Glob Grep WebFetch WebSearch"
 path_patterns: ["*.test.*", "*.spec.*", "**/vitest.config.*", "**/jest.config.*"]
 ---
@@ -167,7 +167,13 @@ class TestUserService:
         assert result == can_edit
 ```
 
-## Vitest 4.1 Features
+## Vitest 5.1.2+
+
+### Rerun failures locally
+
+After a failing run, use `vitest run --last-failed` to rerun the failures
+recorded in the local cache. Run the full suite before merging. A clean
+CI checkout has no previous results to select.
 
 ### aroundEach / aroundAll (preferred for DB transactions)
 
@@ -175,12 +181,12 @@ Wraps each test in setup/teardown — cleaner than separate `beforeEach`/`afterE
 
 ```typescript
 test.aroundEach(async (runTest, { db }) => {
-  await db.transaction(runTest)  // auto-rollback on test end
+  await db.withRollback(runTest)  // fixture helper rolls back in finally
 })
 
 test('insert user', async ({ db }) => {
   await db.insert({ name: 'Alice' })
-  // transaction auto-rolls back — no cleanup needed
+  // The fixture rolls back even if the test succeeds.
 })
 ```
 
@@ -193,7 +199,7 @@ Replaces the verbose `mockImplementation(() => { throw err })` pattern:
 ```typescript
 const fn = vi.fn()
 fn.mockThrow(new Error('connection lost'))  // always throws
-fn.mockThrowOnce(new Error('timeout'))      // throws once, then normal
+fn.mockThrowOnce(new Error('timeout'))      // throws once, then falls back to connection lost
 ```
 
 ### vi.defineHelper (clean stack traces)
@@ -212,17 +218,20 @@ Filter tests by tags in CLI — useful for CI fast paths:
 
 ```typescript
 // vitest.config.ts
-test: {
-  tags: {
-    unit: { timeout: 5000 },
-    flaky: { retry: 3 },
-  }
-}
+import { defineConfig } from 'vitest/config'
+
+export default defineConfig({
+  test: {
+    tags: [
+      { name: 'unit', timeout: 5000 },
+      { name: 'flaky', retry: 3 },
+    ],
+  },
+})
 ```
 
 ```bash
-vitest --tags-filter="unit and !flaky"
-vitest --tags-filter="(unit or integration) and !slow"
+vitest run --tags-filter='unit && !flaky'
 ```
 
 ### Agent Reporter
@@ -237,7 +246,7 @@ AI_AGENT=copilot vitest    # auto-detect agent mode
 
 | Decision | Recommendation |
 |----------|----------------|
-| Test framework (TS) | Vitest 4.1+ (modern, fast, aroundEach, test tags) or Jest (mature ecosystem) |
+| Test framework (TS) | Vitest 5.1.2+ (cached failure reruns, aroundEach, test tags) or Jest (mature ecosystem) |
 | Test framework (Python) | pytest with plugins (parametrize, asyncio, cov) |
 | HTTP mocking (TS) | MSW 2.x at network level, never mock fetch/axios directly |
 | HTTP mocking (Python) | VCR.py with cassettes, filter sensitive data |

@@ -92,12 +92,15 @@ your-project/
 
 ```typescript
 // playwright.config.ts
-import { defineConfig } from '@playwright/test';
+import { defineConfig, devices } from '@playwright/test';
 
 export default defineConfig({
   testDir: './tests',
   fullyParallel: true,
-  retries: process.env.CI ? 2 : 0,
+  // Leave assertion failures visible. Retry only infrastructure failures.
+  retries: process.env.CI
+    ? [{ count: 2, condition: /Target crashed|worker process exited unexpectedly/ }]
+    : 0,
   workers: process.env.CI ? 1 : undefined,
 
   use: {

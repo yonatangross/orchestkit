@@ -755,9 +755,14 @@ function sweepBreakers(dir) {
     return;
   }
   for (const name of names) {
-    const path = join(dir, name);
-    const held = readHeld(path);
-    if (held !== null && held.content !== null && ownerState(held.content) === "dead") breakStale(path, held, undefined, 1);
+    try {
+      const path = join(dir, name);
+      const held = readHeld(path);
+      if (held !== null && held.content !== null && ownerState(held.content) === "dead") breakStale(path, held, undefined, 1);
+    } catch {
+      // Housekeeping only: a sweep that cannot finish (a breaker name too long to nest one level deeper, a full disk)
+      // must not fail the command the lock was taken for, and its error text names a path. The next sweep retries.
+    }
   }
 }
 const pause = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
@@ -765,7 +770,7 @@ export function withLock(dir, fn, probe) {
   const lock = join(dir, "outcomes.lock");
   const waitMs = Number(process.env.ORK_OUTCOMES_LOCK_WAIT_MS) || 5000;
   const deadline = performance.now() + waitMs;
-  const busy = () => new Error(`another outcomes command holds outcomes.lock; nothing was changed (if no outcomes command is running, remove ${lock})`);
+  const busy = () => new Error(`another outcomes command holds outcomes.lock; nothing was changed (if no outcomes command is running on any host sharing this directory, remove ${lock})`);
   const staged = stage(lock, ownRecord());
   let mine = null;
   try {

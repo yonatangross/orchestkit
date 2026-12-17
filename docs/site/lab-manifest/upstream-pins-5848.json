@@ -1,0 +1,8 @@
+{
+  "slug": "upstream-pins-5848",
+  "source": "docs/chore--upstream-pins-5848/index.html",
+  "title": "What changed in the examples?",
+  "description": "Inspect the Playwright, FastAPI and Vitest examples and the decision to keep tracking wterm.",
+  "tags": ["skills", "testing", "dependencies"],
+  "date": "2026-12-17"
+}
