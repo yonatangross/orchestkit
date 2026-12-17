@@ -40,7 +40,7 @@ export const IGNORE_MARKER = 'docs-facts-ignore';
 const REASON_START = /^docs-facts-ignore:\s*[^\s*/>-]/;
 
 // A reason is words, not punctuation: `docs-facts-ignore: ""`, `: <reason>`, `: ...` and a
-// one-word stub are malformed. The reason runs to the end of its comment (-->, */, }) or line.
+// one-word stub are malformed. The reason runs to the end of its comment (-->, --!>, */, }) or line.
 const REASON_PLACEHOLDERS = new Set(['reason', 'why', 'todo', 'tbd', 'fixme', 'xxx', 'na', 'none', 'ignore', 'skip']);
 /** The reason text of the first ignore marker on a line: null without a marker, '' when empty. */
 export function ignoreReason(line) {
@@ -50,7 +50,7 @@ export function ignoreReason(line) {
   if (!rest.startsWith(':')) return '';
   return rest
     .slice(1)
-    .split(/-->|\*\/|\}|<\//)[0]
+    .split(/--!?>|\*\/|\}|<\//)[0]
     .replace(/&[a-z]+;/gi, ' ')
     .replace(/[^A-Za-z0-9\s-]/g, ' ')
     .replace(/\s+/g, ' ')
@@ -505,16 +505,28 @@ function scrubClaims(line) {
     .replace(/\b\d{4}-\d{2}(?:-\d{2})?\b/g, blank);
 }
 
+const INLINE_TAG = /<\/?(?:code|strong|em|b|i|u|s|span|mark|kbd|a|abbr|sup|sub|tt|var|samp)\b[^>]*>/gi;
+/** Inline HTML tags off, repeated until none is left: removing one tag can join the halves of another. */
+function stripInlineTags(text) {
+  let before;
+  let after = text;
+  do {
+    before = after;
+    after = before.replace(INLINE_TAG, '');
+  } while (after !== before);
+  return after;
+}
+
 /**
  * Inline formatting off: a link keeps its text, inline HTML tags, backticks and emphasis
  * markers go, so `999` agents, **999** agents and [999 agents](u) all read "999 agents".
  * Snake_case identifiers keep their underscores.
  */
 export function plainText(line) {
-  return line
+  const linkless = line
     .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
-    .replace(/\[([^\]]*)\]\[[^\]]*\]/g, '$1')
-    .replace(/<\/?(?:code|strong|em|b|i|u|s|span|mark|kbd|a|abbr|sup|sub|tt|var|samp)\b[^>]*>/gi, '')
+    .replace(/\[([^\]]*)\]\[[^\]]*\]/g, '$1');
+  return stripInlineTags(linkless)
     .replace(/`+/g, '')
     .replace(/\*+|~~/g, '')
     .replace(/(?<!\w)_+|_+(?!\w)/g, '');

@@ -96,10 +96,11 @@ function fam(w){let k=w.toLowerCase().replace(/s$/,'');return k==='wrapper'?'com
 function reasonOk(line){
   const at=line.indexOf('docs-facts-ignore');if(at<0)return null;
   const rest=line.slice(at+17);if(!/^:\s*[^\s*\/>-]/.test(rest))return false;
-  const words=rest.slice(1).split(/-->|\*\/|\}|\)/)[0].replace(/[^A-Za-z0-9\s-]/g,' ').split(/\s+/).filter(w=>/[A-Za-z]{2,}/.test(w)&&!/^(reason|why|todo|tbd)$/i.test(w));
+  const words=rest.slice(1).split(/--!?>|\*\/|\}|\)/)[0].replace(/[^A-Za-z0-9\s-]/g,' ').split(/\s+/).filter(w=>/[A-Za-z]{2,}/.test(w)&&!/^(reason|why|todo|tbd)$/i.test(w));
   return words.length>=2;
 }
-function plain(line){return line.replace(/\[([^\]]*)\]\([^)]*\)/g,'$1').replace(/<\/?(?:code|strong|em|b|i)\b[^>]*>/gi,'').replace(/`+/g,'').replace(/\*+/g,'');}
+function untag(t){let p;do{p=t;t=p.replace(/<\/?(?:code|strong|em|b|i)\b[^>]*>/gi,'');}while(t!==p);return t;}
+function plain(line){return untag(line.replace(/\[([^\]]*)\]\([^)]*\)/g,'$1')).replace(/`+/g,'').replace(/\*+/g,'');}
 function judge(hits,i,snip,n,k,ctx){
   if(n===TOTAL[k])return;
   const named=SUBSETS.filter(s=>s.fam===k&&s.re.test(ctx));

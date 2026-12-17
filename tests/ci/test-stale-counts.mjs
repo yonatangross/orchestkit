@@ -595,5 +595,17 @@ try {
   else bad('[F3] the build gate does not fail on the catalog result before the docs-unchanged early exit');
 }
 
+// [Q1] the two patterns CodeQL flagged: `--!>` also ends an HTML comment, so words after it are
+// not part of the reason; removing one inline tag must not leave another behind.
+for (const end of ['-->', '--!>']) {
+  const line = `<!-- docs-facts-ignore: dated ${end} words after the comment`;
+  if (lib.ignoreReason(line) === 'dated' && !lib.hasIgnoreReason(line)) ok(`[Q1] a reason stops at ${end}`);
+  else bad(`[Q1] a reason reads past ${end}`, lib.ignoreReason(line));
+}
+for (const line of ['<b>999</b> agents', '<<b>b>999</<b>b> agents']) {
+  if (lib.plainText(line) === '999 agents') ok(`[Q1] no inline tag is left in ${line}`);
+  else bad(`[Q1] an inline tag is left in ${line}`, lib.plainText(line));
+}
+
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);
