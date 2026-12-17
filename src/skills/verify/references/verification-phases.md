@@ -205,7 +205,7 @@ ExitWorktree(action="keep")
 
 ## Phase 2.5: Visual Capture (Parallel with Phase 2)
 
-**Runs as a 7th parallel agent** alongside the 6 verification agents. See [Visual Capture](visual-capture.md) for full details.
+**Runs as a 7th parallel agent** alongside the Phase 2 verification agents. See [Visual Capture](visual-capture.md) for full details.
 
 ```python
 # Launch IN THE SAME MESSAGE as Phase 2 agents

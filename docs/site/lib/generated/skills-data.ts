@@ -190,7 +190,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "auto",
     "description": "Default front door for goal-shaped requests: classifies a plain-English goal and routes it to the right skill. Use for do this, figure out, I want, help me, fix, build, improve. Not for browsing skills (use help).",
     "version": "1.0.0",
-    "sha256": "1793762ecbb7c5e967d3efe7582e9064364d8a7eaa2ea2f4703431c3a1f8234b",
+    "sha256": "962c6240dc26f63e744a83b0b593292441a576fe9d4bf8f868691f6ca9094af5",
     "author": "OrchestKit",
     "tags": [
       "router",
@@ -227,7 +227,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "brainstorm",
     "description": "Design ideation with parallel agents: 10+ ideas, feasibility filter, devil's-advocate scoring, trade-offs. Use when brainstorming or comparing alternatives. Not for building or fixing code (use implement or fix-issue) or scoring a design (use assess).",
     "version": "4.10.0",
-    "sha256": "a1b58115471c2e699610c5adcda7715ef62b4071eb0b8defe714ac4bd5e7e250",
+    "sha256": "ee7052523ab083ed149f2c787daf62b37cf3ad390c79b71451663b16e3de74af",
     "author": "OrchestKit",
     "tags": [
       "planning",
@@ -299,7 +299,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "browser-tools",
     "description": "Safety rules over the upstream agent-browser skill: scraping ethics, auth, request pacing, local URLs. Use for browser automation.",
     "version": "6.1.0",
-    "sha256": "7acec0513279c2a02e7f4e57d4563c151575a3eb8d26065ab30ed96bcc433e4f",
+    "sha256": "02e22aa3f97a5d1ccb4ee94d38aa40b832df4a59431da210f8d233bf7564ff7e",
     "author": "OrchestKit",
     "tags": [
       "browser",
@@ -376,7 +376,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "chain-patterns",
     "description": "Multi-phase pipeline patterns: MCP detection, handoff files, checkpoint-resume, worktree agents, cron monitoring. Use when building or debugging a pipeline skill.",
     "version": "1.0.0",
-    "sha256": "559e91f75e89a21ed9f19f933466e6f28fdaeeea45bf588761f1160f889d8cef",
+    "sha256": "8deedda2cd46ff9e24fce991bc3c22947d7c46de7513d408035fb258aa011622",
     "author": "OrchestKit",
     "tags": [
       "pipeline",
@@ -655,7 +655,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "create-pr",
     "description": "Opens a PR after pre-flight checks (tests, lint, types, security) with a conventional title and body. Use only when asked for this skill; an everyday gh pr create stays plain tooling.",
     "version": "2.7.0",
-    "sha256": "45e909186c346ed884e4bd24b57b6da5a651557de42cd725da95425405a2af72",
+    "sha256": "3caa78df5afd43e2d16b5da6da3f6293cc4935a0cd19606f4d4285246f1f0de3",
     "author": "OrchestKit",
     "tags": [
       "git",
@@ -1071,7 +1071,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "fix-issue",
     "description": "Triages and fixes a GitHub issue given its number or URL: root cause and culprit (stack trace, blame), a fix with tests, a linked PR, prevention notes. Use for issue #N or a URL; it stops without one.",
     "version": "2.6.0",
-    "sha256": "28bab057bad4b23019c758a8cf7d22c3d7dae0e833e8468dba60c42ad0792b40",
+    "sha256": "28acad0cd62a64fe29ce80ac3788d2647b5f8323cd65f422f9a0024cbec3aa48",
     "author": "OrchestKit",
     "tags": [
       "issue",

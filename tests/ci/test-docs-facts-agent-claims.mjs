@@ -155,12 +155,17 @@ try {
     'Cursor docs: 5 rules of thumb for prompts.',
     'Devin loaded 14 rules on 2026-11-22. <!-- docs-facts-ignore: dated measurement -->',
     'Cursor loaded 99 wrappers. <!-- docs-facts-ignore: dated measurement -->',
-    'Start with the 3 commands below.',
     'A starter 2026 note.',
   ]) {
     writeFileSync(at('README.md'), readme + '\n' + line + '\n');
     expectGate(`unrelated or historical prose: ${line}`, 0);
   }
+  // #5827 design pass: every count of a catalog noun is a claim unless the usage list or a
+  // reasoned marker exempts it, so a bare "3 commands" is compared with the command total.
+  writeFileSync(at('README.md'), readme + '\nStart with the 3 commands below.\n');
+  expectGate('a bare small command count is a claim', 1, 'states "3 commands"');
+  writeFileSync(at('README.md'), readme + '\nStart with the 3 commands below. <!-- docs-facts-ignore: three shell commands listed below -->\n');
+  expectGate('the same line with a reasoned marker passes', 0);
   writeFileSync(at('README.md'), readme + '\nCursor had 99 wrappers. <!-- docs-facts-ignore -->\n');
   expectGate('bare Cursor exemption fails', 1, 'needs a reason');
   writeFileSync(at('README.md'), readme);

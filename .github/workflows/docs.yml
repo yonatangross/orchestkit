@@ -95,6 +95,26 @@ jobs:
               - '.nvmrc'
               - '.github/workflows/docs.yml'
 
+  # The catalog-count gate reads every tracked file (#5827), so any PR can add a
+  # stale "N agents" claim, not only one that touches a docs-site input. It runs
+  # on every PR with no path filter and no install (node built-ins only); the
+  # build job below fails when it did not succeed, so the required check reports it.
+  catalog-facts:
+    name: Catalog facts (every PR)
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - name: Check docs facts (catalog counts on every tracked file)
+        run: node scripts/check-docs-facts.mjs
+
   validate:
     needs: changes
     if: needs.changes.outputs.docs == 'true'
@@ -149,7 +169,7 @@ jobs:
     name: Docs Site Build
     permissions:
       contents: read
-    needs: [changes, validate]
+    needs: [changes, validate, catalog-facts]
     # Runs on every non-cancelled run, so the required context always reports:
     # red when detection or validation failed, green with a notice when no
     # docs-site input changed (a skipped required check never reads as SUCCESS
@@ -167,7 +187,13 @@ jobs:
           CHANGES_RESULT: ${{ needs.changes.result }}
           DOCS_CHANGED: ${{ needs.changes.outputs.docs }}
           VALIDATE_RESULT: ${{ needs.validate.result }}
+          CATALOG_RESULT: ${{ needs.catalog-facts.result }}
         run: |
+          # Checked before the docs filter: the catalog gate covers every PR.
+          if [[ "$CATALOG_RESULT" != success ]]; then
+            echo "::error::Catalog facts (every PR) did not succeed: a stale component count is in a tracked file."
+            exit 1
+          fi
           if [[ "$CHANGES_RESULT" != success ]]; then
             echo "::error::Docs change detection did not succeed."
             exit 1

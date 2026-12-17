@@ -315,8 +315,8 @@ def sanitize_mdx_body(body: str) -> str:
             continue
 
         # HTML comments (the SYNCED-from provenance markers at the top of synced files) are
-        # invalid MDX, and escaping them printed them as page text on 15 skill
-        # pages (visual QA 2026-09-25). Drop comment-only lines outright.
+        # invalid MDX, and escaping them printed them as page text on 15
+        # skill pages (visual QA 2026-09-25). Drop comment-only lines outright.
         if _HTML_COMMENT_LINE.match(stripped):
             continue
 

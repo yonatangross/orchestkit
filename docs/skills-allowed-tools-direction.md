@@ -66,8 +66,8 @@ skill quoting a command is teaching, not instructing, and that distinction is th
 whole judgment call. The issue's 33 came from a looser detector that counted
 fenced examples; a gate that flags most of the corpus gets ignored.
 
-Separately, 49 skills share the read-only list `[Glob, Grep, Read, WebFetch,
-WebSearch]`. Sharing a list is not a defect, and most of those 49 have prose that
+Separately, many skills share the read-only list `[Glob, Grep, Read, WebFetch,
+WebSearch]`. Sharing a list is not a defect, and most of those have prose that
 already matches it.
 
 Related: `scripts/allowed-tools-baseline.json` (the shrink-only ratchet).

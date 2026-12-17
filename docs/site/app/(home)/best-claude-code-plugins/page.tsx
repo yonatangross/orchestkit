@@ -72,7 +72,7 @@ const COMMUNITY: Entry[] = [
 		name: "claude-skills",
 		url: "https://github.com/alirezarezvani/claude-skills",
 		by: "alirezarezvani",
-		what: "The most prolific community marketplace by skill count: 338 skills and 13 agents across many domains.",
+		what: "The most prolific community marketplace by skill count: 338 skills and 13 agents across many domains.", // docs-facts-ignore: third-party marketplace figure
 		signal: "~31k stars · MIT",
 	},
 	{

@@ -169,7 +169,7 @@ const RETIRED_SKILL_PAGES = [
 	["testing-integration", "testing-unit"],
 	["testing-llm", "assess"],
 	["testing-perf", "verify"],
-	// Skill cut (2026-12-11): 9 skills merged into a kept skill (their guide lives
+	// Skill cut (2026-12-11): 9 skills merged into a kept skill (their guide lives docs-facts-ignore: dated skill cut history
 	// under that skill's references/) and 7 removed. Each lands on the kept page.
 	["configure", "setup"],
 	["design-context-extract", "design-to-code"],

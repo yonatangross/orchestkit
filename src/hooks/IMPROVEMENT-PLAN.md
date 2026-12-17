@@ -29,7 +29,7 @@
 - [x] `posttool/unified-error-handler`
 
 **Tier 4 - Everything else:**
-- [ ] Remaining ~73 hooks (analytics, learning, suggestions, formatting) — deferred, low-risk hooks
+- [ ] Remaining hooks (analytics, learning, suggestions, formatting) — deferred, low-risk hooks
 
 ### [4] Doc Sync ✅
 - [x] Fix README.md reference to missing `docs/async-hooks.md`

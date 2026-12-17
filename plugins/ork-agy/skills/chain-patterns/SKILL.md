@@ -227,7 +227,7 @@ SendMessage(to="api-designer", message="Now implement the schema you designed")
 
 ## Pattern 9: Nested Delegation (CC 2.1.172)
 
-Sub-agents can spawn their own sub-agents, up to 3 levels deep by default (CC 2.1.219+; see the depth-budget note below for pinning it explicitly). Agents declaring `Agent(ork:xxx)` in their tools frontmatter (12 ork agents do) now execute those chains for real — e.g. `infrastructure-architect → ork:ci-cd-engineer → ork:deployment-manager` runs as a live 3-level chain.
+Sub-agents can spawn their own sub-agents, up to 3 levels deep by default (CC 2.1.219+; see the depth-budget note below for pinning it explicitly). Agents declaring `Agent(ork:xxx)` in their tools frontmatter (the ork agents with an `Agent(ork:...)` grant do) now execute those chains for real — e.g. `infrastructure-architect → ork:ci-cd-engineer → ork:deployment-manager` runs as a live 3-level chain.
 
 ```python
 # Parent agent's prompt can delegate a sub-problem to ITS declared specialist:

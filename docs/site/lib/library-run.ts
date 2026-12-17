@@ -6,7 +6,7 @@ import {
 
 /**
  * The one replayed run: `/ork:implement add dark mode support to the
- * dashboard`, 14 lines (7 skills, 4 agents, 3 hooks). Every line is a real
+ * dashboard`, 14 lines (7 skills, 4 agents, 3 hooks). Every line is a real (docs-facts-ignore: line counts of one replayed run, not the catalog)
  * library item; the drift test checks each id and station against the
  * generated data. Copy is the approved frame's, word for word.
  */

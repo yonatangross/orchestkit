@@ -184,7 +184,7 @@ Full sub-flow (metric question, baseline, loop body): `Read("references/iterativ
 Choose the **Workflow** call (star, scripted), **Agent Teams** (mesh, agents debate and challenge ideas) or the **Agent tool** (star, all report to lead):
 
 1. Workflow mode → `workflows/brainstorm-diverge.js` runs the Phase 2 generators at effort `low` (STEP 0c)
-2. Agent Teams mode → **recommended for 3+ agents** (real-time debate produces better ideas)
+2. Agent Teams mode → **recommended for at least 3 agents** (real-time debate produces better ideas)
 3. Agent tool mode → **for quick ideation**
 4. `ORCHESTKIT_FORCE_TASK_TOOL=1` → **Agent tool** (override)
 

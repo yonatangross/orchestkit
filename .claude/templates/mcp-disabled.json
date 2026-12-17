@@ -4,7 +4,7 @@
     "context7": {
       "type": "http",
       "url": "https://mcp.context7.com/mcp",
-      "description": "Up-to-date documentation for frameworks and libraries. Disabling this degrades 22 of 36 ork agents to training-data answers with no error raised.",
+      "description": "Up-to-date documentation for frameworks and libraries. Disabling this degrades most ork agents to training-data answers with no error raised.",
       "disabled": true
     },
     "sequential-thinking": {

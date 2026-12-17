@@ -7,7 +7,7 @@
  * without anything ever asserting it actually FIRES. That gap shipped:
  *   - #959:  3 telemetry streams dead for 4 months
  *   - #2886: team-size-gate released dead (guarded 'Task', matcher 'Agent')
- *   - 2026-07-15 audit: 48 silently-dead hooks, 10 dead telemetry writers
+ *   - 2026-07-15 audit: 48 silently-dead hooks, 10 dead telemetry writers (docs-facts-ignore: dated audit count)
  *
  * This script computes the full REACHABILITY CLOSURE and fails CI on drift:
  *

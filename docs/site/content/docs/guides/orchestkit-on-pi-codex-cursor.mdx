@@ -108,7 +108,7 @@ the same resolution from pi's documented rules and says which arm ran.
 
 Measured: **`--no-builtin-tools` hides every skill.** pi appends the skills block only when a
 tool that can read files is enabled. With built-in tools off the model reported `SKILLS=0` at
-1.6k input tokens; with them on it reported 139 skills at 21.7k. This matters for the sweep
+1.6k input tokens; with them on it reported 139 skills at 21.7k {/* docs-facts-ignore: dated pi measurement, includes the host's own skills */}. This matters for the sweep
 lane below, and no manifest changes it.
 
 MCP on pi comes from `pi-mcp-adapter`, which reads `.pi/mcp.json`, then `.mcp.json`, then

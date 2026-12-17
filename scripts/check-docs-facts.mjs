@@ -31,6 +31,12 @@
  *
  *  7. The agent memory matrix page (agents/memory-scopes.mdx, #3132) row by row against each
  *     agent's `memory:` value, and its tally line against the real split.
+ *  8. EVERY live surface (#5827): the default is scan, not skip. All text files under the root
+ *     are read for catalog-total phrasing ("N agents", "N hooks", "N wrappers", "starter N")
+ *     and each number is compared with the tree. The only way out is the explicit
+ *     EXCLUDED list in scripts/lib/count-literals.mjs (history, frozen fixtures, copies) or a
+ *     line marked `docs-facts-ignore: <reason>`. Generated pages are not excluded: they are
+ *     rebuilt from the tree, so a stale count there means the build was not run.
  *
  * Usage: node scripts/check-docs-facts.mjs [--root <dir>] [--update-baseline]
  */
@@ -38,7 +44,7 @@ import { readFileSync, readdirSync, existsSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { IGNORE_WITH_REASON, literalsInText } from './lib/count-literals.mjs';
+import { MAX_BYTES, expectedFrom, hasIgnoreReason, literalsInText, scanTree, staleClaimsInText, starterSizeOf } from './lib/count-literals.mjs';
 import { generatedBlock } from './stamp-whats-new.mjs';
 
 const require = createRequire(import.meta.url);
@@ -171,23 +177,16 @@ const nonTotals = {
     '5 Parallel Agents', '5 Parallel Agents', '4 Parallel Agents', '19 patterns, hooks',
     '3: Agent', 'agents, up to 5', 'skill, Pattern 9'],
   'cookbook/review-pr': ['Agent | N+1', 'agents complete (typically 30'],
-  'cookbook/roles/ai-engineer': ['7 skills', '4 agents'],
-  'cookbook/roles/backend-developer': ['7 skills', '3 agents'],
-  'cookbook/roles/devops-engineer': ['7 skills', '4 agents'],
-  'cookbook/roles/frontend-developer': ['7 skills', '3 agents'],
-  'cookbook/roles/security-engineer': ['6 skills', '3 agents'],
-  'cookbook/roles/tech-lead': ['6 skills', '3 agents'],
   'cookbook/security-audit': ['2: Three Parallel Agents', 'agents complete (typically 2'],
   'foundations/agent-attribution': ['1. "Agents', '2. Per-Agent', '4 agents'],
   'foundations/choosing-a-plugin': ['0, every skill'],
   'foundations/overview': ['3 agents'],
   'getting-started/devin': ['Skills | 76', 'Skills | 76 of 107'],
   'getting-started/first-10-minutes': ['3: See Agents', '4: Try Multi-Agent', '3 command skills'],
-  'guides/orchestkit-on-pi-codex-cursor': ['agent, September 2026', '139 skills'],
+  'guides/orchestkit-on-pi-codex-cursor': ['agent, September 2026'],
   'skills/skill-composition': ['2: Command + Parallel Agents', '4: Agent', '1-3 skills', '3 skills',
     'skills) | 500', 'skills) | 500-1,500', 'skill + references | 2,000', 'skill + references | 2,000-4,000',
     'agents | 10,000', 'agents | 10,000-30,000'],
-  'skills/spotlights/commit': ['72 characters.** The skill'],
   'skills/spotlights/implement': ['14 parallel agents', 'agents across 10', '5 Parallel Agents', '5 Parallel Agents', '4 Agents'],
   'skills/spotlights/review-pr': ['2: Skill', '19, hooks'],
   'skills/spotlights/verify': ['5 parallel agents', 'agents, nuanced 0', 'agents, nuanced 0-10', '5 agents', '2: Parallel Agent', '5 Agents'],
@@ -275,7 +274,7 @@ for (const rel of [
   ...handWritten,
 ]) {
   read(rel).split('\n').forEach((line, i) => {
-    if (!IGNORE_WITH_REASON.test(line)) checkStarter(rel, line, i + 1);
+    if (!hasIgnoreReason(line)) checkStarter(rel, line, i + 1);
   });
 }
 
@@ -294,7 +293,7 @@ if (existsSync(path.join(ROOT, 'README.md'))) {
   ];
   const wrapperClaim = [/(?<![\d.])\b(\d+)\s+(?:generated )?(?:command )?wrappers?\b/gi, wrappers];
   read('README.md').split('\n').forEach((line, i) => {
-    if (inWhatsNew('README.md', i + 1) || IGNORE_WITH_REASON.test(line)) return;
+    if (inWhatsNew('README.md', i + 1) || hasIgnoreReason(line)) return;
     checkStarter('README.md', line, i + 1);
     // Cursor occupies the third column of the host comparison table.
     const cell = line.match(/^\| (?:Rules|Commands) \|[^|]*\|([^|]*)\|/i)?.[1];
@@ -329,7 +328,7 @@ const TRIPLE = /(\d+)\s+skills?,\s*(\d+)\s+agents?(?:,\s*(?:and\s+)?(\d+)\s+hook
 for (const rel of [...handWritten, 'README.md']) {
   if (!existsSync(path.join(ROOT, rel))) continue;
   read(rel).split('\n').forEach((line, i) => {
-    if (/docs-facts-ignore:\s*\S/.test(line) || inWhatsNew(rel, i + 1)) return;
+    if (hasIgnoreReason(line) || inWhatsNew(rel, i + 1)) return;
     for (const pat of FLOOR_PATTERNS) {
       for (const m of line.matchAll(pat)) {
         if (m[1] !== facts.cc.floor) fail(`${rel}:${i + 1}: states CC version ${m[1]}; the supported floor is ${facts.cc.floor} (<MinCC />)`);
@@ -399,6 +398,31 @@ if (existsSync(path.join(ROOT, MEMORY_PAGE))) {
   if (!text.includes(tally)) fail(`${MEMORY_PAGE} does not state the real scope split "${tally}"`);
 }
 
+// ── 8. Stale catalog totals on every live surface (#5827) ─────────────────────
+const expected = expectedFrom(flat, starterSizeOf(ROOT));
+const scan = scanTree(ROOT);
+const liveList = scan.files;
+if (liveList.length === 0) fail('no live files found to scan; refusing to report a clean scan of nothing');
+for (const { rel, size } of scan.oversized) {
+  fail(`${rel}: ${size} bytes, above the ${MAX_BYTES}-byte read limit of the stale-total scan. Split it, or add it to EXCLUDED in scripts/lib/count-literals.mjs with a reason`);
+}
+for (const rel of liveList) {
+  for (const c of staleClaimsInText(scan.texts.get(rel), expected, rel)) {
+    if (inWhatsNew(rel, c.line)) continue;
+    if (c.kind === 'marker') {
+      fail(`${rel}:${c.line}:${c.col}: "${c.snippet}" is a docs-facts-ignore marker without a reason; write \`docs-facts-ignore: <two or more words on why>\``);
+      continue;
+    }
+    const want =
+      c.kind === 'starter'
+        ? `the skills.sh starter ships ${c.want} skills (the -s flags of SKILLS_SH_STARTER in docs/site/lib/host-installs.ts)`
+        : c.subset
+          ? `the text names the subset ${c.subset}, which is ${c.want}${c.total != null ? ` (the total is ${c.total})` : ''}`
+          : `the tree has ${c.want} ${c.kind}s in total, and the text names no subset (a qualifier from QUALIFIERS in scripts/lib/count-literals.mjs)`;
+    fail(`${rel}:${c.line}:${c.col}: states "${c.snippet}", but ${want}. Render the fact (<Count k="..." />, a README marker) or reword; a dated sample or a third-party figure carries "docs-facts-ignore: <reason>"`);
+  }
+}
+
 if (errors.length) {
   for (const e of errors) console.error(e);
   console.error(`check-docs-facts: ${errors.length} problem(s).`);
@@ -406,5 +430,5 @@ if (errors.length) {
 }
 const left = Object.values(counts).reduce((a, b) => a + b, 0);
 console.log(
-  `check-docs-facts: OK (${scanned} governed files with 0 hand-typed counts; ${left} counts left on ${Object.keys(counts).length} unwired pages, held by ${BASELINE_REL}; floor ${facts.cc.floor})`,
+  `check-docs-facts: OK (${scanned} governed files with 0 hand-typed counts; ${left} counts left on ${Object.keys(counts).length} unwired pages, held by ${BASELINE_REL}; floor ${facts.cc.floor}; ${liveList.length} live files scanned for stale totals, ${scan.binary} binary by content)`,
 );

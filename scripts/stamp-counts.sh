@@ -37,7 +37,7 @@ HOOKS_SKILL=$SKILL
 INVOCABLE=$(grep -rl '^user-invocable: true' "$PROJECT_ROOT/src/skills/" --include='SKILL.md' 2>/dev/null | wc -l | tr -d ' ')
 
 # Distinct lifecycle events registered in hooks.json. README prose claimed
-# "218 hooks across 29 lifecycle events" while the truth was 217 across 30 —
+# "218 hooks across 29 lifecycle events" (docs-facts-ignore: quotes the old wrong claim) while the truth was 217 across 30 —
 # both numbers wrong, in opposite directions, because neither was wrapped in a
 # marker and the README path stamps markers only. Gate the number rather than
 # correct the digit, or it drifts again on the next event added.
@@ -268,7 +268,7 @@ apply_docs_mdx_patterns() {
   # skills-agents-hooks.mdx:94 keep a stale total through a re-stamp (#3354).
   "${sed_in[@]}" "s/\\*\\*[0-9]+ hooks\\*\\* across [0-9]+ categories/**${HOOKS} hooks** across 12 categories/g" "$file"
   # Hyphenated attributive form, the same class of miss the drift gate's own
-  # comment records for "37-agent registry". "OrchestKit's N hooks" below cannot
+  # comment records for "37-agent registry" (docs-facts-ignore: quoted historical phrase). "OrchestKit's N hooks" below cannot
   # reach "OrchestKit's N-hook system".
   "${sed_in[@]}" "s/OrchestKit's [0-9]+-hook system/OrchestKit's ${HOOKS}-hook system/g" "$file"
   "${sed_in[@]}" "s/[0-9]+ hooks active/${HOOKS} hooks active/g" "$file"

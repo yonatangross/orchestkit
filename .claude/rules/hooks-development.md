@@ -6,7 +6,7 @@ paths:
 # Hook Development Rules
 
 ## Architecture
-- **Dispatcher pattern**: Consolidate 2+ related hooks into one hooks.json entry with a dispatcher
+- **Dispatcher pattern**: Consolidate at least 2 related hooks into one hooks.json entry with a dispatcher
 - **Guard at TOP**: Return early for non-matching tools — fast exit is critical
 - Use output builders: `outputSilentSuccess()`, `outputWithContext(text, event)`, `outputPromptContext(text)`, `outputPreToolModelHint(text)`
 - Block with the builder for your event, never `continue:false` (it stops Claude entirely, per the hooks reference): PreToolUse `outputDeny(reason)`; Stop and SubagentStop `outputStopBlock(reason)`; PostToolUse `outputPostToolBlock(reason)`; ConfigChange `outputConfigChangeBlock(reason)`; Elicitation `outputElicitationBlock(reason)`. `outputStopSession` and `outputDenyAndStop` are for a deliberate session halt only.

@@ -51,7 +51,7 @@ echo ""
 # History: Claude Code once surfaced only commands/*.md as slash commands
 # (anthropics/claude-code#18949), so every user-invocable skill was mirrored
 # into commands/<name>.md. Probed at 2.1.226 (2026-08-08) and 2.1.234
-# (2026-08-18): without the wrappers the loader reported 0 commands, so they
+# (2026-08-18): without the wrappers the loader reported 0 commands, so they (docs-facts-ignore: dated probe output)
 # were load-bearing then.
 #
 # Re-measured 2026-08-29 on 2.1.251 with the loopback Messages-API stub:

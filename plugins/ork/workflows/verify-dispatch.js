@@ -70,7 +70,7 @@ const AGENTS = [
 // compliance checks (references/report-template.md "API Compliance", "UI Compliance").
 const RUBRIC_DIM = { security: "security", quality: "maintainability", coverage: "testability", api: "compliance", ui: "compliance", performance: "performance" };
 
-// SKILL.md STEP 0 effort table: low = tests only, medium = 3 agents, high/xhigh = all.
+// SKILL.md STEP 0 effort table: low runs tests only, medium runs 3 agents, high and xhigh run all.
 const EFFORT_FOCUS = { low: [], medium: ["security", "quality", "coverage", "api"], high: AGENTS.map((a) => a.focus), xhigh: AGENTS.map((a) => a.focus) };
 let EFFORT = String(cfg.effort || "high").toLowerCase();
 if (EFFORT === "max") EFFORT = "xhigh";

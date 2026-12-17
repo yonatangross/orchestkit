@@ -28,37 +28,37 @@
         "ai_ml": {
           "type": "boolean",
           "default": true,
-          "description": "AI/ML skills (26 skills)"
+          "description": "AI/ML skills"
         },
         "backend": {
           "type": "boolean",
           "default": true,
-          "description": "Backend skills (15 skills)"
+          "description": "Backend skills"
         },
         "frontend": {
           "type": "boolean",
           "default": true,
-          "description": "Frontend skills (8 skills)"
+          "description": "Frontend skills"
         },
         "testing": {
           "type": "boolean",
           "default": true,
-          "description": "Testing skills (13 skills)"
+          "description": "Testing skills"
         },
         "security": {
           "type": "boolean",
           "default": true,
-          "description": "Security skills (7 skills)"
+          "description": "Security skills"
         },
         "devops": {
           "type": "boolean",
           "default": true,
-          "description": "DevOps skills (4 skills)"
+          "description": "DevOps skills"
         },
         "planning": {
           "type": "boolean",
           "default": true,
-          "description": "Planning skills (6 skills)"
+          "description": "Planning skills"
         },
         "disabled": {
           "type": "array",
@@ -76,12 +76,12 @@
         "product": {
           "type": "boolean",
           "default": true,
-          "description": "Product agents (6 agents)"
+          "description": "Product agents"
         },
         "technical": {
           "type": "boolean",
           "default": true,
-          "description": "Technical agents (14 agents)"
+          "description": "Technical agents"
         },
         "disabled": {
           "type": "array",

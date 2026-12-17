@@ -16,7 +16,7 @@ const MAX_DEPTH = 5;
 /**
  * Hard limits for the whole walk, judging included. Work counts characters read, scanned or built,
  * commands visited, texts copied between feeds, and ARG_COST for each argument a guard is given to judge.
- * The largest walk in a sample of 40,770 real commands used 27,867 work, 64 runs and 1.7 ms.
+ * The largest walk in a sample of 40,770 real commands used 27,867 work, 64 runs and 1.7 ms. docs-facts-ignore: shell command lines of a measured sample, not plugin commands
  */
 export interface Limits {
   work: number;
