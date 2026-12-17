@@ -53,8 +53,10 @@ const isPlain = (w: Word): boolean => /^(?:[^\s'"\\$`*?[{]|'[^']*'|"[^"\\$`]*")+
 /** A word whose expansion can neither fail nor run or assign anything. */
 const isInert = (w: Word): boolean => w.subs.length === 0 && !/\$(\(|\[|\{(?!\w+\}))/.test(w.raw);
 const isAssignment = (w: Word): boolean => /^[A-Za-z_]\w*\+?=/.test(w.raw);
+/** A PATH value with no quote or backslash that still holds `$PATH`. Two linear scans: one regex for both was quadratic on a line with many `$PATH` and a stray quote. */
+const keepsPath = (raw: string): boolean => !/['\\]/.test(raw) && /\$PATH(?!\w)/.test(raw);
 /** An assignment that leaves bun, its config files and the lookup of bun as they are. */
-const isSafeAssignment = (w: Word): boolean => /^(?!BUN_|NPM_CONFIG_|XDG_)\w+=(?!\()/i.test(w.raw) && isAssignment(w) && (!/^PATH=/i.test(w.raw) || /^[^'\\]*\$PATH(?!\w)[^'\\]*$/.test(w.raw));
+const isSafeAssignment = (w: Word): boolean => /^(?!BUN_|NPM_CONFIG_|XDG_)\w+=(?!\()/i.test(w.raw) && isAssignment(w) && (!/^PATH=/i.test(w.raw) || keepsPath(w.raw));
 
 type Manifest = Record<string, unknown> & { workspaces?: string[] | { packages?: string[] }; peerDependenciesMeta?: Record<string, { optional?: boolean }> };
 
@@ -62,8 +64,12 @@ const dependsOn = (manifest: Manifest, fields: string[]): string[] => fields.fla
   // Bun does not install an optional peer.
   .filter((name) => field !== 'peerDependencies' || manifest.peerDependenciesMeta?.[name]?.optional !== true));
 
-/** Config that can make an install write nothing. Naming one of these is enough to allow: the value is not read. */
-const CONFIG_KEYS = /dry-?run|globalDir|(?<![\w-])(production|dev|omit|optional|peer)(?![\w/-])/i;
+/**
+ * Config that can make an install write nothing. Naming one of these is enough to allow: the value is not read.
+ * Not `globalDir`: measured on Bun 1.4.5, `bun install` still writes the project's node_modules with
+ * it set in a project bunfig.toml and in the home one.
+ */
+const CONFIG_KEYS = /dry-?run|(?<![\w-])(production|dev|omit|optional|peer)(?![\w/-])/i;
 
 /** Bun takes a workspace member only when its package.json has a name. */
 const hasName = (manifest: Manifest): boolean => typeof manifest.name === 'string' && manifest.name !== '';

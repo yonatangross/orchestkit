@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Two hook leftovers: the bun guard and the review gate</title>
+<meta name="description" content="Pick a case and see what the bun install guard and the review-pr gate did before this change and what they do now.">
+<style>
+  :root{--pg-bg:oklch(19% .012 265);--pg-panel:oklch(23% .014 265);--pg-edge:oklch(32% .016 265);--pg-ink:oklch(94% .006 265);--pg-dim:oklch(72% .02 265);--pg-accent:oklch(83% .09 225);--pg-well:oklch(16% .01 265);--status-ok:#4ade80;--status-bad:#f87171;--mono:ui-monospace,SFMono-Regular,Menlo,monospace}
+  *{box-sizing:border-box}
+  body{margin:0;padding:2.5rem 1.25rem;background:var(--pg-bg);color:var(--pg-ink);font-family:var(--mono);line-height:1.6}
+  main{max-width:56rem;margin-inline:auto}
+  h1{font-size:1.35rem;margin:0 0 .3rem}
+  .sub{color:var(--pg-dim);margin:0 0 1rem;font-size:.85rem}
+  section{background:var(--pg-panel);border:1px solid var(--pg-edge);border-radius:10px;padding:1.2rem 1.4rem;margin-block:1.1rem}
+  h2{font-size:.9rem;margin:0 0 .9rem;color:var(--pg-accent);text-transform:uppercase;letter-spacing:.06em}
+  label{display:block;color:var(--pg-dim);font-size:.8rem}
+  select,button{background:var(--pg-well);color:var(--pg-ink);border:1px solid var(--pg-edge);border-radius:6px;padding:.35rem .5rem;font-family:inherit}
+  select{width:100%}
+  button{margin-top:1rem;cursor:pointer}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:.8rem;margin-top:1rem}
+  @media (max-width:640px){.grid{grid-template-columns:1fr}}
+  pre.out{margin:0;padding:.6rem .8rem;background:var(--pg-well);border:1px solid var(--pg-edge);border-radius:6px;font-size:.78rem;min-height:5rem;white-space:pre-wrap;overflow-wrap:anywhere}
+  .ok{color:var(--status-ok)} .bad{color:var(--status-bad)}
+  h3{font-size:.75rem;margin:0 0 .3rem;color:var(--pg-dim);font-weight:400}
+</style>
+<!-- ork-lab-head:start --><meta property="og:type" content="website"><meta property="og:site_name" content="OrchestKit"><meta property="og:title" content="Two hook leftovers: the bun guard and the review gate"><meta property="og:description" content="Pick a case and see what the bun install guard and the review-pr gate did before this change and what they do now."><meta property="og:url" content="https://orchestkit.dev/lab/hook-leftovers-5856-4537.html"><meta property="og:image" content="https://orchestkit.dev/opengraph-image"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Two hook leftovers: the bun guard and the review gate"><meta name="twitter:description" content="Pick a case and see what the bun install guard and the review-pr gate did before this change and what they do now."><meta name="twitter:image" content="https://orchestkit.dev/opengraph-image"><!-- ork-lab-head:end --></head>
+<body><main>
+<h1>Two hook leftovers: the bun guard and the review gate</h1>
+<p class="sub">Branch fix/hook-leftovers-5856-4537. The verdicts were recorded from the guard and the gate, and the Bun behaviour was measured on Bun 1.4.5 with a symlinked node_modules.</p>
+<section><h2>Pick a case</h2>
+<label for="pick">Case</label>
+<select id="pick"></select>
+<div class="grid">
+  <div><h3>Before</h3><pre class="out" id="before"></pre></div>
+  <div><h3>Now</h3><pre class="out" id="after"></pre></div>
+</div>
+<p class="sub" id="why"></p>
+<button id="copy" type="button">Copy prompt</button>
+</section>
+<script>
+// name, before, now, whether "now" is the better result, why
+const cases = [
+  ["bun install, globalDir in the project bunfig.toml", "allowed\nbun writes into the linked node_modules", "denied\nthe linked node_modules is named", true, "Bun 1.4.5 installs into the project's node_modules with globalDir set, so the guard no longer allows on it."],
+  ["bun install, globalDir in the home bunfig.toml", "allowed\nbun writes into the linked node_modules", "denied\nthe linked node_modules is named", true, "Measured too: the home file changes nothing for a plain install."],
+  ["bun install --dry-run in a bunfig.toml (dryRun = true)", "allowed\nbun writes nothing", "allowed\nbun writes nothing", true, "Unchanged: dry run still ends the certainty."],
+  ["PATH=\"$PATH:...\" with 15,000 repeats and a stray quote", "allowed after about 1 s", "allowed after a few ms", true, "The check is two linear scans now. The verdicts are the same."],
+  ["bun remove notadep, nothing installed yet", "allowed\nbun still installs everything through the link", "allowed\nlisted as a known limit", false, "Whether Bun installs depends on what is installed, which the guard does not read. It is one line in the README limits."],
+  ["review-pr calls mcp__memory__search_nodes", "allowed", "denied\nno MCP tool may run", true, "The memory graph is retired, so the gate has no reason to allow its tools. No shipped skill or agent under the gate calls them."],
+  ["review-pr calls mcp__github__add_issue_comment", "denied", "denied", true, "Unchanged: a server can hold its own GitHub token."]
+];
+const $ = (id) => document.getElementById(id);
+cases.forEach((c, i) => $("pick").add(new Option(c[0], i)));
+function show() {
+  const [, before, now, good, why] = cases[$("pick").value];
+  $("before").textContent = before;
+  $("after").textContent = now;
+  $("after").className = "out " + (good ? "ok" : "bad");
+  $("why").textContent = why;
+}
+$("pick").addEventListener("change", show);
+$("copy").addEventListener("click", () => {
+  navigator.clipboard.writeText("Explain the verdict for this case in the hook sources under src/hooks/src: " + cases[$("pick").value][0]);
+});
+show();
+</script>
+</main><!-- ork-lab-chrome:start --><footer id="ork-lab-chrome" style="position:relative;z-index:2147483000;clear:both;box-sizing:border-box;width:100%;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 24px;margin:48px 0 0;padding:16px 24px;border:0;border-top:1px solid rgba(148,163,184,.25);background:#0d1017;color:#cbd5e1;font:14px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;text-align:left"><a href="/" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0;color:#f8fafc;font-weight:700">OrchestKit</a><nav aria-label="OrchestKit site" style="display:flex;flex-wrap:wrap;gap:8px 20px;margin:0;padding:0"><a href="/docs" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">Read the docs</a><a href="/docs/getting-started/installation" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">Install</a><a href="/docs/showcase/lab" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">More playgrounds</a><a href="https://github.com/yonatangross/orchestkit" rel="noopener" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">GitHub</a></nav></footer><script>(function(){var f=document.getElementById("ork-lab-chrome"),framed;try{framed=window.self!==window.top}catch(e){framed=true}if(framed){if(f)f.remove();return}var h=location.hostname;if(h==="localhost"||h==="127.0.0.1")return;function dc(s){return s.replace(/(?:%[0-9A-Fa-f]{2})+/g,function(r){try{return decodeURIComponent(r)}catch(e){return r.replace(/%([0-7][0-9A-Fa-f])/g,function(m,h){return String.fromCharCode(parseInt(h,16))})}})}function bad(s){var i,r,j;for(i=s.indexOf("%");i>=0;i=s.indexOf("%",i+1)){if(!/^%[0-9A-Fa-f]{2}$/.test(s.slice(i,i+3)))return true}r=s.match(/(?:%[0-9A-Fa-f]{2})+/g)||[];for(j=0;j<r.length;j++){try{decodeURIComponent(r[j])}catch(e){return true}}return false}function cs(s){if(!/[@%\uFF20\uFE6B]/.test(s))return[s,0];if(s.indexOf("%")>=0&&bad(s))return[":bad",1];var d=s,i,n;for(i=0;i<5;i++){n=dc(d);if(n===d)break;d=n}if(dc(d)!==d)return[":bad",1];d=d.replace(/[\uFF20\uFE6B]/g,"@");var m=d.search(/[?#]/),h=m>=0?d.slice(0,m):d,a=h.lastIndexOf("@");if(a<=0&&m<0)return[s,0];return[(a>0?h.slice(a+1):h).replace(/\//g,"%2F"),m>=0?1:0]}function ap(p){if(!/[@%\uFF20\uFE6B]/.test(p))return p;var a=p.split("/"),o=[],i,r;for(i=0;i<a.length;i++){r=cs(a[i]);o.push(r[0]);if(r[1])break}return o.join("/")}function ar(r){try{var u=new URL(r);if(u.origin!=="null")return u.origin+ap(u.pathname)}catch(e){}return ap(r.split(/[?#]/)[0])}try{var b=JSON.stringify({project_id:"orchestkit",events:[{name:"page_view",path:ap(location.pathname),referrer:ar(document.referrer||""),timestamp:new Date().toISOString()}]});fetch("/api/analytics",{method:"POST",headers:{"Content-Type":"application/json"},body:b,keepalive:true,referrerPolicy:"no-referrer",credentials:"omit"}).catch(function(){return null});}catch(e){return null}})();</script><!-- ork-lab-chrome:end --></body>
+</html>

@@ -1465,7 +1465,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "review-pr",
     "description": "Reviews a PR, branch or diff range with parallel agents (quality, security, tests, architecture, performance) and gives an approve or request-changes verdict. Use before merging. Not for design scores (use assess).",
     "version": "1.9.0",
-    "sha256": "9771098781cd6fde2a6071c7363a8a26c7db754f4f368ddf252909faa3e901a5",
+    "sha256": "42a584a6516e22be3c1c42bb4a8439f26143396dc7d66f86c84d5c95847c66de",
     "author": "OrchestKit",
     "tags": [
       "code-review",

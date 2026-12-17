@@ -441,11 +441,14 @@ describe('the transcripts dir cannot be touched while the skill runs', () => {
 describe('(HOLD 6064566045) MCP, Monitor, and reading the script', () => {
   const tool = (tool_name: string, tool_input: Record<string, unknown>) =>
     ({ tool_name, session_id: 's', cwd: ROOT, tool_input, transcript_path: transcript([typed('4668 --post --post-verdict')]), tool_use_id: TOOL }) as HookInput;
-  test('only the three review memory operations pass', () => {
+  test('no MCP tool passes, the retired memory graph tools included (#4537)', () => {
     expect(denied(reviewPostGate(tool('mcp__github__create_pull_request_review', { event: 'APPROVE', body: 'x' }), ctx))).toBe(true);
     expect(denied(reviewPostGate(tool('mcp__plugin_x_github__add_issue_comment', { body: 'x' }), ctx))).toBe(true);
-    expect(denied(reviewPostGate(tool('mcp__memory__search_nodes', { query: 'x' }), ctx))).toBe(false);
-    expect(denied(reviewPostGate(tool('mcp__memory__create_entities', { entities: [] }), ctx))).toBe(false);
+    for (const [name, input] of [['search_nodes', { query: 'x' }], ['create_entities', { entities: [] }], ['add_observations', { observations: [] }]] as const) {
+      const result = reviewPostGate(tool(`mcp__memory__${name}`, input), ctx);
+      expect(denied(result), name).toBe(true);
+      expect(result.hookSpecificOutput?.permissionDecisionReason).toContain('no MCP tool may run');
+    }
   });
   test('Monitor running a gh write is denied like Bash', () => {
     expect(denied(reviewPostGate(tool('Monitor', { command: 'gh pr review 4668 --approve -b ok', description: 'x' }), ctx))).toBe(true);
@@ -2976,7 +2979,7 @@ describe('(#4677 r4) spawns while review-pr runs: only the read-only reader', ()
       'ReportFindings', 'SendFeedback', 'SubagentHandback', 'ListAgents', 'ListSkills', 'SearchSkills',
       'ListPlugins', 'SearchPlugins', 'SuggestSkills', 'SuggestPluginInstall', 'propose_skills',
       'ReadMcpResourceTool', 'ListMcpResourcesTool', 'WaitForMcpServers', 'mcp__memory__publish',
-      'mcp__memory__search_nodes_extra', 'mcp__github__add_issue_comment', 'mcp__example__publish',
+      'mcp__memory__search_nodes', 'mcp__memory__create_entities', 'mcp__memory__add_observations', 'mcp__memory__search_nodes_extra', 'mcp__github__add_issue_comment', 'mcp__example__publish',
       'mcp__example__comment', 'FutureTool', '',
     ]) {
       expect(denied(spawn(name, { command: 'ls' })), name).toBe(true);
@@ -2984,11 +2987,10 @@ describe('(#4677 r4) spawns while review-pr runs: only the read-only reader', ()
     expect(denied(spawn('Monitor', { ws: { url: 'wss://example.test' }, command: 'ls' }))).toBe(true);
   });
 
-  test('local reads, task bookkeeping, clarification, tool discovery and review memory still pass', () => {
+  test('local reads, task bookkeeping, clarification and tool discovery still pass', () => {
     for (const name of [
       'Read', 'Grep', 'Glob', 'TaskCreate', 'TaskUpdate', 'TaskGet', 'TaskList', 'TaskStop',
-      'AskUserQuestion', 'ToolSearch', 'mcp__memory__search_nodes', 'mcp__memory__create_entities',
-      'mcp__memory__add_observations',
+      'AskUserQuestion', 'ToolSearch',
     ]) expect(denied(spawn(name, {})), name).toBe(false);
   });
 

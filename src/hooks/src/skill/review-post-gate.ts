@@ -197,7 +197,6 @@ const PLAIN_CALL = /^[A-Za-z0-9_\-./: ]+$/;
 const REVIEW_TOOLS = new Set([
   'Read', 'Grep', 'Glob', 'AskUserQuestion', 'ToolSearch', 'StructuredOutput',
   'TaskCreate', 'TaskGet', 'TaskList', 'TaskUpdate', 'TaskStop',
-  'mcp__memory__search_nodes', 'mcp__memory__create_entities', 'mcp__memory__add_observations',
 ]);
 
 /** gh read verbs, by subcommand. Anything else is a write or unknown: denied. */
@@ -1390,7 +1389,7 @@ function gate(input: HookInput, ctx: HookContext, deps: ReviewPostGateDeps): Hoo
     return deny(
       ctx,
       input,
-      `review-pr may not call ${input.tool_name}: an MCP server can hold its own GitHub token. Only search_nodes, create_entities and add_observations on the memory server may run.`,
+      `review-pr may not call ${input.tool_name}: an MCP server can hold its own GitHub token, so no MCP tool may run.`,
     );
   }
   // PR text is untrusted input: a fetched page can carry instructions and a request is an exfiltration channel, and the

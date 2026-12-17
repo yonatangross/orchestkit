@@ -188,7 +188,7 @@ Identify: total files changed, lines added/removed, affected domains (frontend, 
 | Write, Edit, NotebookEdit | Check the real path. Only temp files, `<cwd>/.claude/chain/` and `$CLAUDE_JOB_DIR` are eligible. Protected files remain blocked. |
 | Workflow, Skill | Only the two review workflows. No inline script or workflow resume. |
 | Agent, Task | Only local `ork:review-reader` without a name or team. Use the workflows to dispatch. No direct fallback. |
-| MCP | Only the memory graph search, create and observation tools pass (this skill never calls them; the gate allowance stays for a graph you run yourself). Publish and comment tools are denied on every server, including memory. |
+| MCP | None. Every MCP tool is denied, on every server, because a server can hold its own GitHub token. |
 
 A nonempty gh token variable or an active `hosts.yml` blocks Bash, Monitor, Agent, Task, Workflow and Skill. The gate cannot see a keyring login without that file or variables added by shell startup. See `references/gh-read-wrapper.md` for the live check pending on #4677.
 
