@@ -1,0 +1,8 @@
+{
+  "slug": "template-health-no-exception-text",
+  "source": "docs/fix--template-health-no-exception-text/index.html",
+  "title": "What the health endpoint tells a caller",
+  "description": "Pick a failing dependency and compare the old health response, which carried the exception text, with the new one, which carries only the word unhealthy.",
+  "tags": ["python-backend", "security", "fastapi"],
+  "date": "2026-12-17"
+}
