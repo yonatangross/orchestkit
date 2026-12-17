@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>When bun install would write into another checkout</title>
+<meta name="description" content="Pick a command run in a worktree whose node_modules is a symlink, and see where bun writes and whether the new guard stops it.">
+<style>
+  :root{--pg-bg:oklch(19% .012 265);--pg-panel:oklch(23% .014 265);--pg-edge:oklch(32% .016 265);--pg-ink:oklch(94% .006 265);--pg-dim:oklch(72% .02 265);--pg-accent:oklch(83% .09 225);--pg-well:oklch(16% .01 265);--status-ok:#4ade80;--status-bad:#f87171;--mono:ui-monospace,SFMono-Regular,Menlo,monospace}
+  *{box-sizing:border-box}
+  body{margin:0;padding:2.5rem 1.25rem;background:var(--pg-bg);color:var(--pg-ink);font-family:var(--mono);line-height:1.6}
+  main{max-width:56rem;margin-inline:auto}
+  h1{font-size:1.35rem;margin:0 0 .3rem}
+  .sub{color:var(--pg-dim);margin:0 0 1rem;font-size:.85rem}
+  section{background:var(--pg-panel);border:1px solid var(--pg-edge);border-radius:10px;padding:1.2rem 1.4rem;margin-block:1.1rem}
+  h2{font-size:.9rem;margin:0 0 .9rem;color:var(--pg-accent);text-transform:uppercase;letter-spacing:.06em}
+  label{display:block;color:var(--pg-dim);font-size:.8rem}
+  select,button{background:var(--pg-well);color:var(--pg-ink);border:1px solid var(--pg-edge);border-radius:6px;padding:.35rem .5rem;font-family:inherit}
+  select{width:100%}
+  button{margin-top:1rem;cursor:pointer}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:.8rem;margin-top:1rem}
+  @media (max-width:640px){.grid{grid-template-columns:1fr}}
+  pre.out{margin:0;padding:.6rem .8rem;background:var(--pg-well);border:1px solid var(--pg-edge);border-radius:6px;font-size:.78rem;min-height:6rem;white-space:pre-wrap;overflow-wrap:anywhere}
+  .ok{color:var(--status-ok)} .bad{color:var(--status-bad)}
+  h3{font-size:.75rem;margin:0 0 .3rem;color:var(--pg-dim);font-weight:400}
+</style>
+</head>
+<body><main>
+<h1>When bun install would write into another checkout</h1>
+<p class="sub">Branch fix/bun-guard-small-5771. The worktree is /wt. /wt/node_modules and /wt/hooks/node_modules are symlinks into the main checkout. /wt/app has a real one, and so has /wt/pkgs/tool. The workspace list of /wt names pkgs/*. The verdicts were recorded from the guard.</p>
+<section><h2>Pick a command</h2>
+<label for="pick">Run in /wt</label>
+<select id="pick"></select>
+<div class="grid">
+  <div><h3>Before: no bun guard</h3><pre class="out" id="before"></pre></div>
+  <div><h3>Now</h3><pre class="out" id="after"></pre></div>
+</div>
+<p class="sub" id="why"></p>
+<button id="copy" type="button">Copy prompt</button>
+</section>
+<script>
+const MAIN = "writes into the main checkout", OWN = "writes into its own tree", NONE = "writes nothing here";
+// command, what bun does, the linked node_modules the guard names (or null), why
+const cases = [
+  ["bun install", MAIN, "/wt/node_modules", "A plain install in a linked directory is certain, so it is denied."],
+  ["git pull && bun install && bun test", MAIN, "/wt/node_modules", "A step in a plain list is read too. git pull does not move the shell or the link."],
+  ["cd hooks && bun install 2>&1 | tail -5", MAIN, "/wt/hooks/node_modules", "After cd DIR && only DIR counts."],
+  ["cd app && bun install", OWN, null, "The starting directory is linked, but bun never runs there."],
+  ["cd pkgs/tool && bun install", OWN, null, "The workspace list matches pkgs/tool, but its package.json has no name, so bun does not take it as a member and installs right there."],
+  ["unlink node_modules && bun install", OWN, null, "This is the fix itself. A command that may change the link ends the certainty."],
+  ["bun install --dry-run", NONE, null, "The flag leaves node_modules alone."],
+  ["bun --cwd hooks install", NONE, null, "Bun 1.4.5 looks for a script named install here and fails."],
+  ["git checkout missing-branch && bun install", NONE, "/wt/node_modules", "Known behaviour: the guard reads the line before it runs, so it cannot know that the checkout will fail and bun will not start."],
+  ['cd "$DIR" && bun install', "writes wherever $DIR points", null, "Known limit: the directory is not certain, so the guard allows it and does not ask."],
+  ["timeout 60 bun install", MAIN, null, "Known limit: wrappers are not read, so this write is missed."]
+];
+const $ = (id) => document.getElementById(id);
+cases.forEach((c, i) => $("pick").add(new Option(c[0], i)));
+function show() {
+  const [, effect, denied, why] = cases[$("pick").value];
+  const tone = effect === MAIN ? "bad" : "ok";
+  $("before").textContent = "allowed\nbun " + effect;
+  $("before").className = "out " + tone;
+  $("after").textContent = denied ? "denied\n" + denied + " is a symlink.\nRun unlink on it first, then run the bun command again." : "allowed\nbun " + effect;
+  $("after").className = "out " + (denied ? "ok" : tone);
+  $("why").textContent = why;
+}
+$("pick").addEventListener("change", show);
+$("copy").addEventListener("click", () => {
+  navigator.clipboard.writeText("In src/hooks/src/pretool/bash/bun-install-symlink-guard.ts, explain the verdict for: " + cases[$("pick").value][0]);
+});
+show();
+</script>
+</main></body>
+</html>

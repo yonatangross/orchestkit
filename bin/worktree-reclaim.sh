@@ -16,10 +16,11 @@
 #
 # Read bin/worktree-config.sh first. The same trade-off applies and is the
 # whole point: after this runs, worktrees are no longer dependency-isolated.
-# The hook in pretool/guards denies `npm ci` when node_modules is a symlink
-# because it clears the shared tree. It does not guard `bun install`.
-# Bun writes through the link and redirects shared workspace links into
-# this checkout. Run `unlink node_modules` on the symlink before `bun install`.
+# The hooks in pretool/guards deny `npm ci` when node_modules is a symlink,
+# because it clears the shared tree, and deny the plain forms of `bun install`,
+# because Bun writes through the link and redirects shared workspace links into
+# this checkout. A form the bun guard cannot read for certain is allowed, so run
+# `unlink node_modules` on the symlink before `bun install`.
 #
 # Guards:
 #   - refuses to touch a worktree whose node_modules was modified in the last
