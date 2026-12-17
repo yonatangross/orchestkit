@@ -1,0 +1,8 @@
+{
+  "slug": "hook-leftovers-5856-4537",
+  "source": "docs/fix--hook-leftovers-5856-4537/index.html",
+  "title": "Two hook leftovers: the bun guard and the review gate",
+  "description": "Pick a case and see what the bun install guard and the review-pr gate did before this change and what they do now.",
+  "tags": ["hooks", "bun"],
+  "date": "2026-12-17"
+}

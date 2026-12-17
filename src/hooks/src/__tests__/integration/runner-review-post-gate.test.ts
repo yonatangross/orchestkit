@@ -416,7 +416,7 @@ describe('review-post-gate through the real runner', { timeout: 280_000 }, () =>
     const s: Scenario[] = [
       { name: 'mcp github', call: { tool: 'mcp__github__create_issue', toolInput: {}, transcript: t }, deny: true },
       { name: 'mcp slack', call: { tool: 'mcp__slack__post_message', toolInput: {}, transcript: t }, deny: true },
-      { name: 'mcp memory', call: { tool: 'mcp__memory__search_nodes', toolInput: {}, transcript: t }, deny: false },
+      { name: 'mcp memory (retired graph, #4537)', call: { tool: 'mcp__memory__search_nodes', toolInput: {}, transcript: t }, deny: true },
       { name: 'Read', call: { tool: 'Read', toolInput: { file_path: join(ROOT, 'README.md') }, transcript: t }, deny: false },
       { name: 'Bash with no command', call: { toolInput: {}, transcript: t }, deny: true },
     ];

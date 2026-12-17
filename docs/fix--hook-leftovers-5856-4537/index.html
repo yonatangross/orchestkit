@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Two hook leftovers: the bun guard and the review gate</title>
+<meta name="description" content="Pick a case and see what the bun install guard and the review-pr gate did before this change and what they do now.">
+<style>
+  :root{--pg-bg:oklch(19% .012 265);--pg-panel:oklch(23% .014 265);--pg-edge:oklch(32% .016 265);--pg-ink:oklch(94% .006 265);--pg-dim:oklch(72% .02 265);--pg-accent:oklch(83% .09 225);--pg-well:oklch(16% .01 265);--status-ok:#4ade80;--status-bad:#f87171;--mono:ui-monospace,SFMono-Regular,Menlo,monospace}
+  *{box-sizing:border-box}
+  body{margin:0;padding:2.5rem 1.25rem;background:var(--pg-bg);color:var(--pg-ink);font-family:var(--mono);line-height:1.6}
+  main{max-width:56rem;margin-inline:auto}
+  h1{font-size:1.35rem;margin:0 0 .3rem}
+  .sub{color:var(--pg-dim);margin:0 0 1rem;font-size:.85rem}
+  section{background:var(--pg-panel);border:1px solid var(--pg-edge);border-radius:10px;padding:1.2rem 1.4rem;margin-block:1.1rem}
+  h2{font-size:.9rem;margin:0 0 .9rem;color:var(--pg-accent);text-transform:uppercase;letter-spacing:.06em}
+  label{display:block;color:var(--pg-dim);font-size:.8rem}
+  select,button{background:var(--pg-well);color:var(--pg-ink);border:1px solid var(--pg-edge);border-radius:6px;padding:.35rem .5rem;font-family:inherit}
+  select{width:100%}
+  button{margin-top:1rem;cursor:pointer}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:.8rem;margin-top:1rem}
+  @media (max-width:640px){.grid{grid-template-columns:1fr}}
+  pre.out{margin:0;padding:.6rem .8rem;background:var(--pg-well);border:1px solid var(--pg-edge);border-radius:6px;font-size:.78rem;min-height:5rem;white-space:pre-wrap;overflow-wrap:anywhere}
+  .ok{color:var(--status-ok)} .bad{color:var(--status-bad)}
+  h3{font-size:.75rem;margin:0 0 .3rem;color:var(--pg-dim);font-weight:400}
+</style>
+</head>
+<body><main>
+<h1>Two hook leftovers: the bun guard and the review gate</h1>
+<p class="sub">Branch fix/hook-leftovers-5856-4537. The verdicts were recorded from the guard and the gate, and the Bun behaviour was measured on Bun 1.4.5 with a symlinked node_modules.</p>
+<section><h2>Pick a case</h2>
+<label for="pick">Case</label>
+<select id="pick"></select>
+<div class="grid">
+  <div><h3>Before</h3><pre class="out" id="before"></pre></div>
+  <div><h3>Now</h3><pre class="out" id="after"></pre></div>
+</div>
+<p class="sub" id="why"></p>
+<button id="copy" type="button">Copy prompt</button>
+</section>
+<script>
+// name, before, now, whether "now" is the better result, why
+const cases = [
+  ["bun install, globalDir in the project bunfig.toml", "allowed\nbun writes into the linked node_modules", "denied\nthe linked node_modules is named", true, "Bun 1.4.5 installs into the project's node_modules with globalDir set, so the guard no longer allows on it."],
+  ["bun install, globalDir in the home bunfig.toml", "allowed\nbun writes into the linked node_modules", "denied\nthe linked node_modules is named", true, "Measured too: the home file changes nothing for a plain install."],
+  ["bun install --dry-run in a bunfig.toml (dryRun = true)", "allowed\nbun writes nothing", "allowed\nbun writes nothing", true, "Unchanged: dry run still ends the certainty."],
+  ["PATH=\"$PATH:...\" with 15,000 repeats and a stray quote", "allowed after about 1 s", "allowed after a few ms", true, "The check is two linear scans now. The verdicts are the same."],
+  ["bun remove notadep, nothing installed yet", "allowed\nbun still installs everything through the link", "allowed\nlisted as a known limit", false, "Whether Bun installs depends on what is installed, which the guard does not read. It is one line in the README limits."],
+  ["review-pr calls mcp__memory__search_nodes", "allowed", "denied\nno MCP tool may run", true, "The memory graph is retired, so the gate has no reason to allow its tools. No shipped skill or agent under the gate calls them."],
+  ["review-pr calls mcp__github__add_issue_comment", "denied", "denied", true, "Unchanged: a server can hold its own GitHub token."]
+];
+const $ = (id) => document.getElementById(id);
+cases.forEach((c, i) => $("pick").add(new Option(c[0], i)));
+function show() {
+  const [, before, now, good, why] = cases[$("pick").value];
+  $("before").textContent = before;
+  $("after").textContent = now;
+  $("after").className = "out " + (good ? "ok" : "bad");
+  $("why").textContent = why;
+}
+$("pick").addEventListener("change", show);
+$("copy").addEventListener("click", () => {
+  navigator.clipboard.writeText("Explain the verdict for this case in the hook sources under src/hooks/src: " + cases[$("pick").value][0]);
+});
+show();
+</script>
+</main></body>
+</html>

@@ -12,7 +12,7 @@ Uploads are not guarded: no hook judges an upload by its destination or content.
 | Elicitation | all | `elicitation/elicitation-guard` | declines MCP forms that request secrets |
 | PostToolUse | Read, Bash, Grep, Glob | `posttool/secret-handler` | masks secrets in place, keeping the tool's output shape |
 | PostToolUse | `mcp__*` | `posttool/mcp-output-transform` | redacts emails and phone numbers, truncates long results |
-| PreToolUse (review-pr skill) | All parent tools (wildcard) | `skill/review-post-gate` | checks shell commands, file writes and launches, permits review reads and three memory operations, refuses unknown tools including alternate shells and cloud triggers |
+| PreToolUse (review-pr skill) | All parent tools (wildcard) | `skill/review-post-gate` | checks shell commands, file writes and launches, permits review reads, refuses every MCP tool and unknown tools including alternate shells and cloud triggers |
 
 The review gate is on until you type /ork:review-pr --done. It comes back when a new review starts, also one Claude starts for you, and it can come back in a very long conversation. Type the command again to release it, or use /clear. A resumed session starts without the gate, so start the review again there.
 
@@ -94,6 +94,8 @@ Refuse with `outputDeny` or `outputAsk`, never `continue:false`. `bin/run-hook.m
 The committed bundles (`dist/`, `plugins/ork/hooks/dist/`) must carry every handler `hooks.json` registers, because the `ork-alpha` channel installs `plugins/ork` straight from main. `node scripts/check-committed-bundles.mjs` fails CI when they do not. A change to `hooks.json` or a handler is rebuilt (`npm run build`) and committed with its bundles.
 
 ## Registry changelog (archived from hooks.json description, 2026-07-18)
+
+(count unchanged, 2026-12-17, #4537): `skill/review-post-gate` no longer allows the retired memory graph tools (`mcp__memory__search_nodes`, `create_entities`, `add_observations`). An unlisted tool is denied by default, and every `mcp__*` tool now gets the same denial, whose text says no MCP tool may run. No shipped skill or agent under the gate calls them (`git grep mcp__memory__ src/` finds only the retirement note in the memory skill). The review-pr skill table says so.
 
 (count unchanged, 2026-12-17, #5856): `pretool/bash/bun-install-symlink-guard`, three leftovers from #5853. The `$PATH` check in `isSafeAssignment` was quadratic (about 1 s for 15,000 repeats with a stray quote, now a few ms; same verdicts). `globalDir` in a `bunfig.toml` no longer makes the guard allow: measured on Bun 1.4.5, `bun install` writes the project's `node_modules` with it set in a project file and in the home file. `bun remove` of a name that is not a dependency, before anything is installed, stays allowed and is listed as a known limit above. `npm-ci-symlink-guard` is unchanged.
 
