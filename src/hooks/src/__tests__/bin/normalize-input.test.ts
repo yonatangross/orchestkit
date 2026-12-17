@@ -454,6 +454,10 @@ describe('normalizeInput', () => {
       expect(normalizeInput({ tool_name: 'Bash' }).__orkEmptyPayload).toBe(false);
     });
 
+    it('ignores a marker in the payload itself', () => {
+      expect(normalizeInput({ tool_name: 'Bash', __orkEmptyPayload: true }).__orkEmptyPayload).toBe(false);
+    });
+
     it('is readable but invisible to enumeration and serialization', () => {
       const result = normalizeInput({});
       expect(result.__orkEmptyPayload).toBe(true);

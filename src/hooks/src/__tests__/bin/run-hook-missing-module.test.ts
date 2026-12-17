@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -112,5 +112,25 @@ describe('timing', () => {
     const row = JSON.parse(readFileSync(join(root, '.claude', 'analytics', 'hook-timing.jsonl'), 'utf8').trim().split('\n')[0]) as Record<string, number>;
     expect(row.t_bundle_ms).toBeGreaterThanOrEqual(390);
     expect(row.t_stdin_ms).toBeLessThan(390);
+  });
+});
+
+describe('a module whose normalizeInput returns nothing', () => {
+  it.each(SECURITY)('%s blocks', (hook) => {
+    writeFileSync(join(bin, 'normalize-input.mjs'), 'export function normalizeInput() {}\n');
+    const r = run(hook);
+    expect(r.stderr).toContain(`BLOCKED: security hook "${hook}"`);
+    expect(r.stdout).toMatch(/"permissionDecision":"deny"|"decision":"block"/);
+  });
+});
+
+describe('what the runner passes to the module', () => {
+  it('gives the handler its own plugin root', () => {
+    writeFileSync(
+      join(root, 'hooks', 'dist', 'pretool.mjs'),
+      "export const hooks = { 'pretool/guards': (input) => ({ continue: true, systemMessage: `root=${input.plugin_root}` }) };\n",
+    );
+    const message = (JSON.parse(run('pretool/guards').stdout) as { systemMessage: string }).systemMessage;
+    expect(message).toBe(`root=${realpathSync(root)}`);
   });
 });

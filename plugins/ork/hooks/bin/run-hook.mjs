@@ -562,7 +562,11 @@ try {
 } catch (err) {
   failBundleLoad(hookName, err, process.hrtime.bigint(), join(__dirname, 'normalize-input.mjs'));
 }
-const normalizeInput = (payload) => normalizeWith(payload, { hookName, pluginRoot });
+const normalizeInput = (payload) => {
+  const normalized = normalizeWith(payload, { hookName, pluginRoot });
+  if (normalized === null || typeof normalized !== 'object') throw new TypeError('normalizeInput returned no payload');
+  return normalized;
+};
 t1 = process.hrtime.bigint();
 
 // Read stdin with timeout to prevent hanging
