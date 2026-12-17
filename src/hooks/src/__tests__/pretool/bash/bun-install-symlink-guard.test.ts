@@ -136,6 +136,30 @@ describe.each(BUN)('%s', (bun) => {
   ])('allows %s', (shape) => expect(verdict(shape.replaceAll('X', bun))).toBe('allow'));
 });
 
+describe('a PATH value with many $PATH and a stray quote', () => {
+  const many = '$PATH:'.repeat(15_000);
+  /** The old check took about 0.9 s on this line (the cost grew with the square of the repeats); a linear one takes a few ms. */
+  const timed = (command: string): [string, number] => {
+    const start = performance.now();
+    const result = verdict(command);
+    return [result, performance.now() - start];
+  };
+
+  it('is read in linear time', () => {
+    const [result, ms] = timed(`PATH="${many}'" bun install`);
+    expect(result).toBe('allow');
+    expect(ms).toBeLessThan(250);
+  });
+
+  it('keeps the verdicts: denied while $PATH stays, allowed once a quote or backslash is in', () => {
+    const [result, ms] = timed(`PATH="${many}/x" bun install`);
+    expect(result).toBe('wt');
+    expect(ms).toBeLessThan(250);
+    expect(verdict(`PATH="${many}\\x" bun install`)).toBe('allow');
+    expect(verdict('PATH="/x:$PATHS" bun install')).toBe('allow');
+  });
+});
+
 describe('the directory bun writes in', () => {
   it.each([
     ['a subdirectory without a package.json installs in the nearest one above', 'cd nopkg && bun install', 'wt'],
@@ -265,6 +289,17 @@ describe('the directory bun writes in', () => {
     file('wt/.npmrc', 'legacy-peer-deps=true\n@x:registry=https://npm.pkg.dev/\n');
     file('wt/bunfig.toml', '[install]\nexact = true\nlinker = "hoisted"\n');
     expect(verdict('bun install')).toBe('wt');
+  });
+
+  // Measured on Bun 1.4.5: `bun install` writes the project's node_modules with globalDir set in either file.
+  it.each([
+    ['wt/bunfig.toml', '[install]\nglobalDir = "/x/global"\n'],
+    ['wt/bunfig.toml', 'install.globalDir = "/x/global"\n'],
+    ['home/.bunfig.toml', '[install]\nglobalDir = "/x/global"\n'],
+  ])('still denies when %s holds %j', (path, text) => {
+    file(path, text);
+    expect(verdict('bun install')).toBe('wt');
+    expect(verdict('bun add zod')).toBe('wt');
   });
 
   it.each(['package.json', 'bunfig.toml', '.npmrc'])('allows without waiting when %s is very large, a directory or a named pipe', (name) => {
