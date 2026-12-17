@@ -468,7 +468,10 @@ app = FastAPI(lifespan=lifespan)
 
 ```python
 import structlog
+from fastapi import APIRouter, Request
+from sqlalchemy import text
 
+health_router = APIRouter()
 logger = structlog.get_logger()
 
 
