@@ -5,7 +5,7 @@ metadata:
   type: project
 ---
 
-`src/hooks/bin/run-hook.mjs:140-150` normalizes SubagentStart/SubagentStop payloads BEFORE any hook runs: top-level `agent_type` → `tool_input.subagent_type`, `agent_id` → `tool_input.agent_id`, `parent_agent_id` → `tool_input.parent_agent_id`.
+`src/hooks/bin/normalize-input.mjs` (loaded by `run-hook.mjs`) normalizes SubagentStart/SubagentStop payloads BEFORE any hook runs: top-level `agent_type` → `tool_input.subagent_type`, `agent_id` → `tool_input.agent_id`, `parent_agent_id` → `tool_input.parent_agent_id`.
 
 **Why:** CC sends `agent_type` at top level at SubagentStart (no tool_input). During PR #2374 review I nearly flagged subagent-validator.ts:363 (`toolInput.subagent_type`) as a live bug — the live spawn log (`.claude/logs/subagent-spawns.jsonl`) disproved it; the shim is the reason.
 

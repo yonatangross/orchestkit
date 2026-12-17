@@ -75,6 +75,7 @@ hooks.json          registry (the shipped copy is this file, unchanged)
 bin/run-hook.mjs    runner: loads one split bundle, reads stdin, runs one hook
 src/entries/        one map per bundle (bundles.json): pretool, posttool, skill
 bin/bundle-map.mjs  which bundle holds a hook, and the build id reader
+bin/normalize-input.mjs  payload normalization, loaded by the runner before it reads stdin
 src/pretool, posttool   handlers
 src/lib             shared code, plus a few data modules repo scripts read
 ```
@@ -89,11 +90,13 @@ src/lib             shared code, plus a few data modules repo scripts read
 
 `continueOnBlock` is valid on `type: "prompt"` hooks only. CC drops it on command hooks, and Claude Desktop refuses the whole plugin for it (#4684).
 
-Refuse with `outputDeny` or `outputAsk`, never `continue:false`. `bin/run-hook.mjs` keeps `SECURITY_HOOKS`: a user override cannot disable those. A security hook whose bundle is missing, cannot load, or lacks its handler exits 2 and blocks the call. Keep a guard's own work under 50 ms.
+Refuse with `outputDeny` or `outputAsk`, never `continue:false`. `bin/run-hook.mjs` keeps `SECURITY_HOOKS`: a user override cannot disable those. A security hook whose bundle is missing, cannot load, or lacks its handler exits 2 and blocks the call, and so does one whose runner cannot load `bin/normalize-input.mjs`. Keep a guard's own work under 50 ms.
 
 The committed bundles (`dist/`, `plugins/ork/hooks/dist/`) must carry every handler `hooks.json` registers, because the `ork-alpha` channel installs `plugins/ork` straight from main. `node scripts/check-committed-bundles.mjs` fails CI when they do not. A change to `hooks.json` or a handler is rebuilt (`npm run build`) and committed with its bundles.
 
 ## Registry changelog (archived from hooks.json description, 2026-07-18)
+
+(count unchanged, 2026-12-17, #5859): `normalizeInput` moves from `bin/run-hook.mjs` to `bin/normalize-input.mjs`, so its test runs the real function instead of a copy that had drifted. The runner loads the module with a guarded dynamic import: when it is missing, broken or empty, a security hook exits 2 and blocks, and any other hook exits 1 with the error on stderr, the same as a bundle that cannot be loaded. A static import would exit 1 for every hook, which does not block. `run-hook-missing-module.test.ts` pins both. The normalized input is unchanged.
 
 (count unchanged, 2026-12-17, #4537): `skill/review-post-gate` no longer allows the retired memory graph tools (`mcp__memory__search_nodes`, `create_entities`, `add_observations`). An unlisted tool is denied by default, and every `mcp__*` tool now gets the same denial, whose text says no MCP tool may run. No shipped skill or agent under the gate calls them (`git grep mcp__memory__ src/` finds only the retirement note in the memory skill). The review-pr skill table says so.
 

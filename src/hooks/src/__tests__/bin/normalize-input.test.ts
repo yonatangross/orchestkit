@@ -2,89 +2,31 @@
 // Created: 2026-04-05
 
 /**
- * Tests for normalizeInput() from run-hook.mjs
- *
- * Runs a COPY of normalizeInput from bin/run-hook.mjs, because the .mjs module has
- * top-level side effects that prevent direct import. Nothing checks the copy, and it has
- * already drifted: the real function also falls back to CLAUDE_SESSION_ID and
- * CLAUDE_PROJECT_DIR, resolves cwd through projectDirFromCwd, sets plugin_root, skips the
- * agent_type backfill for skill/review-post-gate and copies parent_agent_id. A pass here
- * does not prove run-hook.mjs. Proper fix: move normalizeInput into an importable module
- * (#3713).
- *
- * @see src/hooks/bin/run-hook.mjs — normalizeInput, isValidPath
+ * Tests for bin/normalize-input.mjs, the module bin/run-hook.mjs loads to normalize every payload.
+ * This file used to test a copy of the function, which had drifted (#5859). What the runner does
+ * when the module is missing or broken is pinned in run-hook-missing-module.test.ts.
  */
 
-import { describe, it, expect } from 'vitest';
+import { mkdirSync, mkdtempSync, realpathSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { isValidPath, normalizeInput as normalizeFor } from '../../../bin/normalize-input.mjs';
 
-// ---------------------------------------------------------------------------
-// Copies of the run-hook.mjs functions (not the real code, see the header)
-// ---------------------------------------------------------------------------
+const PLUGIN_ROOT = '/plugins/ork';
 
-function isValidPath(s: unknown): s is string {
-  if (typeof s !== 'string' || s.length === 0) return false;
-  if (s.startsWith('{') || s.startsWith('[') || s.includes('\0')) return false;
-  return true;
+function normalizeInput(input: Record<string, unknown>, hookName = 'pretool/guards'): Record<string, unknown> {
+  return normalizeFor(input, { hookName, pluginRoot: PLUGIN_ROOT });
 }
 
-const STRING_FIELDS = new Set([
-  'command', 'file_path', 'content', 'old_string', 'new_string',
-  'pattern', 'description', 'prompt', 'skill', 'args', 'path',
-]);
-
-function normalizeInput(input: Record<string, unknown>): Record<string, unknown> {
-  // Captured at entry — the backfills below guarantee the object is never
-  // keyless by return time.
-  const emptyPayload = Object.keys(input).length === 0;
-  if (!input.tool_input && input.toolInput) {
-    input.tool_input = input.toolInput;
-  }
-  if (!input.tool_input) {
-    input.tool_input = {};
-  }
-
-  const toolInput = input.tool_input as Record<string, unknown>;
-  for (const [key, val] of Object.entries(toolInput)) {
-    if (STRING_FIELDS.has(key)) continue;
-    if (typeof val === 'string' && (val.startsWith('[') || val.startsWith('{'))) {
-      try {
-        const parsed = JSON.parse(val);
-        if (typeof parsed === 'object' && parsed !== null) {
-          toolInput[key] = parsed;
-        }
-      } catch {
-        // Not valid JSON — leave as-is
-      }
-    }
-  }
-
-  input.tool_name = input.tool_name || input.toolName || '';
-  input.session_id = input.session_id || input.sessionId || '';
-  input.hook_event = input.hook_event || input.hook_event_name || 'unknown';
-
-  const candidates = [input.project_dir, input.projectDir, input.cwd];
-  input.project_dir = candidates.find(isValidPath) || '.';
-
-  if ((input as Record<string, unknown>).agent_type && !toolInput.subagent_type) {
-    toolInput.subagent_type = (input as Record<string, unknown>).agent_type;
-  }
-  if ((input as Record<string, unknown>).agent_id && !toolInput.agent_id) {
-    toolInput.agent_id = (input as Record<string, unknown>).agent_id;
-  }
-  // Copy of the real impl's non-enumerable internal marker (sc34 review
-  // finding) — readable, invisible to Object.keys / JSON.stringify / spread.
-  Object.defineProperty(input, '__orkEmptyPayload', {
-    value: emptyPayload,
-    enumerable: false,
-    writable: true,
-    configurable: true,
-  });
-  return input;
-}
-
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
+// The function reads both variables, and a Claude Code session exports them to the test run.
+beforeEach(() => {
+  vi.stubEnv('CLAUDE_SESSION_ID', undefined);
+  vi.stubEnv('CLAUDE_PROJECT_DIR', undefined);
+});
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
 
 describe('isValidPath', () => {
   it('accepts normal filesystem paths', () => {
@@ -402,6 +344,104 @@ describe('normalizeInput', () => {
     it('does nothing when agent_type is absent', () => {
       const result = normalizeInput({ tool_input: {} });
       expect((result.tool_input as Record<string, unknown>).subagent_type).toBeUndefined();
+    });
+  });
+
+  // -------------------------------------------------------------------------
+  // The behaviours the old copy lacked (#5859)
+  // -------------------------------------------------------------------------
+  describe('environment fallbacks', () => {
+    it('falls back to CLAUDE_SESSION_ID, after both payload fields', () => {
+      vi.stubEnv('CLAUDE_SESSION_ID', 'env-session');
+      expect(normalizeInput({}).session_id).toBe('env-session');
+      expect(normalizeInput({ sessionId: 'camel' }).session_id).toBe('camel');
+      expect(normalizeInput({ session_id: 'snake' }).session_id).toBe('snake');
+    });
+
+    it('defaults session_id to an empty string with no payload field and no variable', () => {
+      expect(normalizeInput({}).session_id).toBe('');
+    });
+
+    it('falls back to CLAUDE_PROJECT_DIR, after the payload fields', () => {
+      vi.stubEnv('CLAUDE_PROJECT_DIR', '/env/project');
+      expect(normalizeInput({}).project_dir).toBe('/env/project');
+      expect(normalizeInput({ cwd: '{"bad":true}' }).project_dir).toBe('/env/project');
+      expect(normalizeInput({ project_dir: '/payload' }).project_dir).toBe('/payload');
+    });
+
+    it('rejects a CLAUDE_PROJECT_DIR that is not a path', () => {
+      vi.stubEnv('CLAUDE_PROJECT_DIR', '{"continue":true}');
+      expect(normalizeInput({}).project_dir).toBe('.');
+    });
+  });
+
+  describe('cwd resolution through projectDirFromCwd', () => {
+    let root: string;
+    let nested: string;
+    beforeEach(() => {
+      root = realpathSync(mkdtempSync(join(tmpdir(), 'normalize-input.')));
+      nested = join(root, 'repo', 'a', 'b');
+      mkdirSync(nested, { recursive: true });
+    });
+    afterEach(() => {
+      rmSync(root, { recursive: true, force: true });
+    });
+
+    it('resolves a nested cwd up to the git top level', () => {
+      mkdirSync(join(root, 'repo', '.git'));
+      expect(normalizeInput({ cwd: nested }).project_dir).toBe(join(root, 'repo'));
+    });
+
+    it('resolves a nested cwd up to CLAUDE_PROJECT_DIR', () => {
+      vi.stubEnv('CLAUDE_PROJECT_DIR', join(root, 'repo', 'a'));
+      expect(normalizeInput({ cwd: nested }).project_dir).toBe(join(root, 'repo', 'a'));
+    });
+
+    it('keeps a cwd outside CLAUDE_PROJECT_DIR', () => {
+      vi.stubEnv('CLAUDE_PROJECT_DIR', join(root, 'elsewhere'));
+      expect(normalizeInput({ cwd: nested }).project_dir).toBe(nested);
+    });
+  });
+
+  describe('plugin_root', () => {
+    it('is the runner value, also over one in the payload', () => {
+      expect(normalizeInput({}).plugin_root).toBe(PLUGIN_ROOT);
+      expect(normalizeInput({ plugin_root: '/from/payload' }).plugin_root).toBe(PLUGIN_ROOT);
+    });
+  });
+
+  describe('the review gate gets no agent backfill', () => {
+    const payload = () => ({ agent_type: 'general', agent_id: 'a1', parent_agent_id: 'p1', tool_input: { command: 'ls' } });
+
+    it('leaves tool_input alone for skill/review-post-gate', () => {
+      expect(normalizeInput(payload(), 'skill/review-post-gate').tool_input).toEqual({ command: 'ls' });
+    });
+
+    it('backfills the same payload for any other hook', () => {
+      expect(normalizeInput(payload()).tool_input).toEqual({
+        command: 'ls',
+        subagent_type: 'general',
+        agent_id: 'a1',
+        parent_agent_id: 'p1',
+      });
+    });
+  });
+
+  describe('parent_agent_id', () => {
+    it('is copied to tool_input', () => {
+      expect(normalizeInput({ parent_agent_id: 'p1' }).tool_input).toEqual({ parent_agent_id: 'p1' });
+    });
+
+    it('does not overwrite one already in tool_input', () => {
+      const result = normalizeInput({ parent_agent_id: 'p1', tool_input: { parent_agent_id: 'own' } });
+      expect(result.tool_input).toEqual({ parent_agent_id: 'own' });
+    });
+  });
+
+  describe('background_tasks and session_crons', () => {
+    it.each(['background_tasks', 'session_crons'])('parses a JSON-encoded %s and leaves a broken one', (key) => {
+      expect(normalizeInput({ [key]: '[{"id":1}]' })[key]).toEqual([{ id: 1 }]);
+      expect(normalizeInput({ [key]: '[{"id":' })[key]).toBe('[{"id":');
     });
   });
 

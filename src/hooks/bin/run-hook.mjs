@@ -16,7 +16,6 @@ import { homedir } from 'node:os';
 import { createHash } from 'node:crypto';
 import { sanitizeOutput } from './output-guard.mjs';
 import { rotateAnalyticsIfNeeded } from './analytics-rotate.mjs';
-import { projectDirFromCwd } from './project-dir.mjs';
 import { pickBundle } from './bundle-map.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -78,120 +77,6 @@ function getProjectHash(projectDir) {
 /** The first candidate bundle present in dir, else the first candidate (or null). bin/bundle-map.mjs. */
 function getBundleName(hookName, dir = effectiveDistDir) {
   return pickBundle(hookName, dir).name;
-}
-
-/**
- * Normalize hook input to handle CC version differences
- * CC 2.1.19+ uses tool_input, older versions may use toolInput
- */
-/**
- * Validate that a string looks like a filesystem path, not JSON or garbage.
- * Rejects strings starting with '{', '[', or containing null bytes.
- */
-function isValidPath(s) {
-  if (typeof s !== 'string' || s.length === 0) return false;
-  if (s.startsWith('{') || s.startsWith('[') || s.includes('\0')) return false;
-  return true;
-}
-
-function normalizeInput(input) {
-  // Whether stdin actually delivered a payload. This function backfills
-  // tool_input/session_id/hook_event below, so by return time the object is
-  // never keyless — capture emptiness at entry. emitHookResult hands it to
-  // output-guard: a verdict computed on no input (the #3415 watchdog, a
-  // stdin error, an unparseable body) is noise and never reaches CC.
-  const emptyPayload = Object.keys(input).length === 0;
-  if (!input.tool_input && input.toolInput) {
-    input.tool_input = input.toolInput;
-  }
-  if (!input.tool_input) {
-    input.tool_input = {};
-  }
-
-  // CC 2.1.92 fix: streaming could emit array/object tool_input fields as
-  // JSON-encoded strings (e.g. "[1,2]" instead of [1,2]). CC fixed this in
-  // 2.1.92, but we defensively unwrap any string-encoded arrays/objects to
-  // protect hooks on older CC versions or if the bug regresses.
-  // Skip known string fields (command, file_path, content, etc.) to avoid
-  // mangling legitimate string values that happen to look like JSON.
-  const STRING_FIELDS = new Set([
-    'command', 'file_path', 'content', 'old_string', 'new_string',
-    'pattern', 'description', 'prompt', 'skill', 'args', 'path',
-  ]);
-  for (const [key, val] of Object.entries(input.tool_input)) {
-    if (STRING_FIELDS.has(key)) continue;
-    if (typeof val === 'string' && (val.startsWith('[') || val.startsWith('{'))) {
-      try {
-        const parsed = JSON.parse(val);
-        if (typeof parsed === 'object' && parsed !== null) {
-          input.tool_input[key] = parsed;
-        }
-      } catch {
-        // Not valid JSON ��� leave as-is
-      }
-    }
-  }
-
-  input.tool_name = input.tool_name || input.toolName || '';
-  input.session_id = input.session_id || input.sessionId || process.env.CLAUDE_SESSION_ID || '';
-  // CC sends hook_event_name; OrchestKit types use hook_event. Fallback is
-  // 'unknown', not '' — an empty string isn't nullish, so a downstream `??
-  // 'unknown'` check silently never fires on it, and a non-empty
-  // supportedEvents allowlist silently drops it. See #2590 event-field bug.
-  input.hook_event = input.hook_event || input.hook_event_name || 'unknown';
-  // SubagentStart/SubagentStop send `cwd` instead of `project_dir`
-  // Validate each candidate — reject JSON strings that leak from hook stdout (#1250)
-  // `cwd` follows every `cd`, so it is resolved up to its project root (#5614).
-  const fromCwd = isValidPath(input.cwd)
-    ? projectDirFromCwd(input.cwd, process.env.CLAUDE_PROJECT_DIR)
-    : undefined;
-  const candidates = [input.project_dir, input.projectDir, fromCwd, process.env.CLAUDE_PROJECT_DIR];
-  input.project_dir = candidates.find(isValidPath) || '.';
-  input.plugin_root = pluginRoot;
-  // The review gate validates the requested tool arguments. The session's
-  // agent type is not a requested reader, and trace IDs are not Workflow keys.
-  if (hookName !== 'skill/review-post-gate') {
-    // SubagentStart/SubagentStop send `agent_type` at top level (not in tool_input)
-    if (input.agent_type && !input.tool_input.subagent_type) {
-      input.tool_input.subagent_type = input.agent_type;
-    }
-    if (input.agent_id && !input.tool_input.agent_id) {
-      input.tool_input.agent_id = input.agent_id;
-    }
-    // CC 2.1.139: parent_agent_id for trace stitching — mirror to tool_input
-    if (input.parent_agent_id && !input.tool_input.parent_agent_id) {
-      input.tool_input.parent_agent_id = input.parent_agent_id;
-    }
-  }
-  // CC 2.1.145: background_tasks + session_crons land at the top level on
-  // Stop/SubagentStop. Hooks read them directly off `input` — no mirroring
-  // into tool_input. Defensive: if CC sends them as a JSON-encoded string
-  // (shouldn't, but normalizeInput defensively unwraps elsewhere), parse it.
-  for (const key of ['background_tasks', 'session_crons']) {
-    const val = input[key];
-    if (typeof val === 'string' && (val.startsWith('[') || val.startsWith('{'))) {
-      try {
-        input[key] = JSON.parse(val);
-      } catch {
-        // Leave as-is if unparseable
-      }
-    }
-  }
-  // Non-enumerable: hooks see this object — stop-failure-handler logs
-  // Object.keys(input) on unknown reasons, subagent-stop/unified-dispatcher
-  // logs the key list at debug, and any JSON.stringify/spread of the input
-  // would carry the marker out of the runner. An enumerable internal field
-  // leaks into every hook's input view; a non-enumerable one stays readable
-  // (emitHookResult reads it directly) but invisible to enumeration.
-  // Redefining also defeats a spoofed __orkEmptyPayload in the payload itself:
-  // a non-empty input always lands here with emptyPayload === false.
-  Object.defineProperty(input, '__orkEmptyPayload', {
-    value: emptyPayload,
-    enumerable: false,
-    writable: true,
-    configurable: true,
-  });
-  return input;
 }
 
 /** Silent success — tells CC to continue without showing output. */
@@ -556,16 +441,18 @@ async function loadBundleFallback(hookName) {
  * shown to the user). Nothing is written to stdout.
  * No session event is recorded: stdin has not been read, so the session id
  * is unknown, and the timing row carries no session id anyway.
+ *
+ * A runner module that cannot be loaded (bin/normalize-input.mjs, #5859) ends the
+ * same way; `runnerModule` is its path and only changes the stderr line.
  */
-function failBundleLoad(failedHookName, err, tAfterImport) {
-  const bundleName = getBundleName(failedHookName);
-  const bundlePath = join(effectiveDistDir, `${bundleName}.mjs`);
+function failBundleLoad(failedHookName, err, tAfterImport, runnerModule = null) {
   const code = (err && (err.code || err.name)) || 'Error';
   const message = String((err && err.message) || err).split('\n')[0];
-  process.stderr.write(
-    `[orchestkit] ERROR: hook "${failedHookName}" bundle at ${bundlePath} exists but failed to load (${code}: ${message}). ` +
-    'Every hook in this bundle is inert until fixed. Rebuild (cd src/hooks && npm run build) or reinstall the plugin; on Windows see #3817.' + reviewExit + '\n',
-  );
+  const what = runnerModule
+    ? `needs the runner module ${runnerModule}, which is missing or failed to load (${code}: ${message}). Every hook is inert until fixed. Reinstall the plugin.`
+    : `bundle at ${join(effectiveDistDir, `${getBundleName(failedHookName)}.mjs`)} exists but failed to load (${code}: ${message}). ` +
+      'Every hook in this bundle is inert until fixed. Rebuild (cd src/hooks && npm run build) or reinstall the plugin; on Windows see #3817.';
+  process.stderr.write(`[orchestkit] ERROR: hook "${failedHookName}" ${what}${reviewExit}\n`);
   try {
     const projectDir = process.env.CLAUDE_PROJECT_DIR || '.';
     const analyticsDir = join(homedir(), '.claude', 'analytics');
@@ -656,6 +543,19 @@ if (!hookFn) {
   }
   silentExit();
 }
+
+// bin/normalize-input.mjs is loaded here, not with a static import: a static import that fails
+// exits 1 before any line of this file runs, and exit 1 does not block, so a security hook would
+// let the call through. Here a missing, broken or empty module ends like a bundle that cannot be
+// loaded: exit 2 for a security hook, exit 1 for the rest (#5859).
+let normalizeWith;
+try {
+  ({ normalizeInput: normalizeWith } = await import('./normalize-input.mjs'));
+  if (typeof normalizeWith !== 'function') throw new TypeError('it does not export normalizeInput');
+} catch (err) {
+  failBundleLoad(hookName, err, process.hrtime.bigint(), join(__dirname, 'normalize-input.mjs'));
+}
+const normalizeInput = (payload) => normalizeWith(payload, { hookName, pluginRoot });
 
 // Read stdin with timeout to prevent hanging
 let input = '';
