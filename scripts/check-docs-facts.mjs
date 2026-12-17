@@ -287,6 +287,7 @@ if (existsSync(path.join(ROOT, 'README.md'))) {
   const rules = cursorCount('rules', '.mdc');
   const wrappers = cursorCount('commands', '.md');
   if (wrappers !== flat.commands) fail(`Cursor exports ${wrappers} wrappers for ${flat.commands} commands`);
+  if (rules !== flat.rules) fail(`Cursor exports ${rules} rules for ${flat.rules} rule files in src/rules and src/shared/rules`);
   const ruleClaims = [
     [/(?<![\d.])\b(\d+)\s+rules?\b/gi, rules],
     [/(?<![\d.])\b(\d+),\s*plugin `rules` key/gi, rules],

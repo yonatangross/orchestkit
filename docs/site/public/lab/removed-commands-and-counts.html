@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Removed commands and spelled-out counts: before and after</title>
+<style>
+  :root { color-scheme: light dark; --bg:#0f1218; --fg:#e8ecf2; --mut:#9aa6b8; --ok:#3ecf8e; --bad:#ff6b6b; --card:#171c26; --line:#2a3242; }
+  @media (prefers-color-scheme: light) { :root { --bg:#f6f7fa; --fg:#151a23; --mut:#546074; --card:#fff; --line:#d8deea; --ok:#0a8f55; --bad:#c62828; } }
+  body { margin:0; background:var(--bg); color:var(--fg); font:15px/1.5 system-ui, sans-serif; }
+  main { max-width:880px; margin:0 auto; padding:28px 20px 60px; }
+  h1 { font-size:22px; margin:0 0 6px; } h2 { font-size:17px; margin:30px 0 8px; }
+  p.lede { color:var(--mut); margin:0 0 18px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px 16px; margin:10px 0; }
+  label { display:block; font-size:12px; color:var(--mut); margin:0 0 4px; }
+  input[type=text] { width:100%; box-sizing:border-box; padding:8px 10px; border-radius:6px; border:1px solid var(--line); background:transparent; color:var(--fg); font:14px ui-monospace, monospace; }
+  .row { display:grid; grid-template-columns:1fr 1fr; gap:12px; } @media (max-width:640px){ .row { grid-template-columns:1fr; } }
+  .verdict { font:600 13px ui-monospace, monospace; margin-top:8px; } .ok { color:var(--ok); } .bad { color:var(--bad); }
+  table { width:100%; border-collapse:collapse; font-size:13.5px; } td, th { text-align:left; padding:6px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
+  code { font:13px ui-monospace, monospace; }
+  button { padding:8px 12px; border-radius:6px; border:1px solid var(--line); background:var(--card); color:var(--fg); cursor:pointer; }
+</style>
+<!-- ork-lab-head:start --><meta property="og:type" content="website"><meta property="og:site_name" content="OrchestKit"><meta property="og:title" content="Removed commands and spelled-out counts: before and after"><meta property="og:description" content="The removed-command guard reads live files and recipe workers, and the docs-facts gate flags spelled-out and rule counts in catalog phrasing."><meta property="og:url" content="https://orchestkit.dev/lab/removed-commands-and-counts.html"><meta property="og:image" content="https://orchestkit.dev/opengraph-image"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Removed commands and spelled-out counts: before and after"><meta name="twitter:description" content="The removed-command guard reads live files and recipe workers, and the docs-facts gate flags spelled-out and rule counts in catalog phrasing."><meta name="twitter:image" content="https://orchestkit.dev/opengraph-image"><!-- ork-lab-head:end --></head>
+<body>
+<main>
+  <h1>Removed commands and spelled-out counts</h1>
+  <p class="lede">Verdict: the removed-command guard now reads live files and recipe workers, and the docs-facts gate flags "fourteen agents" and "999 rules" in catalog phrasing. Try both below; the logic is a small copy of the real rules.</p>
+
+  <h2>1. Recipe worker names</h2>
+  <div class="card">
+    <label for="worker">A Worker cell of a loop recipe (backticks as in the docs)</label>
+    <input id="worker" type="text" value="`explore`">
+    <div class="verdict" id="workerVerdict"></div>
+  </div>
+  <table>
+    <tr><th>Cell</th><th>Before (prefixed names only)</th><th>After</th></tr>
+    <tr><td><code>`/ork:explore`</code></td><td class="bad">found</td><td class="bad">found</td></tr>
+    <tr><td><code>`explore`</code></td><td class="ok">missed</td><td class="bad">found</td></tr>
+    <tr><td><code>`no-such-skill`</code></td><td class="ok">missed</td><td class="bad">found</td></tr>
+    <tr><td><code>`cover`</code>, <code>`memory dream`</code></td><td class="ok">passes</td><td class="ok">passes</td></tr>
+  </table>
+
+  <h2>2. Count phrasing</h2>
+  <div class="card">
+    <label for="line">A line of prose (example totals here: 35 skills, 30 agents, 19 rules)</label>
+    <input id="line" type="text" value="OrchestKit ships fourteen agents.">
+    <div class="verdict" id="lineVerdict"></div>
+  </div>
+  <table>
+    <tr><th>Line</th><th>Before</th><th>After</th></tr>
+    <tr><td>OrchestKit ships fourteen agents.</td><td class="ok">missed</td><td class="bad">finding</td></tr>
+    <tr><td>OrchestKit ships 999 rules.</td><td class="ok">missed</td><td class="bad">finding</td></tr>
+    <tr><td>Two agents typing into the same folder overwrite each other.</td><td class="ok">passes</td><td class="ok">passes (prose, not a catalog claim)</td></tr>
+    <tr><td>9 rules across 8 categories</td><td class="ok">passes</td><td class="ok">passes (a skill's own rule list)</td></tr>
+  </table>
+
+  <h2>3. What the measurement said</h2>
+  <div class="card">Spelled-out counts flagged 55 live lines and <code>N rules</code> flagged 189, nearly all ordinary prose. Both are therefore limited to catalog phrasing: a product or plugin subject with ships, has, includes and similar verbs, or a ship phrase after the noun. After the limit the live tree has no new finding. The gate costs about 0.06 s more CPU (0.51 s to 0.57 s, user plus sys).</div>
+
+  <p><button id="copy">Copy as prompt</button> <span id="copied" class="verdict"></span></p>
+</main>
+<script>
+const SKILLS = new Set(['assess','auto','brainstorm','commit','cover','create-pr','doctor','expect','fix-issue','implement','memory','review-pr','verify','write-prd']);
+const REMOVED = new Set(['demo-producer','dream','explore','performance','product-frameworks','release-sync','web-research-workflow','configure','design-context-extract','distributed-systems','emulate-seed','mcp-visual-output','prd-to-goal','swarm-migrate','telemetry-inspect','testing-e2e']);
+function workers(cell){ const out=[]; for (const m of cell.matchAll(/`([^`]+)`/g)) { const f=m[1].trim().split(/\s+/)[0].replace(/^\/?(ork:)?/,''); if (/^[a-z][a-z0-9-]*$/.test(f)) out.push(f); } return out; }
+function judgeWorker(cell){ const bad=workers(cell).filter(n=>REMOVED.has(n)||!SKILLS.has(n)); return bad.length?{bad:true,t:'finding: '+bad.map(n=>n+(REMOVED.has(n)?' (removed)':' (no such skill)')).join(', ')}:{bad:false,t:'passes'}; }
+const ONES={two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,thirteen:13,fourteen:14,fifteen:15,sixteen:16,seventeen:17,eighteen:18,nineteen:19};
+const TENS={twenty:20,thirty:30,forty:40,fifty:50,sixty:60,seventy:70,eighty:80,ninety:90};
+function num(w){ w=w.toLowerCase().replace(' ','-'); if (/^\d+$/.test(w)) return +w; if (ONES[w]) return ONES[w]; const [t,o]=w.split('-'); return TENS[t]?TENS[t]+(o==='one'?1:ONES[o]||0):null; }
+const TOTAL={skill:35,agent:30,rule:19};
+function judgeLine(l){
+  const m=l.match(/(\d+|(?:(?:twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)[- ](?:one|two|three|four|five|six|seven|eight|nine)|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|two|three|four|five|six|seven|eight|nine))\s+(skill|agent|rule)s?\b/i);
+  if(!m) return {bad:false,t:'no count found'};
+  const spelledOrRule=!/^\d/.test(m[1])||m[2].toLowerCase()==='rule';
+  const catalog=/\b(orchestkit|ork|the plugin)\s+(ships?|has|includes?|contains?|provides?|bundles?|exports?)\b|\bships?\s+with\s+orchestkit/i.test(l);
+  if(spelledOrRule&&!catalog) return {bad:false,t:'passes (not catalog phrasing)'};
+  const v=num(m[1]), want=TOTAL[m[2].toLowerCase()];
+  return v===want?{bad:false,t:'passes ('+v+' is the total)'}:{bad:true,t:'finding: says '+v+', the tree has '+want};
+}
+function render(){ const w=judgeWorker(document.getElementById('worker').value), l=judgeLine(document.getElementById('line').value);
+  const a=document.getElementById('workerVerdict'), b=document.getElementById('lineVerdict');
+  a.textContent=w.t; a.className='verdict '+(w.bad?'bad':'ok'); b.textContent=l.t; b.className='verdict '+(l.bad?'bad':'ok'); }
+document.getElementById('worker').addEventListener('input',render); document.getElementById('line').addEventListener('input',render); render();
+document.getElementById('copy').addEventListener('click',()=>{ const t='Keep the removed-command guard reading live files and recipe workers (bare names too), and keep spelled-out and rule counts limited to catalog phrasing in scripts/lib/count-literals.mjs.'; navigator.clipboard.writeText(t).then(()=>{document.getElementById('copied').textContent='copied';}); });
+</script>
+<!-- ork-lab-chrome:start --><footer id="ork-lab-chrome" style="position:relative;z-index:2147483000;clear:both;box-sizing:border-box;width:100%;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 24px;margin:48px 0 0;padding:16px 24px;border:0;border-top:1px solid rgba(148,163,184,.25);background:#0d1017;color:#cbd5e1;font:14px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;text-align:left"><a href="/" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0;color:#f8fafc;font-weight:700">OrchestKit</a><nav aria-label="OrchestKit site" style="display:flex;flex-wrap:wrap;gap:8px 20px;margin:0;padding:0"><a href="/docs" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">Read the docs</a><a href="/docs/getting-started/installation" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">Install</a><a href="/docs/showcase/lab" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">More playgrounds</a><a href="https://github.com/yonatangross/orchestkit" rel="noopener" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">GitHub</a></nav></footer><script>(function(){var f=document.getElementById("ork-lab-chrome"),framed;try{framed=window.self!==window.top}catch(e){framed=true}if(framed){if(f)f.remove();return}var h=location.hostname;if(h==="localhost"||h==="127.0.0.1")return;function dc(s){return s.replace(/(?:%[0-9A-Fa-f]{2})+/g,function(r){try{return decodeURIComponent(r)}catch(e){return r.replace(/%([0-7][0-9A-Fa-f])/g,function(m,h){return String.fromCharCode(parseInt(h,16))})}})}function bad(s){var i,r,j;for(i=s.indexOf("%");i>=0;i=s.indexOf("%",i+1)){if(!/^%[0-9A-Fa-f]{2}$/.test(s.slice(i,i+3)))return true}r=s.match(/(?:%[0-9A-Fa-f]{2})+/g)||[];for(j=0;j<r.length;j++){try{decodeURIComponent(r[j])}catch(e){return true}}return false}function cs(s){if(!/[@%\uFF20\uFE6B]/.test(s))return[s,0];if(s.indexOf("%")>=0&&bad(s))return[":bad",1];var d=s,i,n;for(i=0;i<5;i++){n=dc(d);if(n===d)break;d=n}if(dc(d)!==d)return[":bad",1];d=d.replace(/[\uFF20\uFE6B]/g,"@");var m=d.search(/[?#]/),h=m>=0?d.slice(0,m):d,a=h.lastIndexOf("@");if(a<=0&&m<0)return[s,0];return[(a>0?h.slice(a+1):h).replace(/\//g,"%2F"),m>=0?1:0]}function ap(p){if(!/[@%\uFF20\uFE6B]/.test(p))return p;var a=p.split("/"),o=[],i,r;for(i=0;i<a.length;i++){r=cs(a[i]);o.push(r[0]);if(r[1])break}return o.join("/")}function ar(r){try{var u=new URL(r);if(u.origin!=="null")return u.origin+ap(u.pathname)}catch(e){}return ap(r.split(/[?#]/)[0])}try{var b=JSON.stringify({project_id:"orchestkit",events:[{name:"page_view",path:ap(location.pathname),referrer:ar(document.referrer||""),timestamp:new Date().toISOString()}]});fetch("/api/analytics",{method:"POST",headers:{"Content-Type":"application/json"},body:b,keepalive:true,referrerPolicy:"no-referrer",credentials:"omit"}).catch(function(){return null});}catch(e){return null}})();</script><!-- ork-lab-chrome:end --></body>
+</html>
