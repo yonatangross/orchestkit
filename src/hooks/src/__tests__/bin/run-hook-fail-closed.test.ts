@@ -229,6 +229,23 @@ describe('skill/review-post-gate bundle choice', () => {
     expect(r.stderr).toContain('skill.mjs (unreadable build id)');
   });
 
+  it('K. blocks when a damaged id line comes before a good one (only the first line counts)', () => {
+    writeFileSync(join(dir, 'pretool.mjs'), gate('from-pretool', id('a')));
+    writeFileSync(join(dir, 'skill.mjs'), gate('from-skill', `// ork-build-id: aaaa\n${id('a')}`));
+    const r = run(hook);
+    expect(r.code).toBe(2);
+    expect(r.stderr).toContain('skill.mjs (unreadable build id)');
+  });
+
+  it('K. blocks when both ids are one character too long (a build writes exactly 16)', () => {
+    const long = `// ork-build-id: ${'a'.repeat(17)}\n`;
+    writeFileSync(join(dir, 'pretool.mjs'), gate('from-pretool', long));
+    writeFileSync(join(dir, 'skill.mjs'), gate('from-skill', long));
+    const r = run(hook);
+    expect(r.code).toBe(2);
+    expect(r.stderr).toContain('pretool.mjs (unreadable build id)');
+  });
+
   it('K. runs skill.mjs when neither bundle has a build id line at all (dist before stamping)', () => {
     writeFileSync(join(dir, 'pretool.mjs'), gate('from-pretool', '// OrchestKit Hooks - pretool bundle\n'));
     writeFileSync(join(dir, 'skill.mjs'), gate('from-skill', '// OrchestKit Hooks - skill bundle\n'));

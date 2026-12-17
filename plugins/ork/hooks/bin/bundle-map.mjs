@@ -31,10 +31,10 @@ export function bundleCandidates(hookName) {
 }
 
 /** The build id line esbuild.config.mjs stamps as the second line of every bundle. */
-export const BUILD_ID_RE = /^\/\/ ork-build-id: ([0-9a-f]{16,64})$/m;
+export const BUILD_ID_RE = /^\/\/ ork-build-id: ([0-9a-f]{16})$/;
 
-/** Any line that starts the build id marker, readable or not. */
-const BUILD_ID_MARKER_RE = /^\/\/ ork-build-id:/m;
+/** The first line that starts the build id marker, readable or not. Only this line is judged. */
+const BUILD_ID_MARKER_RE = /^\/\/ ork-build-id:.*$/m;
 
 /** What readBuildId returns for a marker line it cannot parse. Never equal to a real (hex) id. */
 export const UNREADABLE_BUILD_ID = '(unreadable)';
@@ -51,9 +51,9 @@ export function readBuildId(file) {
     const buf = Buffer.alloc(256);
     const n = readSync(fd, buf, 0, buf.length, 0);
     const head = buf.toString('utf8', 0, n);
-    const id = BUILD_ID_RE.exec(head)?.[1];
-    if (id) return id;
-    return BUILD_ID_MARKER_RE.test(head) ? UNREADABLE_BUILD_ID : null;
+    const line = BUILD_ID_MARKER_RE.exec(head)?.[0];
+    if (line === undefined) return null;
+    return BUILD_ID_RE.exec(line)?.[1] ?? UNREADABLE_BUILD_ID;
   } catch {
     return null;
   } finally {
