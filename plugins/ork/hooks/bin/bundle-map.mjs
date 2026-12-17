@@ -36,6 +36,9 @@ export const BUILD_ID_RE = /^\/\/ ork-build-id: ([0-9a-f]{16})$/;
 /** The first line that starts the build id marker, readable or not. Only this line is judged. */
 const BUILD_ID_MARKER_RE = /^\/\/ ork-build-id:.*$/m;
 
+/** How much of a bundle is read for the id; a build writes it in the first 200 bytes. */
+const HEADER_BYTES = 4096;
+
 /** What readBuildId returns for a marker line it cannot parse. Never equal to a real (hex) id. */
 export const UNREADABLE_BUILD_ID = '(unreadable)';
 
@@ -48,9 +51,11 @@ export function readBuildId(file) {
   let fd;
   try {
     fd = openSync(file, 'r');
-    const buf = Buffer.alloc(256);
+    const buf = Buffer.alloc(HEADER_BYTES);
     const n = readSync(fd, buf, 0, buf.length, 0);
-    const head = buf.toString('utf8', 0, n);
+    const text = buf.toString('utf8', 0, n);
+    // A full buffer may end inside a line: judge whole lines only.
+    const head = n < buf.length ? text : text.slice(0, text.lastIndexOf('\n') + 1);
     const line = BUILD_ID_MARKER_RE.exec(head)?.[0];
     if (line === undefined) return null;
     return BUILD_ID_RE.exec(line)?.[1] ?? UNREADABLE_BUILD_ID;
