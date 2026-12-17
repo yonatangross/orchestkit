@@ -78,10 +78,10 @@ function frontmatter(text) {
   return parts.length >= 3 ? parts[1] : '';
 }
 
-/** Prefixes run-hook.mjs can actually route: BUNDLES_OF in bin/bundle-map.mjs, which it imports. */
+/** Prefixes run-hook.mjs can actually route: BUNDLES_OF in bin/bundle-map.mjs, which it loads. */
 async function loadPrefixes() {
-  if (!readFileSync(RUN_HOOK, 'utf8').includes("from './bundle-map.mjs'")) {
-    fail('run-hook.mjs no longer imports bin/bundle-map.mjs; the resolver changed shape');
+  if (!readFileSync(RUN_HOOK, 'utf8').includes("loadRunnerModule('bundle-map.mjs', 'pickBundle')")) {
+    fail('run-hook.mjs no longer loads bin/bundle-map.mjs; the resolver changed shape');
   }
   const { BUNDLES_OF } = await import(pathToFileURL(BUNDLE_MAP).href);
   if (!BUNDLES_OF || typeof BUNDLES_OF !== 'object') fail('bin/bundle-map.mjs exports no BUNDLES_OF; the resolver changed shape');

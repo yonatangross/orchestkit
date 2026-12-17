@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hook runner: when one of its own files is damaged</title>
+<meta name="description" content="Pick a hook, a runner file and a kind of damage, and see the exit code before and after issue 5862.">
+<style>
+body{margin:0;background:#0f1115;color:#e8eaf0;font:15px/1.6 system-ui,sans-serif}
+main{max-width:960px;margin:0 auto;padding:28px 20px 60px}
+h1{font-size:24px;margin:0 0 6px}h2{font-size:15px;margin:0}p.sub{color:#9aa3b2;margin:0 0 20px}
+.card{background:#171a21;border:1px solid #2a2f3a;border-radius:10px;padding:16px 18px;margin:0 0 16px}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+@media (max-width:760px){.cols{grid-template-columns:1fr}}
+select,pre{width:100%;box-sizing:border-box;background:#0b0d12;color:#e8eaf0;border:1px solid #2a2f3a;border-radius:8px;padding:10px;font:13px ui-monospace,Menlo,monospace}
+pre{white-space:pre-wrap;margin:8px 0 0;min-height:60px}
+.ok{color:#3ccf8e}.bad{color:#ef6461}.mute{color:#9aa3b2}
+label{display:block;margin:8px 0 4px;color:#9aa3b2}
+button{background:#232838;color:#e8eaf0;border:1px solid #2a2f3a;border-radius:8px;padding:6px 12px;cursor:pointer}
+</style>
+</head>
+<body><main>
+<h1>Hook runner: when one of its own files is damaged</h1>
+<p class="sub">Issue 5862. Claude Code blocks a call only on exit 2 or a deny answer. The runner is the entry point of every hook, so a security hook must end that way whatever is wrong with the runner's files. The codes were measured on the real runner with a Bash <code>ls</code> payload.</p>
+<div class="card">
+  <div class="cols">
+    <div><label for="hook">Hook</label><select id="hook">
+      <option>pretool/guards</option><option>skill/review-post-gate</option><option>elicitation/elicitation-guard</option><option>posttool/secret-handler</option></select></div>
+    <div><label for="file">File</label><select id="file">
+      <option>bundle-map.mjs</option><option>output-guard.mjs</option><option>analytics-rotate.mjs</option><option>normalize-input.mjs</option><option>the hook's bundle</option></select></div>
+  </div>
+  <label for="state">Damage</label><select id="state"></select>
+  <div class="cols">
+    <div><h2>Before</h2><pre id="old"></pre></div>
+    <div><h2>After</h2><pre id="new"></pre></div>
+  </div>
+  <button id="copy">Copy as prompt</button>
+</div>
+<script>
+const $ = (id) => document.getElementById(id);
+const FILE = ['missing', 'syntax error', 'empty', 'throws on load', 'never finishes loading'];
+const STATES = { 'normalize-input.mjs': [...FILE, 'returns {}'], "the hook's bundle": ['throws null', 'never finishes loading'] };
+const guard = () => $('hook').value !== 'posttool/secret-handler';
+// [security hook, other hook] as exit codes; 'deny' is exit 0 with a deny answer.
+function codes() {
+  const f = $('file').value, s = $('state').value, never = s === 'never finishes loading';
+  if (f === 'normalize-input.mjs') {
+    if (s === 'returns {}') return [[$('hook').value === 'elicitation/elicitation-guard' ? 0 : 'deny', 0], [2, 1]];
+    return never ? [[13, 13], [2, 13]] : [[2, 1], [2, 1]];
+  }
+  if (f === "the hook's bundle") return never ? [[13, 13], [2, 13]] : [[2, 0], [2, 1]];
+  if (f === 'analytics-rotate.mjs' && !never) return [[1, 1], [0, 0]];
+  return [[1, 1], never ? [2, 13] : [2, 1]];
+}
+function show(el, code, lostRotation) {
+  const g = guard();
+  let t, ok = true;
+  if (code === 'deny') t = 'exit 0 with a deny answer: the call is blocked';
+  else if (code === 2) t = 'exit 2: the call is blocked, the reason is on stderr';
+  else if (code === 0 && lostRotation) t = 'exit 0: the hook runs and answers, a warning says logs are not rotated';
+  else if (code === 0) { ok = false; t = g ? 'exit 0: the call goes through unchecked' : 'exit 0: looks like success, the hook did not do its work'; }
+  else { ok = !g; t = 'exit ' + code + (g ? ': does not block, the call goes through unchecked' : ': does not block, the error is on stderr'); }
+  el.textContent = t; el.className = ok ? 'ok' : 'bad';
+  return t;
+}
+let last = '';
+function go() {
+  const [before, after] = codes(), i = guard() ? 0 : 1;
+  show($('old'), before[i], false);
+  last = show($('new'), after[i], $('file').value === 'analytics-rotate.mjs');
+}
+function fill() {
+  $('state').replaceChildren(...(STATES[$('file').value] || FILE).map((s) => new Option(s)));
+  go();
+}
+$('file').onchange = fill; $('hook').onchange = $('state').onchange = go; fill();
+$('copy').onclick = () => navigator.clipboard.writeText('Hook runner (issue 5862): hook ' + $('hook').value + ', ' + $('file').value + ' ' + $('state').value + '. Expected: ' + last + '. Check it against src/hooks/src/__tests__/bin/run-hook-missing-module.test.ts.');
+</script>
+</main></body></html>

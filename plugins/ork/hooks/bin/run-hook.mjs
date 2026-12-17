@@ -14,9 +14,7 @@ import { dirname, join } from 'node:path';
 import { existsSync, readFileSync, appendFile, appendFileSync, mkdirSync, readdirSync, fstatSync, readSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { createHash } from 'node:crypto';
-import { sanitizeOutput } from './output-guard.mjs';
-import { rotateAnalyticsIfNeeded } from './analytics-rotate.mjs';
-import { pickBundle } from './bundle-map.mjs';
+// Only node: built-ins are imported statically. The runner's own modules go through loadRunnerModule().
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -82,6 +80,9 @@ function getBundleName(hookName, dir = effectiveDistDir) {
 /** Silent success — tells CC to continue without showing output. */
 const SILENT_OK = JSON.stringify({ continue: true, suppressOutput: true });
 
+/** True once this process has printed its answer. The exit handler below reads it (#5862). */
+let answered = false;
+
 /**
  * Security-critical hooks that CANNOT be disabled via hook-overrides.json.
  * These hooks enforce security boundaries and must always run.
@@ -113,6 +114,7 @@ function printBlock(why, hint = reviewExit) {
   console.log(JSON.stringify(hookName.startsWith('elicitation/')
     ? { continue: true, decision: 'block', reason }
     : { continue: true, hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: reason } }));
+  answered = true;
 }
 
 function answerBlocked(why, hint = reviewInputExit) {
@@ -225,6 +227,23 @@ if (!hookName) {
   process.exit(0);
 }
 
+// How a security hook ends depends on one thing: was an answer printed? If so the exit code is 0, also
+// when something fails afterwards (the printed answer decides, and Claude Code ignores it on exit 1).
+// If not, the call is blocked (exit 2), whatever ended the process: an uncaught error (1), a module whose
+// top-level await never settles (13), a handler that never settles, a process.exit(0) in a module (#5862).
+// Not covered: an answer written to a pipe whose reader is gone. Nobody is left to read the verdict.
+if (SECURITY_HOOKS.has(hookName)) {
+  process.on('exit', () => {
+    if (answered) {
+      process.exitCode = 0;
+      return;
+    }
+    if (process.exitCode === 2) return; // failClosed() or failBundleLoad() has said why
+    process.exitCode = 2;
+    process.stderr.write(`[orchestkit] BLOCKED: security hook "${hookName}" ended without an answer, so the call was blocked.${reviewExit}\n`);
+  });
+}
+
 /**
  * The oldest Node major the runner and the shipped bundles are run and gated on (#5682). One number, read by
  * three places that must agree: this check, "engines.node" in src/hooks/package.json and in the generated
@@ -310,6 +329,7 @@ const IS_PRECOMPACT_HOOK = hookName.startsWith('lifecycle/pre-compact');
 
 function silentExit() {
   if (!IS_WORKTREE_PATH_HOOK && !IS_PRECOMPACT_HOOK) console.log(SILENT_OK);
+  answered = true;
   process.exit(0);
 }
 
@@ -362,6 +382,34 @@ if (hookName === 'skill/review-post-gate' && typeof Object.hasOwn !== 'function'
     writable: true,
   });
 }
+
+/**
+ * Load one of the runner's own modules and return the function it exports. Not a static import: a
+ * static import that fails exits 1 before any line of this file runs, and exit 1 does not block, so
+ * a security hook would let the call through. Here a missing, broken or empty module ends like a
+ * bundle that cannot be loaded: exit 2 for a security hook, exit 1 for the rest (#5859, #5862).
+ */
+async function loadRunnerModule(file, exportName) {
+  try {
+    const fn = (await import(`./${file}`))[exportName];
+    if (typeof fn !== 'function') throw new TypeError(`it does not export ${exportName}`);
+    return fn;
+  } catch (err) {
+    failBundleLoad(hookName, err, process.hrtime.bigint(), join(__dirname, file));
+  }
+}
+
+// Loaded first, because failBundleLoad() uses it. Without it only log rotation is lost, so the hook still runs.
+let rotateAnalyticsIfNeeded = () => {};
+try {
+  const rotate = (await import('./analytics-rotate.mjs')).rotateAnalyticsIfNeeded;
+  if (typeof rotate !== 'function') throw new TypeError('no export');
+  rotateAnalyticsIfNeeded = rotate;
+} catch {
+  process.stderr.write(`[orchestkit] WARNING: ${join(__dirname, 'analytics-rotate.mjs')} is missing or failed to load, so analytics logs are not rotated. Reinstall the plugin.\n`);
+}
+const pickBundle = await loadRunnerModule('bundle-map.mjs', 'pickBundle');
+const sanitizeOutput = await loadRunnerModule('output-guard.mjs', 'sanitizeOutput');
 
 /**
  * Attempt to resolve a working dist directory.
@@ -442,8 +490,8 @@ async function loadBundleFallback(hookName) {
  * No session event is recorded: stdin has not been read, so the session id
  * is unknown, and the timing row carries no session id anyway.
  *
- * A runner module that cannot be loaded (bin/normalize-input.mjs, #5859) ends the
- * same way; `runnerModule` is its path and only changes the stderr line.
+ * A runner module that cannot be loaded (loadRunnerModule) ends the same way;
+ * `runnerModule` is its path and only changes the stderr line.
  */
 function failBundleLoad(failedHookName, err, tAfterImport, runnerModule = null) {
   // A module can throw any value, and formatting one can throw too (an object with no prototype, a
@@ -477,19 +525,15 @@ function failBundleLoad(failedHookName, err, tAfterImport, runnerModule = null) 
 
 // Load the appropriate bundle
 let hooks = null;
-let bundleLoadError = null;
 try {
   hooks = await loadBundleFallback(hookName);
 } catch (err) {
-  bundleLoadError = err;
+  // Fail here, whatever was thrown: a bundle can throw null.
+  failBundleLoad(hookName, err, process.hrtime.bigint());
 }
 
 /** t1: after the imports. Set again once normalize-input.mjs is loaded, so stdin time holds no module load. */
 let t1 = process.hrtime.bigint();
-
-if (bundleLoadError) {
-  failBundleLoad(hookName, bundleLoadError, t1);
-}
 
 if (!hooks) {
   // Bundle file absent: not built yet, or a stale cache with no dist anywhere.
@@ -551,20 +595,13 @@ if (!hookFn) {
   silentExit();
 }
 
-// bin/normalize-input.mjs is loaded here, not with a static import: a static import that fails
-// exits 1 before any line of this file runs, and exit 1 does not block, so a security hook would
-// let the call through. Here a missing, broken or empty module ends like a bundle that cannot be
-// loaded: exit 2 for a security hook, exit 1 for the rest (#5859).
-let normalizeWith;
-try {
-  ({ normalizeInput: normalizeWith } = await import('./normalize-input.mjs'));
-  if (typeof normalizeWith !== 'function') throw new TypeError('it does not export normalizeInput');
-} catch (err) {
-  failBundleLoad(hookName, err, process.hrtime.bigint(), join(__dirname, 'normalize-input.mjs'));
-}
+const normalizeWith = await loadRunnerModule('normalize-input.mjs', 'normalizeInput');
 const normalizeInput = (payload) => {
   const normalized = normalizeWith(payload, { hookName, pluginRoot });
-  if (normalized === null || typeof normalized !== 'object') throw new TypeError('normalizeInput returned no payload');
+  // The real function always sets this marker. {} or a Promise has none: the module is broken, not the payload.
+  if (typeof normalized?.__orkEmptyPayload !== 'boolean') {
+    failBundleLoad(hookName, new TypeError('normalizeInput returned no normalized payload'), process.hrtime.bigint(), join(__dirname, 'normalize-input.mjs'));
+  }
   return normalized;
 };
 t1 = process.hrtime.bigint();
@@ -998,6 +1035,7 @@ function emitHookResult(result, firingEvent, hookType, emptyPayload = false) {
     return; // empty stdout — never feed the summarizer an envelope
   }
   console.log(JSON.stringify(sanitizeOutput(result, firingEvent, emptyPayload)));
+  answered = true;
 }
 
 /**
