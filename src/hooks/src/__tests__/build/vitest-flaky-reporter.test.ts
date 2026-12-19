@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -35,11 +35,15 @@ describe('vitest flaky reporter', () => {
   });
 
   it('prints nothing and writes no summary when no test was flaky', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'flaky-reporter-'));
+    dirs.push(dir);
+    const summaryPath = join(dir, 'summary.md');
     const lines: string[] = [];
-    const reporter = new FlakyReporter({ root: '/repo', write: (l: string) => lines.push(l), summaryPath: undefined });
+    const reporter = new FlakyReporter({ root: '/repo', write: (l: string) => lines.push(l), summaryPath });
     reporter.onTestCaseResult(testCase('/repo/x.test.ts', 'ok', false, 0));
     reporter.onTestRunEnd();
     expect(lines).toEqual([]);
+    expect(existsSync(summaryPath)).toBe(false);
   });
 
   it('escapes workflow command characters so a test name cannot inject a command', () => {
@@ -66,7 +70,7 @@ describe('vitest flaky reporter', () => {
     expect(table.split('\n').filter((l: string) => l.startsWith('| a.ts'))).toEqual(['| a.ts | x y z w | 1 |']);
   });
 
-  it('escapes backslashes before pipes so a name ending in a backslash cannot split a cell', () => {
+  it('escapes backslashes before pipes so a backslash right before a pipe cannot split a cell', () => {
     const table = summaryTable([{ file: 'a.ts', name: 'x\\|y', retries: 1 }]);
     const row = table.split('\n').find((l: string) => l.startsWith('| a.ts')) ?? '';
     // Markdown reads \\ as one backslash and \| as a literal pipe, so the row keeps three cells.
