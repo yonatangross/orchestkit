@@ -8,6 +8,70 @@
 /** Stands in for a `$` that is single quoted or escaped, so it never expands. */
 export const LITERAL_DOLLAR = '\u0000';
 
+/** A parameter reference the outer shell expands: `$NAME`, `${...}` or `$1`. */
+const REFERENCE = /\$(?:[A-Za-z_]\w*|\{[^}\n]*\}|\d)/y;
+
+/**
+ * The text a second shell reads after the first one expanded it: a `-c` or `eval` script, a here-string or
+ * heredoc fed to a shell, what echo prints into one. `text` holds a literal `$` as LITERAL_DOLLAR; every other
+ * `$` was live in the first shell. A live reference is replaced by its value before the second shell reads a
+ * character, so no backslash or quote of the second shell keeps it literal: `bash -c "echo \\$T"` and
+ * `bash -c "echo '$T'"` both print the value of T. Each live reference is rewritten so the second reader takes
+ * it as live too: an odd run of backslashes before it loses one, and inside single quotes the quotes are closed
+ * around `"$T"`. Literal dollars become `$`, which the second shell expands. Nesting inside `$(..)` is not
+ * tracked: a quote there is read as if it were outside, so this is a backstop, as the readers are.
+ */
+export function outerExpanded(text: string): string {
+  if (!text.includes('$')) return text.replaceAll(LITERAL_DOLLAR, '$');
+  let out = '';
+  let state: 'plain' | 'single' | 'double' | 'ansi' = 'plain';
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    REFERENCE.lastIndex = i;
+    const reference = c === '$' ? REFERENCE.exec(text)?.[0] : undefined;
+    if (reference) {
+      if (state === 'single') out += `'"${reference}"'`;
+      else if (state === 'ansi') out += `'"${reference}"$'`;
+      else {
+        let slashes = 0;
+        while (out[out.length - 1 - slashes] === '\\') slashes++;
+        out = (slashes % 2 === 1 ? out.slice(0, -1) : out) + reference;
+      }
+      i += reference.length - 1;
+      continue;
+    }
+    const next = text[i + 1];
+    if (state === 'single') {
+      if (c === "'") state = 'plain';
+    } else if (state === 'ansi') {
+      if (c === '\\' && next !== undefined) {
+        out += c + next;
+        i++;
+        continue;
+      }
+      if (c === "'") state = 'plain';
+    } else if (c === '\\') {
+      // A backslash before a live reference is counted when the reference is read.
+      if (next !== '$' && next !== undefined) {
+        out += c + (next === LITERAL_DOLLAR ? '$' : next);
+        i++;
+        continue;
+      }
+    } else if (state === 'double') {
+      if (c === '"') state = 'plain';
+    } else if (c === "'") state = 'single';
+    else if (c === '"') state = 'double';
+    else if ((c === '$' || c === LITERAL_DOLLAR) && next === "'") {
+      out += "$'";
+      i++;
+      state = 'ansi';
+      continue;
+    }
+    out += c === LITERAL_DOLLAR ? '$' : c;
+  }
+  return out;
+}
+
 export interface Segment {
   words: string[];
   /** Files the segment writes with `>` or `>>`. */

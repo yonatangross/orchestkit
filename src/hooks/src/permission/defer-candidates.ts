@@ -8,9 +8,13 @@
  *  - the body of `$(...)` and of backticks;
  *  - the script of `bash -c` (and sh, zsh, dash, ksh, ash), the arguments of `eval`, and the
  *    command `xargs` runs;
- *  - a heredoc or here-string, when the command also runs a shell (it may be the shell's input);
+ *  - a heredoc or here-string piped to a shell that reads its stdin;
  *  - every command the shell tree walk shows (lib/shell-runs.ts), which also follows text that a group,
  *    a subshell or `exec` hands to a shell: `(cat) <<EOF | bash`, `(bash) <<EOF`, `{ bash; } <<< '..'`.
+ * Text from the command that a program other than cat or tee passes on to a shell (`{ sed s/X/Y/ <<EOF; } | bash`)
+ * may be rewritten into anything, so the command is held. Where the tree reads the text, it says which text
+ * reaches which shell. Where it cannot, the scan guesses, failing closed: a heredoc reaches any later shell that
+ * reads its stdin, and the text between backticks runs even inside single quotes.
  * A lookup (`command -v docker`) is not a run and gives no candidate. A shell with -n only reads its
  * script and runs none of it, so it gives none either.
  *
@@ -21,6 +25,7 @@
 
 import { LITERAL_DOLLAR, programOf, readCommand, readsScriptFromStdin, shellProgram, type Segment } from '../lib/shell-words.js';
 import { syntaxOnly, walkRuns } from '../lib/shell-runs.js';
+import { readTree } from '../lib/shell-tree.js';
 
 export interface Candidate {
   /** What a pattern is matched against. */
@@ -94,7 +99,7 @@ function substitutionBodies(word: string): string[] {
   }
 }
 
-/** The text between backticks. Over-reads a backtick inside single quotes, which only adds a candidate. */
+/** The text between backticks. Over-reads a backtick inside single quotes, so it is used only where the tree cannot read. */
 function backtickBodies(command: string): string[] {
   return [...command.matchAll(/`((?:[^`\\]|\\.)*)`/g)].map((match) => match[1]);
 }
@@ -144,7 +149,8 @@ function scanXargs(args: string[], depth: number, out: Candidates): void {
 /**
  * A shell later in the command that reads a script from stdin and was given no text of its own. The text may
  * reach it through a group (`{ cat <<EOF; } | bash`, `(cat <<EOF) | bash`), which the segments do not record,
- * so it is treated as reaching it (fail closed). Returns the position of that shell, or -1.
+ * so it is treated as reaching it (fail closed). Used only on text the tree cannot read: where it can, the walk
+ * follows the groups. Returns the position of that shell, or -1.
  */
 function laterStdinShell(segments: Segment[], at: number): number {
   return segments.findIndex((s, k) => {
@@ -179,7 +185,9 @@ function scan(command: string, depth: number, nested: boolean, out: Candidates):
     out.opaque ??= redact(whole);
     return;
   }
-  for (const body of backtickBodies(command)) scan(body, depth + 1, true, out);
+  // Where the tree reads the text, the walk finds the backticks that run and the routes through groups.
+  const guess = readTree(command).kind !== 'ok';
+  if (guess) for (const body of backtickBodies(command)) scan(body, depth + 1, true, out);
 
   const segments = readCommand(command);
   if (!segments) {
@@ -207,7 +215,7 @@ function scan(command: string, depth: number, nested: boolean, out: Candidates):
     // or tee may rewrite the text, so the command is held (fail closed).
     const own = programOf(segment.words);
     const piped = SHELLS.has(own.program) && runsStdinScript(own.args) ? { shell: true, rewritten: false } : pipelineToShell(segments, at);
-    const shellAt = !piped.shell && (segment.hereStrings.length > 0 || segment.heredocBodies.length > 0) ? laterStdinShell(segments, at) : -1;
+    const shellAt = guess && !piped.shell && (segment.hereStrings.length > 0 || segment.heredocBodies.length > 0) ? laterStdinShell(segments, at) : -1;
     // A group hides the pipe, so every segment from this one up to the shell may have rewritten the text.
     const route =
       shellAt >= 0
@@ -252,10 +260,19 @@ function scan(command: string, depth: number, nested: boolean, out: Candidates):
  */
 function walk(command: string, out: Candidates): void {
   walkRuns(command, {
-    run({ program, args, lookup }) {
+    run({ program, args, lookup, fed, output }) {
       if (!program || lookup) return;
       const text = plain([program, ...args].join(' '));
       out.found.push({ text, source: redact(text) });
+      // Text from the command that this program may rewrite on its way to a shell: what runs is not in the command.
+      if (fed && !PASSTHROUGH.has(program) && !SHELLS.has(program)) {
+        for (const next of output.into()) {
+          if (SHELLS.has(next)) {
+            out.opaque ??= redact(text);
+            break;
+          }
+        }
+      }
     },
     unreadable: () => {},
     limit: () => {

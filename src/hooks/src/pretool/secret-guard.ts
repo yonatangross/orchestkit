@@ -19,7 +19,7 @@ import type { HookContext, HookInput, HookResult } from '../types.js';
 import { outputAsk, outputDeny, outputSilentSuccess } from '../lib/common.js';
 import { NOOP_CTX } from '../lib/context.js';
 import { SECRET_PATTERNS } from '../lib/secret-patterns.js';
-import { LITERAL_DOLLAR, programOf, readCommand, readsScriptFromStdin, shellProgram, type Segment } from '../lib/shell-words.js';
+import { LITERAL_DOLLAR, outerExpanded, programOf, readCommand, readsScriptFromStdin, shellProgram, type Segment } from '../lib/shell-words.js';
 import { LIMITS, SHELLS, syntaxOnly, walkRuns, type Limits, type Output, type Run } from '../lib/shell-runs.js';
 import { WRITE_SECRET_PATTERNS } from '../lib/write-secret-patterns.js';
 
@@ -37,8 +37,6 @@ const knownKey = (text: string): string | null =>
   null;
 
 const PRINTERS = new Set(['cat', 'tee', 'base64', 'xxd', 'od', 'hexdump', 'rev', 'tac']);
-/** A `$` that was single quoted stands in as a NUL; a shell that reads the text expands it. */
-const plain = (text: string): string => text.replaceAll(LITERAL_DOLLAR, '$');
 const SCREEN = new Set(['/dev/stderr', '/dev/stdout', '/dev/tty', '/dev/fd/1', '/dev/fd/2']);
 /** `>&1` and `>&2` copy the terminal's descriptors: still on screen. */
 const SCREEN_FDS = new Set(['1', '2']);
@@ -73,7 +71,7 @@ function judgeCommand(command: string, depth = 0): string | null {
     // A shell fed text on stdin runs it (`sh <<EOF ... EOF`, `sh <<< "..."`), and what it prints is on
     // screen. The body is the one the reader parsed, so a near-miss terminator keeps its rest here.
     if (depth < 2 && SHELLS.has(program) && readsScriptFromStdin(args)) {
-      for (const text of [...seg.heredocBodies, ...seg.hereStrings.map(plain)]) {
+      for (const text of [...seg.heredocBodies, ...seg.hereStrings.map(outerExpanded)]) {
         const found = judgeCommand(text, depth + 1);
         if (found) return found;
       }
@@ -112,7 +110,7 @@ function onScreen(writes: string[], output: Output): boolean {
 }
 
 /** The secret variable a run prints to the terminal, judged with the same rules as a segment. */
-function judgeRun({ program, args, writes, output }: Run): string | null {
+function judgeRun({ program, args, writes, output, here }: Run): string | null {
   const prints = program === 'echo' || program === 'printf';
   if (prints) {
     const key = knownKey(args.join(' '));
@@ -121,7 +119,8 @@ function judgeRun({ program, args, writes, output }: Run): string | null {
   // On screen: not text in the command, not written to a file here or around it, and every program it
   // goes through on the way (cat, tee, base64 and the like) prints it again. The pipeline is read last:
   // it costs work, and only a run that prints a secret pays it.
-  const printed = prints ? args.flatMap(variablesIn) : program === 'printenv' ? args : [];
+  // A printer such as cat prints the text the shell expands onto its stdin: `cat <<<$NAME`.
+  const printed = prints ? args.flatMap(variablesIn) : program === 'printenv' ? args : PRINTERS.has(program) ? here.flatMap(variablesIn) : [];
   const name = printed.find((v) => SECRET_VAR.test(v));
   return name && onScreen(writes, output) ? printsSecret(name) : null;
 }
@@ -162,7 +161,8 @@ function judgeRefused(text: string, limits: Limits, depth: number): string | nul
     if (!segmentOnScreen(segments, at)) continue;
     const source = text.slice(seg.start, seg.end);
     const part = segments.length > 1 && source.trim() !== text.trim();
-    for (const script of part ? [source] : scriptsIn(seg.words).map(plain)) {
+    // The script is read by a second shell after this one expanded it.
+    for (const script of part ? [source] : scriptsIn(seg.words).map(outerExpanded)) {
       const found = judgeRuns(script, until(limits, end), depth + 1, part);
       if (found) return found.reason;
     }

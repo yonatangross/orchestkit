@@ -8,7 +8,7 @@
  * not expand variables or open files, so it is a backstop and no boundary.
  * Each run also says where its output goes, as far as the command shows it.
  */
-import { LITERAL_DOLLAR, programOf, readCommand, shellProgram } from './shell-words.js';
+import { LITERAL_DOLLAR, outerExpanded, programOf, readCommand, shellProgram } from './shell-words.js';
 import { readTree, type Command, type Pipeline, type Redirect, type Word } from './shell-tree.js';
 
 export const SHELLS = new Set(['bash', 'sh', 'zsh', 'dash', 'ksh', 'ash']);
@@ -43,6 +43,13 @@ export interface Run {
   output: Output;
   /** `command -v` or `-V` before the program: it is looked up, not run. */
   lookup: boolean;
+  /**
+   * Text the shell expands onto this run's stdin from its own redirects: here-strings and unquoted heredoc
+   * bodies, with a literal `$` as LITERAL_DOLLAR. A printer such as cat prints the values of their references.
+   */
+  here: string[];
+  /** Its stdin holds text from the command (a heredoc, a here-string, or what an earlier stage printed). */
+  fed: boolean;
 }
 export interface Output {
   /**
@@ -105,7 +112,11 @@ export function syntaxOnly(options: string[]): boolean {
 class Stop extends Error {}
 
 const plain = (text: string): string => text.replaceAll(LITERAL_DOLLAR, '$');
-const textOf = ({ text, feed }: Arg): Feed => feed ?? [plain(text)];
+/** What a word gives a second shell to read: the first shell has expanded its live references. */
+const textOf = ({ text, feed }: Arg): Feed => feed ?? [outerExpanded(text)];
+
+/** An unquoted heredoc body as the shell expands it: `\$` is a literal dollar, `\\` and a backslashed backtick lose the backslash. */
+const liveBody = (body: string): string => body.replace(/\\([$`\\])/g, (_, c: string) => (c === '$' ? LITERAL_DOLLAR : c));
 
 function isStdin(path: string): boolean {
   const name = path.replace(/\/(?:\.?\/)+/g, '/');
@@ -230,9 +241,9 @@ export function walkRuns(command: string, sink: Sink, limits: Limits = LIMITS): 
       if (here) for (const sub of here.subs) subshell(() => list(sub.list, { ...at, output: CAPTURED }));
       const feed = here ? undefined : substitutions(target, at);
       if (!toStdin(redirect)) continue;
-      // The outer shell removes these backslashes when it expands the body.
-      if (here) stdin = [here.expands ? here.text.replace(/\\([$`\\])/g, '$1') : here.text];
-      else if (op === '<<<') stdin = feed ?? [plain(unquoted(target))];
+      // The outer shell expands the body: `\$` is a literal dollar, and the live references are replaced by values.
+      if (here) stdin = [here.expands ? outerExpanded(liveBody(here.text)) : here.text];
+      else if (op === '<<<') stdin = feed ?? [outerExpanded(unquoted(target))];
       else if (!isStdin(target.value) && target.value !== '0') stdin = feed ?? [];
     }
     return stdin;
@@ -248,7 +259,7 @@ export function walkRuns(command: string, sink: Sink, limits: Limits = LIMITS): 
     const files = redirects.filter(toStdout).map(({ target }) => unquoted(target));
     if (files.length > 0) charge(files.length + at.output.files.length);
     const inner = { ...at, stdin, output: files.length > 0 ? { ...at.output, files: [...files, ...at.output.files] } : at.output };
-    const out = group ? compound(group, inner) : program(args, files, inner);
+    const out = group ? compound(group, inner) : program(args, files, inner, group ? [] : hereTexts(redirects));
     if (group && files.length > 0) program([], files, at);
     return files.length > 0 ? [] : out;
   }
@@ -266,8 +277,20 @@ export function walkRuns(command: string, sink: Sink, limits: Limits = LIMITS): 
     return join(out);
   }
 
+  /** The texts the shell expands onto stdin from these redirects, for Run.here. */
+  function hereTexts(redirects: Redirect[]): string[] {
+    const texts: string[] = [];
+    for (const redirect of redirects) {
+      if (!toStdin(redirect)) continue;
+      if (redirect.here?.expands) texts.push(liveBody(redirect.here.text));
+      else if (redirect.op === '<<<') texts.push(unquoted(redirect.target));
+    }
+    for (const text of texts) charge(text.length + 1);
+    return texts;
+  }
+
   /** Reports the program, then follows what it runs. Returns what it prints, when that is known. */
-  function program(words: Arg[], writes: string[], at: At): Feed {
+  function program(words: Arg[], writes: string[], at: At, here: string[] = []): Feed {
     charge(words.length + 1);
     const { program: name, args: texts } = programOf(words.map((word) => word.text));
     const args = words.slice(words.length - texts.length);
@@ -278,7 +301,7 @@ export function walkRuns(command: string, sink: Sink, limits: Limits = LIMITS): 
     const command = skipped.indexOf('command');
     const lookup = command >= 0 && skipped.slice(command + 1).some((text) => /^-[A-Za-z]*[vV][A-Za-z]*$/.test(text));
     const { pipe, files, captured } = at.output;
-    sink.run({ program: name, args: texts, writes, output: { into: () => later(pipe), files, captured }, lookup }, charge);
+    sink.run({ program: name, args: texts, writes, output: { into: () => later(pipe), files, captured }, lookup, here, fed: at.stdin.length > 0 }, charge);
     if (SHELLS.has(name)) return shell(args, at);
     switch (name) {
       case 'eval':
@@ -312,7 +335,7 @@ export function walkRuns(command: string, sink: Sink, limits: Limits = LIMITS): 
     if (syntaxOnly(texts.slice(0, operand < 0 ? undefined : operand))) return [];
     const arg = args[operand];
     let scripts = at.stdin;
-    if (inline !== null) scripts = arg.feed ?? [plain(inline)];
+    if (inline !== null) scripts = arg.feed ?? [outerExpanded(inline)];
     else if (scriptFile && !isStdin(arg.text)) scripts = arg.feed ?? [];
     return subshell(() => nested(scripts, inline === null ? { ...at, stdin: [] } : at));
   }
