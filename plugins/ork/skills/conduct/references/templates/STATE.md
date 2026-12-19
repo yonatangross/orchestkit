@@ -7,9 +7,9 @@
 - <date>: <rule>
 
 ## In flight
-| Job id | Lane | Branch | Sha (40) | State | Source command | Completion signal | Last handled run | Next step |
+| Job id | Lane | Branch | Sha (40) | State | Source command | Completion signal | Handled runs | Next step |
 |---|---|---|---|---|---|---|---|---|
-| <job-id> | <where it runs> | <branch> | <sha> | <running, blocked, folded, in review> | `git ls-remote --heads origin <branch>` | <notify on launch, notify_when_idle, task notification, or watcher> | <run id of the last finished run you acted on, or none> | <what happens next> |
+| <job-id> | <where it runs> | <branch> | <sha> | <running, blocked, folded, in review> | `git ls-remote --heads origin <branch>` | <notify on launch, notify_when_idle, task notification, or watcher> | <every run id you acted on, comma separated, never a single cursor; or none> | <what happens next> |
 
 ## Waiting on the operator
 - <question, options, recommendation first>

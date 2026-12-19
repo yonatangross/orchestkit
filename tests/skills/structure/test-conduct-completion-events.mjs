@@ -9,7 +9,9 @@
 //   - chain-patterns no longer claims an ork Notification hook surfaces
 //     agent_completed (removed in #5665) and warns against cron for completion;
 //   - the watcher re-arms on Monitor expiry and dedupes by run id in a seen file;
-//   - each beat reconciles runs against the lane's Last handled run, so a
+//   - each beat reconciles runs id by id against the lane's Handled runs (no
+//     single cursor), oldest first, so a host listing runs [2, 1] cannot hide
+//     run 1 after an interruption, and a
 //     re-briefed lane that finishes again is not hidden by an earlier action;
 //   - the STATE template records each lane's completion signal, and the
 //     /ork:memory resume parser still reads the widened In flight table.
@@ -57,9 +59,13 @@ need(/re-arm it on the expiry notice/.test(method), 'method.md: watcher expiry a
 
 // 1c. a later run of a re-briefed lane is not hidden by an earlier action.
 need(/subscribe again on every re-brief/.test(sec), 'conduct: launch notices are first run only; must resubscribe on re-brief');
-need(/Reconcile each lane's runs against its Last handled run/.test(skill), 'conduct beat: no reconciliation against Last handled run');
-need(/even when the row already records an action for an earlier run/.test(skill), 'conduct beat: an earlier action must not hide a later run');
-need(/Reconcile each lane's runs against its Last handled run/.test(method), 'method.md beat: no reconciliation against Last handled run');
+need(/Reconcile each lane's runs against its Handled runs in the In flight row, run id by run id/.test(skill), 'conduct beat: no id-by-id reconciliation against Handled runs');
+need(/Never keep a single "last handled" cursor/.test(skill), 'conduct beat: does not forbid a single last-handled cursor');
+need(/oldest first by the host's run ordinal/.test(skill), 'conduct beat: unhandled runs not taken oldest first by host ordinal');
+need(/even when the row already records an action for another run/.test(skill), 'conduct beat: an action on one run must not hide another run');
+need(/Reconcile each lane's runs against its Handled runs in the In flight row, run id by run id/.test(method), 'method.md beat: no id-by-id reconciliation against Handled runs');
+need(/Never keep a single "last handled" cursor/.test(method) && /oldest first by the host's run ordinal/.test(method), 'method.md beat: cursor not forbidden or order not oldest first');
+need(!/Last handled run/.test(skill + method + state), 'conduct: a Last handled run cursor is still described');
 need(/subscribe again on every re-brief/.test(method), 'method.md: no resubscribe on re-brief');
 
 // 2. conduct beat: no "changed since last beat" filter.
@@ -71,17 +77,40 @@ need(/Completion is an event, not a beat/.test(method), 'method.md: section 6 la
 // 3. STATE template carries the signal; the resume parser still reads it.
 const header = state.split('\n').find((l) => l.startsWith('| Job id'));
 need(/\| Completion signal \|/.test(header || ''), 'STATE template: In flight has no Completion signal column');
-need(/\| Last handled run \|/.test(header || ''), 'STATE template: In flight has no Last handled run column');
+need(/\| Handled runs \|/.test(header || ''), 'STATE template: In flight has no Handled runs column');
 need(/seen file path/.test(state), 'STATE template: Timers does not record the watcher seen file and re-arm');
 const handoff = await import(pathToFileURL(join(ROOT, 'src/skills/memory/scripts/handoff.mjs')).href);
 const sha = 'c'.repeat(40);
 const sample = ['## In flight', header,
   `|${'---|'.repeat(header.split('|').length - 2)}`,
-  `| j-1 | lane-1 | feat/x | ${sha} | running | \`git ls-remote\` | notify on launch | run-42 | wait |`,
+  `| j-1 | lane-1 | feat/x | ${sha} | running | \`git ls-remote\` | notify on launch | run-41, run-42 | wait |`,
   '', '## Waiting on the operator', ''].join('\n');
 const rows = handoff.parseInFlight(sample);
 need(rows.length === 1 && rows[0].branch === 'feat/x' && rows[0].sha === sha,
   `memory resume parseInFlight cannot read the widened table: ${JSON.stringify(rows)}`);
+
+// 3b. Restart regression: the host lists runs newest first ([2, 1]); the
+// conductor handles run 2, then is interrupted before run 1. The next beat
+// must still find run 1. A single cursor (the rule this replaced) loses it;
+// the documented id-by-id Handled runs list keeps it, and oldest-first order
+// means the interrupted beat would have taken run 1 first anyway.
+{
+  const hostRuns = [{ id: 'run-2', ordinal: 2 }, { id: 'run-1', ordinal: 1 }];
+  // Cursor model: handle in host order, record the id as "last handled".
+  const cursorAfterInterrupt = hostRuns[0].ordinal; // handled run 2, then stopped
+  const cursorUnhandled = hostRuns.filter((r) => r.ordinal > cursorAfterInterrupt).map((r) => r.id);
+  need(cursorUnhandled.length === 0, 'regression model: a cursor should lose run 1 (sanity check of the case itself)');
+  // Documented model: Handled runs is a set of ids; take unhandled oldest first.
+  const handled = new Set(['run-2']); // the same interruption
+  const unhandled = hostRuns.filter((r) => !handled.has(r.id)).sort((a, b) => a.ordinal - b.ordinal).map((r) => r.id);
+  need(JSON.stringify(unhandled) === '["run-1"]', `restart regression: next beat must find run-1, got ${JSON.stringify(unhandled)}`);
+  // Oldest first from a clean start: run 1 is taken before run 2.
+  const order = [...hostRuns].sort((a, b) => a.ordinal - b.ordinal).map((r) => r.id);
+  need(order[0] === 'run-1', 'restart regression: oldest-first order must start at run-1');
+  // The skill text must carry the rule the model checks.
+  need(/hides that run forever after an interruption/.test(skill) && /one returned `\[2, 1\]`/.test(method),
+    'conduct and method.md must name the newest-first interruption case');
+}
 
 // 4. chain-patterns and doctor: no false claim of an ork completion hook.
 need(!('Notification' in hooks.hooks), 'hooks.json registers Notification again: update chain-patterns and this test');
