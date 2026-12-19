@@ -5,6 +5,8 @@ import { join } from "node:path";
 import {
   THUMBNAILS_DIR,
   assertNoOrphans,
+  brokenEntries,
+  galleryIds,
   orphans,
   registeredIds,
 } from "../scripts/composition-ids.mjs";
@@ -28,6 +30,28 @@ describe("composition files", () => {
       for (const f of ["Live.png", "Retired.png", "_placeholder.png"]) writeFileSync(join(dir, f), "");
       expect(orphans(dir, ".png", ["Live"])).toEqual(["Retired.png"]);
       expect(() => assertNoOrphans(dir, ".png", ["Live"])).toThrow("Retired.png");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("backs every gallery entry with a composition and a thumbnail", () => {
+    expect(brokenEntries()).toEqual([]);
+  });
+
+  it("ships the gallery data the generator lists", () => {
+    const data = readFileSync(join(__dirname, "../../docs/site/lib/generated/compositions-data.ts"), "utf8");
+    const shipped = [...data.matchAll(/"id":\s*"([^"]+)"/g)].map((m) => m[1]);
+    expect(shipped).toEqual(galleryIds());
+  });
+
+  it("reports an entry whose thumbnail or composition is gone", () => {
+    const dir = mkdtempSync(join(tmpdir(), "gallery-"));
+    try {
+      writeFileSync(join(dir, "Live.png"), "");
+      writeFileSync(join(dir, "Unregistered.png"), "");
+      const entries = ["Live", "NoThumb", "Unregistered"];
+      expect(brokenEntries(entries, dir, ["Live", "NoThumb"])).toEqual(["NoThumb", "Unregistered"]);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

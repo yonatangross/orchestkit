@@ -11,6 +11,7 @@ import path from "path";
 import { fileURLToPath } from "url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const GENERATOR = path.join(ROOT, "..", "scripts", "generate-docs-data.js");
 export const THUMBNAILS_DIR = path.join(ROOT, "..", "docs", "site", "public", "thumbnails");
 
 export function registeredIds(source = fs.readFileSync(path.join(ROOT, "src", "Root.tsx"), "utf8")) {
@@ -40,10 +41,32 @@ export function assertNoOrphans(dir, ext, ids) {
   }
 }
 
+/** Ids listed by the docs gallery generator (scripts/generate-docs-data.js). */
+export function galleryIds(source = fs.readFileSync(GENERATOR, "utf8")) {
+  const start = source.indexOf("const compositions = [\n");
+  const block = source.slice(start, source.indexOf("\n  ];", start));
+  const ids = start < 0 ? [] : [...block.matchAll(/\bid:\s*"([^"]+)"/g)].map((x) => x[1]);
+  if (ids.length === 0) throw new Error("no compositions list in generate-docs-data.js");
+  return ids;
+}
+
+/**
+ * The reverse of orphans(): a gallery entry that is not registered, or whose
+ * thumbnail is gone. The gallery requests /thumbnails/<id>.png for it.
+ */
+export function brokenEntries(entries = galleryIds(), dir = THUMBNAILS_DIR, ids = registeredIds()) {
+  const known = new Set(ids);
+  return entries.filter((id) => !known.has(id) || !fs.existsSync(path.join(dir, `${id}.png`)));
+}
+
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   if (process.argv.includes("--check-thumbnails")) {
     try {
       assertNoOrphans(THUMBNAILS_DIR, ".png");
+      const broken = brokenEntries();
+      if (broken.length > 0) {
+        throw new Error(`gallery entries without a registered composition and thumbnail: ${broken.join(", ")}`);
+      }
     } catch (err) {
       console.error(`ERROR: ${err.message}`);
       process.exit(1);

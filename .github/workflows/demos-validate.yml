@@ -93,7 +93,7 @@ jobs:
           # ../src/skills/shared/assets/playground-exemplars/. Without this path,
           # editing a template alone would skip the only job that executes it and
           # the render test would be a gate that never fires on its own subject.
-          if grep -qE '^(orchestkit-demos/|docs/site/public/thumbnails/|src/skills/shared/assets/playground-exemplars/|\.github/workflows/demos-validate\.yml)' <<<"$files"; then
+          if grep -qE '^(orchestkit-demos/|docs/site/public/thumbnails/|scripts/generate-docs-data\.js$|src/skills/shared/assets/playground-exemplars/|\.github/workflows/demos-validate\.yml)' <<<"$files"; then
             echo "run=true" >> "$GITHUB_OUTPUT"
           else
             echo "::notice::orchestkit-demos untouched — renderer validation not needed. Reporting success."

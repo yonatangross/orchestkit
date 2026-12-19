@@ -94,27 +94,6 @@ export const COMPOSITIONS: Composition[] = [
     "thumbnailCdn": "https://cdn.sanity.io/images/8cv388wg/production/7f4b1fcaf5783671e1cd06cc078206f85442dbf8-639x360.png"
   },
   {
-    "id": "Memory",
-    "skill": "memory",
-    "command": "/ork:memory",
-    "hook": "Search, load, sync, visualize your knowledge",
-    "style": "TriTerminalRace",
-    "format": "landscape",
-    "width": 1920,
-    "height": 1080,
-    "fps": 30,
-    "durationSeconds": 20,
-    "folder": "Production/Landscape-16x9/Memory-Skills",
-    "category": "memory",
-    "primaryColor": "#06b6d4",
-    "relatedPlugin": "ork",
-    "tags": [
-      "memory",
-      "landscape",
-      "tri-terminal"
-    ]
-  },
-  {
     "id": "ReviewPR",
     "skill": "review-pr",
     "command": "/ork:review-pr",
@@ -203,7 +182,7 @@ export const COMPOSITIONS: Composition[] = [
     "thumbnailCdn": "https://cdn.sanity.io/images/8cv388wg/production/5d0342006116a8ece0678441c5fe5a392d7b6c10-639x360.png"
   },
   {
-    "id": "Brainstorm",
+    "id": "Brainstorming",
     "skill": "brainstorm",
     "command": "/ork:brainstorm",
     "hook": "Generate ideas in parallel. 4 specialists.",
