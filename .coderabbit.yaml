@@ -100,7 +100,8 @@ reviews:
         (2) RAW-TEXT PARSING OF SHELL: a guard that asks a question about a
         command must not answer it by substring-scanning the raw string.
         Quoting decides meaning, so `grep -E "a|b"` is one process and a
-        quoted heredoc body is inert payload. Use blankQuotedContent or
+        quoted heredoc body is inert payload. Read it through the shell tree
+        (src/hooks/src/lib/shell-tree.ts) or blank quoted heredoc bodies with
         blankQuotedHeredocBodies before scanning (#3731, #3732, #3736).
         (3) UNOBSERVABLE CONFLATED WITH EMPTY: a missing payload field, an
         unreadable file, or a denied syscall is NOT the same as a zero value.
