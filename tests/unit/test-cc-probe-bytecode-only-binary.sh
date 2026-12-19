@@ -9,7 +9,10 @@
 #   2. name the cause (a Bun bytecode module, source stripped), so the red run
 #      is read as "needs a new evidence source", not "fix the regex";
 #   3. not print that cause on a binary that has no bytecode banner;
-#   4. still read a source-form binary even when a bytecode banner is present.
+#   4. still read a source-form binary even when a bytecode banner is present,
+#      with DRIFT (1) and UNKNOWN-TIER (3) winning over the bytecode message;
+#   5. (pricing) say which part was missing when only the tier table is
+#      readable, and exit 2, not 0, when nothing in the vocab was compared.
 #
 # Every fixture below is synthetic text written for this test, shaped like the
 # observed layout; no bytes are copied from the CC binary.
@@ -109,26 +112,63 @@ else
   bad "no table and no banner: want exit 2 and no '$REASON', got rc=$rc"; sed 's/^/    /' "$FIX/p2.out"
 fi
 
-# Source-form table plus a bytecode banner elsewhere: the banner alone must not
-# blind the check. Tier numbers come from the first vocab row, so this passes
-# with exit 0 only when the table is actually parsed and compared.
-node -e '
-  const v = require(process.argv[1]);
-  const [id, p] = Object.entries(v.pricing)[0];
-  const t = `tier_fixture:{input:${p.input_per_mtok},output:${p.output_per_mtok},cache_write_5m:${p.cache_write_per_mtok},cache_write_1h:1,cache_read:${p.cache_read_per_mtok},web_search:0.01}`;
-  process.stdout.write(
-    "// @bun @bytecode\n" +
-    `pricing_tiers:{${t}}}\n` +
-    `{id:"${id}",provider_ids:{first_party:"${id}"},pricing:"tier_fixture"}\n`
-  );
-' "$VOCAB" > "$FIX/source-form"
+# Source-form pricing fixtures, all behind a bytecode banner so the banner is
+# shown never to override a verdict the table can give. Tier numbers come from
+# the first vocab row. Modes:
+#   match    tier equals the vocab row            -> exit 0
+#   drift    tier input is off by one             -> exit 1 (DRIFT)
+#   unknown  catalog row names an undefined tier  -> exit 3 (UNKNOWN-TIER)
+#   partial  tier table only, no catalog rows     -> exit 2, says the table WAS read
+#   nomatch  catalog row id not in the vocab      -> exit 2, nothing compared
+write_pricing_fixture() {
+  local mode="$1" path="$2"
+  node -e '
+    const v = require(process.argv[1]);
+    const mode = process.argv[2];
+    const [id, p] = Object.entries(v.pricing)[0];
+    const input = mode === "drift" ? p.input_per_mtok + 1 : p.input_per_mtok;
+    const t = `tier_fixture:{input:${input},output:${p.output_per_mtok},cache_write_5m:${p.cache_write_per_mtok},cache_write_1h:1,cache_read:${p.cache_read_per_mtok},web_search:0.01}`;
+    const rowId = mode === "nomatch" ? "claude-fixture-not-in-vocab" : id;
+    const tier = mode === "unknown" ? "tier_not_defined" : "tier_fixture";
+    let out = "// @bun @bytecode\n" + `pricing_tiers:{${t}}}\n`;
+    if (mode !== "partial") {
+      out += `{id:"${rowId}",provider_ids:{first_party:"${rowId}"},pricing:"${tier}"}\n`;
+    }
+    process.stdout.write(out);
+  ' "$VOCAB" "$mode" > "$path"
+}
 
-rc=0; run_pricing "$FIX/source-form" "$FIX/p3.out" || rc=$?
-if [[ "$rc" -eq 0 ]] && grep -q '| ok |' "$FIX/p3.out"; then
-  ok "source-form table beside a bytecode banner: still parsed, exit 0"
+expect_pricing() {
+  local mode="$1" want_rc="$2" want_text="$3" label="$4"
+  local out="$FIX/p-$mode.out" rc=0
+  LAST_OUT="$out"
+  write_pricing_fixture "$mode" "$FIX/src-$mode"
+  run_pricing "$FIX/src-$mode" "$out" || rc=$?
+  if [[ "$rc" -eq "$want_rc" ]] && grep -qF -- "$want_text" "$out"; then
+    ok "$label"
+  else
+    bad "$label: want exit $want_rc + '$want_text', got rc=$rc"; sed 's/^/    /' "$out"
+  fi
+}
+
+LAST_OUT=""
+expect_pricing match 0 '| ok |' "source-form table beside a bytecode banner: still parsed, exit 0"
+expect_pricing drift 1 'DRIFT:' "banner + drifting table: DRIFT (exit 1) wins"
+out="$LAST_OUT"
+grep -q "$REASON" "$out" && bad "drift fixture printed the bytecode cause" || ok "drift fixture: no bytecode cause"
+expect_pricing unknown 3 'UNKNOWN-TIER:' "banner + row naming an undefined tier: UNKNOWN-TIER (exit 3) wins"
+out="$LAST_OUT"
+grep -q "$REASON" "$out" && bad "unknown-tier fixture printed the bytecode cause" || ok "unknown-tier fixture: no bytecode cause"
+expect_pricing partial 2 'table was read (1 tier(s))' "banner + tier table, no catalog rows: exit 2, says the table was read"
+out="$LAST_OUT"
+if grep -q 'no source-form catalog rows' "$out" && ! grep -q 'no source-form tier table' "$out"; then
+  ok "partial fixture: names the missing rows, not a missing table"
 else
-  bad "source-form table beside a bytecode banner: want exit 0 with an ok row, got rc=$rc"; sed 's/^/    /' "$FIX/p3.out"
+  bad "partial fixture: wrong missing-part wording"; sed 's/^/    /' "$out"
 fi
+expect_pricing nomatch 2 'nothing was compared' "table + rows, no vocab model matched: exit 2, never OK"
+out="$LAST_OUT"
+grep -q '^OK:' "$out" && bad "nomatch fixture printed OK" || ok "nomatch fixture: no OK line"
 
 echo
 echo "cc-probe bytecode-only: $pass passed, $fail failed"

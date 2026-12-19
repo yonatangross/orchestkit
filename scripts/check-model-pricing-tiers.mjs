@@ -24,7 +24,8 @@
  * VERDICTS (exit code), in the shape of scripts/derive-cc-output-keys.mjs:
  *   0 OK               every priced vocab model with a catalog row matches
  *   1 DRIFT            a vocab row disagrees with the binary; fix the vocab
- *   2 CANNOT-OBSERVE   no binary, or no tier table / catalog rows parsed
+ *   2 CANNOT-OBSERVE   no binary, no tier table / catalog rows parsed, or
+ *                      zero vocab models compared (an OK from nothing is no OK)
  *   3 UNKNOWN-TIER     a catalog row names a tier the table does not define;
  *                      the layout is CC's private format, so that must be
  *                      loud, never silently skipped
@@ -143,9 +144,15 @@ function main() {
   const rows = catalogRows(buf);
   console.log(`binary: ${bin.path} (${bin.version}), ${buf.length} bytes, ${tiers.size} pricing tiers, ${rows.size} priced catalog rows`);
   if (tiers.size === 0 || rows.size === 0) {
-    console.log('CANNOT-OBSERVE: the `pricing_tiers:{…}` table or the `{id:"claude-…",…pricing:"…"}` rows were not found; the catalog layout changed.');
-    if (shipsBytecodeOnly(buf)) {
-      console.log('  The binary carries a Bun bytecode module ("// @bun @bytecode") and no source-form table:');
+    const bytecode = shipsBytecodeOnly(buf);
+    if (tiers.size === 0) {
+      console.log('CANNOT-OBSERVE: no `pricing_tiers:{…}` table was found; the catalog layout changed.');
+    } else {
+      console.log(`CANNOT-OBSERVE: the \`pricing_tiers:{…}\` table was read (${tiers.size} tier(s)) but no \`{id:"claude-…",…pricing:"…"}\` catalog rows were found, so no model can be tied to a tier.`);
+    }
+    if (bytecode) {
+      const absent = tiers.size === 0 ? 'no source-form tier table' : 'no source-form catalog rows';
+      console.log(`  The binary carries a Bun bytecode module ("// @bun @bytecode") and ${absent}:`);
       console.log('  CC ships its CLI as bytecode with the source stripped, so tier and model names exist only');
       console.log('  as string atoms and the tier prices as bytecode constants. A pattern cannot recover them;');
       console.log('  this check needs another evidence source.');
@@ -161,6 +168,7 @@ function main() {
   const pricing = vocab.pricing ?? {};
   let drift = 0;
   let unknown = 0;
+  let compared = 0;
   const lines = ['| vocab model | catalog row | tier | verdict |', '|---|---|---|---|'];
   for (const [model, p] of Object.entries(pricing)) {
     const rowId = rows.has(model) ? model : byFirstParty.get(model);
@@ -175,6 +183,7 @@ function main() {
       lines.push(`| ${model} | ${rowId} | ${tier} | UNKNOWN-TIER (not in the pricing_tiers table) |`);
       continue;
     }
+    compared += 1;
     const diffs = [];
     if (!near(t.input, p.input_per_mtok)) diffs.push(`input ${p.input_per_mtok} vs ${t.input}`);
     if (!near(t.output, p.output_per_mtok)) diffs.push(`output ${p.output_per_mtok} vs ${t.output}`);
@@ -200,7 +209,12 @@ function main() {
     console.log(`\nDRIFT: ${drift} vocab row(s) disagree with the binary; update src/hooks/src/lib/models.vocab.json.`);
     return 1;
   }
-  console.log('\nOK: every priced vocab model with a catalog row matches its tier.');
+  if (compared === 0) {
+    console.log('\nCANNOT-OBSERVE: the table and catalog rows were read, but no vocab model has a catalog row, so');
+    console.log('  nothing was compared. Refusing to report OK from zero comparisons.');
+    return 2;
+  }
+  console.log(`\nOK: every priced vocab model with a catalog row matches its tier (${compared} compared).`);
   return 0;
 }
 
