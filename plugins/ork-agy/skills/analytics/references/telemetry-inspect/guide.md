@@ -98,6 +98,8 @@ Core logic is deterministic + read-only. Do NOT write to any telemetry file — 
 
 The SQLite coordination layer lives **outside `.claude/`**, at `~/.local/state/orchestkit/`:
 
+> Since 11.0 (#5665) no hook writes these files: the session registrar, finalizer, heartbeat and skill tracker were removed. Their last rows date from your 11.0 upgrade; read them as history, not live state.
+
 | Source | What it tells you |
 |--------|-------------------|
 | `sessions.db` | live session / lock / worktree state (SQLite) |

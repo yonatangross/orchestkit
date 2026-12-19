@@ -369,14 +369,13 @@ is behind a login; map them to whatever it asks.
 > one.
 >
 > **No telemetry by default, and no endpoint compiled in.**
-> `grep -o 'https\?://' plugins/ork/hooks/dist/*.mjs` returns nothing. Hooks write
-> lifecycle events to `~/.local/state/orchestkit/events.jsonl` on the user's own
-> disk, rotated at 10 MB, recording event and tool names plus sizes and durations,
-> never prompt or file contents. An outbound call requires the user to set
-> `ORCHESTKIT_HOOK_URL` plus `ORCHESTKIT_HOOK_TOKEN`, or `ORK_HQ_TELEMETRY_URL`, or
-> `ORK_HQ_TELEMETRY_USE_HQ_API=1` with `HQ_API_URL`, all unset by default and all
-> pointing at the user's own collector. `telemetry-sync.mjs` is a manual CLI that no
-> hook invokes; with no URL configured it prints "Nothing to sync" and exits 0.
+> `grep -o 'https\?://' plugins/ork/hooks/dist/*.mjs` returns nothing. Since 11.0
+> the hook runner writes one local file, `~/.claude/analytics/hook-timing.jsonl`,
+> rotated, recording hook names, durations and verdicts, never prompt or file
+> contents. No hook and no CLI sends anything over the network, and no setting turns
+> that on: the HTTP telemetry sink (`ORK_HQ_TELEMETRY_URL`,
+> `ORK_HQ_TELEMETRY_USE_HQ_API`), the webhook (`ORCHESTKIT_HOOK_URL`,
+> `ORCHESTKIT_HOOK_TOKEN`) and `telemetry-sync.mjs` were removed in 11.0 (#5665).
 >
 > **Two things that grep like findings but are not.**
 > `plugins/ork/hooks/dist/pretool.mjs` contains `id_rsa`, `.pem`, `.env`, and
