@@ -38,6 +38,6 @@ echo
 echo -e "${D}────────────────────────────────────────────────${N}"
 echo -e "${G}${B}✓ OrchestKit installed${N}"
 echo
-echo -e "  Try: ${C}/verify${N}  ${C}/commit${N}  ${C}/explore${N}"
+echo -e "  Try: ${C}/verify${N}  ${C}/commit${N}  ${C}/setup${N}"
 echo -e "${D}────────────────────────────────────────────────${N}"
 sleep 1.5

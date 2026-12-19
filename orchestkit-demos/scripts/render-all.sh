@@ -18,7 +18,6 @@ mkdir -p "$OUTPUT_DIR/vertical"
 
 # Horizontal demos (16:9 - YouTube, Twitter)
 HORIZONTAL_DEMOS=(
-  "ExploreDemo"
   "VerifyDemo"
   "CommitDemo"
   "BrainstormingDemo"
@@ -28,7 +27,6 @@ HORIZONTAL_DEMOS=(
 
 # Vertical demos (9:16 - TikTok, Reels)
 VERTICAL_DEMOS=(
-  "ExploreDemo-Vertical"
   "VerifyDemo-Vertical"
   "CommitDemo-Vertical"
   "BrainstormingDemo-Vertical"
@@ -48,7 +46,7 @@ render_demo() {
 
 # Check if VHS demos exist
 echo "Checking VHS terminal recordings..."
-for demo in explore verify commit brainstorming review-pr remember; do
+for demo in verify commit brainstorming review-pr remember; do
   if [ ! -f "$PROJECT_DIR/public/${demo}-demo.mp4" ]; then
     echo "  WARNING: Missing public/${demo}-demo.mp4"
     echo "  Run: cd tapes && vhs sim-${demo}.tape"

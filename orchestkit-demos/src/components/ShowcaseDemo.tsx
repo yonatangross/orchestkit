@@ -29,7 +29,7 @@ type ShowcaseDemoProps = z.infer<typeof showcaseDemoSchema>;
 
 // Segments with timing (in seconds)
 const SEGMENTS = [
-  { start: 3, end: 7, command: "/explore", description: "Understand any codebase" },
+  { start: 3, end: 7, command: "/setup", description: "Scan and onboard your project" },
   { start: 7, end: 11, command: "/implement", description: "Build features with agents" },
   { start: 11, end: 15, command: "/commit + /create-pr", description: "Ship with confidence" },
   { start: 15, end: 19, command: "/review-pr", description: "6 agents review your code" },

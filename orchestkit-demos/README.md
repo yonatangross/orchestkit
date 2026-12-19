@@ -14,7 +14,6 @@ orchestkit-demos/
 │   ├── demo-simulator.sh      # Simulates CC output with real formatting
 │   └── generate-all-demos.sh  # Generate all videos
 ├── tapes/
-│   ├── sim-explore.tape       # /explore demo script
 │   ├── sim-verify.tape        # /verify demo script
 │   ├── sim-commit.tape        # /commit demo script
 │   ├── sim-brainstorming.tape # /brainstorming demo script
@@ -34,14 +33,13 @@ orchestkit-demos/
 
 ```bash
 cd tapes
-vhs sim-explore.tape
+vhs sim-verify.tape
 ```
 
 ## Preview Simulator
 
 ```bash
 # See raw terminal output
-./scripts/demo-simulator.sh explore
 ./scripts/demo-simulator.sh verify
 ./scripts/demo-simulator.sh commit
 ./scripts/demo-simulator.sh brainstorming
@@ -53,7 +51,6 @@ vhs sim-explore.tape
 
 | Demo | Duration | Description |
 |------|----------|-------------|
-| explore | ~15s | Codebase exploration with parallel agents |
 | verify | ~18s | 6-agent validation pipeline with progress |
 | commit | ~12s | AI-generated conventional commits |
 | brainstorming | ~18s | Socratic method design phases |

@@ -8,7 +8,9 @@
 //
 // Fails if any tracked file outside the history allowlist names `ork:<name>` for
 // one of the 16 names, or if a loop recipe names a worker (prefixed or bare) that
-// is not a live skill. History records (changelogs, dated audits, old Lab pages,
+// is not a live skill. The demo project also advertises commands without the
+// prefix (`/explore` on a slide, `skillName: "explore"` in a composition), so
+// under orchestkit-demos/ those two forms are findings too. History records (changelogs, dated audits, old Lab pages,
 // the generated removal notice) keep the old names on purpose.
 //
 // Usage: node tests/skills/structure/test-no-removed-commands.mjs
@@ -79,6 +81,13 @@ for (const n of REMOVED) {
 }
 const names = REMOVED.join('|');
 const pattern = `ork:(${names})([^a-z0-9-]|$)`;
+
+// ---- demo commands ---------------------------------------------------------
+// Only the demo tree: elsewhere `/performance` or `/explore` is a URL or a path.
+// A `/` glued to a path segment (`src/skills/x`, `.../performance`) is not a command.
+const demoPattern =
+  `(^|[^A-Za-z0-9_./}-])/(${names})([^a-z0-9/_.-]|$)` +
+  `|skillName: *["'](${names})["']`;
 
 // ---- recipe workers --------------------------------------------------------
 // A loop recipe names the skill that runs each pass. Some write `/ork:cover`,
@@ -151,6 +160,13 @@ function selfCheck() {
   want(historyStartLine('src/hooks/README.md', readme) === 5, 'README history starts at the changelog heading');
   want(historyStartLine('src/hooks/README.md', '# Hooks\nno changelog\n') === Infinity, 'README without the heading is all live');
   want(historyStartLine('src/other.md', readme) === Infinity, 'other files are all live');
+  // bare demo commands
+  const demo = new RegExp(demoPattern);
+  want(demo.test('  { cmd: "/explore", desc: "x" },'), 'a bare removed command is a finding');
+  want(demo.test('# Scene 1: /configure (3-7s)'), 'a bare removed command in a comment is a finding');
+  want(demo.test('skillName: "demo-producer",'), 'a removed skillName is a finding');
+  want(!demo.test('import x from "src/skills/explore";'), 'a path segment is not a command');
+  want(!demo.test('  { cmd: "/setup", desc: "x" },'), 'a live command passes');
   // recipe workers
   const table = '| Recipe | Use when | Worker |\n|---|---|---|\n| a | b | `cover` |\n| c | d | `memory dream` |\n| e | f | fixer agent |\n';
   want(badWorkers(table, skillExists).length === 0, 'live bare and prefixed workers pass');
@@ -178,6 +194,10 @@ for (const line of sh(['grep', '-nIE', pattern]).split('\n').filter(Boolean)) {
     if (Number(num) >= start) continue;
   }
   hits.push(line);
+}
+
+for (const line of sh(['grep', '-nIE', demoPattern, '--', 'orchestkit-demos']).split('\n').filter(Boolean)) {
+  if (!hits.includes(line)) hits.push(line);
 }
 
 // Recipe workers: every tracked markdown file under src/.

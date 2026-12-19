@@ -126,7 +126,6 @@ const NODE_TYPE_STYLES: Record<string, { icon: string; bgColor: string }> = {
 
 // All 24 user-invocable OrchestKit commands (updated Feb 2026)
 const ORK_COMMANDS = [
-  { cmd: "/explore", desc: "Deep codebase analysis", icon: "🔍", color: "#8b5cf6" },
   { cmd: "/implement", desc: "Build with parallel agents", icon: "🚀", color: "#22c55e" },
   { cmd: "/verify", desc: "6-agent validation", icon: "✅", color: "#22c55e" },
   { cmd: "/review-pr", desc: "Expert code review", icon: "👁️", color: "#f97316" },
@@ -139,10 +138,9 @@ const ORK_COMMANDS = [
   { cmd: "/load-context", desc: "Auto-load memories", icon: "⚡", color: "#ffc107" },
   { cmd: "/assess", desc: "Rate quality 0-10", icon: "📊", color: "#4caf50" },
   { cmd: "/assess-complexity", desc: "Task analysis", icon: "🎯", color: "#a855f7" },
-  { cmd: "/configure", desc: "Setup wizard", icon: "⚙️", color: "#6b7280" },
+  { cmd: "/setup", desc: "Setup wizard", icon: "⚙️", color: "#6b7280" },
   { cmd: "/doctor", desc: "Health diagnostics", icon: "🩺", color: "#22c55e" },
   { cmd: "/feedback", desc: "Learning system", icon: "📣", color: "#06b6d4" },
-  { cmd: "/demo-producer", desc: "Create demo videos", icon: "🎬", color: "#e91e63" },
   { cmd: "/skill-evolution", desc: "Evolve skills", icon: "🧬", color: "#9c27b0" },
   { cmd: "/decision-history", desc: "Visualize decisions", icon: "📈", color: "#00bcd4" },
   { cmd: "/add-golden", desc: "Dataset curation", icon: "⭐", color: "#ffc107" },

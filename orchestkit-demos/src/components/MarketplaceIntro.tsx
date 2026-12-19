@@ -44,7 +44,6 @@ type MarketplaceIntroProps = z.infer<typeof marketplaceIntroSchema>;
 
 // All 23 commands with descriptions
 const ALL_COMMANDS = [
-  { cmd: "/explore", desc: "Understand any codebase" },
   { cmd: "/implement", desc: "Build features with agents" },
   { cmd: "/verify", desc: "6 agents validate features" },
   { cmd: "/review-pr", desc: "Expert code review" },
@@ -56,7 +55,7 @@ const ALL_COMMANDS = [
   { cmd: "/remember", desc: "Teach Claude patterns" },
   { cmd: "/recall", desc: "Retrieve decisions" },
   { cmd: "/best-practices", desc: "View your standards" },
-  { cmd: "/configure", desc: "Setup wizard" },
+  { cmd: "/setup", desc: "Setup wizard" },
   { cmd: "/doctor", desc: "Health diagnostics" },
   { cmd: "/assess-complexity", desc: "Task analysis" },
   { cmd: "/quality-gates", desc: "Validation checks" },

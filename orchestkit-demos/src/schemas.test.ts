@@ -42,14 +42,14 @@ describe("ShowcaseDemo Schema", () => {
 describe("VideoDemo Schema", () => {
   it("should parse valid input with required fields", () => {
     const input = {
-      skillName: "explore",
+      skillName: "verify",
       hook: "Understand any codebase",
-      terminalVideo: "videos/explore.mp4",
+      terminalVideo: "videos/verify.mp4",
     };
     const result = videoDemoSchema.parse(input);
-    expect(result.skillName).toBe("explore");
+    expect(result.skillName).toBe("verify");
     expect(result.hook).toBe("Understand any codebase");
-    expect(result.terminalVideo).toBe("videos/explore.mp4");
+    expect(result.terminalVideo).toBe("videos/verify.mp4");
   });
 
   it("should apply default values", () => {
@@ -89,15 +89,15 @@ describe("CinematicDemo Schema", () => {
 
   it("should parse valid input", () => {
     const result = cinematicDemoSchema.parse({
-      skillName: "explore",
+      skillName: "verify",
       hook: "Understand any codebase",
-      terminalVideo: "videos/explore.mp4",
+      terminalVideo: "videos/verify.mp4",
       results: {
         before: "Hours of manual work",
         after: "Minutes with OrchestKit",
       },
     });
-    expect(result.skillName).toBe("explore");
+    expect(result.skillName).toBe("verify");
     expect(result.primaryColor).toBe("#8b5cf6");
     expect(result.hookDuration).toBe(60);
   });
@@ -123,9 +123,9 @@ describe("CinematicVerticalDemo Schema", () => {
 
   it("should parse valid input with defaults", () => {
     const result = cinematicVerticalDemoSchema.parse({
-      skillName: "explore",
+      skillName: "verify",
       hook: "Understand any codebase",
-      terminalVideo: "videos/explore.mp4",
+      terminalVideo: "videos/verify.mp4",
       results: {
         before: "Hours of manual work",
         after: "Minutes with OrchestKit",
@@ -144,7 +144,7 @@ describe("HybridDemo Schema", () => {
 
   it("should parse valid input", () => {
     const result = hybridDemoSchema.parse({
-      skillName: "explore",
+      skillName: "verify",
       hook: "Understand any codebase",
       terminalVideo: "videos/hybrid.mp4",
     });
@@ -174,7 +174,7 @@ describe("VerticalDemo Schema", () => {
 
   it("should parse valid input with defaults", () => {
     const result = verticalDemoSchema.parse({
-      skillName: "explore",
+      skillName: "verify",
       hook: "Understand any codebase",
       terminalVideo: "videos/vertical.mp4",
     });

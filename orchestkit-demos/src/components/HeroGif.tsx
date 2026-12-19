@@ -43,12 +43,12 @@ const BLUE = "#3b82f6";
 // Scene definitions - shorter and punchier
 const SCENES = [
   {
-    command: "/explore",
+    command: "/setup",
     duration: 3.5,
     color: PURPLE,
     bgGradient: "linear-gradient(135deg, #1e1b4b 0%, #0f172a 100%)",
     phases: [
-      { title: "🔍 EXPLORE AGENT", lines: [
+      { title: "🔍 PROJECT SCAN", lines: [
         { text: "Spawning with claude-sonnet-4...", color: CYAN },
       ]},
       { title: "SCANNING", lines: [
@@ -61,7 +61,7 @@ const SCENES = [
         { text: "React 19 • TypeScript • FastAPI • Zustand", color: ORANGE, isBadge: true },
       ]},
       { title: "", lines: [
-        { text: "✓ Architecture mapped in 3.2s", color: GREEN, isBold: true, isResult: true },
+        { text: "✓ Stack detected in 3.2s", color: GREEN, isBold: true, isResult: true },
       ]},
     ],
   },
