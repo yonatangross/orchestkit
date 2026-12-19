@@ -8,6 +8,9 @@
 //     list) and reads every finished lane in full;
 //   - chain-patterns no longer claims an ork Notification hook surfaces
 //     agent_completed (removed in #5665) and warns against cron for completion;
+//   - the watcher re-arms on Monitor expiry and dedupes by run id in a seen file;
+//   - each beat reconciles runs against the lane's Last handled run, so a
+//     re-briefed lane that finishes again is not hidden by an earlier action;
 //   - the STATE template records each lane's completion signal, and the
 //     /ork:memory resume parser still reads the widened In flight table.
 //
@@ -45,6 +48,20 @@ need(/fire only while your session is idle/.test(sec), 'conduct: states that cro
 need(/Completion signal column/.test(sec), 'conduct: launch records the signal in the In flight row');
 need(/\*\*Completion is an event\.\*\*/.test(skill), 'conduct: rules list lacks "Completion is an event"');
 
+// 1b. the watcher expires: re-arm, recover, dedupe durably by run id.
+need(/It expires; re-arm it/.test(sec) && /5 minutes by default, 30 at most/.test(sec), 'conduct: Monitor watch deadline and re-arm on expiry not stated');
+need(/interruption or a session restart/.test(sec), 'conduct: no re-arm after interruption or session restart');
+need(/seen file in `<WORK>`/.test(sec) && /skips ids already in it/.test(sec), 'conduct: no durable seen file dedupe by run id across re-arms');
+need(/runs that finished while no watch was live/.test(sec), 'conduct: re-armed watcher must report runs that ended in the gap');
+need(/re-arm it on the expiry notice/.test(method), 'method.md: watcher expiry and re-arm not stated');
+
+// 1c. a later run of a re-briefed lane is not hidden by an earlier action.
+need(/subscribe again on every re-brief/.test(sec), 'conduct: launch notices are first run only; must resubscribe on re-brief');
+need(/Reconcile each lane's runs against its Last handled run/.test(skill), 'conduct beat: no reconciliation against Last handled run');
+need(/even when the row already records an action for an earlier run/.test(skill), 'conduct beat: an earlier action must not hide a later run');
+need(/Reconcile each lane's runs against its Last handled run/.test(method), 'method.md beat: no reconciliation against Last handled run');
+need(/subscribe again on every re-brief/.test(method), 'method.md: no resubscribe on re-brief');
+
 // 2. conduct beat: no "changed since last beat" filter.
 need(/not only the ones that changed since the last beat/.test(skill), 'conduct beat step 2: must list every lane, not only changed ones');
 need(/not only those that changed since the last beat/.test(method), 'method.md beat step 2: must list every lane, not only changed ones');
@@ -54,11 +71,13 @@ need(/Completion is an event, not a beat/.test(method), 'method.md: section 6 la
 // 3. STATE template carries the signal; the resume parser still reads it.
 const header = state.split('\n').find((l) => l.startsWith('| Job id'));
 need(/\| Completion signal \|/.test(header || ''), 'STATE template: In flight has no Completion signal column');
+need(/\| Last handled run \|/.test(header || ''), 'STATE template: In flight has no Last handled run column');
+need(/seen file path/.test(state), 'STATE template: Timers does not record the watcher seen file and re-arm');
 const handoff = await import(pathToFileURL(join(ROOT, 'src/skills/memory/scripts/handoff.mjs')).href);
 const sha = 'c'.repeat(40);
 const sample = ['## In flight', header,
   `|${'---|'.repeat(header.split('|').length - 2)}`,
-  `| j-1 | lane-1 | feat/x | ${sha} | running | \`git ls-remote\` | notify on launch | wait |`,
+  `| j-1 | lane-1 | feat/x | ${sha} | running | \`git ls-remote\` | notify on launch | run-42 | wait |`,
   '', '## Waiting on the operator', ''].join('\n');
 const rows = handoff.parseInFlight(sample);
 need(rows.length === 1 && rows[0].branch === 'feat/x' && rows[0].sha === sha,
@@ -70,6 +89,7 @@ need(!/ork's notification hooks surface both/.test(chain), 'chain-patterns: stil
 need(/Not for learning that delegated work finished/.test(chain), 'chain-patterns Pattern 5: no warning against cron for completion');
 need(/## When NOT to use cron/.test(cron), 'cron-monitoring.md: no "When NOT to use cron" section');
 need(!/\*\*Adopted:\*\* ork's `notification\//.test(doctor), 'doctor version-compatibility: still says ork adopted Notification agent events');
+need(/fires only while agent view is open in a terminal/.test(doctor), 'doctor: agent_completed needs an open agent view, not stated');
 
 for (const f of failures) console.log(`FAIL ${f}`);
 if (failures.length) process.exit(1);
