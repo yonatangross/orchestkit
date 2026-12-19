@@ -66,12 +66,20 @@ Two lanes must never edit the same checkout.
 
 ## 6. The inbox and the beat
 
-Lanes talk to you in the five words (`SKILL.md`), and write one report when they finish or get stuck. You work in beats: a short pass you run when a report arrives, when the operator speaks, or on a timer (every 30 minutes is a good start).
+Lanes talk to you in the five words (`SKILL.md`), and write one report when they finish or get stuck. You work in beats: a short pass you run when a lane's completion notice arrives, when the operator speaks, or on a heartbeat timer.
+
+**Completion is an event, not a beat.** Learning that a lane finished must not depend on you remembering to look:
+
+- Subscribe when you launch: the launch tool's notify-on-completion option, a `notify_when_idle` subscription for a peer session (chain-patterns, cross-session messaging), or the task notification of a background `Agent`. Record it in the lane's In flight row.
+- Where the host has no such option, start one `Monitor` watcher that reads the host's run list and prints one line per finished run, keyed on run id. It discovers lanes from that list each time; you never give it a list.
+- A heartbeat timer (`CronCreate`, `/loop`) fires only while your session is idle, so a long turn delays it. It is a safety net. Its prompt reads the lane list from `<WORK>/STATE.md` and the host; a lane list typed into the prompt misses every lane started after it.
+
+Measured failure this prevents: a conductor's timer carried a hand-written lane list and its read helper showed only lanes changed since the last call, cut to a few hundred characters. Finished lanes sat unread for 30 minutes and longer until a person pointed at them.
 
 Each beat, in this order:
 
 1. **Inbox.** Read every new report. Check each one (section 7), decide the next step, move it to `<WORK>/inbox/done/`. A message that says "ROLL" is a claim about a sha; read it back.
-2. **Lanes.** List every lane. A finished lane whose result is saved gets closed. A failed, blocked or waiting lane gets an owner, a next step and an ETA within 30 minutes. An idle lane with nothing to do gets closed, not left open. Every lane commits or parks its work as a WIP branch before it idles.
+2. **Lanes.** List every lane from the host, not only those that changed since the last beat. Every finished or idle lane with no action in its In flight row is read in full (its final message and report, never a truncated preview) and acted on now. A finished lane whose result is saved gets closed. A failed, blocked or waiting lane gets an owner, a next step and an ETA within 30 minutes. An idle lane with nothing to do gets closed, not left open. Every lane commits or parks its work as a WIP branch before it idles.
 3. **Waiting.** Anything blocked on the operator goes on one list (section 9).
 4. **State.** Update the In flight table and append one line to `<WORK>/STATE.md`: time, what changed, what is next. Read the clock (`date`); never guess the time.
 

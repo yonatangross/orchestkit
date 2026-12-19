@@ -50,11 +50,20 @@ With no argument, print this table and the five words below, then ask which comm
 Run `/ork:memory resume` first when it exists: trust only LIVE lines. Then, in order:
 
 1. Inbox: read every new report in `<WORK>/inbox/`. Check each (verify-live), decide the next step, move it to `inbox/done/`.
-2. Lanes: list every lane. A finished lane whose result is saved gets closed. A failed or stuck lane gets an owner and a next step within 30 minutes. An idle lane with nothing to do gets closed.
+2. Lanes: list every lane from the host's own lane list, not only the ones that changed since the last beat. Any finished or idle lane with no action written in its In flight row is handled now: read its final message in full, then verify, fold, re-brief or close it. A failed or stuck lane gets an owner and a next step within 30 minutes. An idle lane with nothing to do gets closed.
 3. Waiting: anything blocked on the operator goes on one list, with options and your recommendation first.
 4. State: update the In flight table and append one line to `STATE.md`. Read the clock with `date`; never guess the time.
 
 Do not poll a lane by asking "are you done?". Wait for its report or its exit.
+
+### Completion is an event, not a beat
+
+A finished lane must reach you by itself. The beat is a fallback; it is never how you learn that a lane is done.
+
+1. **Subscribe when you launch.** Every lane start asks for a completion notice in the same step: the launch tool's notify-on-completion option when it has one, a `notify_when_idle` subscription for a peer Claude session (chain-patterns, cross-session messaging, has the call and its delivery limits), or the task notification a background `Agent` sends on its own. Write the signal in the lane's In flight row (Completion signal column). A lane with no signal is a launch bug; fix it before the next job.
+2. **No signal on the host: one watcher, started once.** Run one background script under `Monitor` that reads the host's run list (its database, API or status command) and prints one line per finished run, keyed on the run id, so each finished run is reported exactly once. It finds lanes from that list on every check, so a lane started after the watcher is still seen. Never hand it, or a timer prompt, a list of lanes you typed. conduct does not pre-approve `Monitor`, so expect one permission prompt when you start it.
+3. **Read the whole result, then act.** On each notice, read the lane's final message and report in full (never the first N characters, never only "changed since my last look"), then verify, fold, re-brief or close, and write what you did in the In flight row. A notice you did not act on goes on the Waiting list.
+4. **A timer is a heartbeat.** `CronCreate` and `/loop` fire only while your session is idle, so a long turn delays them. Keep one only as a safety net for a lost notice; its prompt says "read `<WORK>/STATE.md` In flight and the host's lane list", never a lane list of its own.
 
 ### brief
 
@@ -86,8 +95,9 @@ A lane never opens a PR, never merges, never touches a tree that is another live
 8. **Operator gates.** Anything public, any money, any secret, any message to a person waits for an explicit yes. Ask in a batch, recommendation first.
 9. **One handoff.** `/ork:memory handoff` plus the In flight table in `STATE.md`. No second handoff file.
 10. **Commit everything.** Every lane commits or pushes before it stops; triage every idle, done or blocked lane within 30 minutes.
-11. **Cheapest model that does the job.** Step up only after a real failure.
-12. **Name VERIFIED and CLAIMED apart.** In progress is not done; failed is failed.
+11. **Completion is an event.** Subscribe to every lane's finish when you launch it; read each finished lane in full and act on it. A timer is a heartbeat, never the only signal, and never carries a lane list.
+12. **Cheapest model that does the job.** Step up only after a real failure.
+13. **Name VERIFIED and CLAIMED apart.** In progress is not done; failed is failed.
 
 If specialists may delegate, keep chains to 3 levels or fewer and flatten independent work to parallel dispatch (chain-patterns, Pattern 9).
 

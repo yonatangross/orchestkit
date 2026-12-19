@@ -136,13 +136,15 @@ CronCreate(
 )
 ```
 
+> **Not for learning that delegated work finished.** A `CronCreate` job (and `/loop`) fires only while the session is idle, so a long busy turn delays it, and a lane list written into its prompt misses every lane started after the job was made. For lanes, subagents and peer sessions, subscribe at launch (a notify-on-completion launch option, `SendMessage(notify_when_idle=true)`, the background task notification) or run one `Monitor` watcher over the host's run list. Keep cron for external state nothing notifies you about, such as CI. See `/ork:conduct`, Completion is an event.
+
 Load patterns: `Read("references/cron-monitoring.md")`
 
 ## Pattern 6: Progressive Output (CC 2.1.76)
 
 Launch agents with `run_in_background=true` and output results as each returns, don't wait for all agents to finish. Gives ~60% faster perceived feedback.
 
-> **Background by default (CC 2.1.198+):** Agent-tool subagents launch in the background even when `run_in_background` is omitted. Pass `run_in_background: false` only when a stage must block on the result before continuing (e.g. a verdict gate ahead of a destructive step). The `Notification` hook fires `agent_needs_input` / `agent_completed` as background agents progress, ork's notification hooks surface both.
+> **Background by default (CC 2.1.198+):** Agent-tool subagents launch in the background even when `run_in_background` is omitted. Pass `run_in_background: false` only when a stage must block on the result before continuing (e.g. a verdict gate ahead of a destructive step). Each background agent's result comes back to the parent as a task notification; that notification is the completion signal. ork registers no `Notification` hook since #5665, so nothing in ork surfaces `agent_completed` for you.
 >
 > **Skill-side twin (CC 2.1.218+):** skills with `context: fork` also background by default; the per-skill opt-out is `background: false` in frontmatter. ork's rule: every `user-invocable: true` fork skill declares it (a human typed the command and is waiting, verdict gates and AskUserQuestion turns need the interactive loop), while model-invoked fork skills deliberately keep the background default, which is the 2.1.218 win. When authoring a pipeline skill, decide this explicitly rather than inheriting whatever the current default is (#3093).
 
@@ -795,6 +797,14 @@ CronCreate(
     3. If errors: alert immediately"
 )
 ```
+
+## When NOT to use cron
+
+Cron is for outside state that cannot notify you (CI, a deploy, a health check). It is the wrong tool for knowing that a lane, subagent or peer session finished:
+
+- A cron job fires only while the session is idle. A conductor busy in a long turn gets the job late, and finished work waits.
+- A prompt that names the lanes to check goes stale the moment a new lane starts after the job was created.
+- Subscribe at launch instead (a notify-on-completion launch option, `SendMessage(notify_when_idle=true)`, the background task notification), or run one `Monitor` watcher that reads the host's run list and prints one line per finished run. Keep a cron job only as a heartbeat that reads the current lane list from its source each time.
 
 ## Best Practices
 
