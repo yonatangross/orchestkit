@@ -41,6 +41,16 @@ export function sdkVersionForCli(cliVersion) {
 }
 
 /**
+ * The public registry tarball for one SDK version. Fetched directly, so no
+ * npm config (registry override, auth, proxy) and no package metadata
+ * request is involved: one GET of a fixed URL.
+ */
+export function sdkTarballUrl(sdkVersion) {
+  if (!/^\d+\.\d+\.\d+$/.test(sdkVersion)) throw new SdkShapeError(`not a version: ${sdkVersion}`);
+  return `https://registry.npmjs.org/${SDK_PACKAGE}/-/claude-agent-sdk-${sdkVersion}.tgz`;
+}
+
+/**
  * Remove block comments and whole-line `//` comments. JSDoc prose carries
  * braces and apostrophes (`{kind:'human'}`, "can't") that would derail the
  * brace and quote walk below. A `//` after code on the same line is left
@@ -78,7 +88,17 @@ export function typeBody(text, name) {
   if (!m) return null;
   const open = m.index + m[0].length - 1;
   const close = matchingBrace(text, open);
-  return close === -1 ? null : text.slice(open, close + 1);
+  if (close === -1) return null;
+  // Only a plain object type is understood. An intersection or union after
+  // the brace (`{...} & {...}`) would carry fields this walk never sees, so
+  // it is refused rather than read in part.
+  const suffix = /^\s*(\S)/.exec(text.slice(close + 1));
+  if (suffix && suffix[1] !== ';') {
+    throw new SdkShapeError(
+      `${name}: unsupported declaration suffix "${suffix[1]}" after the object type (only \`= { ... };\` is read)`,
+    );
+  }
+  return text.slice(open, close + 1);
 }
 
 /**

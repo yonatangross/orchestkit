@@ -115,10 +115,16 @@ export function parsePricingTable(markdown) {
     throw new PricingShapeError('the price table header is not followed by a separator row');
   }
   const rows = [];
-  for (let i = start + 2; i < lines.length; i += 1) {
-    const c = cells(lines[i]);
-    if (!c) break;
+  let i = start + 2;
+  for (; i < lines.length; i += 1) {
+    const line = lines[i];
     const where = `line ${i + 1}`;
+    // The table ends at the first line that does not start with a pipe. A
+    // line that starts with one but does not close is a broken row, not the
+    // end of the table: stopping there would skip every row after it.
+    if (!line.trim().startsWith('|')) break;
+    const c = cells(line);
+    if (!c) throw new PricingShapeError(`malformed table row, no closing pipe (${where})`);
     if (c.length !== EXPECTED_HEADER.length) {
       throw new PricingShapeError(`row has ${c.length} cells, expected ${EXPECTED_HEADER.length} (${where})`);
     }
@@ -133,5 +139,49 @@ export function parsePricingTable(markdown) {
     });
   }
   if (rows.length === 0) throw new PricingShapeError('the price table has no rows');
+  // Markdown folds a non-blank line straight after a table into it as a row,
+  // so text there means the table was not what this parser read.
+  if (i < lines.length && lines[i].trim() !== '') {
+    throw new PricingShapeError(`the price table is followed by a non-blank line (line ${i + 1})`);
+  }
   return rows;
+}
+
+/**
+ * Display names the page may list twice, one row per prompt-size tier. The
+ * first row (prompts up to the threshold) is the base rate the vocab carries;
+ * the second must be the over-threshold row. Any other repeat is ambiguous.
+ */
+export const PROMPT_TIER_MODELS = new Set(['Claude Haiku 5.5']);
+const TIER_UP_TO = /\(for prompts up to [\d,]+ tokens\)\s*$/;
+const TIER_OVER = /\(for prompts over [\d,]+ tokens\)\s*$/;
+
+/**
+ * One row per display name. Returns { rows, skipped } where skipped lists the
+ * over-threshold tier rows that were set aside. Throws PricingShapeError on
+ * any other duplicate, or a tier pair in the wrong form or order.
+ */
+export function baseRows(rows) {
+  const byName = new Map();
+  const skipped = [];
+  for (const row of rows) {
+    const first = byName.get(row.name);
+    if (!first) {
+      byName.set(row.name, row);
+      continue;
+    }
+    const tiered =
+      PROMPT_TIER_MODELS.has(row.name) &&
+      TIER_UP_TO.test(first.rawName) &&
+      TIER_OVER.test(row.rawName) &&
+      !skipped.some((r) => r.name === row.name);
+    if (!tiered) {
+      throw new PricingShapeError(
+        `${row.name} appears twice and is not a recognised prompt-tier pair: ` +
+          `${JSON.stringify(first.rawName)}, ${JSON.stringify(row.rawName)}`,
+      );
+    }
+    skipped.push(row);
+  }
+  return { rows: [...byName.values()], skipped };
 }

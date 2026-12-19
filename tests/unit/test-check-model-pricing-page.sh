@@ -103,6 +103,36 @@ arm "a vocab model whose row left the page is reported unverified, not judged" 0
   'claude-opus-5-5 \| \(none\) \| not on the page' \
   "| Claude Opus 5.5 |" "| Claude Opus 4.1 |"
 
+# ── Codex HOLD on 8a5a34c8: each arm pairs with the control above ─────────
+# 1 (Must): a malformed row must not end the table silently and skip the rest.
+arm "a row without its trailing pipe: CANNOT-OBSERVE" 2 'malformed table row' \
+  "| \$50 / MTok |
+| Claude Haiku 5.5 (for prompts up to" "| \$50 / MTok
+| Claude Haiku 5.5 (for prompts up to"
+arm "text running straight on from the table: CANNOT-OBSERVE" 2 'table is followed by' \
+  "| \$2.50 / MTok |
+" "| \$2.50 / MTok |
+A sentence glued to the table.
+"
+# 4 (Should): duplicates only for the recognised prompt-size tiers, in order.
+arm "a duplicated model row outside the prompt tiers: CANNOT-OBSERVE" 2 'appears twice' \
+  "| Claude Mythos 5 (" "| Claude Opus 5.5 | \$9 / MTok | \$5 / MTok | \$8 / MTok | \$0.20 / MTok | \$20 / MTok |
+| Claude Mythos 5 ("
+arm "prompt tiers in the wrong order: CANNOT-OBSERVE" 2 'appears twice' \
+  "(for prompts up to 100,000 tokens)" "(for prompts over 200,000 tokens)"
+
+# 3 (Must): an unreadable page or vocab is CANNOT-OBSERVE (2), never exit 1,
+# which the workflow labels DRIFT.
+mkdir -p "$FIX/page-dir.md"
+rc=0; run "$FIX/page-dir.md" "$FIX/page-dir.out" || rc=$?
+expect "page path is a directory: CANNOT-OBSERVE" 2 "$FIX/page-dir.out" 'CANNOT-OBSERVE' "$rc"
+mv "$TREE/src/hooks/src/lib/models.vocab.json" "$FIX/vocab.keep"
+mkdir -p "$TREE/src/hooks/src/lib/models.vocab.json"
+rc=0; run "$FIXTURES/page.md" "$FIX/vocab-dir.out" || rc=$?
+expect "vocab path is a directory: CANNOT-OBSERVE" 2 "$FIX/vocab-dir.out" 'CANNOT-OBSERVE' "$rc"
+rmdir "$TREE/src/hooks/src/lib/models.vocab.json"
+mv "$FIX/vocab.keep" "$TREE/src/hooks/src/lib/models.vocab.json"
+
 # Zero-compared also when the page has both rows but the vocab prices neither.
 page="$FIXTURES/page.md"
 printf '{ "pricing": { "other-provider-model": { "input_per_mtok": 1, "output_per_mtok": 2, "cache_read_per_mtok": 0.1, "cache_write_per_mtok": 1 } } }\n' \

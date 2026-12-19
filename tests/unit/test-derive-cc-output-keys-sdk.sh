@@ -165,6 +165,39 @@ arm "member without a hookEventName literal: CANNOT-OBSERVE" 2 \
   "declares no hookEventName: '<Event>' literal" \
   "    hookEventName: 'Stop';" "    hookEventName: string;"
 
+# ── Codex HOLD on 8a5a34c8 ─────────────────────────────────────────────────
+# 2 (Must): a field reached only through an intersection must not be lost;
+# an unsupported declaration suffix is CANNOT-OBSERVE, never a partial read.
+arm "intersection suffix on a variant: CANNOT-OBSERVE" 2 'unsupported declaration' \
+  "    hookEventName: 'Stop';
+    additionalContext?: string;
+};" \
+  "    hookEventName: 'Stop';
+} & {
+    additionalContext?: string;
+};"
+
+# 3 (Must): an unreadable declaration or package file is CANNOT-OBSERVE (2),
+# never an uncaught exception (exit 1, which the workflow labels DRIFT).
+for victim in sdk.d.ts package.json; do
+  sdk="$FIX/sdk-unreadable-${victim%%.*}"
+  make_sdk sdk-clean "$sdk"
+  rm "$sdk/$victim"; mkdir "$sdk/$victim"
+  rc=0; run "$TREE" "$sdk" 2.1.900 "$sdk.out" || rc=$?
+  expect "$victim is a directory: CANNOT-OBSERVE" 2 "$sdk.out" 'CANNOT OBSERVE' "$rc"
+done
+
+# 6 (Should): the tarball is fetched from one explicit public URL.
+url=$(node --input-type=module -e '
+  const m = await import(process.argv[1]);
+  console.log(typeof m.sdkTarballUrl === "function" ? m.sdkTarballUrl("0.3.900") : "missing");
+' "$REPO_ROOT/scripts/lib/cc-sdk-hook-output.mjs")
+if [[ "$url" == "https://registry.npmjs.org/@anthropic-ai/claude-agent-sdk/-/claude-agent-sdk-0.3.900.tgz" ]]; then
+  ok "tarball URL is the exact public registry path"
+else
+  bad "tarball URL: $url"
+fi
+
 # ── The module side of the same arbitration ────────────────────────────────
 TREE2="$FIX/tree-no-exception"
 make_tree "$TREE2"

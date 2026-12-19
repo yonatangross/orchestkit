@@ -51,7 +51,7 @@
  *           `claudeCodeVersion` equals the CLI under test (SDK 0.3.N for CLI
  *           2.1.N; see scripts/lib/cc-sdk-hook-output.mjs). The CLI version
  *           comes from CC_OUTPUT_KEYS_CLI_VERSION or the located binary (never
- *           executed); the tarball is fetched with `npm pack`, or read from
+ *           executed); the tarball is fetched from its public registry URL, or read from
  *           CC_OUTPUT_KEYS_SDK_DIR when set. A version mismatch, a failed fetch
  *           or an unrecognised declaration shape is CANNOT-OBSERVE (exit 2).
  *           Arbitrates EVENTS_WITH_HOOK_EVENT_NAME, EVENTS_WITH_ADDITIONAL_CONTEXT
@@ -79,15 +79,16 @@ import {
   realpathSync,
   rmSync,
   statSync,
+  writeFileSync,
 } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { delimiter, join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import {
-  SDK_PACKAGE,
   SdkShapeError,
   eventsWithField,
   hookOutputContract,
+  sdkTarballUrl,
   sdkVersionForCli,
 } from './lib/cc-sdk-hook-output.mjs';
 
@@ -102,6 +103,7 @@ const EXIT_CANNOT_OBSERVE = 2;
 const EXIT_UNREVIEWED = 3;
 const MAX_SCHEMA_SCAN_CHARS = 64 * 1024;
 const MAX_SCHEMA_CANDIDATES = 128;
+const MAX_SDK_TARBALL_BYTES = 32 * 1024 * 1024; // 0.3.353 measured 1.65 MB
 
 /**
  * Resolve the real binary, not the shim. TWO layouts ship it and only one of
@@ -617,32 +619,35 @@ function cliVersionUnderTest() {
 
 /**
  * Directory holding the SDK's package.json and sdk.d.ts. CC_OUTPUT_KEYS_SDK_DIR
- * is authoritative when set (tests, offline reruns); otherwise `npm pack` the
- * SDK release that matches the CLI into a temp dir. Only the tarball is
- * fetched: no install, no lifecycle scripts.
+ * is authoritative when set (tests, offline reruns); otherwise download the
+ * SDK release that matches the CLI from its fixed public registry URL
+ * (sdkTarballUrl) and unpack the two files. No npm process runs, so no npm
+ * config, registry metadata request, install or lifecycle script is involved.
  */
-function sdkPackageDir(cliVersion) {
+async function sdkPackageDir(cliVersion) {
   const pinned = process.env.CC_OUTPUT_KEYS_SDK_DIR;
   if (pinned) return { dir: pinned, from: 'CC_OUTPUT_KEYS_SDK_DIR' };
   const sdkVersion = sdkVersionForCli(cliVersion);
   if (!sdkVersion) {
     throw new SdkShapeError(`no SDK version mapping for CLI ${cliVersion} (known: 2.1.N to 0.3.N)`);
   }
+  const url = sdkTarballUrl(sdkVersion);
   const work = mkdtempSync(join(tmpdir(), 'ork-cc-sdk-'));
   process.on('exit', () => rmSync(work, { recursive: true, force: true }));
-  const spec = `${SDK_PACKAGE}@${sdkVersion}`;
-  let tarball;
   try {
-    tarball = execFileSync(
-      'npm',
-      ['pack', spec, '--pack-destination', work, '--ignore-scripts', '--silent'],
-      { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] },
-    ).trim().split('\n').pop();
-    execFileSync('tar', ['-xzf', join(work, tarball), '-C', work, 'package/package.json', 'package/sdk.d.ts']);
+    const res = await fetch(url, { signal: AbortSignal.timeout(60_000), redirect: 'error' });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const body = Buffer.from(await res.arrayBuffer());
+    if (body.length > MAX_SDK_TARBALL_BYTES) throw new Error(`tarball is ${body.length} bytes, cap ${MAX_SDK_TARBALL_BYTES}`);
+    const tarball = join(work, 'sdk.tgz');
+    writeFileSync(tarball, body);
+    execFileSync('tar', ['-xzf', tarball, '-C', work, 'package/package.json', 'package/sdk.d.ts'], {
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
   } catch (err) {
-    throw new SdkShapeError(`could not fetch ${spec}: ${String(err.message).split('\n')[0]}`);
+    throw new SdkShapeError(`could not fetch ${url}: ${String(err.message).split('\n')[0]}`);
   }
-  return { dir: join(work, 'package'), from: `npm pack ${spec}` };
+  return { dir: join(work, 'package'), from: url };
 }
 
 async function mainSdk() {
@@ -659,7 +664,7 @@ async function mainSdk() {
   let contract;
   let sdk;
   try {
-    sdk = sdkPackageDir(cli.version);
+    sdk = await sdkPackageDir(cli.version);
     const pkgPath = join(sdk.dir, 'package.json');
     const dtsPath = join(sdk.dir, 'sdk.d.ts');
     if (!existsSync(pkgPath) || !existsSync(dtsPath)) {
@@ -676,7 +681,8 @@ async function mainSdk() {
     sdk.version = pkg.version;
     contract = hookOutputContract(readFileSync(dtsPath, 'utf8'));
   } catch (err) {
-    if (!(err instanceof SdkShapeError) && !(err instanceof SyntaxError)) throw err;
+    // Every failure to read the evidence (shape, JSON, a directory where a
+    // file should be, a permission error) is CANNOT-OBSERVE, never exit 1.
     console.error(`CANNOT OBSERVE: ${err.message}`);
     console.error('  Refusing to report a contract derived from SDK declarations that were not read.');
     process.exit(EXIT_CANNOT_OBSERVE);
@@ -950,4 +956,9 @@ function arbitrateSet({
   };
 }
 
-main();
+// An uncaught exception exits 1, which the workflow reads as DRIFT, a finding
+// this run never made. Anything not classified above is CANNOT-OBSERVE.
+main().catch((err) => {
+  console.error(`CANNOT OBSERVE: unexpected error, nothing was verified: ${err?.stack ?? err}`);
+  process.exit(EXIT_CANNOT_OBSERVE);
+});

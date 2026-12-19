@@ -53,6 +53,7 @@ import {
   DISPLAY_NAME_TO_MODEL_ID,
   PRICING_PAGE_URL,
   PricingShapeError,
+  baseRows,
   parsePricingTable,
 } from './lib/claude-pricing-page.mjs';
 
@@ -252,7 +253,11 @@ async function readPricingPage() {
   const file = process.env.CC_PRICING_DOC_FILE;
   if (file) {
     if (!existsSync(file)) throw new PricingShapeError(`CC_PRICING_DOC_FILE is not a file: ${file}`);
-    return { text: readFileSync(file, 'utf8'), from: file };
+    try {
+      return { text: readFileSync(file, 'utf8'), from: file };
+    } catch (err) {
+      throw new PricingShapeError(`cannot read CC_PRICING_DOC_FILE ${file}: ${err.message}`);
+    }
   }
   let res;
   try {
@@ -261,15 +266,20 @@ async function readPricingPage() {
     throw new PricingShapeError(`fetch ${PRICING_PAGE_URL} failed: ${err.message}`);
   }
   if (!res.ok) throw new PricingShapeError(`fetch ${PRICING_PAGE_URL} answered HTTP ${res.status}`);
-  return { text: await res.text(), from: PRICING_PAGE_URL };
+  try {
+    return { text: await res.text(), from: PRICING_PAGE_URL };
+  } catch (err) {
+    throw new PricingShapeError(`reading the body of ${PRICING_PAGE_URL} failed: ${err.message}`);
+  }
 }
 
 async function mainDocs() {
   let page;
   let rows;
+  let skipped;
   try {
     page = await readPricingPage();
-    rows = parsePricingTable(page.text);
+    ({ rows, skipped } = baseRows(parsePricingTable(page.text)));
   } catch (err) {
     if (!(err instanceof PricingShapeError)) throw err;
     console.log(`CANNOT-OBSERVE: ${err.message}`);
@@ -278,18 +288,12 @@ async function mainDocs() {
     return 2;
   }
   const digest = createHash('sha256').update(page.text).digest('hex').slice(0, 12);
-  console.log(`pricing page: ${page.from} (sha256 ${digest}), ${rows.length} table rows`);
+  console.log(`pricing page: ${page.from} (sha256 ${digest}), ${rows.length + skipped.length} table rows`);
+  for (const row of skipped) console.log(`  skipped later row for ${row.name}: ${row.rawName}`);
 
-  // First row per display name wins (Haiku 5.5 lists a long-prompt rate second).
   const byId = new Map();
   const unmapped = [];
-  const seen = new Set();
   for (const row of rows) {
-    if (seen.has(row.name)) {
-      console.log(`  skipped later row for ${row.name}: ${row.rawName}`);
-      continue;
-    }
-    seen.add(row.name);
     if (!DISPLAY_NAME_TO_MODEL_ID.has(row.name)) {
       unmapped.push(row.name);
       continue;
@@ -298,7 +302,13 @@ async function mainDocs() {
     if (id) byId.set(id, row);
   }
 
-  const vocab = JSON.parse(readFileSync(VOCAB_PATH, 'utf8'));
+  let vocab;
+  try {
+    vocab = JSON.parse(readFileSync(VOCAB_PATH, 'utf8'));
+  } catch (err) {
+    console.log(`CANNOT-OBSERVE: cannot read ${VOCAB_PATH}: ${err.message}`);
+    return 2;
+  }
   const pricing = vocab.pricing ?? {};
   let drift = 0;
   let compared = 0;
@@ -355,5 +365,11 @@ async function main() {
   return 2;
 }
 
-const rc = await main();
+// Any failure not classified above (a read error in either source, a bug) is
+// CANNOT-OBSERVE. An uncaught exception exits 1, which the workflow reads as
+// DRIFT, a finding this run never made.
+const rc = await main().catch((err) => {
+  console.log(`CANNOT-OBSERVE: unexpected error, nothing was verified: ${err?.stack ?? err}`);
+  return 2;
+});
 process.exit(CHECK ? rc : 0);
