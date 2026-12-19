@@ -118,6 +118,16 @@ export function catalogRows(buf) {
   return rows;
 }
 
+/**
+ * True when the binary holds a Bun bytecode module (`// @bun @bytecode`).
+ * Since CC 2.1.351 at the latest the CLI ships that way with its source text
+ * stripped, which is why the two literals above stopped matching. Used only to
+ * name the cause of a CANNOT-OBSERVE; it never turns one into a pass.
+ */
+export function shipsBytecodeOnly(buf) {
+  return buf.indexOf(Buffer.from('// @bun @bytecode')) !== -1;
+}
+
 function near(a, b) {
   return Math.abs(a - b) < EPS;
 }
@@ -134,6 +144,12 @@ function main() {
   console.log(`binary: ${bin.path} (${bin.version}), ${buf.length} bytes, ${tiers.size} pricing tiers, ${rows.size} priced catalog rows`);
   if (tiers.size === 0 || rows.size === 0) {
     console.log('CANNOT-OBSERVE: the `pricing_tiers:{…}` table or the `{id:"claude-…",…pricing:"…"}` rows were not found; the catalog layout changed.');
+    if (shipsBytecodeOnly(buf)) {
+      console.log('  The binary carries a Bun bytecode module ("// @bun @bytecode") and no source-form table:');
+      console.log('  CC ships its CLI as bytecode with the source stripped, so tier and model names exist only');
+      console.log('  as string atoms and the tier prices as bytecode constants. A pattern cannot recover them;');
+      console.log('  this check needs another evidence source.');
+    }
     return 2;
   }
   console.log(`tiers: ${[...tiers.keys()].join(', ')}`);
