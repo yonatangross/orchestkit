@@ -921,7 +921,7 @@ jobs:
       - name: Run vitest
         shell: bash
         working-directory: src/hooks
-        run: npx vitest run --reporter=verbose --shard=${{ matrix.shard }} --retry 2
+        run: npx vitest run --reporter=verbose --shard=${{ matrix.shard }} --reporter=./scripts/vitest-flaky-reporter.mjs --retry 2
 
       # The hooks run on the user's own Node, not the suite's. Once, on shard 1: install the floor Node and
       # start the real runner for every registered hook against the bundles built above (no vitest, no
