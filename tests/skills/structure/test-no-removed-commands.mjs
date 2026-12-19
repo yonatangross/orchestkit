@@ -51,13 +51,6 @@ const HISTORY = [
   'docs/site/__tests__/site-command-drift.test.ts', // cites the 2026-12-05 audit
   'scripts/check-readme-commands.mjs', // cites the #3183 incident
   '.github/workflows/plugin-validation.yml', // cites the #3183 incident in a comment
-  // Registered Remotion compositions whose subject IS a removed skill. They are
-  // live (Root.tsx renders them), so they are listed by name, not by folder.
-  // Proposal, not done here: retire the three compositions and their rendered
-  // videos in a demo PR, then delete these three lines.
-  'orchestkit-demos/src/components/configs/explore-demo.ts',
-  'orchestkit-demos/src/components/configs/configure-demo.ts',
-  'orchestkit-demos/src/components/configs/demo-producer-demo.ts',
 ];
 // Files that are history only from a marker line on. Before the marker the file
 // is live documentation and is checked like any other.

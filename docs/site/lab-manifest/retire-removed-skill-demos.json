@@ -1,0 +1,12 @@
+{
+  "slug": "retire-removed-skill-demos",
+  "source": "docs/chore--retire-removed-demos/index.html",
+  "title": "Retired demos for removed skills",
+  "description": "Compare the demo compositions before and after removing the three that advertised the explore, configure and demo-producer skills.",
+  "tags": [
+    "demos",
+    "skills",
+    "cleanup"
+  ],
+  "date": "2026-12-19"
+}
