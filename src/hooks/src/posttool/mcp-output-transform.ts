@@ -204,7 +204,45 @@ const SECRET_PATTERNS: readonly RegExp[] = [
  * a false positive only detours that one output to the 0600 session file.
  */
 export function looksSecretBearing(text: string): boolean {
-  return SECRET_PATTERNS.some((re) => re.test(text));
+  return SECRET_PATTERNS.some((re) => re.test(text)) || maskCredentialPairs(text) !== text;
+}
+
+/**
+ * Credential names that a key and value pair can carry in a separate field
+ * (#5869): Postman `{"key":"x-api-key","value":"…"}`, AWS and HAR
+ * `{"Name":"Authorization","Value":"…"}`. The name field holds only the name,
+ * so CREDENTIAL_PARAM_RE (name, separator, value in one run) never matches and
+ * the value carries no SECRET_PATTERNS prefix of its own. Exact names only,
+ * case-insensitive: a field named `token_count` is not a credential.
+ */
+const PAIR_CREDENTIAL_NAME_RE =
+  /^(?:(?:proxy-)?authorization|x-api-key|api[-_]?key|x-auth-token|auth[-_]?token|access[-_]?token|refresh[-_]?token|id[-_]?token|session[-_]?token|security[-_]?token|x-amz-security-token|x-goog-api-key|client[-_]?secret|secret|password|passwd|cookie|set-cookie|private[-_]?key)$/i;
+
+/**
+ * Mask the value of every flat object whose `key` or `name` field (any case)
+ * names a credential, in either field order. Plain JSON and JSON escaped once
+ * inside a string (`{\"key\":…}`) are both read; the quote style of the name
+ * field must match the value field's. Objects with nested braces are not read.
+ * Returns the input unchanged when nothing matched, which looksSecretBearing
+ * uses as its detector.
+ */
+function maskCredentialPairs(text: string): string {
+  if (!/"(?:key|name)\\?"/i.test(text)) return text;
+  return text.replace(/\{[^{}]{0,4096}\}/g, (obj) => {
+    for (const q of ['"', '\\"']) {
+      const qs = q === '"' ? '"' : '\\\\"';
+      const nameRe = new RegExp(`${qs}(?:key|name)${qs}\\s*:\\s*${qs}([^"\\\\]{1,64})${qs}`, 'i');
+      const named = nameRe.exec(obj);
+      if (!named || !PAIR_CREDENTIAL_NAME_RE.test(named[1])) continue;
+      // The value body: anything but its closing quote. Plain JSON allows
+      // backslash escapes in it; the escaped form ends at the first \".
+      const body = q === '"' ? '(?:[^"\\\\]|\\\\.)+' : '(?:(?!\\\\")[^}])+';
+      const valueRe = new RegExp(`(${qs}value${qs}\\s*:\\s*${qs})${body}(${qs})`, 'gi');
+      const masked = obj.replace(valueRe, '$1[REDACTED:credential]$2');
+      if (masked !== obj) return masked;
+    }
+    return obj;
+  });
 }
 
 /**
@@ -233,7 +271,7 @@ function scrubSecrets(text: string): string {
     const flags = re.flags.includes('g') ? re.flags : `${re.flags}g`;
     out = out.replace(new RegExp(re.source, flags), '[REDACTED:credential]');
   }
-  return out.replace(CREDENTIAL_PARAM_RE, '$1[REDACTED:credential]');
+  return maskCredentialPairs(out.replace(CREDENTIAL_PARAM_RE, '$1[REDACTED:credential]'));
 }
 
 // -----------------------------------------------------------------------------
@@ -384,6 +422,49 @@ function truncateOutput(
 }
 
 /**
+ * How far either side of a block boundary a split credential is looked for.
+ * Wider than the longest SECRET_PATTERNS match this needs to catch (a JWT or a
+ * bearer token), and it keeps the check linear in the number of blocks.
+ */
+const SPLIT_WINDOW = 512;
+
+/**
+ * Mask a credential that one text block ends and the next begins (#5869).
+ * The blocks are joined with a newline, which ends every SECRET_PATTERNS match,
+ * so neither half is detected or scrubbed and both reach the transcript. Each
+ * boundary is read with the blocks joined directly; a match that crosses it is
+ * replaced on both sides. A credential wholly inside one block is left to the
+ * normal path.
+ */
+function maskSplitSecrets(texts: string[]): string[] {
+  const out = [...texts];
+  for (let i = 0; i < out.length - 1; i++) {
+    const left = out[i].slice(-SPLIT_WINDOW);
+    const right = out[i + 1].slice(0, SPLIT_WINDOW);
+    const joined = left + right;
+    let cutLeft = left.length;
+    let cutRight = 0;
+    for (const re of SECRET_PATTERNS) {
+      const flags = re.flags.includes('g') ? re.flags : `${re.flags}g`;
+      for (const m of joined.matchAll(new RegExp(re.source, flags))) {
+        const start = m.index;
+        const end = start + m[0].length;
+        if (start < left.length && end > left.length) {
+          cutLeft = Math.min(cutLeft, start);
+          cutRight = Math.max(cutRight, end - left.length);
+        }
+      }
+    }
+    if (cutLeft < left.length) {
+      const keep = out[i].length - left.length + cutLeft;
+      out[i] = `${out[i].slice(0, keep)}[REDACTED:credential]`;
+      out[i + 1] = `[REDACTED:credential]${out[i + 1].slice(cutRight)}`;
+    }
+  }
+  return out;
+}
+
+/**
  * Stringify tool_output to a string for processing.
  * MCP results can be string or structured content blocks.
  */
@@ -399,7 +480,7 @@ function stringifyOutput(output: unknown): string | null {
         return (block as Record<string, unknown>).type === 'text';
       })
       .map((block: Record<string, unknown>) => String(block.text || ''));
-    return texts.length > 0 ? texts.join('\n') : JSON.stringify(output);
+    return texts.length > 0 ? maskSplitSecrets(texts).join('\n') : JSON.stringify(output);
   }
 
   // Fallback: serialize to JSON

@@ -653,6 +653,72 @@ describe('posttool/mcp-output-transform', () => {
   });
 
   // ===========================================================================
+  // Key and value pairs, and credentials split across blocks (#5869)
+  // ===========================================================================
+
+  describe('credential shapes the parameter list misses (#5869)', () => {
+    beforeEach(() => {
+      // The default: nothing is stored, the result is masked and cut.
+      delete process.env.CLAUDE_PLUGIN_OPTION_MCP_KEEP_SECRET_RESULTS;
+    });
+
+    // A value with no SECRET_PATTERNS prefix, so only the pair shape can catch it.
+    const value = `zq8${'Kp4Lm9'.repeat(6)}`;
+    const pad = 'P'.repeat(3000);
+    const run = (toolOutput: unknown) =>
+      String(
+        mcpOutputTransform(createInput({ tool_response: toolOutput, session_id: '' }), testCtx)
+          .hookSpecificOutput?.updatedToolOutput,
+      );
+
+    test.each([
+      ['Postman key/value', `{"key":"x-api-key","value":"${value}","type":"text"}`],
+      ['AWS Name/Value', `{"Name":"Authorization","Value":"${value}"}`],
+      ['value before name', `{"value":"${value}","name":"Cookie"}`],
+      ['JSON escaped inside a string', `{\\"key\\":\\"api_key\\",\\"value\\":\\"${value}\\"}`],
+    ])('masks the value of a %s pair', (_label, pair) => {
+      const output = run(`${pair}${pad}`);
+      expect(output).not.toContain(value);
+      expect(output).toContain('[REDACTED:credential]');
+      expect(output).toContain('it held a credential');
+    });
+
+    test('a pair whose name is not a credential is left alone', () => {
+      const pair = `{"key":"Content-Type","value":"${value}"}`;
+      expect(looksSecretBearing(pair)).toBe(false);
+      const output = run(`${pair}${pad}`);
+      expect(output).toContain(value);
+      expect(output).not.toContain('[REDACTED:credential]');
+    });
+
+    test('a name that only contains a credential word is not a credential', () => {
+      expect(looksSecretBearing(`{"name":"token_count","value":"${value}"}`)).toBe(false);
+    });
+
+    test('a credential split across two text blocks is masked on both sides', () => {
+      const token = FAKE_AWS_TEMP_KEY_IDS.middleStash;
+      const head = token.slice(0, 10);
+      const tail = token.slice(10);
+      const output = run([
+        { type: 'text', text: `${'x'.repeat(100)} ${head}` },
+        { type: 'text', text: `${tail} ${'y'.repeat(3000)}` },
+      ]);
+      expect(output).not.toContain(head);
+      expect(output).not.toContain(tail);
+      expect(output).toContain('[REDACTED:credential]');
+    });
+
+    test('text blocks that hold no credential are joined unchanged', () => {
+      const output = run([
+        { type: 'text', text: `${'x'.repeat(100)} ASIA` },
+        { type: 'text', text: `docs ${'y'.repeat(3000)}` },
+      ]);
+      expect(output).toContain('ASIA\ndocs');
+      expect(output).not.toContain('[REDACTED:credential]');
+    });
+  });
+
+  // ===========================================================================
   // Input format handling
   // ===========================================================================
 
