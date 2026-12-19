@@ -27,7 +27,7 @@ export function annotation({ file, name, retries }) {
 }
 
 export function summaryTable(flaky) {
-  const cell = (s) => String(s).replace(/\|/g, '\\|').replace(/\r?\n/g, ' ');
+  const cell = (s) => String(s).replace(/\|/g, '\\|').replace(/\r\n|\r|\n/g, ' ');
   const rows = flaky.map((f) => `| ${cell(f.file)} | ${cell(f.name)} | ${f.retries} |`);
   return ['### Flaky tests (passed only on a retry)', '', '| File | Test | Retries |', '|---|---|---|', ...rows, ''].join('\n');
 }
@@ -50,9 +50,16 @@ export default class FlakyReporter {
     });
   }
 
+  // Reporting must never change the run's result: vitest awaits reporter
+  // callbacks, so an exception here would fail a passing run. A failed write
+  // is reported on stderr and dropped.
   onTestRunEnd() {
     if (this.flaky.length === 0) return;
-    for (const f of this.flaky) this.write(annotation(f));
-    if (this.summaryPath) appendFileSync(this.summaryPath, `${summaryTable(this.flaky)}\n`);
+    try {
+      for (const f of this.flaky) this.write(annotation(f));
+      if (this.summaryPath) appendFileSync(this.summaryPath, `${summaryTable(this.flaky)}\n`);
+    } catch (error) {
+      process.stderr.write(`vitest-flaky-reporter: could not write the flaky test report: ${error?.message ?? error}\n`);
+    }
   }
 }
