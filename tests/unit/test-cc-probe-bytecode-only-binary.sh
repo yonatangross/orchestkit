@@ -18,6 +18,10 @@
 # observed layout; no bytes are copied from the CC binary.
 set -euo pipefail
 
+# The bytecode messages belong to the binary evidence source, which is no
+# longer the default for either script.
+export CC_PROBE_SOURCE=binary
+
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 DERIVE="$REPO_ROOT/scripts/derive-cc-output-keys.mjs"
 PRICING="$REPO_ROOT/scripts/check-model-pricing-tiers.mjs"

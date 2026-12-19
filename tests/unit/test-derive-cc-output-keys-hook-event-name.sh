@@ -16,6 +16,10 @@
 # with PostCompact planted back as a reviewed exception (cases 4 and 5).
 set -euo pipefail
 
+# This file exercises the binary evidence source; the SDK source (the default
+# since CC 2.1.351 went bytecode-only) is covered by test-derive-cc-output-keys-sdk.sh.
+export CC_PROBE_SOURCE=binary
+
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 SCRIPT="$REPO_ROOT/scripts/derive-cc-output-keys.mjs"
 GEN_SRC="$REPO_ROOT/src/hooks/bin/cc-output-keys.generated.mjs"
@@ -27,6 +31,8 @@ trap cleanup EXIT
 
 mkdir -p "$FIX/tree/scripts" "$FIX/tree/src/hooks/bin" "$FIX/tree/spec" "$FIX/bin" "$FIX/empty-bin" "$FIX/home"
 cp "$SCRIPT" "$FIX/tree/scripts/"
+mkdir -p "$FIX/tree/scripts/lib"
+cp "$REPO_ROOT/scripts/lib/cc-sdk-hook-output.mjs" "$FIX/tree/scripts/lib/"
 cp "$GEN_SRC" "$FIX/tree/src/hooks/bin/"
 cp "$SPEC_SRC" "$FIX/tree/spec/"
 

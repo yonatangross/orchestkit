@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Derive the CC hook-output key contract from the shipped binary.
+ * Derive the CC hook-output key contract from what CC ships (SDK types or binary).
  *
  * WHY
  *
@@ -45,6 +45,23 @@
  * R("...") literal. Empty today: its one entry, PostCompact, was removed after
  * a live run showed Claude Code rejecting the envelope.
  *
+ * EVIDENCE SOURCES (--source, or CC_PROBE_SOURCE; default sdk)
+ *
+ *   sdk     The Agent SDK's sdk.d.ts, from the npm release whose package.json
+ *           `claudeCodeVersion` equals the CLI under test (SDK 0.3.N for CLI
+ *           2.1.N; see scripts/lib/cc-sdk-hook-output.mjs). The CLI version
+ *           comes from CC_OUTPUT_KEYS_CLI_VERSION or the located binary (never
+ *           executed); the tarball is fetched with `npm pack`, or read from
+ *           CC_OUTPUT_KEYS_SDK_DIR when set. A version mismatch, a failed fetch
+ *           or an unrecognised declaration shape is CANNOT-OBSERVE (exit 2).
+ *           Arbitrates EVENTS_WITH_HOOK_EVENT_NAME, EVENTS_WITH_ADDITIONAL_CONTEXT
+ *           and, new with this source, KEY_EVENTS against the declared
+ *           hookSpecificOutput union. Declared types are schema-class evidence:
+ *           they never retire a trace-and-observe reviewed exception.
+ *   binary  The original scan of the CLI binary below. From CC 2.1.351 the
+ *           CLI ships as Bun bytecode and this source is CANNOT-OBSERVE; it
+ *           stays for older CLIs and for reproducing older evidence records.
+ *
  * WHERE IT RUNS
  *
  * Locally and on workflow_dispatch, NEVER in ci.yml — ci.yml does not install
@@ -54,10 +71,25 @@
  */
 
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync, readdirSync, realpathSync, statSync } from 'node:fs';
-import { homedir } from 'node:os';
+import {
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  realpathSync,
+  rmSync,
+  statSync,
+} from 'node:fs';
+import { homedir, tmpdir } from 'node:os';
 import { delimiter, join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import {
+  SDK_PACKAGE,
+  SdkShapeError,
+  eventsWithField,
+  hookOutputContract,
+  sdkVersionForCli,
+} from './lib/cc-sdk-hook-output.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = join(HERE, '..');
@@ -398,7 +430,7 @@ function requireSpec() {
   }
 }
 
-async function main() {
+async function mainBinary() {
   const check = process.argv.includes('--check');
   if (check) requireSpec();
 
@@ -550,6 +582,242 @@ async function main() {
 }
 
 /**
+ * Pick the evidence source. `sdk` (default) reads the Agent SDK declarations;
+ * `binary` is the original scan, still right for CLIs up to 2.1.350 and for
+ * reproducing an older evidence record. `--source <name>` wins over the
+ * CC_PROBE_SOURCE environment variable.
+ */
+function selectedSource() {
+  const i = process.argv.indexOf('--source');
+  const requested = i !== -1 ? process.argv[i + 1] : process.env.CC_PROBE_SOURCE;
+  return requested || 'sdk';
+}
+
+async function main() {
+  const source = selectedSource();
+  if (source === 'binary') return mainBinary();
+  if (source === 'sdk') return mainSdk();
+  console.error(`CANNOT OBSERVE: unknown evidence source "${source}" (expected sdk or binary).`);
+  process.exit(EXIT_CANNOT_OBSERVE);
+}
+
+/**
+ * The CLI version under test: CC_OUTPUT_KEYS_CLI_VERSION when set, else the
+ * version of the installed binary (CC_OUTPUT_KEYS_BINARY, then the two known
+ * layouts). The binary is located, never executed.
+ */
+function cliVersionUnderTest() {
+  const pinned = process.env.CC_OUTPUT_KEYS_CLI_VERSION;
+  if (pinned) return { version: pinned, from: 'CC_OUTPUT_KEYS_CLI_VERSION' };
+  const requestedBinary = process.env.CC_OUTPUT_KEYS_BINARY;
+  const bin = requestedBinary ? binaryFromOverride(requestedBinary) : findBinary();
+  if (!bin || bin.version === 'unknown') return null;
+  return { version: bin.version, from: bin.path };
+}
+
+/**
+ * Directory holding the SDK's package.json and sdk.d.ts. CC_OUTPUT_KEYS_SDK_DIR
+ * is authoritative when set (tests, offline reruns); otherwise `npm pack` the
+ * SDK release that matches the CLI into a temp dir. Only the tarball is
+ * fetched: no install, no lifecycle scripts.
+ */
+function sdkPackageDir(cliVersion) {
+  const pinned = process.env.CC_OUTPUT_KEYS_SDK_DIR;
+  if (pinned) return { dir: pinned, from: 'CC_OUTPUT_KEYS_SDK_DIR' };
+  const sdkVersion = sdkVersionForCli(cliVersion);
+  if (!sdkVersion) {
+    throw new SdkShapeError(`no SDK version mapping for CLI ${cliVersion} (known: 2.1.N to 0.3.N)`);
+  }
+  const work = mkdtempSync(join(tmpdir(), 'ork-cc-sdk-'));
+  process.on('exit', () => rmSync(work, { recursive: true, force: true }));
+  const spec = `${SDK_PACKAGE}@${sdkVersion}`;
+  let tarball;
+  try {
+    tarball = execFileSync(
+      'npm',
+      ['pack', spec, '--pack-destination', work, '--ignore-scripts', '--silent'],
+      { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] },
+    ).trim().split('\n').pop();
+    execFileSync('tar', ['-xzf', join(work, tarball), '-C', work, 'package/package.json', 'package/sdk.d.ts']);
+  } catch (err) {
+    throw new SdkShapeError(`could not fetch ${spec}: ${String(err.message).split('\n')[0]}`);
+  }
+  return { dir: join(work, 'package'), from: `npm pack ${spec}` };
+}
+
+async function mainSdk() {
+  const check = process.argv.includes('--check');
+  if (check) requireSpec();
+
+  const cli = cliVersionUnderTest();
+  if (!cli) {
+    console.error('CANNOT OBSERVE: no Claude Code version to lock the SDK declarations to.');
+    console.error('  Set CC_OUTPUT_KEYS_CLI_VERSION, or install CC where the binary lookup finds it.');
+    process.exit(EXIT_CANNOT_OBSERVE);
+  }
+
+  let contract;
+  let sdk;
+  try {
+    sdk = sdkPackageDir(cli.version);
+    const pkgPath = join(sdk.dir, 'package.json');
+    const dtsPath = join(sdk.dir, 'sdk.d.ts');
+    if (!existsSync(pkgPath) || !existsSync(dtsPath)) {
+      throw new SdkShapeError(`${sdk.dir} lacks package.json or sdk.d.ts`);
+    }
+    const pkg = JSON.parse(readFileSync(pkgPath, 'utf8'));
+    // The version lock: the declarations must be the ones shipped for this CLI.
+    if (pkg.claudeCodeVersion !== cli.version) {
+      throw new SdkShapeError(
+        `SDK ${pkg.version} declares claudeCodeVersion ${pkg.claudeCodeVersion ?? '(none)'}, ` +
+          `the CLI under test is ${cli.version}`,
+      );
+    }
+    sdk.version = pkg.version;
+    contract = hookOutputContract(readFileSync(dtsPath, 'utf8'));
+  } catch (err) {
+    if (!(err instanceof SdkShapeError) && !(err instanceof SyntaxError)) throw err;
+    console.error(`CANNOT OBSERVE: ${err.message}`);
+    console.error('  Refusing to report a contract derived from SDK declarations that were not read.');
+    process.exit(EXIT_CANNOT_OBSERVE);
+  }
+
+  const sourceName = `SDK ${sdk.version} (CC ${cli.version})`;
+  const sdkHookEventName = new Set(contract.keys());
+  const sdkAdditionalContext = eventsWithField(contract, 'additionalContext');
+  console.log(`evidence: ${sourceName}, sdk.d.ts from ${sdk.from}, CLI version from ${cli.from}`);
+  console.log(`${sourceName} - hookSpecificOutput union members (hookEventName):`);
+  for (const e of [...sdkHookEventName].sort()) console.log(`  ${e}`);
+  console.log(`${sourceName} - variants that declare additionalContext:`);
+  for (const e of [...sdkAdditionalContext].sort()) console.log(`  ${e}`);
+
+  if (!check) {
+    console.log('\n(run with check mode to compare against the generated module)');
+    process.exit(EXIT_OK);
+  }
+
+  let generated;
+  try {
+    generated = await import(pathToFileURL(GENERATED).href + `?t=${process.hrtime.bigint()}`);
+  } catch (err) {
+    console.error(`CANNOT OBSERVE: failed to import ${GENERATED} - ${err.message}`);
+    process.exit(EXIT_CANNOT_OBSERVE);
+  }
+  const setOrEmpty = (v) => (v instanceof Set ? v : new Set());
+  const reviewedAdditionalContext = setOrEmpty(generated.ADDITIONAL_CONTEXT_REVIEWED_EXCEPTIONS);
+  const schemaAcceptedAdditionalContext = setOrEmpty(generated.ADDITIONAL_CONTEXT_SCHEMA_ACCEPTED);
+
+  // Schema-accepted entries must still be declared; the overlap rule holds as
+  // in binary mode. No STALE notice: a declared type is schema-class evidence,
+  // the same class as these entries, so it never supersedes them.
+  const acSchemaEvidence = inspectAdditionalContextSchemaEvidence({
+    schemaAccepted: schemaAcceptedAdditionalContext,
+    reviewedExceptions: reviewedAdditionalContext,
+    schemaEvents: sdkAdditionalContext,
+    corroboratedEvents: new Set(),
+  });
+  printSchemaEvidence(schemaAcceptedAdditionalContext, sdkAdditionalContext, `the ${sourceName} declared variant`);
+
+  const acDrift = arbitrateSet({
+    label: 'EVENTS_WITH_ADDITIONAL_CONTEXT',
+    key: 'additionalContext',
+    allowed: generated.EVENTS_WITH_ADDITIONAL_CONTEXT,
+    binaryEvents: sdkAdditionalContext,
+    reviewedExceptions: reviewedAdditionalContext,
+    schemaAccepted: schemaAcceptedAdditionalContext,
+    sourceName,
+    staleNotice: false,
+    missingHint: 'The guard would STRIP output the SDK declares on those events.',
+    unreviewedHint:
+      'Either settle by trace-and-observe and add to ADDITIONAL_CONTEXT_REVIEWED_EXCEPTIONS,\n' +
+      'or remove the entry from EVENTS_WITH_ADDITIONAL_CONTEXT if it is not actually supported.',
+    reviewedLogHint: 'CONFIRMED by trace-and-observe (reviewed exception):',
+    schemaAcceptedLogHint: 'ACCEPTED BY SCHEMA (schema_accepted):',
+  });
+
+  const henDrift = arbitrateSet({
+    label: 'EVENTS_WITH_HOOK_EVENT_NAME',
+    key: 'hookEventName',
+    allowed: generated.EVENTS_WITH_HOOK_EVENT_NAME,
+    binaryEvents: sdkHookEventName,
+    reviewedExceptions: setOrEmpty(generated.HOOK_EVENT_NAME_REVIEWED_EXCEPTIONS),
+    sourceName,
+    missingHint: 'The guard would DROP the whole hookSpecificOutput envelope on those events.',
+    unreviewedHint:
+      'Either settle the event with independent evidence and add it to\n' +
+      'HOOK_EVENT_NAME_REVIEWED_EXCEPTIONS, or remove it from EVENTS_WITH_HOOK_EVENT_NAME.',
+    reviewedLogHint:
+      'CONFIRMED without an SDK union member (reviewed exception,\n' +
+      'see spec/cc-output-keys.spec.yml events_with_hook_specific_output_reviewed_exceptions):',
+  });
+
+  const keyDrift = arbitrateKeyEvents(generated.KEY_EVENTS, contract, sourceName);
+  reportUnverifiedKeys(setOrEmpty(generated.UNVERIFIED_KEYS), contract, sourceName);
+
+  if (acDrift.cannotObserve || henDrift.cannotObserve || keyDrift.cannotObserve) {
+    process.exit(EXIT_CANNOT_OBSERVE);
+  }
+  if (acDrift.missing || henDrift.missing || keyDrift.missing) process.exit(EXIT_DRIFT);
+  if (acDrift.unreviewed || henDrift.unreviewed || keyDrift.unreviewed || acSchemaEvidence.invalid) {
+    process.exit(EXIT_UNREVIEWED);
+  }
+  console.log(`\nOK: EVENTS_WITH_ADDITIONAL_CONTEXT, EVENTS_WITH_HOOK_EVENT_NAME and KEY_EVENTS`);
+  console.log(`match ${sourceName} (every declared pair present; every undeclared entry reviewed).`);
+  process.exit(EXIT_OK);
+}
+
+/**
+ * KEY_EVENTS against the declared variants, both directions, one key at a
+ * time. Only keys KEY_EVENTS tracks are judged: a field the SDK declares and
+ * we never track is not drift. A declared (key, event) pair we lack is DRIFT
+ * (exit 1: the recorded contract is missing a pair; output-guard.mjs does not
+ * read KEY_EVENTS today, so nothing is stripped at runtime). A pair we assert
+ * and the SDK does not declare is UNREVIEWED (exit 3): KEY_EVENTS has no
+ * reviewed-exception set, so a human settles it.
+ */
+function arbitrateKeyEvents(keyEvents, contract, sourceName) {
+  if (!(keyEvents instanceof Map) || keyEvents.size === 0) {
+    console.error('CANNOT OBSERVE: KEY_EVENTS is not a non-empty Map.');
+    return { cannotObserve: true };
+  }
+  let missing = false;
+  let unreviewed = false;
+  let pairs = 0;
+  let matched = 0;
+  for (const [key, ours] of [...keyEvents].sort(([a], [b]) => a.localeCompare(b))) {
+    const declared = eventsWithField(contract, key);
+    pairs += ours.size;
+    const lacking = [...declared].filter((e) => !ours.has(e)).sort();
+    const undeclared = [...ours].filter((e) => !declared.has(e)).sort();
+    matched += ours.size - undeclared.length;
+    if (lacking.length > 0) {
+      missing = true;
+      console.error(`\nDRIFT [KEY_EVENTS / key=${key}]: ${sourceName} declares it on events KEY_EVENTS lacks:`);
+      for (const e of lacking) console.error(`  ${e}`);
+      console.error('The recorded contract omits a pair the SDK declares. Settle in spec/cc-output-keys.spec.yml first.');
+    }
+    if (undeclared.length > 0) {
+      unreviewed = true;
+      console.error(`\nUNREVIEWED [KEY_EVENTS / key=${key}]: KEY_EVENTS asserts it on events ${sourceName} does not declare:`);
+      for (const e of undeclared) console.error(`  ${e}`);
+      console.error('No reviewed exception exists for KEY_EVENTS; settle with evidence or remove the pair.');
+    }
+  }
+  console.log(`\nKEY_EVENTS: ${pairs} (key, event) pairs asserted / ${matched} declared by ${sourceName}`);
+  return { missing, unreviewed };
+}
+
+/** UNVERIFIED_KEYS stay unverified by policy; print where the SDK declares each. */
+function reportUnverifiedKeys(keys, contract, sourceName) {
+  if (keys.size === 0) return;
+  console.log(`\nUNVERIFIED_KEYS (informational, not judged) as direct fields in ${sourceName}:`);
+  for (const key of [...keys].sort()) {
+    const where = [...eventsWithField(contract, key)].sort();
+    console.log(`  ${key}: ${where.length ? where.join(', ') : '(not a direct field of any variant)'}`);
+  }
+}
+
+/**
  * Validate the distinct evidence classes for additionalContext exemptions.
  * Schema acceptance proves parser shape only. Reviewed exceptions require
  * trace-and-observe evidence, so membership in both classes is contradictory.
@@ -587,12 +855,12 @@ function inspectAdditionalContextSchemaEvidence({
   return { invalid: overlap.length > 0 || missingSchema.length > 0 };
 }
 
-function printSchemaEvidence(schemaAccepted, schemaEvents) {
+function printSchemaEvidence(schemaAccepted, schemaEvents, where = 'this binary output-schema variant') {
   console.log('\nSCHEMA EVIDENCE [ADDITIONAL_CONTEXT_SCHEMA_ACCEPTED]:');
   for (const event of [...schemaAccepted].sort()) {
     const verdict = schemaEvents.has(event)
-      ? 'resolved in this binary output-schema variant'
-      : 'MISSING from this binary output-schema variant';
+      ? `resolved in ${where}`
+      : `MISSING from ${where}`;
     console.log(`  ${event}: ${verdict}`);
   }
 }
@@ -617,6 +885,8 @@ function arbitrateSet({
   unreviewedHint,
   reviewedLogHint,
   schemaAcceptedLogHint,
+  sourceName = 'the binary',
+  staleNotice = true,
 }) {
   if (!(allowed instanceof Set) || allowed.size === 0) {
     console.error(`CANNOT OBSERVE: ${label} is not a non-empty Set.`);
@@ -625,7 +895,7 @@ function arbitrateSet({
 
   const missing = [...binaryEvents].filter((e) => !allowed.has(e)).sort();
   if (missing.length > 0) {
-    console.error(`\nDRIFT [${label} / key=${key}]: binary has these events, generated set does not:`);
+    console.error(`\nDRIFT [${label} / key=${key}]: ${sourceName} has these events, generated set does not:`);
     for (const e of missing) console.error(`  ${e}`);
     console.error(`\n${missingHint}`);
     console.error('Update spec/cc-output-keys.spec.yml and regenerate.');
@@ -641,7 +911,7 @@ function arbitrateSet({
   );
 
   console.log(
-    `\n${label}: ${allowed.size} asserted / ${allowed.size - uncorroborated.length} corroborated by the binary / ${reviewed.length} reviewed exception / ${schemaOk.length} schema-accepted / ${unreviewed.length} unreviewed`,
+    `\n${label}: ${allowed.size} asserted / ${allowed.size - uncorroborated.length} corroborated by ${sourceName} / ${reviewed.length} reviewed exception / ${schemaOk.length} schema-accepted / ${unreviewed.length} unreviewed`,
   );
 
   if (reviewed.length > 0) {
@@ -655,19 +925,19 @@ function arbitrateSet({
   }
 
   // Stale escape hatch: listed as exception but the binary now corroborates it.
-  const staleReviewed = [...reviewedExceptions]
-    .filter((e) => binaryEvents.has(e))
-    .sort();
+  const staleReviewed = staleNotice
+    ? [...reviewedExceptions].filter((e) => binaryEvents.has(e)).sort()
+    : [];
   if (staleReviewed.length > 0) {
     console.log(
-      `\nSTALE [${label} / key=${key}]: reviewed exception now corroborated by the binary; remove from the exception set:`,
+      `\nSTALE [${label} / key=${key}]: reviewed exception now corroborated by ${sourceName}; remove from the exception set:`,
     );
     for (const e of staleReviewed) console.log(`  ${e}`);
   }
 
   if (unreviewed.length > 0) {
     console.error(
-      `\nDRIFT [${label} / key=${key}]: generated set has these events, binary does not,` +
+      `\nDRIFT [${label} / key=${key}]: generated set has these events, ${sourceName} does not,` +
         ' and they carry no reviewed exception or schema-accepted entry:',
     );
     for (const e of unreviewed) console.error(`  ${e}`);

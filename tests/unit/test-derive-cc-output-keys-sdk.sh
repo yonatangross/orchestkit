@@ -1,0 +1,230 @@
+#!/usr/bin/env bash
+# derive-cc-output-keys.mjs, SDK evidence source (the default since CC 2.1.351
+# ships its CLI as Bun bytecode). Paired probes: each fault arm runs against a
+# fixture with the fault present (must exit non-zero, with the named code) and
+# the control fixture without it (must exit 0). Fixtures are synthetic and
+# committed under tests/fixtures/cc-probe-sdk/; no network, no CC binary.
+set -euo pipefail
+
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+FIXTURES="$REPO_ROOT/tests/fixtures/cc-probe-sdk"
+
+FIX="$(mktemp -d "${TMPDIR:-/tmp}/ork-cc-sdk-probe.XXXXXX")"
+cleanup() { rm -rf "$FIX"; }
+trap cleanup EXIT
+
+CHECK_FLAG="-""-check"
+NODE_DIR="$(dirname "$(command -v node)")"
+
+pass=0
+fail=0
+ok() { echo "  PASS: $1"; pass=$((pass + 1)); }
+bad() { echo "  FAIL: $1"; fail=$((fail + 1)); }
+
+# A private tree: the script, its lib, the synthetic module and spec.
+make_tree() {
+  local tree="$1"
+  mkdir -p "$tree/scripts/lib" "$tree/src/hooks/bin" "$tree/spec"
+  cp "$REPO_ROOT/scripts/derive-cc-output-keys.mjs" "$tree/scripts/"
+  cp "$REPO_ROOT/scripts/lib/cc-sdk-hook-output.mjs" "$tree/scripts/lib/"
+  cp "$FIXTURES/generated.mjs" "$tree/src/hooks/bin/cc-output-keys.generated.mjs"
+  cp "$FIXTURES/spec.yml" "$tree/spec/cc-output-keys.spec.yml"
+}
+
+# A copy of one SDK fixture dir, editable per arm.
+make_sdk() {
+  local name="$1" dest="$2"
+  mkdir -p "$dest"
+  cp "$FIXTURES/$name/package.json" "$FIXTURES/$name/sdk.d.ts" "$dest/"
+}
+
+# Replace one exact string in a file; fail the test loudly when it is absent,
+# so a fixture edit can never silently become a no-op arm.
+replace_in() {
+  local file="$1" from="$2" to="$3"
+  node -e '
+    const fs = require("fs");
+    const [file, from, to] = process.argv.slice(1);
+    const s = fs.readFileSync(file, "utf8");
+    if (!s.includes(from)) { console.error("fixture edit missed: " + from); process.exit(9); }
+    fs.writeFileSync(file, s.replace(from, to));
+  ' "$file" "$from" "$to"
+}
+
+# run <tree> <sdk dir> <cli version> <out>; PATH and HOME carry no CC binary.
+run() {
+  local tree="$1" sdk="$2" cli="$3" out="$4"
+  ( cd "$tree" && HOME="$FIX/home" PATH="/usr/bin:/bin:$NODE_DIR" \
+      CC_OUTPUT_KEYS_SDK_DIR="$sdk" CC_OUTPUT_KEYS_CLI_VERSION="$cli" \
+      node scripts/derive-cc-output-keys.mjs "$CHECK_FLAG" >"$out" 2>&1 )
+}
+
+expect() {
+  local label="$1" want="$2" out="$3" pattern="${4:-}"
+  local rc="$5"
+  if [[ "$rc" -eq "$want" ]] && { [[ -z "$pattern" ]] || grep -qE "$pattern" "$out"; }; then
+    ok "$label (exit $rc)"
+  else
+    bad "$label: exit $rc, want $want${pattern:+ and /$pattern/}"
+    sed 's/^/      /' "$out"
+  fi
+}
+
+mkdir -p "$FIX/home"
+TREE="$FIX/tree"
+make_tree "$TREE"
+CLEAN="$FIX/sdk-clean"
+make_sdk sdk-clean "$CLEAN"
+
+echo "derive-cc-output-keys.mjs, SDK source"
+
+# ── Control ────────────────────────────────────────────────────────────────
+rc=0; run "$TREE" "$CLEAN" 2.1.900 "$FIX/control.out" || rc=$?
+expect "control: declarations match the module" 0 "$FIX/control.out" '^OK: ' "$rc"
+if grep -q 'PostCompact' "$FIX/control.out"; then
+  ok "control: PostCompact reported as a reviewed exception, not silently passed"
+else
+  bad "control: PostCompact missing from the output"
+fi
+
+# ── Fault arms (each pairs with the control above) ─────────────────────────
+arm() {
+  local label="$1" want="$2" pattern="$3" from="$4" to="$5"
+  local sdk="$FIX/sdk-$RANDOM"
+  make_sdk sdk-clean "$sdk"
+  replace_in "$sdk/sdk.d.ts" "$from" "$to"
+  local rc=0
+  run "$TREE" "$sdk" 2.1.900 "$sdk.out" || rc=$?
+  expect "$label" "$want" "$sdk.out" "$pattern" "$rc"
+}
+
+arm "SDK declares additionalContext on an event the set lacks: DRIFT" 1 \
+  'DRIFT \[EVENTS_WITH_ADDITIONAL_CONTEXT' \
+  "    hookEventName: 'SubagentStart';" \
+  "    hookEventName: 'SubagentStart';
+    additionalContext?: string;"
+
+arm "SDK union gains an event the set lacks: DRIFT" 1 \
+  'DRIFT \[EVENTS_WITH_HOOK_EVENT_NAME' \
+  "| PreSkillShellCommandHookSpecificOutput;" \
+  "| PreSkillShellCommandHookSpecificOutput | WorktreeCreateHookSpecificOutput;
+};
+export declare type WorktreeCreateHookSpecificOutput = {
+    hookEventName: 'WorktreeCreate';"
+
+arm "SDK declares a tracked key on a new event: KEY_EVENTS DRIFT" 1 \
+  'DRIFT \[KEY_EVENTS / key=permissionDecision\]' \
+  "    hookEventName: 'PreSkillShellCommand';" \
+  "    hookEventName: 'PreSkillShellCommand';
+    permissionDecision?: HookPermissionDecision;"
+
+arm "SDK drops a tracked key/event pair: KEY_EVENTS UNREVIEWED" 3 \
+  'UNREVIEWED \[KEY_EVENTS / key=updatedToolOutput\]' \
+  "    additionalContext?: string;
+    updatedToolOutput?: unknown;
+};" \
+  "    additionalContext?: string;
+};"
+
+arm "SDK drops additionalContext from a schema-accepted event: UNREVIEWED" 3 \
+  'ADDITIONAL_CONTEXT_SCHEMA_ACCEPTED\]: no output-schema' \
+  "    hookEventName: 'Notification';
+    additionalContext?: string;" \
+  "    hookEventName: 'Notification';"
+
+arm "SDK drops additionalContext from a plain event: UNREVIEWED" 3 \
+  'generated set has these events, SDK' \
+  "    hookEventName: 'Stop';
+    additionalContext?: string;" \
+  "    hookEventName: 'Stop';"
+
+arm "a tracked key only in a nested object is not a direct field" 3 \
+  'UNREVIEWED \[KEY_EVENTS / key=decision\]' \
+  "    decision: {
+        behavior: 'allow';" \
+  "    nested: {
+        decision: 'allow';"
+
+arm "an untracked declared field is never judged" 0 '^OK: ' \
+  "    classifierContext?: string;" \
+  "    classifierContext?: string;
+    somethingNew?: string;"
+
+arm "union member with no declaration: CANNOT-OBSERVE" 2 \
+  'has no object type declaration' \
+  "| StopHookSpecificOutput |" "| StopHookSpecificOutputX |"
+
+arm "inline union member: CANNOT-OBSERVE" 2 'not a named type' \
+  "| StopHookSpecificOutput |" "| { hookEventName: 'Stop' } |"
+
+arm "envelope without hookSpecificOutput: CANNOT-OBSERVE" 2 \
+  'declares no hookSpecificOutput field' \
+  "    hookSpecificOutput?:" "    hookOutputRenamed?:"
+
+arm "member without a hookEventName literal: CANNOT-OBSERVE" 2 \
+  "declares no hookEventName: '<Event>' literal" \
+  "    hookEventName: 'Stop';" "    hookEventName: string;"
+
+# ── The module side of the same arbitration ────────────────────────────────
+TREE2="$FIX/tree-no-exception"
+make_tree "$TREE2"
+replace_in "$TREE2/src/hooks/bin/cc-output-keys.generated.mjs" \
+  "export const HOOK_EVENT_NAME_REVIEWED_EXCEPTIONS = new Set(['PostCompact']);" \
+  "export const HOOK_EVENT_NAME_REVIEWED_EXCEPTIONS = new Set([]);"
+rc=0; run "$TREE2" "$CLEAN" 2.1.900 "$FIX/no-exception.out" || rc=$?
+expect "module asserts PostCompact with the exception removed: UNREVIEWED" 3 \
+  "$FIX/no-exception.out" 'DRIFT \[EVENTS_WITH_HOOK_EVENT_NAME.*SDK.*does not' "$rc"
+
+# ── Version lock and inputs ────────────────────────────────────────────────
+rc=0; run "$TREE" "$CLEAN" 2.1.901 "$FIX/mismatch.out" || rc=$?
+expect "SDK claudeCodeVersion differs from the CLI under test: CANNOT-OBSERVE" 2 \
+  "$FIX/mismatch.out" 'declares claudeCodeVersion 2.1.900, the CLI under test is 2.1.901' "$rc"
+
+rc=0; run "$TREE" "$FIX/no-such-sdk" 2.1.900 "$FIX/nosdk.out" || rc=$?
+expect "SDK dir without the package files: CANNOT-OBSERVE" 2 "$FIX/nosdk.out" 'lacks package.json or sdk.d.ts' "$rc"
+
+rc=0
+( cd "$TREE" && HOME="$FIX/home" PATH="/usr/bin:/bin:$NODE_DIR" CC_OUTPUT_KEYS_SDK_DIR="$CLEAN" \
+    node scripts/derive-cc-output-keys.mjs "$CHECK_FLAG" >"$FIX/noversion.out" 2>&1 ) || rc=$?
+expect "no CLI version and no binary: CANNOT-OBSERVE" 2 "$FIX/noversion.out" 'no Claude Code version' "$rc"
+
+rc=0
+( cd "$TREE" && HOME="$FIX/home" PATH="/usr/bin:/bin:$NODE_DIR" CC_PROBE_SOURCE=guess \
+    node scripts/derive-cc-output-keys.mjs "$CHECK_FLAG" >"$FIX/badsource.out" 2>&1 ) || rc=$?
+expect "unknown evidence source: CANNOT-OBSERVE" 2 "$FIX/badsource.out" 'unknown evidence source' "$rc"
+
+: > "$TREE2/spec/cc-output-keys.spec.yml"
+cp "$FIXTURES/generated.mjs" "$TREE2/src/hooks/bin/cc-output-keys.generated.mjs"
+rc=0; run "$TREE2" "$CLEAN" 2.1.900 "$FIX/emptyspec.out" || rc=$?
+expect "empty spec: CANNOT-OBSERVE before any SDK read" 2 "$FIX/emptyspec.out" 'has no content' "$rc"
+
+# ── Comment stripping is load-bearing ──────────────────────────────────────
+# The fixture's envelope JSDoc holds an unbalanced brace, as the real file's
+# prose holds braces and apostrophes. Without stripping, the control must fail.
+TREE3="$FIX/tree-no-strip"
+make_tree "$TREE3"
+replace_in "$TREE3/scripts/lib/cc-sdk-hook-output.mjs" \
+  "return text.replace(/\\/\\*[\\s\\S]*?\\*\\//g, '')" "return text; void (/x/g, '')"
+rc=0; run "$TREE3" "$CLEAN" 2.1.900 "$FIX/nostrip.out" || rc=$?
+expect "parser without comment stripping cannot read the control" 2 "$FIX/nostrip.out" 'CANNOT OBSERVE' "$rc"
+
+# ── The four measured differences, as the probe classifies them ────────────
+rc=0; run "$TREE" "$FIXTURES/sdk-known-differences" 2.1.900 "$FIX/known.out" || rc=$?
+expect "known differences: overall DRIFT" 1 "$FIX/known.out" '' "$rc"
+check_line() {
+  local label="$1" pattern="$2"
+  if grep -qE "$pattern" "$FIX/known.out"; then ok "$label"; else bad "$label: no /$pattern/"; fi
+}
+check_line "SubagentStart additionalContext -> DRIFT (exit 1 class)" \
+  'DRIFT \[EVENTS_WITH_ADDITIONAL_CONTEXT / key=additionalContext\]: SDK'
+for key in permissionDecision permissionDecisionReason updatedInput; do
+  check_line "PreSkillShellCommand $key -> DRIFT (exit 1 class)" "DRIFT \\[KEY_EVENTS / key=$key\\]"
+done
+check_line "PostToolUseFailure updatedToolOutput -> UNREVIEWED (exit 3 class)" \
+  'UNREVIEWED \[KEY_EVENTS / key=updatedToolOutput\]'
+check_line "PostCompact absent -> reviewed exception (passes)" \
+  'EVENTS_WITH_HOOK_EVENT_NAME: 9 asserted / 8 corroborated .* 1 reviewed exception .* 0 unreviewed'
+
+echo ""
+echo "derive-cc-output-keys SDK source: $pass passed, $fail failed"
+[[ "$fail" -eq 0 ]]

@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Where the CC contract probe reads its evidence now</title>
+<meta name="description" content="The hook check reads the Agent SDK type declarations and the price check reads the pricing page. See how each disagreement is classified.">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101a23;color:#edf5fa;font:1rem/1.6 system-ui,sans-serif}
+main{max-width:50rem;margin:auto;padding:clamp(1rem,5vw,4rem) 1.2rem}
+h1{font-size:clamp(1.9rem,5vw,3rem);line-height:1.1;letter-spacing:-.035em;margin:.5em 0}
+h2,header{font:700 .8rem ui-monospace,monospace;letter-spacing:.12em;text-transform:uppercase;color:#8cdace}
+h2{margin:2.4rem 0 1rem}
+details{border:1px solid #385365;background:#192936;border-radius:.7rem;margin:.6rem 0;padding:0 1.1rem}
+summary{cursor:pointer;padding:1rem 0;font-weight:650}
+summary::marker,a{color:#91deff}
+summary:focus-visible{outline:2px solid #91deff}
+code{font: .95em ui-monospace,monospace;color:#ffda99}
+summary code{float:right;line-height:1.65}
+p{color:#c7d6e1;margin:0 0 1rem}
+@media(max-width:32rem){summary code{float:none;display:block;margin-left:1rem}}
+</style>
+</head>
+<body>
+<main>
+<header>OrchestKit / 19 Dec 2026 / CC contract probe</header>
+<h1>Where does the probe read the contract now?</h1>
+<p>Claude Code now ships its CLI as Bun bytecode, so the binary no longer holds the hook schema or the price catalog as text. Open a check to see its new source, then open a difference to see how the probe classifies it.</p>
+<h2>Sources</h2>
+<details open>
+<summary>Hook output keys <code>sdk.d.ts</code></summary>
+<p>The probe reads the type declarations of the Agent SDK release whose <code>claudeCodeVersion</code> equals the CLI under test. It fetches only that tarball. A different version, a failed fetch or a declaration shape the parser does not know gives exit 2.</p>
+</details>
+<details>
+<summary>Model prices <code>pricing.md</code></summary>
+<p>The probe reads the pricing page as markdown and maps each display name to a model id through a committed table. The page has no version. A renamed column, a changed price format or zero comparisons gives exit 2. A model the table does not know gives exit 3.</p>
+</details>
+<h2>Differences the SDK shows</h2>
+<details>
+<summary>SubagentStart additionalContext <code>exit 1</code></summary>
+<p>The SDK declares the key and our set lacks it, so the probe reports drift. Add it to the spec only after deciding that hooks may send context there.</p>
+</details>
+<details>
+<summary>PreSkillShellCommand decision keys <code>exit 1</code></summary>
+<p>The SDK declares permissionDecision, permissionDecisionReason and updatedInput on this event. KEY_EVENTS lists none of them for it. The output guard does not read KEY_EVENTS, so nothing is stripped at runtime.</p>
+</details>
+<details>
+<summary>PostToolUseFailure updatedToolOutput <code>exit 3</code></summary>
+<p>Our spec lists the key here and the SDK does not. No reviewed exception exists for KEY_EVENTS, so someone must settle the pair with evidence or remove it.</p>
+</details>
+<details>
+<summary>PostCompact <code>passes</code></summary>
+<p>The SDK has no PostCompact variant. That event is already a reviewed exception, so the probe logs it and does not fail.</p>
+</details>
+</main>
+</body>
+</html>
