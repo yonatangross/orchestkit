@@ -96,6 +96,58 @@ else
   bad "no literals and no banner: want exit 2 and no '$REASON', got rc=$rc"; sed 's/^/    /' "$FIX/d2.out"
 fi
 
+# Source-form derive fixture behind a bytecode banner, built from the
+# committed generated module (same shape as the control in
+# test-derive-cc-output-keys-hook-event-name.sh). "clean" corroborates every
+# asserted event and must exit 0; "unreviewed" drops one hookEventName literal
+# so the generated set asserts an event the binary does not name: exit 3.
+# Neither may print the bytecode note, which belongs to the found-nothing path.
+write_derive_fixture() {
+  local mode="$1" path="$2"
+  {
+    printf '// @bun @bytecode\n'
+    printf 'hookSpecificOutput fixture binary\n'
+    node -e '
+      import(process.argv[1]).then((m) => {
+        const acSchema = m.ADDITIONAL_CONTEXT_SCHEMA_ACCEPTED instanceof Set ? m.ADDITIONAL_CONTEXT_SCHEMA_ACCEPTED : new Set();
+        const henReviewed = m.HOOK_EVENT_NAME_REVIEWED_EXCEPTIONS instanceof Set ? m.HOOK_EVENT_NAME_REVIEWED_EXCEPTIONS : new Set();
+        for (const e of m.EVENTS_WITH_ADDITIONAL_CONTEXT) {
+          if (acSchema.has(e)) continue;
+          console.log(`Hook-specific output for the ${e} event. additionalContext is non-error feedback delivered to the model.`);
+        }
+        if (m.EVENTS_WITH_ADDITIONAL_CONTEXT.has("PostToolBatch")) {
+          console.log("Return additionalContext via hookSpecificOutput to inject context once for the whole batch.");
+        }
+        const plain = [...m.EVENTS_WITH_HOOK_EVENT_NAME].filter((e) => !henReviewed.has(e) && !acSchema.has(e));
+        const dropped = process.argv[2] === "unreviewed" ? plain[0] : null;
+        for (const e of m.EVENTS_WITH_HOOK_EVENT_NAME) {
+          if (henReviewed.has(e) || e === dropped) continue;
+          const ac = acSchema.has(e) ? ",additionalContext:o().optional()" : "";
+          console.log(`({hookEventName:A("${e}")${ac}})`);
+        }
+        if (dropped) console.error(dropped);
+      });
+    ' "$REPO_ROOT/src/hooks/bin/cc-output-keys.generated.mjs" "$mode" 2>"$path.dropped"
+  } > "$path"
+}
+
+write_derive_fixture clean "$FIX/derive-clean"
+rc=0; run_derive "$FIX/derive-clean" "$FIX/d3.out" || rc=$?
+if [[ "$rc" -eq 0 ]] && ! grep -q "$REASON" "$FIX/d3.out"; then
+  ok "banner + full source-form schema: exit 0, no bytecode cause"
+else
+  bad "banner + full source-form schema: want exit 0 and no '$REASON', got rc=$rc"; sed 's/^/    /' "$FIX/d3.out"
+fi
+
+write_derive_fixture unreviewed "$FIX/derive-unreviewed"
+dropped="$(cat "$FIX/derive-unreviewed.dropped")"
+rc=0; run_derive "$FIX/derive-unreviewed" "$FIX/d4.out" || rc=$?
+if [[ "$rc" -eq 3 ]] && [[ -n "$dropped" ]] && grep -q "^  ${dropped}\$" "$FIX/d4.out" && ! grep -q "$REASON" "$FIX/d4.out"; then
+  ok "banner + schema missing one asserted event ($dropped): UNREVIEWED (exit 3) wins, no bytecode cause"
+else
+  bad "banner + schema missing one asserted event: want exit 3 naming '$dropped' and no '$REASON', got rc=$rc"; sed 's/^/    /' "$FIX/d4.out"
+fi
+
 echo "check-model-pricing-tiers.mjs"
 
 rc=0; run_pricing "$FIX/bytecode-only" "$FIX/p1.out" || rc=$?
@@ -153,6 +205,8 @@ expect_pricing() {
 
 LAST_OUT=""
 expect_pricing match 0 '| ok |' "source-form table beside a bytecode banner: still parsed, exit 0"
+out="$LAST_OUT"
+grep -q "$REASON" "$out" && bad "matching fixture printed the bytecode cause" || ok "matching fixture: no bytecode cause"
 expect_pricing drift 1 'DRIFT:' "banner + drifting table: DRIFT (exit 1) wins"
 out="$LAST_OUT"
 grep -q "$REASON" "$out" && bad "drift fixture printed the bytecode cause" || ok "drift fixture: no bytecode cause"
@@ -161,10 +215,13 @@ out="$LAST_OUT"
 grep -q "$REASON" "$out" && bad "unknown-tier fixture printed the bytecode cause" || ok "unknown-tier fixture: no bytecode cause"
 expect_pricing partial 2 'table was read (1 tier(s))' "banner + tier table, no catalog rows: exit 2, says the table was read"
 out="$LAST_OUT"
-if grep -q 'no source-form catalog rows' "$out" && ! grep -q 'no source-form tier table' "$out"; then
-  ok "partial fixture: names the missing rows, not a missing table"
+partial_note='  The binary carries a Bun bytecode module ("// @bun @bytecode") and no source-form catalog rows.'
+partial_rows='    model ids and the tier each row names exist only as string atoms, with no row tying them;'
+if grep -qxF -- "$partial_note" "$out" && grep -qxF -- "$partial_rows" "$out" \
+   && ! grep -q 'bytecode constants' "$out" && ! grep -q 'tier table' "$out"; then
+  ok "partial fixture: explains only the missing rows (no tier-table or bytecode-constants claim)"
 else
-  bad "partial fixture: wrong missing-part wording"; sed 's/^/    /' "$out"
+  bad "partial fixture: explanation must cover only the missing rows"; sed 's/^/    /' "$out"
 fi
 expect_pricing nomatch 2 'nothing was compared' "table + rows, no vocab model matched: exit 2, never OK"
 out="$LAST_OUT"

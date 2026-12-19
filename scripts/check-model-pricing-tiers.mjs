@@ -151,11 +151,20 @@ function main() {
       console.log(`CANNOT-OBSERVE: the \`pricing_tiers:{…}\` table was read (${tiers.size} tier(s)) but no \`{id:"claude-…",…pricing:"…"}\` catalog rows were found, so no model can be tied to a tier.`);
     }
     if (bytecode) {
-      const absent = tiers.size === 0 ? 'no source-form tier table' : 'no source-form catalog rows';
-      console.log(`  The binary carries a Bun bytecode module ("// @bun @bytecode") and ${absent}:`);
-      console.log('  CC ships its CLI as bytecode with the source stripped, so tier and model names exist only');
-      console.log('  as string atoms and the tier prices as bytecode constants. A pattern cannot recover them;');
-      console.log('  this check needs another evidence source.');
+      // Explain only the evidence that is missing: a table that WAS read is
+      // not stored as bytecode constants, and rows that were read are not atoms.
+      const absent = [];
+      if (tiers.size === 0) absent.push('tier table');
+      if (rows.size === 0) absent.push('catalog rows');
+      console.log(`  The binary carries a Bun bytecode module ("// @bun @bytecode") and no source-form ${absent.join(' or ')}.`);
+      console.log('  CC ships its CLI as bytecode with the source stripped, so:');
+      if (rows.size === 0) {
+        console.log('    model ids and the tier each row names exist only as string atoms, with no row tying them;');
+      }
+      if (tiers.size === 0) {
+        console.log('    tier names exist only as string atoms and the tier prices as bytecode constants;');
+      }
+      console.log('  a pattern cannot recover that. This check needs another evidence source.');
     }
     return 2;
   }
