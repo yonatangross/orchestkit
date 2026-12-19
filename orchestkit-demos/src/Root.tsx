@@ -75,15 +75,12 @@ import { implementDemoConfig } from "./components/configs/implement-demo";
 import { commitDemoConfig } from "./components/configs/commit-demo";
 import { verifyDemoConfig } from "./components/configs/verify-demo";
 import { reviewPRDemoConfig } from "./components/configs/review-pr-demo";
-import { exploreDemoConfig } from "./components/configs/explore-demo";
 import { rememberDemoConfig } from "./components/configs/remember-demo";
 import { brainstormDemoConfig } from "./components/configs/brainstorm-demo";
 import { assessDemoConfig } from "./components/configs/assess-demo";
 import { doctorDemoConfig } from "./components/configs/doctor-demo";
 import { createPRDemoConfig } from "./components/configs/create-pr-demo";
 import { fixIssueDemoConfig } from "./components/configs/fix-issue-demo";
-import { configureDemoConfig } from "./components/configs/configure-demo";
-import { demoProducerDemoConfig } from "./components/configs/demo-producer-demo";
 import { runTestsDemoConfig } from "./components/configs/run-tests-demo";
 import { assessComplexityDemoConfig } from "./components/configs/assess-complexity-demo";
 import { skillEvolutionDemoConfig } from "./components/configs/skill-evolution-demo";
@@ -153,12 +150,11 @@ export const RemotionRoot: React.FC = () => {
         {/* ==================== 📺 LANDSCAPE 16:9 (YouTube, Website) ==================== */}
         <Folder name="Landscape-16x9">
 
-          {/* ─────────── Core Skills: implement, verify, commit, explore ─────────── */}
+          {/* ─────────── Core Skills: implement, verify, commit ─────────── */}
           <Folder name="Core-Skills">
             <Composition id="Implement" component={TriTerminalRace} durationInFrames={FPS * 20} fps={FPS} width={WIDTH} height={HEIGHT} schema={triTerminalRaceSchema} defaultProps={implementDemoConfig} />
             <Composition id="Verify" component={TriTerminalRace} durationInFrames={FPS * 20} fps={FPS} width={WIDTH} height={HEIGHT} schema={triTerminalRaceSchema} defaultProps={verifyDemoConfig} />
             <Composition id="Commit" component={TriTerminalRace} durationInFrames={FPS * 20} fps={FPS} width={WIDTH} height={HEIGHT} schema={triTerminalRaceSchema} defaultProps={commitDemoConfig} />
-            <Composition id="Explore" component={TriTerminalRace} durationInFrames={FPS * 20} fps={FPS} width={WIDTH} height={HEIGHT} schema={triTerminalRaceSchema} defaultProps={exploreDemoConfig} />
           </Folder>
 
           {/* ─────────── Memory Skills: remember, recall, load-context, mem0-sync ─────────── */}
@@ -173,10 +169,9 @@ export const RemotionRoot: React.FC = () => {
             <Composition id="FixIssue" component={TriTerminalRace} durationInFrames={FPS * 20} fps={FPS} width={WIDTH} height={HEIGHT} schema={triTerminalRaceSchema} defaultProps={fixIssueDemoConfig} />
           </Folder>
 
-          {/* ─────────── DevOps Skills: doctor, configure, cover, feedback ─────────── */}
+          {/* ─────────── DevOps Skills: doctor, cover, feedback ─────────── */}
           <Folder name="DevOps-Skills">
             <Composition id="Doctor" component={TriTerminalRace} durationInFrames={FPS * 20} fps={FPS} width={WIDTH} height={HEIGHT} schema={triTerminalRaceSchema} defaultProps={doctorDemoConfig} />
-            <Composition id="Configure" component={TriTerminalRace} durationInFrames={FPS * 20} fps={FPS} width={WIDTH} height={HEIGHT} schema={triTerminalRaceSchema} defaultProps={configureDemoConfig} />
             <Composition id="RunTests" component={TriTerminalRace} durationInFrames={FPS * 20} fps={FPS} width={WIDTH} height={HEIGHT} schema={triTerminalRaceSchema} defaultProps={runTestsDemoConfig} />
             <Composition id="Feedback" component={TriTerminalRace} durationInFrames={FPS * 20} fps={FPS} width={WIDTH} height={HEIGHT} schema={triTerminalRaceSchema} defaultProps={feedbackDemoConfig} />
           </Folder>
@@ -188,10 +183,9 @@ export const RemotionRoot: React.FC = () => {
             <Composition id="AssessComplexity" component={TriTerminalRace} durationInFrames={FPS * 20} fps={FPS} width={WIDTH} height={HEIGHT} schema={triTerminalRaceSchema} defaultProps={assessComplexityDemoConfig} />
           </Folder>
 
-          {/* ─────────── Advanced Skills: skill-evolution, demo-producer ─────────── */}
+          {/* ─────────── Advanced Skills: skill-evolution ─────────── */}
           <Folder name="Advanced-Skills">
             <Composition id="SkillEvolution" component={TriTerminalRace} durationInFrames={FPS * 20} fps={FPS} width={WIDTH} height={HEIGHT} schema={triTerminalRaceSchema} defaultProps={skillEvolutionDemoConfig} />
-            <Composition id="DemoProducer" component={TriTerminalRace} durationInFrames={FPS * 20} fps={FPS} width={WIDTH} height={HEIGHT} schema={triTerminalRaceSchema} defaultProps={demoProducerDemoConfig} />
           </Folder>
 
           {/* ─────────── Alternative Styles (Same skills, different presentation) ─────────── */}
