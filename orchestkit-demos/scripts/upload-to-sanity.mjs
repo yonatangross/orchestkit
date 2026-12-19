@@ -18,6 +18,7 @@ import { createClient } from "@sanity/client";
 import fs from "fs";
 import path from "path";
 import dotenv from "dotenv";
+import { THUMBNAILS_DIR, assertNoOrphans, registeredIds } from "./composition-ids.mjs";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
 dotenv.config({ path: path.join(ROOT, ".env.local") });
@@ -42,13 +43,6 @@ const client = createClient({
   useCdn: false,
 });
 
-const THUMBNAILS_DIR = path.join(
-  ROOT,
-  "..",
-  "docs",
-  "playgrounds",
-  "thumbnails"
-);
 const VIDEOS_DIR = path.join(ROOT, "out", "cdn-videos");
 const OUTPUT_FILE = path.join(ROOT, "out", "cdn-urls.json");
 
@@ -70,7 +64,10 @@ async function main() {
   console.log(`Videos:     ${VIDEOS_DIR}`);
   console.log("");
 
-  // Discover composition IDs from thumbnail files
+  // Only registered compositions are uploaded; a leftover file stops the run.
+  assertNoOrphans(THUMBNAILS_DIR, ".png");
+  assertNoOrphans(VIDEOS_DIR, ".mp4");
+
   const thumbFiles = fs.existsSync(THUMBNAILS_DIR)
     ? fs
         .readdirSync(THUMBNAILS_DIR)
@@ -88,10 +85,9 @@ async function main() {
     videoFiles.map((f) => [path.basename(f, ".mp4"), f])
   );
 
-  // Merge all known composition IDs
-  const allIds = [
-    ...new Set([...Object.keys(thumbMap), ...Object.keys(videoMap)]),
-  ].sort();
+  const allIds = registeredIds()
+    .filter((id) => thumbMap[id] || videoMap[id])
+    .sort();
 
   console.log(
     `Found ${thumbFiles.length} thumbnails, ${videoFiles.length} videos`

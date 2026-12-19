@@ -32,8 +32,12 @@ echo "=== OrchestKit Thumbnail Generator ==="
 echo "Output: $THUMB_DIR"
 echo ""
 
-# Get all composition IDs from remotion
 cd "$DEMOS_DIR"
+
+# A thumbnail left by a retired composition would end up in the manifest.
+node scripts/composition-ids.mjs --check-thumbnails
+
+# Get all composition IDs from remotion
 
 # Extract composition IDs using npx remotion compositions
 COMP_IDS=$(npx remotion compositions --props '{}' 2>/dev/null | grep -E '^\S+\s+[0-9]+\s+[0-9]+x[0-9]+' | awk '{print $1}' || true)
