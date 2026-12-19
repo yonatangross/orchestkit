@@ -24,6 +24,7 @@
 #   push fail, head moved    rc 0  ::notice::  (a newer run owns the rebuild)
 #   push fail, head same     rc 1  ::error::   (rebuild genuinely did not land)
 #   already current          rc 0  ::notice::  (dist matches, nothing to push)
+#   new bundle only          rc 0  committed   (an untracked new bundle is committed; #5845)
 #   rsync mirrors contents   (exec arm: the shipped line, no shim; #4183 fix)
 #   rsync failure            rc 1  ::error::   (rsync of src/hooks/dist fails; #4207)
 #   push carries --no-verify (text arm; mutation: remove the flag, arm fails)
@@ -160,6 +161,10 @@ if [ "${1:-}" = "run" ] && [ "${2:-}" = "build" ]; then
   fi
   mkdir -p "$RRFC_ROOT/src/hooks/dist"
   printf '%s\n' "$RRFC_BUILD_CONTENT" > "$RRFC_ROOT/src/hooks/dist/a.mjs"
+  # RRFC_BUILD_NEW=1: the build also emits a bundle main has never tracked.
+  if [ "${RRFC_BUILD_NEW:-0}" = "1" ]; then
+    printf 'new\n' > "$RRFC_ROOT/src/hooks/dist/new.mjs"
+  fi
   exit 0
 fi
 echo "npm shim: unexpected call: $*" >&2
@@ -361,6 +366,21 @@ if [ "$rc" = "0" ] && grep -q "::notice::Hook bundles already current" "$D/step.
     ok "already current rc=0 ::notice::"
 else
     bad "already current: rc=$rc want 0 with ::notice:: $(tail -2 "$D/step.out")"
+fi
+
+# ------------------------------- 5b. new bundle only, existing ones unchanged
+# git diff --quiet does not see untracked files, so a release whose only
+# change is a NEW bundle read as "already current" and was never committed
+# (#5845). The step must commit and push it, in both dist copies.
+# Mutation check: restore `git diff --quiet` and this arm fails.
+D="$WORK/newbundle"; make_fixture "$D"
+rc=$(run_arm "$D" RRFC_BUILD_CONTENT=a RRFC_BUILD_NEW=1 RRFC_PUSH_OK=1)
+NEW_FILES="$(git -C "$D/repo" show --name-only --format= "$BRANCH" 2>/dev/null | sort | tr '\n' ' ')"
+if [ "$rc" = "0" ] && grep -q "::notice::Rebuilt hook bundles" "$D/step.out" \
+   && [ "$NEW_FILES" = "plugins/ork/hooks/dist/new.mjs src/hooks/dist/new.mjs " ]; then
+    ok "new bundle only rc=0, committed in both dist copies"
+else
+    bad "new bundle only: rc=$rc committed='$NEW_FILES' $(tail -2 "$D/step.out")"
 fi
 
 # ------------------------- 6. bot push carries --no-verify (#4183, text arm)

@@ -396,7 +396,9 @@ jobs:
           fi
 
           DIST=(src/hooks/dist plugins/ork/hooks/dist)
-          if git diff --quiet -- "${DIST[@]}"; then
+          # status, not diff: git diff does not see untracked files, so a
+          # release that only adds a new bundle would skip committing it (#5845).
+          if [ -z "$(git status --porcelain -- "${DIST[@]}")" ]; then
             echo "::notice::Hook bundles already current on ${BRANCH}."
             exit 0
           fi
