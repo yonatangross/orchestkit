@@ -80,7 +80,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
-      contents: read
+      contents: read  # checkout of the committed snapshots
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v6.0.3
         with:
@@ -233,3 +233,35 @@ jobs:
             echo '```'
           } | tee -a "$GITHUB_STEP_SUMMARY"
           exit "$rc"
+
+  # A red scheduled probe went unnoticed from 2026-12-11. This job runs only
+  # when the probe job failed on a schedule, and is the only job that can
+  # write issues: it opens one issue, or comments on the open one, with the
+  # run link. The issue is closed by the PR that fixes the probe, never here.
+  notify-red:
+    name: Report a red scheduled probe
+    needs: probe
+    if: ${{ failure() && github.event_name == 'schedule' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write  # open or comment on the single probe issue
+    steps:
+      - name: Open or update the probe issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          title='cc-contract-probe is red'
+          body="The scheduled CC Contract Probe failed: ${RUN_URL} (the run summary names the failing check)."
+          # Only issues this workflow opened: label ci, author the Actions bot,
+          # exact title. If duplicates exist, the oldest one gets the comment.
+          existing=$(gh issue list --state open --label ci --author 'app/github-actions' --limit 200 \
+            --json number,title --jq "[.[] | select(.title == \"${title}\") | .number] | min // empty")
+          if [ -n "${existing}" ]; then
+            gh issue comment "${existing}" --body "${body}"
+          else
+            gh issue create --title "${title}" --label ci --body "${body}"
+          fi
