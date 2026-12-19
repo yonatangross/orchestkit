@@ -1,0 +1,12 @@
+{
+  "slug": "cc-2-1-353-adoption",
+  "source": "docs/feat--cc-2-1-352-adoption/index.html",
+  "title": "Claude Code 2.1.353 adoption",
+  "description": "Compare the support window with the latest reviewed version and read what six releases change for secret masking, hook settings and deferred tool calls.",
+  "tags": [
+    "claude-code",
+    "compatibility",
+    "hooks"
+  ],
+  "date": "2026-12-19"
+}

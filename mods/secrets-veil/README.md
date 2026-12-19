@@ -182,6 +182,12 @@ and the clipboard held 40 bytes.
   when a `tool.call` answer names it by `ref` and its `result` is undefined or
   deep-equal. A masked answer always carries a changed `result`; one without a
   `result` has its `ref` dropped.
+- **Background output is not verified.** When Claude Code moves a running
+  Bash command to the background, upstream documents that `PostToolUse` hooks
+  get little or no output. Whether this mod's `tool.call` result is affected
+  the same way is not documented upstream and was not measured. If it is,
+  the mod masks nothing at that point; a later `Read` of the output file
+  still passes through `tool.call`.
 - **No names beyond the 21.** The mod reads only the names listed above.
 
 ## Why your own variable names are not listed

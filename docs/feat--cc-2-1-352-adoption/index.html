@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claude Code 2.1.353 adoption | OrchestKit</title>
+<style>
+  body { font: 1rem/1.55 system-ui, sans-serif; margin: auto; max-width: 46rem; padding: 2rem 5%; background: #10171c; color: #edf4f6; }
+  h1 { font-size: clamp(1.65rem, 5vw, 2.5rem); line-height: 1.2; margin: .3em 0; }
+  h2 { margin-top: 2rem; font-size: 1.2rem; }
+  small, dt { color: #b2c6cb; }
+  button { border: 1px solid #63888a; padding: .6em 1em; border-radius: .5em; background: transparent; color: inherit; font: inherit; }
+  button[aria-pressed=true] { background: #96e8cf; color: #102a24; }
+  button, summary { cursor: pointer; }
+  dl { background: #1a282f; display: flex; flex-wrap: wrap; gap: 1rem 3rem; padding: 1.25rem; border-radius: .75rem; }
+  dd { font: 1.5rem/1.6 ui-monospace, monospace; margin: 0; }
+  #known, a { color: #96e8cf; }
+  details { border-top: 1px solid #3c505b; }
+  summary { padding: .85rem 0; font-weight: 600; }
+  details p { margin: 0 0 1rem; }
+  code { overflow-wrap: anywhere; }
+</style>
+</head>
+<body>
+<main>
+<small>OrchestKit / Compatibility</small>
+<h1>Claude Code 2.1.353</h1>
+<p>Compare the last version reviewed with the support window. The minimum version you need to run OrchestKit stays the same.</p>
+<div role="group" aria-label="Adoption data">
+  <button type="button" aria-pressed="false" data-version="2.1.347">Before</button>
+  <button type="button" aria-pressed="true" data-version="2.1.353">After</button>
+</div>
+<dl>
+  <div><dt>Latest known</dt><dd aria-live="polite" id="known">2.1.353</dd></div>
+  <div><dt>Window start</dt><dd>2.1.345</dd></div>
+  <div><dt>Window end</dt><dd>2.1.347</dd></div>
+</dl>
+<h2>Six releases reviewed</h2>
+<p>Read from the <a href="https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md#21353">upstream changelog</a> and checked against the hook registry and skills. 2.1.350 and 2.1.351 list no changes. Nothing here was measured in a live session.</p>
+<details open>
+  <summary>2.1.349 and 2.1.352 · Secret masking and background commands</summary>
+  <p>When Claude Code moves a running Bash command to the background, <code>PostToolUse</code> hooks get little or no output, so the secret masking hook masks nothing at that point. Reading the output file later with Read is still masked; the background task's report to Claude is not filtered, and whether it carries the output was not measured. This can happen on every supported version, for example when you press Send now; 2.1.349 and 2.1.352 make it more frequent. To keep every command in the foreground, set <code>CLAUDE_CODE_DISABLE_BACKGROUND_TASKS=1</code>, which turns off all background tasks.</p>
+</details>
+<details>
+  <summary>2.1.353 · User settings win</summary>
+  <p><code>disableAllHooks</code> and <code>disableSkillShellExecution</code> in your own settings now win over a project's <code>.claude/settings.json</code>. Either one turns off part of OrchestKit for you.</p>
+</details>
+<details>
+  <summary>2.1.349 · Deferred tool calls</summary>
+  <p>Print mode and SDK runs no longer lose a tool call when a hook defers several in one reply, which is the path OrchestKit's headless deferral uses.</p>
+</details>
+<details>
+  <summary>2.1.348 · Skill shell lines in print mode</summary>
+  <p>A skill's <code>!</code> line can be left for Claude to run when the skill gets piped arguments beyond one plain word. The one such line in OrchestKit, in <code>visualize-plan</code>, uses no argument itself.</p>
+</details>
+<details>
+  <summary>2.1.352 · Not adopted yet</summary>
+  <p>Deny and ask rules on one MCP tool parameter, and <code>sandbox.network.allowLocalPorts</code>. The support window starts at 2.1.345, which predates them.</p>
+</details>
+</main>
+<script>
+  const buttons = document.querySelectorAll('button[data-version]');
+  for (const button of buttons) {
+    button.addEventListener('click', () => {
+      for (const item of buttons) item.setAttribute('aria-pressed', String(item === button));
+      document.getElementById('known').textContent = button.dataset.version;
+    });
+  }
+</script>
+</body>
+</html>
