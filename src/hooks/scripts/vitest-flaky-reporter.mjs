@@ -27,7 +27,8 @@ export function annotation({ file, name, retries }) {
 }
 
 export function summaryTable(flaky) {
-  const cell = (s) => String(s).replace(/\|/g, '\\|').replace(/\r\n|\r|\n/g, ' ');
+  // Backslashes first, so an escaped pipe cannot be undone by a backslash before it.
+  const cell = (s) => String(s).replace(/\\/g, '\\\\').replace(/\|/g, '\\|').replace(/\r\n|\r|\n/g, ' ');
   const rows = flaky.map((f) => `| ${cell(f.file)} | ${cell(f.name)} | ${f.retries} |`);
   return ['### Flaky tests (passed only on a retry)', '', '| File | Test | Retries |', '|---|---|---|', ...rows, ''].join('\n');
 }

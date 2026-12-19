@@ -65,4 +65,11 @@ describe('vitest flaky reporter', () => {
     const table = summaryTable([{ file: 'a.ts', name: 'x\ry\nz\r\nw', retries: 1 }]);
     expect(table.split('\n').filter((l: string) => l.startsWith('| a.ts'))).toEqual(['| a.ts | x y z w | 1 |']);
   });
+
+  it('escapes backslashes before pipes so a name ending in a backslash cannot split a cell', () => {
+    const table = summaryTable([{ file: 'a.ts', name: 'x\\|y', retries: 1 }]);
+    const row = table.split('\n').find((l: string) => l.startsWith('| a.ts')) ?? '';
+    // Markdown reads \\ as one backslash and \| as a literal pipe, so the row keeps three cells.
+    expect(row).toBe('| a.ts | x\\\\\\|y | 1 |');
+  });
 });
