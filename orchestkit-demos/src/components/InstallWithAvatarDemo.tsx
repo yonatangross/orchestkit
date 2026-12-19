@@ -1,6 +1,7 @@
 // src/components/InstallWithAvatarDemo.tsx
 // Premium installation demo combining HeyGen avatar with terminal recording
 
+import { ORCHESTKIT_STATS } from "../constants";
 import React from "react";
 import {
   AbsoluteFill,
@@ -130,7 +131,7 @@ const HookScene: React.FC<{ primaryColor: string }> = ({ primaryColor }) => {
             opacity: subtitleOpacity,
           }}
         >
-          69 skills. 38 agents. Zero configuration.
+          {ORCHESTKIT_STATS.skills} skills. {ORCHESTKIT_STATS.agents} agents. Zero configuration.
         </p>
       </div>
     </AbsoluteFill>
@@ -285,8 +286,8 @@ const FeatureCallouts: React.FC<{ frame: number; primaryColor: string }> = ({
 }) => {
   const features = [
     { text: "Auto-loaded skills", delay: 60, icon: "📚" },
-    { text: "35 AI agents ready", delay: 120, icon: "🤖" },
-    { text: "144 quality hooks", delay: 180, icon: "✨" },
+    { text: `${ORCHESTKIT_STATS.agents} AI agents ready`, delay: 120, icon: "🤖" },
+    { text: `${ORCHESTKIT_STATS.hooks} quality hooks`, delay: 180, icon: "✨" },
   ];
 
   return (
@@ -366,9 +367,9 @@ const StatsOverlay: React.FC<{ primaryColor: string }> = ({ primaryColor }) => {
         gap: 40,
       }}
     >
-      <StatCounter value={169} label="Skills" color={primaryColor} />
-      <StatCounter value={35} label="Agents" color="#22c55e" />
-      <StatCounter value={144} label="Hooks" color="#06b6d4" />
+      <StatCounter value={ORCHESTKIT_STATS.skills} label="Skills" color={primaryColor} />
+      <StatCounter value={ORCHESTKIT_STATS.agents} label="Agents" color="#22c55e" />
+      <StatCounter value={ORCHESTKIT_STATS.hooks} label="Hooks" color="#06b6d4" />
     </div>
   );
 };

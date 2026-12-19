@@ -10,6 +10,7 @@
  * 3. SUMMARY SCENE - Architecture graph comparison of what each level built
  */
 
+import { ORCHESTKIT_STATS } from "../constants";
 import React from "react";
 import { z } from "zod";
 import {
@@ -1697,7 +1698,7 @@ const PluginOutro: React.FC<PluginOutroProps> = ({ primaryColor, currentCommand 
             marginTop: 12,
           }}
         >
-          69 skills • 38 agents • 96 hooks
+          {ORCHESTKIT_STATS.skills} skills • {ORCHESTKIT_STATS.agents} agents • {ORCHESTKIT_STATS.hooks} hooks
         </div>
       </div>
 

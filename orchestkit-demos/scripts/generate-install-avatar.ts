@@ -2,6 +2,7 @@
 // scripts/generate-install-avatar.ts
 // Generate HeyGen avatar video for the installation demo
 
+import { ORCHESTKIT_STATS } from "../src/constants";
 import "dotenv/config";
 import * as fs from "fs";
 import * as path from "path";
@@ -20,7 +21,7 @@ Let me show you how easy it is to supercharge your development workflow.
 
 <break time="0.5s"/>
 
-One command installs 169 specialized skills, 35 AI agents, and 144 automation hooks.
+One command installs ${ORCHESTKIT_STATS.skills} specialized skills, ${ORCHESTKIT_STATS.agents} AI agents, and ${ORCHESTKIT_STATS.hooks} automation hooks.
 
 <break time="0.5s"/>
 

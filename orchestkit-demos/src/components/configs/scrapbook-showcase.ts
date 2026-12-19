@@ -3,13 +3,14 @@
  * Demonstrates OrchestKit with Anthropic-inspired warm paper style
  */
 
+import { ORCHESTKIT_STATS } from "../../constants";
 import type { z } from "zod";
 import type { scrapbookDemoSchema } from "../ScrapbookDemo";
 import type { scrapbookDemoSquareSchema } from "../ScrapbookDemo-Square";
 
 export const scrapbookShowcaseConfig: z.infer<typeof scrapbookDemoSchema> = {
   title: "OrchestKit",
-  tagline: "79 skills. 30 agents. One plugin.",
+  tagline: `${ORCHESTKIT_STATS.skills} skills. ${ORCHESTKIT_STATS.agents} agents. One plugin.`,
   socialCards: [
     {
       author: "Sarah Chen",
@@ -44,9 +45,9 @@ export const scrapbookShowcaseConfig: z.infer<typeof scrapbookDemoSchema> = {
     "Done in 47s — 3 agents, 280 lines, 0 issues",
   ].join("\n"),
   stats: {
-    skills: 60,
-    agents: 36,
-    hooks: 86,
+    skills: ORCHESTKIT_STATS.skills,
+    agents: ORCHESTKIT_STATS.agents,
+    hooks: ORCHESTKIT_STATS.hooks,
   },
   ctaCommand: "/plugin install ork",
   accentColor: "#2A9D8F",
@@ -56,7 +57,7 @@ export const scrapbookShowcaseSquareConfig: z.infer<
   typeof scrapbookDemoSquareSchema
 > = {
   title: "OrchestKit",
-  tagline: "79 skills. 30 agents. One plugin.",
+  tagline: `${ORCHESTKIT_STATS.skills} skills. ${ORCHESTKIT_STATS.agents} agents. One plugin.`,
   socialCards: [
     {
       author: "Sarah Chen",
@@ -70,9 +71,9 @@ export const scrapbookShowcaseSquareConfig: z.infer<
     },
   ],
   stats: {
-    skills: 60,
-    agents: 36,
-    hooks: 86,
+    skills: ORCHESTKIT_STATS.skills,
+    agents: ORCHESTKIT_STATS.agents,
+    hooks: ORCHESTKIT_STATS.hooks,
   },
   ctaCommand: "/plugin install ork",
   accentColor: "#2A9D8F",

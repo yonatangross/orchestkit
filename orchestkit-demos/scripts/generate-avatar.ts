@@ -2,6 +2,7 @@
 // scripts/generate-avatar.ts
 // Generate HeyGen avatar video for OrchestKit demo
 
+import { ORCHESTKIT_STATS } from "../src/constants";
 import "dotenv/config";
 import * as fs from "fs";
 import * as path from "path";
@@ -18,15 +19,15 @@ Welcome to OrchestKit — the AI-powered development toolkit that transforms how
 
 <break time="0.5s"/>
 
-With 169 specialized skills covering everything from API design to database optimization, you get expert-level guidance built right into your workflow.
+With ${ORCHESTKIT_STATS.skills} specialized skills covering everything from API design to database optimization, you get expert-level guidance built right into your workflow.
 
 <break time="0.5s"/>
 
-Our 35 AI agents work as your specialized team — from backend architects to security auditors — each trained for specific tasks.
+Our ${ORCHESTKIT_STATS.agents} AI agents work as your specialized team — from backend architects to security auditors — each trained for specific tasks.
 
 <break time="0.5s"/>
 
-And with 144 automation hooks, quality gates and best practices are enforced automatically, catching issues before they become problems.
+And with ${ORCHESTKIT_STATS.hooks} automation hooks, quality gates and best practices are enforced automatically, catching issues before they become problems.
 
 <break time="1s"/>
 

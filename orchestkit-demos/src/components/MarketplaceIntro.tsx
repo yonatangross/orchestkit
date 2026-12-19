@@ -1,3 +1,4 @@
+import { ORCHESTKIT_STATS } from "../constants";
 import React from "react";
 import {
   AbsoluteFill,
@@ -383,10 +384,10 @@ const StatsScene: React.FC<SceneProps> = ({
   accentColor,
 }) => {
   const stats = [
-    { value: 23, label: "Commands", color: primaryColor! },
-    { value: 169, label: "Skills", color: secondaryColor! },
-    { value: 35, label: "Agents", color: accentColor! },
-    { value: 148, label: "Hooks", color: "#f59e0b" },
+    { value: ALL_COMMANDS.length, label: "Commands", color: primaryColor! },
+    { value: ORCHESTKIT_STATS.skills, label: "Skills", color: secondaryColor! },
+    { value: ORCHESTKIT_STATS.agents, label: "Agents", color: accentColor! },
+    { value: ORCHESTKIT_STATS.hooks, label: "Hooks", color: "#f59e0b" },
   ];
 
   // Card entrance with spring overshoot (AnimStats pop)
@@ -675,7 +676,7 @@ const FeaturedCommandsScene: React.FC<SceneProps & { commands: typeof FEATURED_C
         })}
       </div>
 
-      {/* "And 20 more..." teaser with pop */}
+      {/* "And N more..." teaser with pop */}
       <p
         style={{
           fontSize: 20,
@@ -687,7 +688,7 @@ const FeaturedCommandsScene: React.FC<SceneProps & { commands: typeof FEATURED_C
           transform: `scale(${interpolate(frame, [130, 150], [0.8, 1], { extrapolateRight: "clamp" })})`,
         }}
       >
-        + 20 more commands →
+        + {ALL_COMMANDS.length - FEATURED_COMMANDS.length} more commands →
       </p>
     </div>
   );
@@ -1043,7 +1044,7 @@ const CTAScene: React.FC<SceneProps> = ({
           gap: 14,
         }}
       >
-        {["169 Skills", "35 Agents", "148 Hooks"].map((text, i) => {
+        {[`${ORCHESTKIT_STATS.skills} Skills`, `${ORCHESTKIT_STATS.agents} Agents`, `${ORCHESTKIT_STATS.hooks} Hooks`].map((text, i) => {
           const pillProgress = pillsProgress(i);
           return (
             <span

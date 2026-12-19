@@ -1,3 +1,4 @@
+import { ORCHESTKIT_STATS } from "../constants";
 import React from "react";
 import {
   AbsoluteFill,
@@ -34,7 +35,7 @@ const SEGMENTS = [
   { start: 11, end: 15, command: "/commit + /create-pr", description: "Ship with confidence" },
   { start: 15, end: 19, command: "/review-pr", description: "6 agents review your code" },
   { start: 19, end: 23, command: "/fix-issue", description: "Debug intelligently" },
-  { start: 23, end: 27, command: "35 skills", description: "Infinite possibilities" },
+  { start: 23, end: 27, command: `${ORCHESTKIT_STATS.skills} skills`, description: "Infinite possibilities" },
 ];
 
 export const calculateShowcaseMetadata = async ({
@@ -184,9 +185,9 @@ export const ShowcaseDemo: React.FC<ShowcaseDemoProps> = ({
             }}
           >
             {[
-              { value: "23", label: "commands" },
-              { value: "169", label: "skills" },
-              { value: "35", label: "agents" },
+              { value: String(ORCHESTKIT_STATS.skills), label: "skills" },
+              { value: String(ORCHESTKIT_STATS.agents), label: "agents" },
+              { value: String(ORCHESTKIT_STATS.hooks), label: "hooks" },
             ].map((stat, i) => (
               <div
                 key={i}
