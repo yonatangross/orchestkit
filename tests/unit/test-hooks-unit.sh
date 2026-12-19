@@ -16,7 +16,8 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 HOOKS_DIR="$PROJECT_ROOT/src/hooks"
 FIXTURES_DIR="$PROJECT_ROOT/tests/fixtures"
-RUN_HOOK="$HOOKS_DIR/bin/run-hook.mjs"
+# Starts src/hooks/bin/run-hook.mjs with a private bundle dir (ORK_HOOKS_DIST_DIR).
+RUN_HOOK_WITH_DIST="$PROJECT_ROOT/tests/hooks/run-hook-with-dist.mjs"
 
 VERBOSE="${1:-}"
 FAILED=0
@@ -46,11 +47,29 @@ REGISTERED="$(jq -r '[.hooks[][] | .hooks[] | .args[-1]] | sort | join(" ")' "$H
 WANT="elicitation/elicitation-guard inject posttool/mcp-output-transform posttool/secret-handler pretool/guards write write write"
 if [[ "$REGISTERED" == "$WANT" ]]; then ok "registers exactly: $WANT"; else bad "registers '$REGISTERED', want '$WANT'"; fi
 
+# The committed bundles are release-owned (#3578) and lag the source between
+# releases, so a run against them tests an old bundle: on 2026-12-19 every push
+# without src/ changes failed here, because the committed posttool bundle
+# predated the runner's supportsMcpKeepSecretResults check (#5788). CI builds
+# before this test (plugin-validation.yml); the local pre-push skips the build
+# when src/ is unchanged. So build from source into this run's temp dir and run
+# the hooks from there through the test entry that reads it. No tracked file
+# is written.
+echo "Bundles built from source"
+BUILT_DIST="$TEST_TMP/dist"
+if (cd "$HOOKS_DIR" && ORK_HOOKS_OUT_DIR="$BUILT_DIST" node esbuild.config.mjs) >"$TEST_TMP/build.log" 2>&1; then
+    ok "built into a temp dir"
+else
+    bad "build failed (src/hooks needs its dependencies: cd src/hooks && bun install --frozen-lockfile)"
+    tail -20 "$TEST_TMP/build.log"
+    exit 1
+fi
+
 # run_ts_hook <hook> <json>: stdout of a run that exited 0, else the token ERROR.
 run_ts_hook() {
     local rc=0 out
     printf '%s' "$2" >"$TEST_TMP/input.json"
-    out=$(node "$RUN_HOOK" "$1" <"$TEST_TMP/input.json" 2>"$TEST_TMP/error.txt") || rc=$?
+    out=$(ORK_HOOKS_DIST_DIR="$BUILT_DIST" node "$RUN_HOOK_WITH_DIST" "$1" <"$TEST_TMP/input.json" 2>"$TEST_TMP/error.txt") || rc=$?
     if [[ $rc -ne 0 ]]; then
         [[ "$VERBOSE" == "--verbose" ]] && cat "$TEST_TMP/error.txt" >&2
         echo "ERROR"
