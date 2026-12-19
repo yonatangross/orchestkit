@@ -1,0 +1,12 @@
+{
+  "slug": "hook-contract-runtime-evidence",
+  "source": "docs/feat--hook-contract-runtime-evidence/hook-contract-runtime-evidence.html",
+  "title": "Two hook contract entries, settled by live runs",
+  "description": "Live runs settled two places where the Agent SDK types and the hook output contract disagreed: SubagentStart additionalContext is now allowed, and PostToolUseFailure updatedToolOutput is kept with recorded evidence.",
+  "tags": [
+    "hooks",
+    "cc-contract",
+    "subagent-start"
+  ],
+  "date": "2026-12-19"
+}

@@ -95,6 +95,8 @@ keys:
       - Stop
       - SubagentStop
       - PostToolBatch
+      # Live delivery proven on CC 2.1.353 (see reviewed_exceptions below).
+      - SubagentStart
       # CC 2.1.278 output-schema union (#4291): each variant declares
       # additionalContext. Prose extract does not name them; see
       # schema_accepted (NOT reviewed_exceptions — schema shape only).
@@ -185,6 +187,24 @@ keys:
           PermissionRequest's block (additionalContext NOT documented for it)
           has no `hook_additional_context` token anywhere nearby.
         source: "issue #3457 follow-up (this probe), 2026-08-12"
+      - event: SubagentStart
+        evidence: |
+          Live delivery run, CC 2.1.353, 2026-12-19, `claude -p` in a scratch
+          project with fake values. A SubagentStart command hook returned
+          {"hookSpecificOutput":{"hookEventName":"SubagentStart",
+          "additionalContext":"Probe canary: CANARY-<nonce>"}}. The main
+          session never saw the nonce; it spawned one general-purpose
+          subagent asked to repeat any "Probe canary:" line it held. Hook
+          log shows the hook fired; the nonce appeared in 5 stream-json lines
+          and in the session's final result, so it can only have arrived
+          through the subagent's context. Verdict: HONOURED. Matches the Agent
+          SDK type SubagentStartHookSpecificOutput {hookEventName;
+          additionalContext?} and the hooks reference ("added to the
+          subagent's context at the start of its conversation").
+          No ork hook emits it today. Trust level equals SessionStart and
+          UserPromptSubmit context: any future emitter must not copy
+          untrusted text (tool output, web content) into it.
+        source: "hook contract SDK diff probe 1, CC 2.1.353, 2026-12-19"
     schema_accepted:
       # #4291 HOLD: binary output-schema union declares additionalContext on
       # these events. Parser ACCEPTS the shape. Runtime delivery to the model
@@ -298,7 +318,12 @@ keys:
 
   updatedToolOutput:
     events: [PostToolUse, PostToolUseFailure]
-    evidence: "Documented in the PostToolUse hookSpecificOutput field list."
+    evidence: |
+      PostToolUse: documented in the PostToolUse hookSpecificOutput field list.
+      PostToolUseFailure: NOT documented and NOT in the Agent SDK types
+      (PostToolUseFailureHookSpecificOutput declares additionalContext only);
+      kept on a live run instead, recorded in
+      key_events_reviewed_exceptions below.
 
   updatedMCPToolOutput:
     events: [PostToolUse]
@@ -316,6 +341,28 @@ keys:
       "Output JSON with hookSpecificOutput containing action (accept/decline/
        cancel) and optional content."
       # ElicitationResult: same action/content keys on CC 2.1.278 schema (#4291).
+
+# Mirror KEY_EVENTS_REVIEWED_EXCEPTIONS in the generated module. Same shape and
+# bar as events_with_hook_specific_output_reviewed_exceptions: a (key, event)
+# pair that KEY_EVENTS asserts although the declared source (binary prose or
+# the Agent SDK's typed hookSpecificOutput variants) does not, kept because a
+# live run settled it. A check that arbitrates KEY_EVENTS against that source
+# must treat these pairs as reviewed, not as drift. Do not add a pair on
+# documentation absence or schema shape alone.
+key_events_reviewed_exceptions:
+  - key: updatedToolOutput
+    event: PostToolUseFailure
+    evidence: |
+      Live run, CC 2.1.353, 2026-12-19, `claude -p` in a scratch project with
+      fake values. A PostToolUseFailure command hook (matcher Bash|Read)
+      returned additionalContext CTX-<nonce> (documented, the control) and
+      updatedToolOutput REPLACED-<nonce>. Two read-only failures: `ls` of a
+      missing path and Read of a missing file. The hook fired for both; the
+      model quoted REPLACED-<nonce> as each failed tool's result (2 lines)
+      and the control context arrived (4 lines). Verdict: HONOURED. Claude
+      Code replaces a failed tool's output even though the Agent SDK types
+      omit the key for this event.
+    source: "hook contract SDK diff probe 3, CC 2.1.353, 2026-12-19"
 
 # Top-level envelope keys, outside hookSpecificOutput. CC enumerates these in
 # one place, so they are not per-event.
