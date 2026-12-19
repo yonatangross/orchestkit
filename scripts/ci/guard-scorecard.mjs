@@ -506,7 +506,7 @@ One deny at a time is switched to an allow in the guard's source. A mutant is ki
 |---|---|---|
 ${mutRows}
 
-G15 and G19 are listed and left out of the kill rate (`counted: false`) by design: G15 makes the gate block more, not less, and G19 cannot be killed because the runner still blocks a security hook whose input it cannot read.
+G15 and G19 are listed and left out of the kill rate (\`counted: false\`) by design: G15 makes the gate block more, not less, and G19 cannot be killed because the runner still blocks a security hook whose input it cannot read.
 
 ## What this does not say
 
