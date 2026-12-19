@@ -1071,7 +1071,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "fix-issue",
     "description": "Triages and fixes a GitHub issue given its number or URL: root cause and culprit (stack trace, blame), a fix with tests, a linked PR, prevention notes. Use for issue #N or a URL; it stops without one.",
     "version": "2.6.0",
-    "sha256": "28acad0cd62a64fe29ce80ac3788d2647b5f8323cd65f422f9a0024cbec3aa48",
+    "sha256": "82a13b0b0c565154b7bf3c7769c80a2b10b5b7a005148c76b11dc0f9f3109161",
     "author": "OrchestKit",
     "tags": [
       "issue",

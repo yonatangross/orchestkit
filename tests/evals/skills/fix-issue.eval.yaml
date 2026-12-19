@@ -9,39 +9,50 @@ skill_path: src/skills/fix-issue/SKILL.md
 plugin_dir: plugins/ork
 
 trigger_evals:
-  # Should trigger — direct requests
+  # The skill takes an issue number or URL and stops without one (description
+  # and Argument Resolution). A free-text bug report with no issue routes to
+  # ork:auto, so those prompts are negatives here (#5693).
+  # Should trigger: an issue number or URL in the prompt
   - prompt: "fix issue #234"
     should_trigger: true
+  - prompt: "can you look into issue #412 and fix it"
+    should_trigger: true
+  - prompt: "fix https://github.com/acme/shop/issues/58"
+    should_trigger: true
+  - prompt: "the login regression from last deploy is tracked in #77, debug and fix it"
+    should_trigger: true
+  - prompt: "please fix github issue 1203, users can't reset their passwords"
+    should_trigger: true
+  # Should trigger: terse phrasing
+  - prompt: "fix #87"
+    should_trigger: true
+  # Should trigger: common typo
+  - prompt: "fix isuse #23"
+    should_trigger: true
+  # Should NOT trigger: free-text bug report with no issue number or URL
   - prompt: "debug and fix the login regression from last deploy"
-    should_trigger: true
+    should_trigger: false
   - prompt: "there's a bug where users can't reset their passwords, fix it"
-    should_trigger: true
-  # Should trigger — casual/indirect phrasing
+    should_trigger: false
   - prompt: "the checkout page is broken, can you figure out why and patch it"
-    should_trigger: true
+    should_trigger: false
   - prompt: "we got a bug report about duplicate emails, track it down and fix"
-    should_trigger: true
+    should_trigger: false
   - prompt: "something's causing 500 errors on the /api/users endpoint, investigate and resolve"
-    should_trigger: true
-  # Should NOT trigger — implement confusion pair (both write code)
+    should_trigger: false
+  # Should NOT trigger: implement confusion pair (both write code)
   - prompt: "build a user authentication system with JWT"
     should_trigger: false
   - prompt: "add dark mode support to the dashboard"
     should_trigger: false
   - prompt: "implement a caching layer for the API"
     should_trigger: false
-  # Should NOT trigger — explore confusion pair (both investigate code)
+  # Should NOT trigger: codebase questions
   - prompt: "how does the auth system work in this codebase"
     should_trigger: false
   - prompt: "explain the architecture of this repository"
     should_trigger: false
-  # Should trigger — terse phrasing
-  - prompt: "fix #87"
-    should_trigger: true
-  # Should trigger — common typo
-  - prompt: "fix isuse #23"
-    should_trigger: true
-  # Should NOT trigger — multi-intent, primary is explore
+  # Should NOT trigger: multi-intent, no issue named
   - prompt: "explore how the auth system works and fix the logging"
     should_trigger: false
 

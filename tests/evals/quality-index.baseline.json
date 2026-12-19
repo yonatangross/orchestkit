@@ -1,8 +1,8 @@
 {
   "generated": "2026-12-09T17:18:22Z",
   "overall": {
-    "count": 16,
-    "index": 0.9459375000000001
+    "count": 15,
+    "index": 0.9729333333333333
   },
   "components": {
     "assess": {
@@ -41,16 +41,10 @@
       "effective_recall": 1.0000,
       "quality_pass_rate": null
     },
-    "explore": {
-      "score": 0.8535,
-      "effective_precision": 1.0000,
-      "effective_recall": 0.7070,
-      "quality_pass_rate": null
-    },
     "fix-issue": {
-      "score": 0.6875,
+      "score": 1.0000,
       "effective_precision": 1.0000,
-      "effective_recall": 0.3750,
+      "effective_recall": 1.0000,
       "quality_pass_rate": null
     },
     "help": {
