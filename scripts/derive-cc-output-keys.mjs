@@ -200,6 +200,27 @@ function hookEventNameLiteral() {
 }
 
 /**
+ * Bun marks a module compiled to bytecode with a `// @bun @bytecode` banner.
+ * From CC 2.1.351 at the latest (last green probe: 2.1.337 on 2026-12-10) the
+ * CLI module is shipped that way with its source text stripped: event names
+ * and key names survive only as interned string atoms, with no object literal
+ * tying `hookEventName` to an event. No pattern over the strings can recover
+ * the schema then, so the gate must say why it is blind, and stay blind
+ * (exit 2), rather than report a contract it did not read.
+ */
+const BYTECODE_BANNER = '// @bun @bytecode';
+const BYTECODE_ONLY_EXPLANATION = [
+  `  The binary carries a Bun bytecode module ("${BYTECODE_BANNER}") and no`,
+  '  source-form schema literal: CC ships its CLI as bytecode with the source',
+  '  stripped, so event names exist only as string atoms. A regex cannot recover',
+  '  the schema from that; this gate needs another evidence source.',
+];
+
+function shipsBytecodeOnly(strings) {
+  return strings.includes(BYTECODE_BANNER);
+}
+
+/**
  * Events whose hookSpecificOutput schema declares hookEventName:R("X").
  * Measured on CC 2.1.278: 22 variants. This is the closed set the guard's
  * EVENTS_WITH_HOOK_EVENT_NAME must track (#4291). Presence proves the parser
@@ -424,6 +445,9 @@ async function main() {
   // empty set has an empty difference against any allow-list subset.
   if (check && binaryHookEventName.size === 0) {
     console.error('CANNOT OBSERVE: binary yielded no hookEventName:<helper>("...") literals.');
+    if (shipsBytecodeOnly(strings)) {
+      for (const line of BYTECODE_ONLY_EXPLANATION) console.error(line);
+    }
     console.error('  Refusing to report EVENTS_WITH_HOOK_EVENT_NAME arbitration from nothing.');
     process.exit(EXIT_CANNOT_OBSERVE);
   }
