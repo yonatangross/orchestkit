@@ -79,9 +79,9 @@ sleep 2.3
 
 # Scene 6: Quick montage (23-27s)
 echo ""
-echo -e "${WHITE}$ ${CYAN}claude ${PURPLE}\"/brainstorming\"${NC} ${DIM}→ 5 approaches${NC}"
+echo -e "${WHITE}$ ${CYAN}claude ${PURPLE}\"/brainstorm\"${NC} ${DIM}→ 5 approaches${NC}"
 sleep 0.5
-echo -e "${WHITE}$ ${CYAN}claude ${PURPLE}\"/recall patterns\"${NC} ${DIM}→ 3 decisions${NC}"
+echo -e "${WHITE}$ ${CYAN}claude ${PURPLE}\"/verify\"${NC} ${DIM}→ tests green${NC}"
 sleep 0.5
 echo -e "${WHITE}$ ${CYAN}claude ${PURPLE}\"/doctor\"${NC} ${DIM}→ All healthy${NC}"
 sleep 2

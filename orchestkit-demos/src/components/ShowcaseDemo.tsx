@@ -34,7 +34,7 @@ const SEGMENTS = [
   { start: 11, end: 15, command: "/commit + /create-pr", description: "Ship with confidence" },
   { start: 15, end: 19, command: "/review-pr", description: "6 agents review your code" },
   { start: 19, end: 23, command: "/fix-issue", description: "Debug intelligently" },
-  { start: 23, end: 27, command: "23 commands", description: "Infinite possibilities" },
+  { start: 23, end: 27, command: "35 skills", description: "Infinite possibilities" },
 ];
 
 export const calculateShowcaseMetadata = async ({

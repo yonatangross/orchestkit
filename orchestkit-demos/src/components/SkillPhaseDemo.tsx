@@ -124,7 +124,7 @@ const NODE_TYPE_STYLES: Record<string, { icon: string; bgColor: string }> = {
   output: { icon: "✓", bgColor: "#22c55e" },
 };
 
-// All 24 user-invocable OrchestKit commands (updated Feb 2026)
+// OrchestKit commands shown in the grid
 const ORK_COMMANDS = [
   { cmd: "/implement", desc: "Build with parallel agents", icon: "🚀", color: "#22c55e" },
   { cmd: "/verify", desc: "6-agent validation", icon: "✅", color: "#22c55e" },
@@ -1484,7 +1484,7 @@ const AdaptiveSummary: React.FC<AdaptiveSummaryProps> = (props) => {
 // Split commands into 3 rows for marquee
 const COMMANDS_ROW1 = ORK_COMMANDS.slice(0, 8);
 const COMMANDS_ROW2 = ORK_COMMANDS.slice(8, 16);
-const COMMANDS_ROW3 = ORK_COMMANDS.slice(16, 23);
+const COMMANDS_ROW3 = ORK_COMMANDS.slice(16);
 
 interface CommandBadgeProps {
   cmd: typeof ORK_COMMANDS[0];
@@ -1688,7 +1688,7 @@ const PluginOutro: React.FC<PluginOutroProps> = ({ primaryColor, currentCommand 
             textShadow: `0 0 60px ${primaryColor}30`,
           }}
         >
-          23 Commands at Your Fingertips
+          {ORK_COMMANDS.length} Commands at Your Fingertips
         </div>
         <div
           style={{

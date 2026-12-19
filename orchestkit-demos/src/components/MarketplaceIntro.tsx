@@ -29,7 +29,7 @@ import { SceneTransition } from "./shared/TransitionWipe";
  * 0-4s:    Clean logo reveal (no cheap orbiting rings)
  * 4-9s:    Stats with clean counters (no digit morph)
  * 9-15s:   3 featured commands with numbers
- * 15-22s:  Full-screen command grid (all 23 commands)
+ * 15-22s:  Full-screen command grid (every listed command)
  * 22-27s:  Benefits comparison
  * 27-30s:  CTA
  */
@@ -42,7 +42,7 @@ export const marketplaceIntroSchema = z.object({
 
 type MarketplaceIntroProps = z.infer<typeof marketplaceIntroSchema>;
 
-// All 23 commands with descriptions
+// Commands with descriptions
 const ALL_COMMANDS = [
   { cmd: "/implement", desc: "Build features with agents" },
   { cmd: "/verify", desc: "6 agents validate features" },
@@ -693,7 +693,7 @@ const FeaturedCommandsScene: React.FC<SceneProps & { commands: typeof FEATURED_C
   );
 };
 
-// Full Command Grid (all 23 commands) - 5 columns for better readability
+// Full Command Grid - 5 columns for better readability
 const FullCommandGridScene: React.FC<SceneProps & { commands: typeof ALL_COMMANDS }> = ({
   frame,
   fps,
@@ -727,7 +727,7 @@ const FullCommandGridScene: React.FC<SceneProps & { commands: typeof ALL_COMMAND
           opacity: titleOpacity,
         }}
       >
-        All 23 Commands
+        All {commands.length} Commands
       </h2>
 
       {/* Command grid */}

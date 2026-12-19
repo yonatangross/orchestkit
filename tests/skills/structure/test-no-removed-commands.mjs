@@ -85,8 +85,9 @@ const pattern = `ork:(${names})([^a-z0-9-]|$)`;
 // ---- demo commands ---------------------------------------------------------
 // Only the demo tree: elsewhere `/performance` or `/explore` is a URL or a path.
 // A `/` glued to a path segment (`src/skills/x`, `.../performance`) is not a command.
+// A colour code before it is not a path: `${C}/explore${N}`, `\033[36m/explore`.
 const demoPattern =
-  `(^|[^A-Za-z0-9_./}-])/(${names})([^a-z0-9/_.-]|$)` +
+  `(^|[^A-Za-z0-9_./-]|\\[[0-9;]*m)/(${names})([^a-z0-9/_.-]|$)` +
   `|skillName: *["'](${names})["']`;
 
 // ---- recipe workers --------------------------------------------------------
@@ -165,6 +166,8 @@ function selfCheck() {
   want(demo.test('  { cmd: "/explore", desc: "x" },'), 'a bare removed command is a finding');
   want(demo.test('# Scene 1: /configure (3-7s)'), 'a bare removed command in a comment is a finding');
   want(demo.test('skillName: "demo-producer",'), 'a removed skillName is a finding');
+  want(demo.test('echo -e "  Try: ${C}/explore${N}"'), 'a command after a colour variable is a finding');
+  want(demo.test('echo -e "\\033[36m/explore\\033[0m"'), 'a command after an ANSI code is a finding');
   want(!demo.test('import x from "src/skills/explore";'), 'a path segment is not a command');
   want(!demo.test('  { cmd: "/setup", desc: "x" },'), 'a live command passes');
   // recipe workers
