@@ -30,10 +30,6 @@ import {
   SkillShowcase,
   skillShowcaseSchema,
 } from "./components/SkillShowcase";
-import {
-  HooksAsyncDemo,
-  hooksAsyncDemoSchema,
-} from "./components/HooksAsyncDemo";
 import { HeroGif, heroGifSchema } from "./components/HeroGif";
 import { MarketplaceDemo, marketplaceDemoSchema } from "./components/MarketplaceDemo";
 import {
@@ -274,7 +270,6 @@ export const RemotionRoot: React.FC = () => {
           <Folder name="Social">
             <Composition id="SpeedrunDemo" component={SpeedrunDemo} durationInFrames={FPS * 15} fps={FPS} width={1080} height={1080} schema={speedrunDemoSchema} defaultProps={{ primaryColor: "#8b5cf6", secondaryColor: "#22c55e", accentColor: "#06b6d4" }} />
             <Composition id="BrainstormingShowcase" component={SkillShowcase} durationInFrames={FPS * 15} fps={FPS} width={1080} height={1080} schema={skillShowcaseSchema} defaultProps={{ configName: "brainstorming", primaryColor: "#f59e0b", secondaryColor: "#8b5cf6", accentColor: "#22c55e" }} />
-            <Composition id="HooksAsyncDemo" component={HooksAsyncDemo} durationInFrames={FPS * 15} fps={FPS} width={1080} height={1080} schema={hooksAsyncDemoSchema} defaultProps={{ primaryColor: "#8b5cf6", secondaryColor: "#22c55e", accentColor: "#06b6d4" }} />
           </Folder>
           <Folder name="Scrapbook">
             <Composition id="SQ-ScrapbookShowcase" component={ScrapbookDemoSquare} durationInFrames={FPS * 11} fps={FPS} width={1080} height={1080} schema={scrapbookDemoSquareSchema} defaultProps={scrapbookShowcaseSquareConfig} />

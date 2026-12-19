@@ -121,12 +121,12 @@ const StatsOverlay: React.FC = () => {
         color="#8b5cf6"
       />
       <StatCounter
-        value={35}
+        value={ORCHESTKIT_STATS.agents}
         label="AI Agents"
         color="#06b6d4"
       />
       <StatCounter
-        value={144}
+        value={ORCHESTKIT_STATS.hooks}
         label="Automation Hooks"
         color="#10b981"
       />
