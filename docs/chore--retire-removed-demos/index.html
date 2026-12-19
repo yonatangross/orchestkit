@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Retired demos for removed skills</title>
+<style>
+  :root { --bg:#fbfaf7; --ink:#1d1d1b; --muted:#6b6a65; --line:#e4e1d8; --gone:#b4412f; --kept:#2f7a4f; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.55 system-ui, sans-serif; }
+  main { max-width:760px; margin:0 auto; padding:40px 20px 60px; }
+  h1 { font-size:26px; margin:0 0 6px; }
+  p.lead { color:var(--muted); margin:0 0 28px; }
+  .toggle { display:flex; gap:8px; margin:0 0 18px; }
+  .toggle button { border:1px solid var(--line); background:#fff; padding:6px 14px; border-radius:6px; cursor:pointer; font:inherit; }
+  .toggle button[aria-pressed="true"] { background:var(--ink); color:#fff; border-color:var(--ink); }
+  ul { list-style:none; padding:0; margin:0; border:1px solid var(--line); border-radius:8px; background:#fff; }
+  li { display:flex; justify-content:space-between; padding:10px 14px; border-top:1px solid var(--line); }
+  li:first-child { border-top:0; }
+  li .tag { font-size:13px; }
+  li.gone .tag { color:var(--gone); }
+  li.kept .tag { color:var(--kept); }
+  li.gone.hidden { display:none; }
+  footer { color:var(--muted); font-size:14px; margin-top:22px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Retired demos for removed skills</h1>
+  <p class="lead">Three demo compositions in <code>orchestkit-demos</code> advertised skills that earlier cuts removed: <code>explore</code>, <code>configure</code> and <code>demo-producer</code>. This change deletes their configs and their registrations in <code>Root.tsx</code>. Toggle to compare the registered list.</p>
+  <div class="toggle" role="group" aria-label="Show list">
+    <button id="before" aria-pressed="true">Before</button>
+    <button id="after" aria-pressed="false">After</button>
+  </div>
+  <ul id="list">
+    <li class="gone"><span>Explore</span><span class="tag">removed skill, composition deleted</span></li>
+    <li class="gone"><span>Configure</span><span class="tag">removed skill, composition deleted</span></li>
+    <li class="gone"><span>DemoProducer</span><span class="tag">removed skill, composition deleted</span></li>
+    <li class="kept"><span>Doctor demo</span><span class="tag">kept, already shows /ork:assess</span></li>
+    <li class="kept"><span>Other skill demos</span><span class="tag">unchanged</span></li>
+  </ul>
+  <footer>The removed-commands guard no longer needs its three exclusion lines for these files. Not changed here: five compositions that still render an older explore video, and two scenes that list the old names without the ork prefix.</footer>
+</main>
+<script>
+  const before = document.getElementById('before'), after = document.getElementById('after');
+  function show(isAfter) {
+    before.setAttribute('aria-pressed', String(!isAfter));
+    after.setAttribute('aria-pressed', String(isAfter));
+    document.querySelectorAll('li.gone').forEach(li => li.classList.toggle('hidden', isAfter));
+  }
+  before.onclick = () => show(false);
+  after.onclick = () => show(true);
+</script>
+</body>
+</html>
