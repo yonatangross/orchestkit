@@ -143,33 +143,3 @@ export function writeSessionStateAtomic(path: string, state: SessionState): bool
     return false;
   }
 }
-
-/**
- * Convenience: load existing state (or build a fresh one) and merge an
- * update. The merge is shallow on top-level fields — caller passes only
- * the fields it knows.
- */
-export function mergeSessionState(
-  existing: SessionState | null,
-  update: Partial<SessionState>,
-  fallbackRepo: string,
-  fallbackSessionId: string,
-  now: string = new Date().toISOString(),
-): SessionState {
-  const base: SessionState = existing ?? {
-    repo: fallbackRepo,
-    session_id: fallbackSessionId,
-    started_at: now,
-    last_heartbeat: now,
-    status: 'running',
-    last_commit: null,
-    last_push: null,
-    last_pr: null,
-  };
-  return {
-    ...base,
-    ...update,
-    // last_heartbeat ALWAYS bumps on a merge — it's the liveness proxy.
-    last_heartbeat: update.last_heartbeat ?? now,
-  };
-}

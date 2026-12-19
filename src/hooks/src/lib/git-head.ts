@@ -65,18 +65,3 @@ export function readBranchFromHead(dir: string): string {
   const ref = head.match(/^ref:\s*refs\/heads\/(.+)$/);
   return ref ? ref[1] : ''; // detached HEAD -> '' (same as --show-current)
 }
-
-/**
- * Branch, or a caller-supplied fallback when there is no readable repo.
- *
- * Convenience for the several call sites that only care about "a usable
- * string", each of which previously wrapped its own spawn in try/catch with
- * a different fallback ('unknown' / 'nobranch').
- */
-export function readBranchOr(dir: string, fallback: string): string {
-  try {
-    return readBranchFromHead(dir);
-  } catch {
-    return fallback;
-  }
-}

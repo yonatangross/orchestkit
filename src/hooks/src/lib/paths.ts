@@ -107,19 +107,6 @@ export function getAnalyticsStorageDir(): string {
 }
 
 /**
- * Get the cache directory for derived, regenerable artifacts (e.g. the
- * deferred-debt ledger, #3708). Same persistence rule as session storage:
- * CLAUDE_PLUGIN_DATA when present, else project-local .claude/memory/cache.
- */
-export function getCacheDir(): string {
-  const pluginData = getPluginDataDir();
-  if (pluginData) {
-    return path.join(pluginData, 'cache');
-  }
-  return path.join(getProjectDir(), '.claude', 'memory', 'cache');
-}
-
-/**
  * Get the log directory path (cross-platform)
  * Uses path.join() for correct separators on all platforms
  */
@@ -145,13 +132,6 @@ export function getCoordinationDir(): string {
 }
 
 /**
- * Get the session error metrics file path (cross-platform)
- */
-export function getSessionErrorsFile(): string {
-  return process.env.CLAUDE_SESSION_ERRORS_FILE || path.join(getTempDir(), 'claude-session-errors.json');
-}
-
-/**
  * Get the session temp directory for a given session ID (cross-platform).
  * #1826: validate sessionId before interpolating into the path — historical
  * incidents created `/tmp/claude-session-{"continue":true,...}` directories
@@ -163,36 +143,3 @@ export function getSessionTempDir(sessionId: string): string {
   const safe = safeIdentifier(sessionId, 'invalid');
   return path.join(getTempDir(), `claude-session-${safe}`);
 }
-
-/**
- * Get the read count temp file path (cross-platform)
- */
-export function getReadCountFile(): string {
-  return path.join(getTempDir(), 'claude-read-count');
-}
-
-/**
- * Normalize a path for consistent comparison
- * Converts backslashes to forward slashes and removes trailing slashes
- */
-export function normalizePath(p: string): string {
-  return path.normalize(p).replace(/\\/g, '/').replace(/\/$/, '');
-}
-
-/**
- * Check if a path is absolute
- */
-export function isAbsolutePath(p: string): boolean {
-  return path.isAbsolute(p);
-}
-
-/**
- * Join path segments (cross-platform)
- * Re-export for convenience
- */
-export const joinPath = path.join;
-
-/**
- * Get path separator for current platform
- */
-export const pathSeparator = path.sep;
