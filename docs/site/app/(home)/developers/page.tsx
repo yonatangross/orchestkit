@@ -21,7 +21,7 @@ export const metadata: Metadata = {
 	// appends: an agent that reads og:title or strips the site suffix would
 	// otherwise see no product name at all. So the title leads with the product,
 	// names the surfaces, and keeps the studio name.
-	title: "Developer Resources by Yonyon: API and MCP",
+	title: "OrchestKit Developer Resources by Yonyon: API",
 	description: `OrchestKit by Yonyon developer resources: API docs, OpenAPI spec, MCP server (hosted + Docker), SDK packages on npm and PyPI, auth and API policy.`,
 	alternates: { canonical: `${SITE.domain}/developers` },
 };

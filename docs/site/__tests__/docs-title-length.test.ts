@@ -14,6 +14,20 @@ function walk(dir: string): string[] {
 	});
 }
 
+// These two comments promise the product name in the title itself, not only in
+// the "| OrchestKit" suffix the layout appends.
+describe("pages that must lead with the product name", () => {
+	const APP = join(process.cwd(), "app/(home)");
+	for (const page of ["developers", "api-policy"]) {
+		it(`${page} title names OrchestKit and fits ${TITLE_MAX} with the suffix`, () => {
+			const src = readFileSync(join(APP, page, "page.tsx"), "utf8");
+			const title = /^\s*title:\s*"([^"]+)",/m.exec(src)?.[1] ?? "";
+			expect(title).toMatch(/^OrchestKit /);
+			expect(`${title} | OrchestKit`.length).toBeLessThanOrEqual(TITLE_MAX);
+		});
+	}
+});
+
 describe("reference page titles", () => {
 	for (const file of walk(REFERENCE)) {
 		const src = readFileSync(file, "utf8");

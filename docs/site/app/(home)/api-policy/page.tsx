@@ -26,7 +26,7 @@ import { SITE } from "@/lib/constants";
 export const metadata: Metadata = {
 	// Product name in the title itself (not only via the layout's "| OrchestKit"
 	// suffix) so a name-keyed search for "OrchestKit API" lands here.
-	title: "API Versioning, Deprecation & Sunset Policy",
+	title: "OrchestKit API Versioning and Sunset Policy",
 	description: `How the ${SITE.name} by Yonyon docs API is versioned, how deprecations are announced (RFC 8594 Deprecation and Sunset headers), and the ${SUNSET_NOTICE_MONTHS}-month sunset guarantee.`,
 	alternates: {
 		canonical: `${SITE.domain}/api-policy`,
