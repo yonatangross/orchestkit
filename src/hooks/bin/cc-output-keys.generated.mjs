@@ -29,6 +29,11 @@ export const CC_VERSION = '2.1.332';
  * schema union (23 on CC 2.1.332: the 22 on 2.1.278 plus PreSkillShellCommand),
  * plus HOOK_EVENT_NAME_REVIEWED_EXCEPTIONS.
  * The derive script's check mode arbitrates this Set bidirectionally (#4291).
+ *
+ * PostCompact is deliberately ABSENT. It used to be the one reviewed
+ * exception; a live run (CC 2.1.353, 2026-12-20) showed Claude Code rejecting
+ * {hookEventName: 'PostCompact'} with the same validation error as a made-up
+ * event name. See the spec's events_with_hook_specific_output_removed.
  */
 export const EVENTS_WITH_HOOK_EVENT_NAME = new Set([
   // CC 2.1.278 output-schema union (hookEventName:R("...")):
@@ -57,25 +62,21 @@ export const EVENTS_WITH_HOOK_EVENT_NAME = new Set([
   'UserPromptExpansion',
   'UserPromptSubmit',
   'WorktreeCreate',
-  // Reviewed exception: see HOOK_EVENT_NAME_REVIEWED_EXCEPTIONS.
-  'PostCompact',
 ]);
 
 /**
  * hookEventName events the binary's R("...") extract does NOT name, but the
  * derive script's check mode treats as PROVEN rather than DRIFT.
  *
- * PostCompact (#4291): the input schema carries hook_event_name:R("PostCompact")
- * and executePostCompactHooks, but the output-schema union has no matching
- * hookEventName:R("PostCompact") variant. Removing it would be a guess that
- * the pattern is complete; keeping it without a reviewed exception would fail
- * the reverse arm. Membership here keeps the prior guard behaviour
- * (envelope allowed; additionalContext still stripped per #3457) while naming
- * the ambiguity. Do not add further exceptions on documentation absence alone.
+ * Empty. PostCompact was the only entry (#4291: input schema and
+ * executePostCompactHooks, no output variant). A live run (CC 2.1.353,
+ * 2026-12-20) settled it the other way: Claude Code rejects the envelope, so
+ * it left EVENTS_WITH_HOOK_EVENT_NAME too. No live output changed: no ork
+ * hook is registered on PostCompact, and the only envelope the contract
+ * allowed there (the label alone) was already dropped as name-only. Do not
+ * add an exception on documentation absence or schema shape alone.
  */
-export const HOOK_EVENT_NAME_REVIEWED_EXCEPTIONS = new Set([
-  'PostCompact',
-]);
+export const HOOK_EVENT_NAME_REVIEWED_EXCEPTIONS = new Set([]);
 
 /**
  * Events on which CC reads additionalContext.
@@ -90,6 +91,12 @@ export const HOOK_EVENT_NAME_REVIEWED_EXCEPTIONS = new Set([
  * envelope (EVENTS_WITH_HOOK_EVENT_NAME miss) or strips the key after the name
  * list is fixed. They live in ADDITIONAL_CONTEXT_SCHEMA_ACCEPTED (schema
  * accept only), not in the trace-and-observe reviewed list.
+ *
+ * SubagentStart was added on a live delivery run (CC 2.1.353, 2026-12-19):
+ * a hook's nonce reached the subagent and came back in the final result. It
+ * is in ADDITIONAL_CONTEXT_REVIEWED_EXCEPTIONS with that run as evidence.
+ * Context here reaches a subagent's prompt, so any emitter must not copy
+ * untrusted text (tool output, web content) into it.
  */
 export const EVENTS_WITH_ADDITIONAL_CONTEXT = new Set([
   'Notification',
@@ -101,6 +108,7 @@ export const EVENTS_WITH_ADDITIONAL_CONTEXT = new Set([
   'SessionStart',
   'Setup',
   'Stop',
+  'SubagentStart',
   'SubagentStop',
   'UserPromptExpansion',
   'UserPromptSubmit',
@@ -147,6 +155,8 @@ export const ADDITIONAL_CONTEXT_REVIEWED_EXCEPTIONS = new Set([
   'SessionStart',
   'PostToolUse',
   'PostToolUseFailure',
+  // Live delivery run, CC 2.1.353, 2026-12-19: see the spec's evidence block.
+  'SubagentStart',
 ]);
 
 /**
@@ -173,16 +183,40 @@ export const ADDITIONAL_CONTEXT_SCHEMA_ACCEPTED = new Set([
 export const KEY_EVENTS = new Map([
   // PermissionRequest removed from permissionDecision* (F11 / SC47): that
   // event answers with nested decision.behavior, not permissionDecision.
-  ['permissionDecision', new Set(['PreToolUse', 'PreModelSwitch'])],
-  ['permissionDecisionReason', new Set(['PreToolUse', 'PreModelSwitch'])],
+  // PreSkillShellCommand added on a live run (CC 2.1.353, 2026-12-20): deny
+  // blocks the skill-injected command, allow adds nothing. It can block, never
+  // approve or rewrite; see the spec's permissionDecision evidence.
+  ['permissionDecision', new Set(['PreToolUse', 'PreModelSwitch', 'PreSkillShellCommand'])],
+  ['permissionDecisionReason', new Set(['PreToolUse', 'PreModelSwitch', 'PreSkillShellCommand'])],
   ['decision', new Set(['PermissionRequest'])],
   ['retry', new Set(['PermissionDenied'])],
   ['worktreePath', new Set(['WorktreeCreate'])],
+  // Not PreSkillShellCommand, although the Agent SDK types it there: Claude
+  // Code turns an updatedInput on that event into a deny and never applies it
+  // (live run, CC 2.1.353, 2026-12-20; spec updatedInput note).
   ['updatedInput', new Set(['PreToolUse'])],
   ['updatedToolOutput', new Set(['PostToolUse', 'PostToolUseFailure'])],
   ['updatedMCPToolOutput', new Set(['PostToolUse'])],
   ['displayContent', new Set(['MessageDisplay'])],
   ['action', new Set(['Elicitation', 'ElicitationResult'])],
+]);
+
+/**
+ * (key, event) pairs KEY_EVENTS asserts although the declared source (binary
+ * prose or the Agent SDK's typed hookSpecificOutput variants) does not, kept
+ * because a live run settled them. Same role as
+ * HOOK_EVENT_NAME_REVIEWED_EXCEPTIONS: a check that arbitrates KEY_EVENTS
+ * must report these as reviewed, not as drift. Every pair here must also be
+ * in KEY_EVENTS. Do not add a pair on documentation absence or schema shape
+ * alone.
+ *
+ * updatedToolOutput on PostToolUseFailure: the SDK types omit it, but a live
+ * run (CC 2.1.353, 2026-12-19) showed Claude Code replacing the result of a
+ * failed Bash and a failed Read with the hook's value. See the spec's
+ * key_events_reviewed_exceptions.
+ */
+export const KEY_EVENTS_REVIEWED_EXCEPTIONS = new Map([
+  ['updatedToolOutput', new Set(['PostToolUseFailure'])],
 ]);
 
 /**

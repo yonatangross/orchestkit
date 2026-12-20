@@ -1,3 +1,4 @@
+import { ORCHESTKIT_STATS } from "../constants";
 import React from "react";
 import {
   AbsoluteFill,
@@ -29,7 +30,7 @@ import { SceneTransition } from "./shared/TransitionWipe";
  * 0-4s:    Clean logo reveal (no cheap orbiting rings)
  * 4-9s:    Stats with clean counters (no digit morph)
  * 9-15s:   3 featured commands with numbers
- * 15-22s:  Full-screen command grid (all 23 commands)
+ * 15-22s:  Full-screen command grid (every listed command)
  * 22-27s:  Benefits comparison
  * 27-30s:  CTA
  */
@@ -42,9 +43,8 @@ export const marketplaceIntroSchema = z.object({
 
 type MarketplaceIntroProps = z.infer<typeof marketplaceIntroSchema>;
 
-// All 23 commands with descriptions
+// Commands with descriptions
 const ALL_COMMANDS = [
-  { cmd: "/explore", desc: "Understand any codebase" },
   { cmd: "/implement", desc: "Build features with agents" },
   { cmd: "/verify", desc: "6 agents validate features" },
   { cmd: "/review-pr", desc: "Expert code review" },
@@ -56,7 +56,7 @@ const ALL_COMMANDS = [
   { cmd: "/remember", desc: "Teach Claude patterns" },
   { cmd: "/recall", desc: "Retrieve decisions" },
   { cmd: "/best-practices", desc: "View your standards" },
-  { cmd: "/configure", desc: "Setup wizard" },
+  { cmd: "/setup", desc: "Setup wizard" },
   { cmd: "/doctor", desc: "Health diagnostics" },
   { cmd: "/assess-complexity", desc: "Task analysis" },
   { cmd: "/quality-gates", desc: "Validation checks" },
@@ -384,10 +384,10 @@ const StatsScene: React.FC<SceneProps> = ({
   accentColor,
 }) => {
   const stats = [
-    { value: 23, label: "Commands", color: primaryColor! },
-    { value: 169, label: "Skills", color: secondaryColor! },
-    { value: 35, label: "Agents", color: accentColor! },
-    { value: 148, label: "Hooks", color: "#f59e0b" },
+    { value: ALL_COMMANDS.length, label: "Commands", color: primaryColor! },
+    { value: ORCHESTKIT_STATS.skills, label: "Skills", color: secondaryColor! },
+    { value: ORCHESTKIT_STATS.agents, label: "Agents", color: accentColor! },
+    { value: ORCHESTKIT_STATS.hooks, label: "Hooks", color: "#f59e0b" },
   ];
 
   // Card entrance with spring overshoot (AnimStats pop)
@@ -676,7 +676,7 @@ const FeaturedCommandsScene: React.FC<SceneProps & { commands: typeof FEATURED_C
         })}
       </div>
 
-      {/* "And 20 more..." teaser with pop */}
+      {/* "And N more..." teaser with pop */}
       <p
         style={{
           fontSize: 20,
@@ -688,13 +688,13 @@ const FeaturedCommandsScene: React.FC<SceneProps & { commands: typeof FEATURED_C
           transform: `scale(${interpolate(frame, [130, 150], [0.8, 1], { extrapolateRight: "clamp" })})`,
         }}
       >
-        + 20 more commands →
+        + {ALL_COMMANDS.length - FEATURED_COMMANDS.length} more commands →
       </p>
     </div>
   );
 };
 
-// Full Command Grid (all 23 commands) - 5 columns for better readability
+// Full Command Grid - 5 columns for better readability
 const FullCommandGridScene: React.FC<SceneProps & { commands: typeof ALL_COMMANDS }> = ({
   frame,
   fps,
@@ -728,7 +728,7 @@ const FullCommandGridScene: React.FC<SceneProps & { commands: typeof ALL_COMMAND
           opacity: titleOpacity,
         }}
       >
-        All 23 Commands
+        All {commands.length} Commands
       </h2>
 
       {/* Command grid */}
@@ -1044,7 +1044,7 @@ const CTAScene: React.FC<SceneProps> = ({
           gap: 14,
         }}
       >
-        {["169 Skills", "35 Agents", "148 Hooks"].map((text, i) => {
+        {[`${ORCHESTKIT_STATS.skills} Skills`, `${ORCHESTKIT_STATS.agents} Agents`, `${ORCHESTKIT_STATS.hooks} Hooks`].map((text, i) => {
           const pillProgress = pillsProgress(i);
           return (
             <span

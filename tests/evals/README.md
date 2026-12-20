@@ -33,7 +33,6 @@ tests/evals/
 │   ├── commit.eval.yaml
 │   ├── assess.eval.yaml
 │   ├── api-design.eval.yaml
-│   ├── explore.eval.yaml
 │   └── implement.eval.yaml
 ├── scaffolds/             # Minimal project templates
 │   ├── python-fastapi/    # FastAPI starter

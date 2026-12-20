@@ -5,6 +5,105 @@ All notable changes to the OrchestKit Claude Code Plugin will be documented in t
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [12.1.0](https://github.com/yonatangross/orchestkit/compare/v12.0.0...v12.1.0) (2026-12-20)
+
+
+### Features
+
+* **cc:** adopt Claude Code 2.1.347 ([#5814](https://github.com/yonatangross/orchestkit/issues/5814)) ([0a632c3](https://github.com/yonatangross/orchestkit/commit/0a632c32e3e91d22326d41a16bedc0eb9cea17d9))
+* **cc:** adopt Claude Code 2.1.348 to 2.1.353 ([#5865](https://github.com/yonatangross/orchestkit/issues/5865)) ([0220528](https://github.com/yonatangross/orchestkit/commit/0220528b891f68d44f3814a2f9660b33f76e5c64))
+* **docs:** facts gate checks every catalog count on every file ([#5849](https://github.com/yonatangross/orchestkit/issues/5849)) ([b31e693](https://github.com/yonatangross/orchestkit/commit/b31e693c37ec6671566dd4b4372a4f00c64e0038))
+* **hooks:** add a bounded shell tree reader ([#5805](https://github.com/yonatangross/orchestkit/issues/5805)) ([a023f06](https://github.com/yonatangross/orchestkit/commit/a023f060a028b4e625357032b0e5f1c0fe495eb2))
+* **hooks:** directory readiness for the plugin directory mirror ([#5788](https://github.com/yonatangross/orchestkit/issues/5788)) ([fcca675](https://github.com/yonatangross/orchestkit/commit/fcca675a49317f4ef5192fa8e8031714afc490f9))
+* **hooks:** read and traverse plain Bash expressions and branches ([#5812](https://github.com/yonatangross/orchestkit/issues/5812)) ([c89ed2e](https://github.com/yonatangross/orchestkit/commit/c89ed2ec6385e6183dcd7747ce9c3f1d56692329))
+* **hooks:** walk the shell tree in the destructive guard ([#5819](https://github.com/yonatangross/orchestkit/issues/5819)) ([0ccc3a1](https://github.com/yonatangross/orchestkit/commit/0ccc3a125246474a122ff05671c09601352c30b3))
+* **site:** AI Agents Directory badge in the footer [deploy] ([#5829](https://github.com/yonatangross/orchestkit/issues/5829)) ([daa1a14](https://github.com/yonatangross/orchestkit/commit/daa1a14249a7e86f0ed248d23928902d605bec42))
+* **site:** publish ARD search queries and verify public counts [deploy] ([#5808](https://github.com/yonatangross/orchestkit/issues/5808)) ([f8238db](https://github.com/yonatangross/orchestkit/commit/f8238dbd8d345169c9b325e25c930d2bab9dc25c))
+* **skills:** put copy controls beside each paste request ([#5828](https://github.com/yonatangross/orchestkit/issues/5828)) ([874bc0d](https://github.com/yonatangross/orchestkit/commit/874bc0d42fa20343a1b974ede4cf5cd3240632ad))
+
+
+### Bug Fixes
+
+* **analytics:** glob PR refspec, lock fallback without hard links ([#5840](https://github.com/yonatangross/orchestkit/issues/5840)) ([4fc295a](https://github.com/yonatangross/orchestkit/commit/4fc295aa4333eaefad715b48e01e6e2277fae267))
+* **analytics:** outcome lock sweep cannot fail the command, narrow docs ([#5851](https://github.com/yonatangross/orchestkit/issues/5851)) ([75b33ab](https://github.com/yonatangross/orchestkit/commit/75b33ab403dc9771263fc62722c4d0044b066dcd)), closes [#5841](https://github.com/yonatangross/orchestkit/issues/5841)
+* **build:** clean up Bun installs and keep the temp scanner off PATH ([#5822](https://github.com/yonatangross/orchestkit/issues/5822)) ([4493f89](https://github.com/yonatangross/orchestkit/commit/4493f89bad221c05a8dc5da25965228449c321e0))
+* **ci:** fail the quality report when hook tests or coverage fail ([#5811](https://github.com/yonatangross/orchestkit/issues/5811)) ([4739cb7](https://github.com/yonatangross/orchestkit/commit/4739cb7c48188d43fe532de19d7c55829926e52e))
+* **ci:** read the CC contract markers from the native binary layout ([#5834](https://github.com/yonatangross/orchestkit/issues/5834)) ([006fbab](https://github.com/yonatangross/orchestkit/commit/006fbab5bb3ac45083ea4e6984f26ea0684decc2))
+* **ci:** resolve the CC floor to a published patch (2.1.345) ([#5821](https://github.com/yonatangross/orchestkit/issues/5821)) ([c9402f7](https://github.com/yonatangross/orchestkit/commit/c9402f71b6e55704dd8dcd6f26f4bc7d22deced6))
+* **ci:** scope the docs stub install and finish the Bun instructions ([#5798](https://github.com/yonatangross/orchestkit/issues/5798)) ([d4e1e90](https://github.com/yonatangross/orchestkit/commit/d4e1e901f7491e2cd96f256c5b400d0d0c9e26eb))
+* **deps:** hold the docs-site lock in step with its manifest ([#5804](https://github.com/yonatangross/orchestkit/issues/5804)) ([#5838](https://github.com/yonatangross/orchestkit/issues/5838)) ([51d1c8e](https://github.com/yonatangross/orchestkit/commit/51d1c8e1f9591ee2a0e5e0f242c433824f53fb5c))
+* **deps:** pin semver past the range-parsing ReDoS ([#5833](https://github.com/yonatangross/orchestkit/issues/5833)) ([a5da203](https://github.com/yonatangross/orchestkit/commit/a5da20304d98c8a92781de9dadfc3baa833b289f))
+* **deps:** vite 8.3.7 for GHSA-p4f5-76q4-ffq7 ([#5839](https://github.com/yonatangross/orchestkit/issues/5839)) ([70606ed](https://github.com/yonatangross/orchestkit/commit/70606edb48addc704945869a29e4ddb6843c7979))
+* **docs-site:** clear the runtime a11y items from [#404](https://github.com/yonatangross/orchestkit/issues/404) ([#5836](https://github.com/yonatangross/orchestkit/issues/5836)) ([8d3b48a](https://github.com/yonatangross/orchestkit/commit/8d3b48a1ae019bb6e2268601d271fc272a75888d))
+* **docs-site:** tests read the site rules without loading next.config ([#5858](https://github.com/yonatangross/orchestkit/issues/5858)) ([dda1b18](https://github.com/yonatangross/orchestkit/commit/dda1b180fbacbd3621ed43d1518ea8be8fa923a7)), closes [#5855](https://github.com/yonatangross/orchestkit/issues/5855)
+* **guards:** read live files for removed commands, flag word counts ([#5857](https://github.com/yonatangross/orchestkit/issues/5857)) ([4e188c2](https://github.com/yonatangross/orchestkit/commit/4e188c20c73d9151b8c38c2bf3c549807c13f4cd))
+* **hooks:** an unreadable bundle build id is a mismatch ([#5845](https://github.com/yonatangross/orchestkit/issues/5845)) ([#5854](https://github.com/yonatangross/orchestkit/issues/5854)) ([6d99773](https://github.com/yonatangross/orchestkit/commit/6d99773982c7a7838bec1025ee026566b427fa60))
+* **hooks:** ask on unread secret walks; scorecard reads vitest JSON ([#5846](https://github.com/yonatangross/orchestkit/issues/5846)) ([704a276](https://github.com/yonatangross/orchestkit/commit/704a276d51227738bce5d888a7f2f1c5da3a1253))
+* **hooks:** block when the runner cannot load its own files ([#5864](https://github.com/yonatangross/orchestkit/issues/5864)) ([2e107eb](https://github.com/yonatangross/orchestkit/commit/2e107eb33899c0bbe4829fe8d61080bf985fad0e))
+* **hooks:** bun guard leftovers and review gate drops retired memory tools ([#5861](https://github.com/yonatangross/orchestkit/issues/5861)) ([64795e3](https://github.com/yonatangross/orchestkit/commit/64795e31b733f2dffdd6d2dff8f01f35bf4afbf3))
+* **hooks:** check review calls up to 16 MiB and block larger input ([#5809](https://github.com/yonatangross/orchestkit/issues/5809)) ([d12170d](https://github.com/yonatangross/orchestkit/commit/d12170d231a2a9bed817dd00fe13ca6a95924107))
+* **hooks:** deny bun install through a symlinked node_modules ([#5853](https://github.com/yonatangross/orchestkit/issues/5853)) ([7571ec2](https://github.com/yonatangross/orchestkit/commit/7571ec2715d4891205265ef5933fd6fa0b515a18))
+* **hooks:** detect credentials that follow word characters in MCP output ([#5885](https://github.com/yonatangross/orchestkit/issues/5885)) ([0e2adb4](https://github.com/yonatangross/orchestkit/commit/0e2adb49abc1ce32599c09453ce9eee08ba68cb5))
+* **hooks:** mask a kept MCP result when its session file write fails ([#5883](https://github.com/yonatangross/orchestkit/issues/5883)) ([9413da9](https://github.com/yonatangross/orchestkit/commit/9413da9a6903dbf610eb8a20be478744e1f56430))
+* **hooks:** mask key/value pairs and split credentials in MCP results ([#5882](https://github.com/yonatangross/orchestkit/issues/5882)) ([ff095ed](https://github.com/yonatangross/orchestkit/commit/ff095edb31754815d6dfd66ff593ac627cc988e9))
+* **hooks:** stamp bundle build ids, check the dist before packaging ([#5844](https://github.com/yonatangross/orchestkit/issues/5844)) ([00fd0a4](https://github.com/yonatangross/orchestkit/commit/00fd0a4056b300e8c128182aa9a9567c346fb35a))
+* **hooks:** test the real normalizeInput, not a drifted copy ([#5859](https://github.com/yonatangross/orchestkit/issues/5859)) ([#5863](https://github.com/yonatangross/orchestkit/issues/5863)) ([b4a5736](https://github.com/yonatangross/orchestkit/commit/b4a5736cbcf28eef293d68a9fb0756059e9ca81e))
+* **hooks:** wait for complete guard input and block on timeout ([#5806](https://github.com/yonatangross/orchestkit/issues/5806)) ([bac8bc1](https://github.com/yonatangross/orchestkit/commit/bac8bc14927f940fddc434b6913832f7fa775c3a))
+* **memory:** keep native saves and recall independent of graph tools ([#5824](https://github.com/yonatangross/orchestkit/issues/5824)) ([035e94a](https://github.com/yonatangross/orchestkit/commit/035e94aed479a1d192fc578f704cb423420db34f))
+* **review-pr:** isolate GitHub reads and restrict reviewer tools ([#5807](https://github.com/yonatangross/orchestkit/issues/5807)) ([8a4e326](https://github.com/yonatangross/orchestkit/commit/8a4e32685a310a4aca3aac918569a948f08fecdc))
+* **scripts:** name bytecode-only CC binaries in the contract probe ([#5871](https://github.com/yonatangross/orchestkit/issues/5871)) ([d4b2fb3](https://github.com/yonatangross/orchestkit/commit/d4b2fb3c3bb7dce45846d18d6a22cc9ea25f19e0))
+* **site:** API-Version request header and document.modelContext for WebMCP ([#5789](https://github.com/yonatangross/orchestkit/issues/5789)) ([51f3fd3](https://github.com/yonatangross/orchestkit/commit/51f3fd38a3849b20f0bf22e00b1e6a1de7f87eaf))
+* **site:** keep email paths out of anonymous analytics ([#5800](https://github.com/yonatangross/orchestkit/issues/5800)) ([21bb6d7](https://github.com/yonatangross/orchestkit/commit/21bb6d7ef90b13e5b0fd763618674d9a7f2eea23))
+* **site:** run the host Bun on Vercel and name install failures [deploy] ([#5787](https://github.com/yonatangross/orchestkit/issues/5787)) ([61e5139](https://github.com/yonatangross/orchestkit/commit/61e5139eeb8acfb6b1225c56b7e533517d34d836))
+* **site:** serve public data files to agents and repair dead links ([#5799](https://github.com/yonatangross/orchestkit/issues/5799)) ([27323e7](https://github.com/yonatangross/orchestkit/commit/27323e76e5904200a810932224f1a80eb6bb4430))
+* **skills:** demo project stops advertising removed unprefixed commands ([#5763](https://github.com/yonatangross/orchestkit/issues/5763) follow-ups) ([#5878](https://github.com/yonatangross/orchestkit/issues/5878)) ([7b46cba](https://github.com/yonatangross/orchestkit/commit/7b46cbadc2c3e1bcf8fe5f9c3f0562988a30eb49))
+* **skills:** diagnose blocked merges and denied tool calls ([#5802](https://github.com/yonatangross/orchestkit/issues/5802)) ([6feacdb](https://github.com/yonatangross/orchestkit/commit/6feacdbf656e98f24253777257743e4a286f7656))
+* **skills:** follow-ups from the skill cut review ([#5763](https://github.com/yonatangross/orchestkit/issues/5763)) ([#5837](https://github.com/yonatangross/orchestkit/issues/5837)) ([9d8ef76](https://github.com/yonatangross/orchestkit/commit/9d8ef76fb64f73532d373af1fa048b565f15611a))
+* **skills:** health template logs errors instead of returning them ([#5847](https://github.com/yonatangross/orchestkit/issues/5847)) ([2e72e15](https://github.com/yonatangross/orchestkit/commit/2e72e15c14e46e3aab092f22417d68220a5fdc67))
+* **skills:** use the default agent for two forked skills ([#5816](https://github.com/yonatangross/orchestkit/issues/5816)) ([859b5d7](https://github.com/yonatangross/orchestkit/commit/859b5d7433cb96ababa1261ea0f74832421f20f6))
+
+
+### Miscellaneous
+
+* **demos:** retire the explore, configure and demo-producer demos ([#5873](https://github.com/yonatangross/orchestkit/issues/5873)) ([ce91591](https://github.com/yonatangross/orchestkit/commit/ce91591a5d2350dd40df07c12919ffb03c96d0ab))
+* **deps:** Update dependency @types/react to v19.3.3 ([#5790](https://github.com/yonatangross/orchestkit/issues/5790)) ([03ad52c](https://github.com/yonatangross/orchestkit/commit/03ad52caadd0a48b65b4ce35256a00aa19e7edfa))
+* **deps:** Update dependency @types/supertest to ^6.0.3 ([#5791](https://github.com/yonatangross/orchestkit/issues/5791)) ([93fd9db](https://github.com/yonatangross/orchestkit/commit/93fd9dbeccf270d01bd907b4d8b7504512727c48))
+* **deps:** Update dependency cross-spawn to ^7.1.2 [SECURITY] ([#5775](https://github.com/yonatangross/orchestkit/issues/5775)) ([dafa5b6](https://github.com/yonatangross/orchestkit/commit/dafa5b65e7d45d5f387d8710250a50e82dc2952a))
+* **deps:** Update dependency minimatch to ^11.0.10 [SECURITY] ([#5810](https://github.com/yonatangross/orchestkit/issues/5810)) ([dfa4024](https://github.com/yonatangross/orchestkit/commit/dfa4024effff717437435971ef7527b982533a70))
+* **deps:** Update dependency terser to ^5.51.4 ([#5792](https://github.com/yonatangross/orchestkit/issues/5792)) ([a375616](https://github.com/yonatangross/orchestkit/commit/a37561639571bf9c55b152d5d5b4dbbf972d1c84))
+* **deps:** Update dependency ws to ^8.23.1 ([#5793](https://github.com/yonatangross/orchestkit/issues/5793)) ([4d5c563](https://github.com/yonatangross/orchestkit/commit/4d5c563e39f8a958eb6e297bb115c1e8911acacc))
+* **design:** remove the retired Claude Design handoff ([#5817](https://github.com/yonatangross/orchestkit/issues/5817)) ([1dc86a0](https://github.com/yonatangross/orchestkit/commit/1dc86a078daa551090b70b28a33420e85bd08ad2))
+* **labs:** refresh agent-browser pins and explain watcher CI ([#5826](https://github.com/yonatangross/orchestkit/issues/5826)) ([cff00fe](https://github.com/yonatangross/orchestkit/commit/cff00fe146b0de55d4b97411183727014c380863))
+* **memory:** retire the MCP memory graph surface (step 2 of [#4537](https://github.com/yonatangross/orchestkit/issues/4537)) ([#5843](https://github.com/yonatangross/orchestkit/issues/5843)) ([b01a6b5](https://github.com/yonatangross/orchestkit/commit/b01a6b53c96539a97c9db193162ad44d1245d11e))
+* prune old playground sources and retired migration scripts [deploy] ([#5803](https://github.com/yonatangross/orchestkit/issues/5803)) ([c266c06](https://github.com/yonatangross/orchestkit/commit/c266c061d1238c720b162ce73ff8ebaacad7f6e2))
+* **skills:** refresh Playwright, FastAPI and Vitest floors ([#5852](https://github.com/yonatangross/orchestkit/issues/5852)) ([84983be](https://github.com/yonatangross/orchestkit/commit/84983bebe3343d9860afa2cdd1f85f9481d63e64))
+* **traffic:** snapshot week of 2026-12-07 ([#5794](https://github.com/yonatangross/orchestkit/issues/5794)) ([785ff68](https://github.com/yonatangross/orchestkit/commit/785ff6835c174732f32c41907fe433611e310f66))
+
+
+### Documentation
+
+* correct catalog counts and check for drift in CI ([#5831](https://github.com/yonatangross/orchestkit/issues/5831)) ([4d2ad5e](https://github.com/yonatangross/orchestkit/commit/4d2ad5e29da2bfde2df5abc05b25653f2fcdfa46))
+* **hooks:** record the measured background masking result ([#5870](https://github.com/yonatangross/orchestkit/issues/5870)) ([12188a2](https://github.com/yonatangross/orchestkit/commit/12188a22d57f21e06e145d08141191625932b6c8))
+* **hooks:** update the MCP path table for masking on every result ([#5889](https://github.com/yonatangross/orchestkit/issues/5889)) ([080dc1c](https://github.com/yonatangross/orchestkit/commit/080dc1cdf93229d17da59889536f2a9a6b24d486))
+* **mcp:** refresh output path table against main ([#5886](https://github.com/yonatangross/orchestkit/issues/5886)) ([04f2217](https://github.com/yonatangross/orchestkit/commit/04f221775b2e2d62317954617c478d4b38d6f9ce))
+* **skills:** repair seven links in packaged Markdown ([#5815](https://github.com/yonatangross/orchestkit/issues/5815)) ([3715dc9](https://github.com/yonatangross/orchestkit/commit/3715dc9555596110357a936199476aa6e9445e4a)), closes [#4622](https://github.com/yonatangross/orchestkit/issues/4622)
+* sweep parity claims in src, scripts and bin, add 7 checks ([#3713](https://github.com/yonatangross/orchestkit/issues/3713)) ([#5860](https://github.com/yonatangross/orchestkit/issues/5860)) ([8488b75](https://github.com/yonatangross/orchestkit/commit/8488b7558f780d7ac65c49de9922447b2ecf0fdf))
+* **telemetry:** the HTTP sink and sessions.db writers are gone in 11.0 ([#5881](https://github.com/yonatangross/orchestkit/issues/5881)) ([815dd7c](https://github.com/yonatangross/orchestkit/commit/815dd7c91e0e1b91eaa77d1b7461bed6ce4f67a5))
+
+
+### Code Refactoring
+
+* **hooks:** remove library code left without callers by [#5665](https://github.com/yonatangross/orchestkit/issues/5665) ([#5866](https://github.com/yonatangross/orchestkit/issues/5866)) ([c0153a4](https://github.com/yonatangross/orchestkit/commit/c0153a406940e088ece2b50959830902ff405106))
+* **security:** one shared secret pattern list for guard and MCP transform ([#5887](https://github.com/yonatangross/orchestkit/issues/5887)) ([2bbea70](https://github.com/yonatangross/orchestkit/commit/2bbea70341468c0532d736793fec7048b87efaea))
+
+
+### CI/CD
+
+* **codeql:** scan Python and GitHub Actions ([#5842](https://github.com/yonatangross/orchestkit/issues/5842)) ([39f8299](https://github.com/yonatangross/orchestkit/commit/39f8299cf072abfc832606713152703d2d386178))
+* **hooks:** warn on each test that passed only on a retry ([#5868](https://github.com/yonatangross/orchestkit/issues/5868)) ([c4e715e](https://github.com/yonatangross/orchestkit/commit/c4e715e19b5ae55d2b70d3fd96432749dd15d022))
+* **probe:** open or update one issue when the scheduled probe is red ([#5872](https://github.com/yonatangross/orchestkit/issues/5872)) ([6703e48](https://github.com/yonatangross/orchestkit/commit/6703e4805a7c648fb2248f5aa6b503e9c4d0ba25))
+* reject client-only names in source and shipped plugins ([#5832](https://github.com/yonatangross/orchestkit/issues/5832)) ([d624793](https://github.com/yonatangross/orchestkit/commit/d62479320b5c8f64896a8a87577eea65002d80c6))
+
 ## [12.0.0](https://github.com/yonatangross/orchestkit/compare/v11.1.0...v12.0.0) (2026-12-13)
 
 

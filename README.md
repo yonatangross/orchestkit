@@ -599,6 +599,15 @@ See [CONTRIBUTING.md](./CONTRIBUTING.md) for details.
 <!-- AUTO-GENERATED from CHANGELOG.md by scripts/stamp-whats-new.mjs — do not hand-edit between the ork:whats-new markers. -->
 <!-- Regenerated on `npm run build`; CI (`--check`) fails if this is stale. Full history: [CHANGELOG.md](CHANGELOG.md). -->
 
+**[v12.1.0](https://github.com/yonatangross/orchestkit/compare/v12.0.0...v12.1.0)** · 2026-12-20
+
+- **cc:** adopt Claude Code 2.1.347 (#5814)
+- **cc:** adopt Claude Code 2.1.348 to 2.1.353 (#5865)
+- **docs:** facts gate checks every catalog count on every file (#5849)
+- **hooks:** add a bounded shell tree reader (#5805)
+- **hooks:** directory readiness for the plugin directory mirror (#5788)
+- …and 68 more (see [CHANGELOG.md](CHANGELOG.md))
+
 **[v12.0.0](https://github.com/yonatangross/orchestkit/compare/v11.1.0...v12.0.0)** · 2026-12-13
 
 - **skills:** 16 /ork: slash commands no longer exist.
@@ -646,10 +655,6 @@ See [CONTRIBUTING.md](./CONTRIBUTING.md) for details.
 
 - **ci:** File Guard passes new governed files (#5643)
 - **hooks:** stop writing the antipatterns rules file into projects (#5646), closes [#5571](https://github.com/yonatangross/orchestkit/issues/5571)
-
-**[v10.25.2](https://github.com/yonatangross/orchestkit/compare/v10.25.1...v10.25.2)** · 2026-12-07
-
-- prune 158 archived playground dir(s) from main (#5640)
 
 _See [CHANGELOG.md](CHANGELOG.md) for the full release history._
 <!--/ork-->

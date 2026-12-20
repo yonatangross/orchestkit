@@ -1,13 +1,14 @@
 // OrchestKit CLI Demo (15-second ScrapbookDemo for YouTube/Twitter)
 // Showcases: Skills invocation, agent orchestration, plugin system
 
+import { ORCHESTKIT_STATS } from "../src/constants";
 import type { ComponentProps } from "react";
 import type { ScrapbookDemo } from "../src/components/ScrapbookDemo";
 
 export const orchestkitCliDemoConfig: ComponentProps<typeof ScrapbookDemo> = {
   // Hero Section (0-3s)
   title: "OrchestKit",
-  tagline: "92 skills. 33 agents. 1 plugin.",
+  tagline: `${ORCHESTKIT_STATS.skills} skills. ${ORCHESTKIT_STATS.agents} agents. 1 plugin.`,
 
   // Social Proof Cards (3-5.5s)
   socialCards: [
@@ -47,9 +48,9 @@ $ /ork:verify
 
   // Stats Section (9.5-11.5s)
   stats: {
-    skills: 92,
-    agents: 33,
-    hooks: 101,
+    skills: ORCHESTKIT_STATS.skills,
+    agents: ORCHESTKIT_STATS.agents,
+    hooks: ORCHESTKIT_STATS.hooks,
   },
 
   // CTA Section (11.5-15s)

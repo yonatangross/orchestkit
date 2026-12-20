@@ -1,0 +1,11 @@
+{
+  "slug": "conduct-run-order",
+  "source": "docs/fix--conductor-lane-completion-1912/conduct-run-order.html",
+  "title": "Which run comes next?",
+  "description": "The host lists finished runs newest first. Handle one run, restart the watcher, then see which work remains.",
+  "tags": [
+    "conduct",
+    "lanes"
+  ],
+  "date": "2026-12-20"
+}

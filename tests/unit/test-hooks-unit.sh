@@ -16,13 +16,18 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 HOOKS_DIR="$PROJECT_ROOT/src/hooks"
 FIXTURES_DIR="$PROJECT_ROOT/tests/fixtures"
-RUN_HOOK="$HOOKS_DIR/bin/run-hook.mjs"
+# Starts src/hooks/bin/run-hook.mjs with a private bundle dir (ORK_HOOKS_DIST_DIR).
+RUN_HOOK_WITH_DIST="$PROJECT_ROOT/tests/hooks/run-hook-with-dist.mjs"
 
 VERBOSE="${1:-}"
 FAILED=0
 PASSED=0
 
 TEST_TMP=$(mktemp -d "${TMPDIR:-/tmp}/ork.XXXXXX")
+# Absolute at once: a relative TMPDIR would resolve again from src/hooks for the
+# build below, so the bundles would land elsewhere, the runner would fall back to
+# the committed ones, and the trap would miss them (#5880 review).
+TEST_TMP="$(cd "$TEST_TMP" && pwd -P)"
 trap 'rm -rf "$TEST_TMP"' EXIT
 export CLAUDE_PROJECT_DIR="$TEST_TMP"
 export CLAUDE_PLUGIN_ROOT="$PROJECT_ROOT/plugins/ork"
@@ -46,11 +51,36 @@ REGISTERED="$(jq -r '[.hooks[][] | .hooks[] | .args[-1]] | sort | join(" ")' "$H
 WANT="elicitation/elicitation-guard inject posttool/mcp-output-transform posttool/secret-handler pretool/guards write write write"
 if [[ "$REGISTERED" == "$WANT" ]]; then ok "registers exactly: $WANT"; else bad "registers '$REGISTERED', want '$WANT'"; fi
 
+# The committed bundles are release-owned (#3578) and lag the source between
+# releases, so a run against them tests an old bundle: on 2026-12-19 every push
+# without src/ changes failed here, because the committed posttool bundle
+# predated the runner's supportsMcpKeepSecretResults check (#5788). CI builds
+# before this test (plugin-validation.yml); the local pre-push skips the build
+# when src/ is unchanged. So build from source into this run's temp dir and run
+# the hooks from there through the test entry that reads it. No tracked file
+# is written.
+echo "Bundles built from source"
+BUILT_DIST="$TEST_TMP/dist"
+if (cd "$HOOKS_DIR" && ORK_HOOKS_OUT_DIR="$BUILT_DIST" node esbuild.config.mjs) >"$TEST_TMP/build.log" 2>&1; then
+    ok "built into a temp dir"
+else
+    bad "build failed (src/hooks needs its dependencies: cd src/hooks && bun install --frozen-lockfile)"
+    tail -20 "$TEST_TMP/build.log"
+    exit 1
+fi
+
 # run_ts_hook <hook> <json>: stdout of a run that exited 0, else the token ERROR.
 run_ts_hook() {
     local rc=0 out
     printf '%s' "$2" >"$TEST_TMP/input.json"
-    out=$(node "$RUN_HOOK" "$1" <"$TEST_TMP/input.json" 2>"$TEST_TMP/error.txt") || rc=$?
+    out=$(ORK_HOOKS_DIST_DIR="$BUILT_DIST" node "$RUN_HOOK_WITH_DIST" "$1" <"$TEST_TMP/input.json" 2>"$TEST_TMP/error.txt") || rc=$?
+    # The runner ignores a bundle dir that does not exist and loads the committed
+    # bundles without failing. Its override notice names the dir it loaded: a run
+    # without this exact dir did not test the source.
+    if ! grep -qF "overrides hook bundles to \"$BUILT_DIST\"" "$TEST_TMP/error.txt"; then
+        echo "  (the run did not load $BUILT_DIST)" >&2
+        rc=1
+    fi
     if [[ $rc -ne 0 ]]; then
         [[ "$VERBOSE" == "--verbose" ]] && cat "$TEST_TMP/error.txt" >&2
         echo "ERROR"

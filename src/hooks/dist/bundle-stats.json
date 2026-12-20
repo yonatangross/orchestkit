@@ -2,18 +2,23 @@
   "mode": "split",
   "bundles": {
     "pretool": {
-      "size": 122330,
-      "sizeKB": "119.46",
+      "size": 191962,
+      "sizeKB": "187.46",
       "exports": 4
     },
     "posttool": {
-      "size": 15492,
-      "sizeKB": "15.13",
+      "size": 34145,
+      "sizeKB": "33.34",
+      "exports": 5
+    },
+    "skill": {
+      "size": 99141,
+      "sizeKB": "96.82",
       "exports": 4
     }
   },
-  "totalSize": 137822,
-  "totalSizeKB": "134.59",
-  "inputs": 31,
-  "avgBundleSizeKB": "67.30"
+  "totalSize": 325248,
+  "totalSizeKB": "317.63",
+  "inputs": 29,
+  "avgBundleSizeKB": "105.88"
 }

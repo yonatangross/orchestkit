@@ -58,6 +58,7 @@ import { bufferWrite } from '../lib/analytics-buffer.js';
 import { join } from 'node:path';
 import { NOOP_CTX } from '../lib/context.js';
 import { stashOriginal, buildPointer, stashSecretResult, buildSecretPointer } from '../lib/headroom-store.js';
+import { SECRET_PATTERNS as SHARED_SECRET_PATTERNS, maskSpans, secretSpans } from '../lib/secret-patterns.js';
 
 // -----------------------------------------------------------------------------
 // Configuration
@@ -153,8 +154,14 @@ const TAIL_CHARS = 600;
 /**
  * Email: standard addr-spec per RFC 5321, no IP literals or quoted strings.
  * Intentionally narrow to avoid false positives on code identifiers.
+ *
+ * Bounded to the RFC limits (local part 64, domain 255, top-level label 63):
+ * unbounded, every word start in a long run of local-part characters rescanned
+ * the run, which took 336 ms on 50,000 characters of dotted words and about
+ * 2 minutes on 1 MiB. Bounded, it matched the old pattern on 300,000 random
+ * strings; it differs only past those limits.
  */
-const EMAIL_RE = /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g;
+const EMAIL_RE = /\b[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]{1,255}\.[A-Za-z]{2,63}\b/g;
 
 /**
  * Phone: international (+1-234-567-8901) and US domestic (234-567-8901, (234) 567-8901).
@@ -179,24 +186,20 @@ const PHONE_RE =
 // -----------------------------------------------------------------------------
 
 /**
- * High-confidence secret shapes. A match routes the FULL result to a 0600
- * file under the session temp dir (#4510) instead of lossy truncation or
- * the default-umask headroom stash, and scrubs the head/tail that reaches
- * the transcript via `scrubSecrets`.
- *
- * Deliberately narrow (distinctive prefixes / structures) to avoid false
- * positives that would detour benign output into the credential path.
+ * High-confidence secret shapes: the shared list in lib/secret-patterns.ts,
+ * every entry including the mask-only and MCP-only ones, so the MCP transform
+ * reads the same list as the secret guard and the Bash and Read masker (by
+ * construction, one list; each of those reads a subset). A match
+ * routes the FULL result to a 0600 file under the session temp dir (#4510)
+ * when mcp_keep_secret_results is on, and scrubs the head and tail that reach
+ * the transcript via `scrubSecrets`. The g flag is dropped so test() keeps no
+ * state between calls; scrubSecrets and maskSplitSecrets add it back.
  */
-const SECRET_PATTERNS: readonly RegExp[] = [
-  /\bAKIA[0-9A-Z]{16}\b/,                                  // AWS access key id
-  /\bASIA[0-9A-Z]{16}\b/,                                  // AWS temp access key id
-  /\bsk-[A-Za-z0-9_-]{20,}\b/,                             // OpenAI / Anthropic-style
-  /\bgh[pousr]_[A-Za-z0-9]{36,}\b/,                        // GitHub PAT / OAuth / refresh
-  /\bxox[baprs]-[A-Za-z0-9-]{10,}\b/,                      // Slack token
-  /\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\b/, // JWT
-  /-----BEGIN (?:RSA |EC |OPENSSH |DSA |PGP )?PRIVATE KEY-----/,    // PEM private key
-  /\b(?:authorization|bearer)\b\s*[:=]?\s*[A-Za-z0-9._-]{20,}/i,    // Authorization: Bearer …
-];
+const SECRET_PATTERNS: readonly RegExp[] = SHARED_SECRET_PATTERNS.map(
+  (p) => new RegExp(p.re.source, p.re.flags.replace('g', '')),
+);
+/** Per entry of SECRET_PATTERNS: text it cannot match without, if any. */
+const SECRET_REQUIRES: readonly (RegExp | undefined)[] = SHARED_SECRET_PATTERNS.map((p) => p.requires);
 
 /**
  * True if the text contains anything that looks like a credential. Conservative:
@@ -204,7 +207,48 @@ const SECRET_PATTERNS: readonly RegExp[] = [
  * a false positive only detours that one output to the 0600 session file.
  */
 export function looksSecretBearing(text: string): boolean {
-  return SECRET_PATTERNS.some((re) => re.test(text));
+  return (
+    SECRET_PATTERNS.some((re, i) => !(SECRET_REQUIRES[i] && !SECRET_REQUIRES[i]!.test(text)) && re.test(text)) ||
+    maskCredentialPairs(text) !== text
+  );
+}
+
+/**
+ * Credential names that a key and value pair can carry in a separate field
+ * (#5869): Postman `{"key":"x-api-key","value":"…"}`, AWS and HAR
+ * `{"Name":"Authorization","Value":"…"}`. The name field holds only the name,
+ * so CREDENTIAL_PARAM_RE (name, separator, value in one run) never matches and
+ * the value carries no SECRET_PATTERNS prefix of its own. Exact names only,
+ * case-insensitive: a field named `token_count` is not a credential.
+ */
+const PAIR_CREDENTIAL_NAME_RE =
+  /^(?:(?:proxy-)?authorization|x-api-key|api[-_]?key|x-auth-token|auth[-_]?token|access[-_]?token|refresh[-_]?token|id[-_]?token|session[-_]?token|security[-_]?token|x-amz-security-token|x-goog-api-key|client[-_]?secret|secret|password|passwd|cookie|set-cookie|private[-_]?key)$/i;
+
+/**
+ * Mask the value of every flat object whose `key` or `name` field (any case)
+ * names a credential, in either field order. Plain JSON and JSON escaped once
+ * inside a string (`{\"key\":…}`) are both read; the quote style of the name
+ * field must match the value field's. Objects with nested braces are not read.
+ * Returns the input unchanged when nothing matched, which looksSecretBearing
+ * uses as its detector.
+ */
+function maskCredentialPairs(text: string): string {
+  if (!/"(?:key|name)\\?"/i.test(text)) return text;
+  return text.replace(/\{[^{}]{0,4096}\}/g, (obj) => {
+    for (const q of ['"', '\\"']) {
+      const qs = q === '"' ? '"' : '\\\\"';
+      const nameRe = new RegExp(`${qs}(?:key|name)${qs}\\s*:\\s*${qs}([^"\\\\]{1,64})${qs}`, 'i');
+      const named = nameRe.exec(obj);
+      if (!named || !PAIR_CREDENTIAL_NAME_RE.test(named[1])) continue;
+      // The value body: anything but its closing quote. Plain JSON allows
+      // backslash escapes in it; the escaped form ends at the first \".
+      const body = q === '"' ? '(?:[^"\\\\]|\\\\.)+' : '(?:(?!\\\\")[^}])+';
+      const valueRe = new RegExp(`(${qs}value${qs}\\s*:\\s*${qs})${body}(${qs})`, 'gi');
+      const masked = obj.replace(valueRe, '$1[REDACTED:credential]$2');
+      if (masked !== obj) return masked;
+    }
+    return obj;
+  });
 }
 
 /**
@@ -228,12 +272,9 @@ const CREDENTIAL_PARAM_RE =
  * only ever sees this scrubbed view.
  */
 function scrubSecrets(text: string): string {
-  let out = text;
-  for (const re of SECRET_PATTERNS) {
-    const flags = re.flags.includes('g') ? re.flags : `${re.flags}g`;
-    out = out.replace(new RegExp(re.source, flags), '[REDACTED:credential]');
-  }
-  return out.replace(CREDENTIAL_PARAM_RE, '$1[REDACTED:credential]');
+  // Every match on the original text, masked as one union (lib/secret-patterns.ts).
+  const out = maskSpans(text, secretSpans(text, SHARED_SECRET_PATTERNS), () => '[REDACTED:credential]');
+  return maskCredentialPairs(out.replace(CREDENTIAL_PARAM_RE, '$1[REDACTED:credential]'));
 }
 
 // -----------------------------------------------------------------------------
@@ -259,7 +300,8 @@ export const meta: HookMeta = {
 function redactPII(text: string): { text: string; redactionCount: number } {
   let count = 0;
 
-  const afterEmail = text.replace(EMAIL_RE, () => {
+  // An address needs an @; without one the scan is skipped.
+  const afterEmail = !text.includes('@') ? text : text.replace(EMAIL_RE, () => {
     count++;
     return '[REDACTED_EMAIL]';
   });
@@ -321,18 +363,22 @@ function truncateOutput(
   // the path. The emitted head/tail is scrubbed so no credential fragment
   // reaches the transcript. Runs unconditionally, flag-independent: the
   // stash file is the recovery path, so it cannot wait on
-  // ORK_HEADROOM_REVERSIBLE. Best-effort: a failed write falls through to
-  // the reversible/lossy paths below.
+  // ORK_HEADROOM_REVERSIBLE. Best-effort: a failed write returns the same
+  // masked, cut result as the option-off path, never the unmasked paths below.
   //
   // Directory readiness: keeping the full result writes a credential to disk,
   // so it is its own opt-in (plugin option mcp_keep_secret_results, off by
   // default). Off, the result is scrubbed and cut, and nothing is stored.
-  if (looksSecretBearing(text) && !keepSecretResultsEnabled()) {
-    const scrubbed = scrubSecrets(text);
-    const notice = `\n\n[Result truncated from ${originalLength} chars to ${truncatedLength} chars; it held a credential, which was masked and not stored]\n\n`;
-    return { text: scrubbed.slice(0, HEAD_CHARS) + notice + scrubbed.slice(-TAIL_CHARS), originalLength, truncated: true };
-  }
   if (looksSecretBearing(text)) {
+    // Scrub the WHOLE result before slicing: a credential straddling the
+    // head or tail boundary would otherwise survive as an unmasked
+    // fragment (#4510 reviewer pass).
+    const scrubbed = scrubSecrets(text);
+    const maskedNotStored = () => {
+      const notice = `\n\n[Result truncated from ${originalLength} chars to ${truncatedLength} chars; it held a credential, which was masked and not stored]\n\n`;
+      return { text: scrubbed.slice(0, HEAD_CHARS) + notice + scrubbed.slice(-TAIL_CHARS), originalLength, truncated: true };
+    };
+    if (!keepSecretResultsEnabled()) return maskedNotStored();
     try {
       const { hash, path } = stashSecretResult(fullText, sessionId);
       const pointer = buildSecretPointer({
@@ -340,10 +386,6 @@ function truncateOutput(
         keptLen: truncatedLength,
         path,
       });
-      // Scrub the WHOLE result before slicing: a credential straddling the
-      // head or tail boundary would otherwise survive as an unmasked
-      // fragment (#4510 reviewer pass).
-      const scrubbed = scrubSecrets(text);
       return {
         text: `${scrubbed.slice(0, HEAD_CHARS)}\n\n${pointer}\n\n${scrubbed.slice(-TAIL_CHARS)}`,
         originalLength,
@@ -351,7 +393,9 @@ function truncateOutput(
         stashHash: hash,
       };
     } catch {
-      // fall through to reversible/lossy handling
+      // The file could not be written. The result is still masked and cut,
+      // as if the option were off: the paths below slice unmasked text.
+      return maskedNotStored();
     }
   }
 
@@ -361,9 +405,9 @@ function truncateOutput(
   // failing the hook — a result is always returned.
   //
   // Secret-bearing results never reach this branch: the #4510 path above
-  // already handled them, and the looksSecretBearing guard stays as
-  // defence-in-depth so a failed 0600 write degrades to lossy, never to the
-  // default-perms stash.
+  // returns for every one of them, a failed 0600 write included. The
+  // looksSecretBearing guard stays as defence-in-depth, so no change above
+  // can route one to the default-perms stash.
   if (headroomReversibleEnabled() && !looksSecretBearing(text)) {
     try {
       const { hash, path } = stashOriginal(text);
@@ -384,11 +428,54 @@ function truncateOutput(
 }
 
 /**
+ * How far either side of a block boundary a split credential is looked for.
+ * Wider than the longest SECRET_PATTERNS match this needs to catch (a JWT or a
+ * bearer token), and it keeps the check linear in the number of blocks.
+ */
+const SPLIT_WINDOW = 512;
+
+/**
+ * Mask a credential that one text block ends and the next begins (#5869).
+ * The blocks are joined with a newline, which ends every SECRET_PATTERNS match,
+ * so neither half is detected or scrubbed and both reach the transcript. Each
+ * boundary is read with the blocks joined directly; a match that crosses it is
+ * replaced on both sides. A credential wholly inside one block is left to the
+ * normal path.
+ */
+function maskSplitSecrets(texts: string[]): string[] {
+  const out = [...texts];
+  for (let i = 0; i < out.length - 1; i++) {
+    const left = out[i].slice(-SPLIT_WINDOW);
+    const right = out[i + 1].slice(0, SPLIT_WINDOW);
+    const joined = left + right;
+    let cutLeft = left.length;
+    let cutRight = 0;
+    for (const re of SECRET_PATTERNS) {
+      const flags = re.flags.includes('g') ? re.flags : `${re.flags}g`;
+      for (const m of joined.matchAll(new RegExp(re.source, flags))) {
+        const start = m.index;
+        const end = start + m[0].length;
+        if (start < left.length && end > left.length) {
+          cutLeft = Math.min(cutLeft, start);
+          cutRight = Math.max(cutRight, end - left.length);
+        }
+      }
+    }
+    if (cutLeft < left.length) {
+      const keep = out[i].length - left.length + cutLeft;
+      out[i] = `${out[i].slice(0, keep)}[REDACTED:credential]`;
+      out[i + 1] = `[REDACTED:credential]${out[i + 1].slice(cutRight)}`;
+    }
+  }
+  return out;
+}
+
+/**
  * Stringify tool_output to a string for processing.
  * MCP results can be string or structured content blocks.
  */
-function stringifyOutput(output: unknown): string | null {
-  if (typeof output === 'string') return output;
+function stringifyOutput(output: unknown): { text: string; splitMasked: boolean } | null {
+  if (typeof output === 'string') return { text: output, splitMasked: false };
   if (output == null) return null;
 
   // MCP content blocks: array of { type: 'text', text: '...' }
@@ -399,12 +486,14 @@ function stringifyOutput(output: unknown): string | null {
         return (block as Record<string, unknown>).type === 'text';
       })
       .map((block: Record<string, unknown>) => String(block.text || ''));
-    return texts.length > 0 ? texts.join('\n') : JSON.stringify(output);
+    if (texts.length === 0) return { text: JSON.stringify(output), splitMasked: false };
+    const masked = maskSplitSecrets(texts);
+    return { text: masked.join('\n'), splitMasked: masked.some((t, i) => t !== texts[i]) };
   }
 
   // Fallback: serialize to JSON
   try {
-    return JSON.stringify(output);
+    return { text: JSON.stringify(output), splitMasked: false };
   } catch {
     return null;
   }
@@ -450,7 +539,8 @@ export function mcpOutputTransform(input: HookInput, ctx: HookContext = NOOP_CTX
   // `tool_output`/`tool_result` are kept as fallbacks — reading only those is why
   // this hook never fired on live MCP outputs even after the field-name fix (#2552).
   const rawOutput = input.tool_response ?? input.tool_output ?? input.tool_result;
-  const outputStr = stringifyOutput(rawOutput);
+  const stringified = stringifyOutput(rawOutput);
+  const outputStr = stringified?.text ?? null;
 
   // Nothing to transform
   if (!outputStr || outputStr.length === 0) {
@@ -471,6 +561,12 @@ export function mcpOutputTransform(input: HookInput, ctx: HookContext = NOOP_CTX
     ? { text: outputStr, redactionCount: 0 }
     : redactPII(outputStr);
 
+  // Credentials are masked on every result, whatever its size. A result that
+  // is cut is masked inside truncateOutput (it also decides whether to keep
+  // the full text); a result that is kept whole is masked here. An exempt
+  // tool (#3951) keeps its whole results as they came.
+  const credentialBearing = !redactionExempt && looksSecretBearing(redacted);
+
   // Phase 2: Truncation (skip if CC explicitly kept a large result)
   let final: string;
   let originalLength: number;
@@ -479,7 +575,7 @@ export function mcpOutputTransform(input: HookInput, ctx: HookContext = NOOP_CTX
 
   if (ccKeptLargeResult) {
     // CC decided this result needs to be large — respect that decision
-    final = redacted;
+    final = credentialBearing ? scrubSecrets(redacted) : redacted;
     originalLength = redacted.length;
     truncated = false;
   } else {
@@ -488,10 +584,14 @@ export function mcpOutputTransform(input: HookInput, ctx: HookContext = NOOP_CTX
       input.session_id || '',
       outputStr,
     ));
+    if (!truncated && credentialBearing) final = scrubSecrets(redacted);
   }
+  // A credential split across two text blocks was masked while the blocks
+  // were joined; a result kept whole carries that mask too.
+  const credentialMasked = !truncated && (credentialBearing || (!redactionExempt && stringified!.splitMasked));
 
   // Skip if no transformation was applied
-  if (!truncated && redactionCount === 0) {
+  if (!truncated && redactionCount === 0 && !credentialMasked) {
     return outputSilentSuccess();
   }
 

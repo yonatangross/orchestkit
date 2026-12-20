@@ -41,6 +41,14 @@ CronCreate(
 )
 ```
 
+## When NOT to use cron
+
+Cron is for outside state that cannot notify you (CI, a deploy, a health check). It is the wrong tool for knowing that a lane, subagent or peer session finished:
+
+- A cron job fires only while the session is idle. A conductor busy in a long turn gets the job late, and finished work waits.
+- A prompt that names the lanes to check goes stale the moment a new lane starts after the job was created.
+- Subscribe at launch instead (a notify-on-completion launch option, `SendMessage(notify_when_idle=true)`, the background task notification), or run one `Monitor` watcher that reads the host's run list and prints one line per finished run. Keep a cron job only as a heartbeat that reads the current lane list from its source each time.
+
 ## Best Practices
 
 - Always include a `CronDelete` condition — don't leave crons running forever

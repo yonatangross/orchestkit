@@ -20,8 +20,9 @@ FIX="$H/fixtures/verify-cc-keys"
 #
 # #4291: emit hookEventName:R("...") for EVENTS_WITH_HOOK_EVENT_NAME members
 # that are NOT in HOOK_EVENT_NAME_REVIEWED_EXCEPTIONS. Emitting R for reviewed
-# exceptions (PostCompact) made that Set vacuous: emptying it still exited 0
-# under the fixture while the real binary has no R("PostCompact").
+# exceptions (PostCompact, until a live run removed it) made that Set vacuous:
+# emptying it still exited 0 under the fixture while the real binary had no
+# R("PostCompact"). The Set is empty today; the skip stays for the next entry.
 
 rm -rf "$FIX"
 mkdir -p "$FIX/tree/scripts" "$FIX/tree/src/hooks/bin" "$FIX/tree/spec" "$FIX/bin" "$FIX/home"

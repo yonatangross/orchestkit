@@ -9,7 +9,6 @@ import { marketplaceIntroSchema } from "./components/MarketplaceIntro";
 import { skillShowcaseSchema } from "./components/SkillShowcase";
 import { speedrunDemoSchema } from "./components/SpeedrunDemo";
 import { installWithAvatarDemoSchema } from "./components/InstallWithAvatarDemo";
-import { hooksAsyncDemoSchema } from "./components/HooksAsyncDemo";
 
 describe("ShowcaseDemo Schema", () => {
   it("should parse valid input with required fields", () => {
@@ -42,14 +41,14 @@ describe("ShowcaseDemo Schema", () => {
 describe("VideoDemo Schema", () => {
   it("should parse valid input with required fields", () => {
     const input = {
-      skillName: "explore",
+      skillName: "verify",
       hook: "Understand any codebase",
-      terminalVideo: "videos/explore.mp4",
+      terminalVideo: "videos/verify.mp4",
     };
     const result = videoDemoSchema.parse(input);
-    expect(result.skillName).toBe("explore");
+    expect(result.skillName).toBe("verify");
     expect(result.hook).toBe("Understand any codebase");
-    expect(result.terminalVideo).toBe("videos/explore.mp4");
+    expect(result.terminalVideo).toBe("videos/verify.mp4");
   });
 
   it("should apply default values", () => {
@@ -89,15 +88,15 @@ describe("CinematicDemo Schema", () => {
 
   it("should parse valid input", () => {
     const result = cinematicDemoSchema.parse({
-      skillName: "explore",
+      skillName: "verify",
       hook: "Understand any codebase",
-      terminalVideo: "videos/explore.mp4",
+      terminalVideo: "videos/verify.mp4",
       results: {
         before: "Hours of manual work",
         after: "Minutes with OrchestKit",
       },
     });
-    expect(result.skillName).toBe("explore");
+    expect(result.skillName).toBe("verify");
     expect(result.primaryColor).toBe("#8b5cf6");
     expect(result.hookDuration).toBe(60);
   });
@@ -123,9 +122,9 @@ describe("CinematicVerticalDemo Schema", () => {
 
   it("should parse valid input with defaults", () => {
     const result = cinematicVerticalDemoSchema.parse({
-      skillName: "explore",
+      skillName: "verify",
       hook: "Understand any codebase",
-      terminalVideo: "videos/explore.mp4",
+      terminalVideo: "videos/verify.mp4",
       results: {
         before: "Hours of manual work",
         after: "Minutes with OrchestKit",
@@ -144,7 +143,7 @@ describe("HybridDemo Schema", () => {
 
   it("should parse valid input", () => {
     const result = hybridDemoSchema.parse({
-      skillName: "explore",
+      skillName: "verify",
       hook: "Understand any codebase",
       terminalVideo: "videos/hybrid.mp4",
     });
@@ -174,7 +173,7 @@ describe("VerticalDemo Schema", () => {
 
   it("should parse valid input with defaults", () => {
     const result = verticalDemoSchema.parse({
-      skillName: "explore",
+      skillName: "verify",
       hook: "Understand any codebase",
       terminalVideo: "videos/vertical.mp4",
     });
@@ -276,25 +275,5 @@ describe("InstallWithAvatarDemo Schema", () => {
       showPlaceholder: false,
     });
     expect(result.showPlaceholder).toBe(false);
-  });
-});
-
-describe("HooksAsyncDemo Schema", () => {
-  it("should parse with defaults", () => {
-    const result = hooksAsyncDemoSchema.parse({});
-    expect(result.primaryColor).toBe("#8b5cf6");
-    expect(result.secondaryColor).toBe("#22c55e");
-    expect(result.accentColor).toBe("#06b6d4");
-  });
-
-  it("should allow custom colors", () => {
-    const result = hooksAsyncDemoSchema.parse({
-      primaryColor: "#ff0000",
-      secondaryColor: "#00ff00",
-      accentColor: "#0000ff",
-    });
-    expect(result.primaryColor).toBe("#ff0000");
-    expect(result.secondaryColor).toBe("#00ff00");
-    expect(result.accentColor).toBe("#0000ff");
   });
 });

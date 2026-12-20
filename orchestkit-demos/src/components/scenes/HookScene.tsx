@@ -1,3 +1,4 @@
+import { ORCHESTKIT_STATS } from "../../constants";
 import React from "react";
 import {
   AbsoluteFill,
@@ -23,7 +24,7 @@ export const HookScene: React.FC<HookSceneProps> = ({
   hook,
   ccVersion,
   primaryColor,
-  stats = { skills: 169, agents: 35 },
+  stats = { skills: ORCHESTKIT_STATS.skills, agents: ORCHESTKIT_STATS.agents },
 }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();

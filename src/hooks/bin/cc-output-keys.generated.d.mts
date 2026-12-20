@@ -15,7 +15,7 @@ export declare const CC_VERSION: string;
 /** Events on which CC reads hookSpecificOutput at all. */
 export declare const EVENTS_WITH_HOOK_EVENT_NAME: Set<string>;
 
-/** hookEventName events kept without a matching binary R("...") literal. */
+/** hookEventName events kept without a matching binary R("...") literal (empty since PostCompact left). */
 export declare const HOOK_EVENT_NAME_REVIEWED_EXCEPTIONS: Set<string>;
 
 /** Events on which CC reads additionalContext. */
@@ -32,6 +32,9 @@ export declare const ADDITIONAL_CONTEXT_SCHEMA_ACCEPTED: Set<string>;
 
 /** Per-key event allow-lists beyond hookEventName / additionalContext. */
 export declare const KEY_EVENTS: Map<string, Set<string>>;
+
+/** (key, event) pairs in KEY_EVENTS kept on a live run, not the declared source. */
+export declare const KEY_EVENTS_REVIEWED_EXCEPTIONS: Map<string, Set<string>>;
 
 /** Keys the spec records as UNVERIFIED. The guard must never strip these. */
 export declare const UNVERIFIED_KEYS: Set<string>;

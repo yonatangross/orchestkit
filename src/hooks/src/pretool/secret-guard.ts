@@ -18,7 +18,7 @@ import { extname } from 'node:path';
 import type { HookContext, HookInput, HookResult } from '../types.js';
 import { outputAsk, outputDeny, outputSilentSuccess } from '../lib/common.js';
 import { NOOP_CTX } from '../lib/context.js';
-import { SECRET_PATTERNS } from '../lib/secret-patterns.js';
+import { GUARD_SECRET_PATTERNS } from '../lib/secret-patterns.js';
 import { LITERAL_DOLLAR, programOf, readCommand, readings, readsScriptFromStdin, shellProgram, type Segment } from '../lib/shell-words.js';
 import { LIMITS, SHELLS, syntaxOnly, walkRuns, type Limits, type Output, type Run } from '../lib/shell-runs.js';
 import { WRITE_SECRET_PATTERNS } from '../lib/write-secret-patterns.js';
@@ -33,7 +33,7 @@ const DOCS = new Set(['.md', '.txt', '.rst', '.adoc']);
 
 const knownKey = (text: string): string | null =>
   WRITE_SECRET_PATTERNS.find((p) => p.regex.test(text))?.name ??
-  SECRET_PATTERNS.find((p) => new RegExp(p.re.source, p.re.flags.replace('g', '')).test(text))?.name ??
+  GUARD_SECRET_PATTERNS.find((p) => new RegExp(p.re.source, p.re.flags.replace('g', '')).test(text))?.name ??
   null;
 
 const PRINTERS = new Set(['cat', 'tee', 'base64', 'xxd', 'od', 'hexdump', 'rev', 'tac']);

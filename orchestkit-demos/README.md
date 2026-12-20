@@ -11,59 +11,28 @@ We use **VHS** (by Charmbracelet) to record terminal sessions that faithfully re
 ```
 orchestkit-demos/
 ├── scripts/
-│   ├── demo-simulator.sh      # Simulates CC output with real formatting
-│   └── generate-all-demos.sh  # Generate all videos
+│   ├── demo-showcase.sh       # 30-second command showcase
+│   └── demo-install.sh        # Marketplace install
 ├── tapes/
-│   ├── sim-explore.tape       # /explore demo script
-│   ├── sim-verify.tape        # /verify demo script
-│   ├── sim-commit.tape        # /commit demo script
-│   ├── sim-brainstorming.tape # /brainstorming demo script
-│   ├── sim-review-pr.tape     # /review-pr demo script
-│   └── sim-remember.tape      # /remember demo script
-└── output/
-    └── *.mp4                  # Generated videos
+│   ├── showcase.tape          # Records public/showcase.mp4
+│   └── install.tape           # Records output/install-demo.mp4
+└── public/
+    └── *.mp4                  # Committed recordings
 ```
 
-## Generate All Demos
+## Generate a Demo
+
+Run from `orchestkit-demos/`:
 
 ```bash
-./scripts/generate-all-demos.sh
+vhs tapes/showcase.tape
+vhs tapes/install.tape && cp output/install-demo.mp4 public/
 ```
-
-## Generate Single Demo
-
-```bash
-cd tapes
-vhs sim-explore.tape
-```
-
-## Preview Simulator
-
-```bash
-# See raw terminal output
-./scripts/demo-simulator.sh explore
-./scripts/demo-simulator.sh verify
-./scripts/demo-simulator.sh commit
-./scripts/demo-simulator.sh brainstorming
-./scripts/demo-simulator.sh review-pr
-./scripts/demo-simulator.sh remember
-```
-
-## Demo Descriptions
-
-| Demo | Duration | Description |
-|------|----------|-------------|
-| explore | ~15s | Codebase exploration with parallel agents |
-| verify | ~18s | 6-agent validation pipeline with progress |
-| commit | ~12s | AI-generated conventional commits |
-| brainstorming | ~18s | Socratic method design phases |
-| review-pr | ~18s | PR review with findings (blocking/suggestions/passed) |
-| remember | ~12s | Knowledge graph storage |
 
 ## Customization
 
 ### Edit Simulator Output
-Modify `scripts/demo-simulator.sh` to change:
+Modify `scripts/demo-showcase.sh` or `scripts/demo-install.sh` to change:
 - Terminal colors
 - Output text and timing
 - Demo content

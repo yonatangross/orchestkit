@@ -24,11 +24,11 @@ export const doctorDemoConfig: z.infer<typeof triTerminalRaceSchema> = {
   // SIMPLE LEVEL - Single skill health
   simple: {
     name: "Simple",
-    description: "diagnose explore skill",
+    description: "diagnose verify skill",
     inputCount: 1,
     files: [
       {
-        name: "src/skills/explore/",
+        name: "src/skills/verify/",
         status: "completed",
         children: [
           { name: "SKILL.md", status: "completed", lines: 156 },
@@ -41,7 +41,7 @@ export const doctorDemoConfig: z.infer<typeof triTerminalRaceSchema> = {
       { name: "orchestkit-standards", status: "loaded", category: "standards" },
     ],
     claudeResponse: [
-      "Running health diagnostics on explore skill:",
+      "Running health diagnostics on verify skill:",
       "",
       "• 1 skill analyzed",
       "• 8 health dimensions",
@@ -50,14 +50,14 @@ export const doctorDemoConfig: z.infer<typeof triTerminalRaceSchema> = {
     ],
     codeSnippet: `ORCHESTKIT HEALTH DIAGNOSTIC REPORT
 ────────────────────────────────────
-Component: explore skill
+Component: verify skill
 
 Overall Health: 9.2/10 ✓ HEALTHY
 
 ┌─ Frontmatter Validation: 10/10
-│  ✓ name: "explore"
+│  ✓ name: "verify"
 │  ✓ description: Present and descriptive
-│  ✓ tags: ["codebase", "analysis"]
+│  ✓ tags: ["testing", "quality"]
 │  ✓ user-invocable: true
 │  ✓ agent: "backend-system-architect"
 │  ✓ context: fork (required for CC 2.1.0+)

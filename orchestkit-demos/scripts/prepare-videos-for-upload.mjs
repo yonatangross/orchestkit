@@ -27,7 +27,6 @@ const VIDEO_MAPPINGS = {
   "implement-demo-v4.mp4": "Implement", // fallback
   "brainstorming-v3-scroll.mp4": "Brainstorming",
   "brainstorming-showcase.mp4": "BrainstormingShowcase",
-  "hooks-async-demo.mp4": "HooksAsyncDemo",
   "speedrun-x-twitter.mp4": "SpeedrunDemo",
   "implement-phases.mp4": "ImplementPhases",
   "implement-summary-v2.mp4": "ImplementSkillPhaseDemo",
