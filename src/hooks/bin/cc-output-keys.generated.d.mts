@@ -15,7 +15,7 @@ export declare const CC_VERSION: string;
 /** Events on which CC reads hookSpecificOutput at all. */
 export declare const EVENTS_WITH_HOOK_EVENT_NAME: Set<string>;
 
-/** hookEventName events kept without a matching binary R("...") literal. */
+/** hookEventName events kept without a matching binary R("...") literal (empty since PostCompact left). */
 export declare const HOOK_EVENT_NAME_REVIEWED_EXCEPTIONS: Set<string>;
 
 /** Events on which CC reads additionalContext. */

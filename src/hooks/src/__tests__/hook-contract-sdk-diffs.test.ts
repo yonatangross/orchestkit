@@ -1,26 +1,35 @@
 /**
  * Pins what ork's output contract and guard do on the four places where the
- * contract differs from the Agent SDK's typed hook outputs. Two were settled by
- * live runs on CC 2.1.353 (2026-12-19); two are still open:
+ * contract differed from the Agent SDK's typed hook outputs. All four are
+ * settled by live runs on CC 2.1.353 (1 and 3 on 2026-12-19, 2 and 4 on
+ * 2026-12-20):
  *
  *   1. SubagentStart        SDK types additionalContext. Live run: delivered to
  *                           the subagent. ork now allows it (reviewed exception).
  *   2. PreSkillShellCommand SDK types permissionDecision, permissionDecisionReason
- *                           and updatedInput; ork's KEY_EVENTS does not list them.
- *                           Live run inconclusive; unchanged.
+ *                           and updatedInput. Live run: deny blocks, allow adds
+ *                           nothing, updatedInput is turned into a deny and never
+ *                           applied. ork now lists the two decision keys and
+ *                           leaves updatedInput out.
  *   3. PostToolUseFailure   ork's KEY_EVENTS lists updatedToolOutput; SDK types do
  *                           not. Live run: Claude Code replaced the failed tool's
  *                           result. Kept as a KEY_EVENTS reviewed exception.
- *   4. PostCompact          no SDK output variant; ork keeps hookEventName as a
- *                           reviewed exception. Live run inconclusive; unchanged.
+ *   4. PostCompact          no SDK output variant. Live run: Claude Code rejects
+ *                           {hookEventName: PostCompact} like a made-up event.
+ *                           ork removed it from EVENTS_WITH_HOOK_EVENT_NAME and
+ *                           from the reviewed exceptions.
  *
- * Evidence for 1 and 3 lives in spec/cc-output-keys.spec.yml. Change 2 or 4
- * only from a live run, then update the matching case here.
+ * Evidence for all four lives in spec/cc-output-keys.spec.yml. Change a case
+ * only from a new live run, then update the spec first.
  *
  * sanitizeOutput enforces only hookEventName and additionalContext. KEY_EVENTS
  * has no runtime reader, so differences 2 and 3 change no hook output; the
  * cases below prove that by passing the keys through on both sides of the
- * KEY_EVENTS line.
+ * KEY_EVENTS line. Difference 4 does reach the guard: PostCompact now fails
+ * Rule 1 (event does not consume hookSpecificOutput) instead of the name-only
+ * drop. For a name-only envelope the emitted output is the same either way; an
+ * envelope that declares the PostCompact label now fails even when another
+ * event fired.
  */
 import { describe, it, expect } from 'vitest';
 import { sanitizeOutput } from '../../bin/output-guard.mjs';
@@ -59,13 +68,28 @@ describe('difference 1: SubagentStart additionalContext', () => {
 });
 
 describe('difference 2: PreSkillShellCommand decision keys', () => {
-  it('KEY_EVENTS does not list PreSkillShellCommand for the SDK-typed keys', () => {
+  it('KEY_EVENTS lists PreSkillShellCommand for permissionDecision and permissionDecisionReason', () => {
+    expect(KEY_EVENTS.get('permissionDecision')?.has('PreSkillShellCommand')).toBe(true);
+    expect(KEY_EVENTS.get('permissionDecisionReason')?.has('PreSkillShellCommand')).toBe(true);
+  });
+
+  it('KEY_EVENTS keeps updatedInput off PreSkillShellCommand (CC turns it into a deny, never applies it)', () => {
+    expect(KEY_EVENTS.get('updatedInput')?.has('PreSkillShellCommand')).toBe(false);
+    expect(KEY_EVENTS.get('updatedInput')).toEqual(new Set(['PreToolUse']));
+  });
+
+  it('the decision keys are not a reviewed exception: the SDK types them, so the declared source agrees', () => {
     for (const key of ['permissionDecision', 'permissionDecisionReason', 'updatedInput']) {
-      expect(KEY_EVENTS.get(key)?.has('PreSkillShellCommand')).toBe(false);
+      expect(KEY_EVENTS_REVIEWED_EXCEPTIONS.get(key)?.has('PreSkillShellCommand') ?? false).toBe(false);
     }
   });
 
-  it('guard still passes a deny through, because KEY_EVENTS is not enforced', () => {
+  it('PreSkillShellCommand takes hookSpecificOutput but no additionalContext', () => {
+    expect(EVENTS_WITH_HOOK_EVENT_NAME.has('PreSkillShellCommand')).toBe(true);
+    expect(EVENTS_WITH_ADDITIONAL_CONTEXT.has('PreSkillShellCommand')).toBe(false);
+  });
+
+  it('guard passes a deny through unchanged', () => {
     const envelope = {
       hookEventName: 'PreSkillShellCommand',
       permissionDecision: 'deny',
@@ -74,7 +98,16 @@ describe('difference 2: PreSkillShellCommand decision keys', () => {
     expect(guard('PreSkillShellCommand', envelope).hookSpecificOutput).toEqual(envelope);
   });
 
-  it('guard passes updatedInput through (CC documents it as a block, never applied)', () => {
+  it('guard repairs a missing hookEventName on a deny', () => {
+    const out = guard('PreSkillShellCommand', { permissionDecision: 'deny', permissionDecisionReason: 'r' });
+    expect(out.hookSpecificOutput).toEqual({
+      hookEventName: 'PreSkillShellCommand',
+      permissionDecision: 'deny',
+      permissionDecisionReason: 'r',
+    });
+  });
+
+  it('guard still passes updatedInput through: KEY_EVENTS is not enforced, and CC blocks on it', () => {
     const envelope = { hookEventName: 'PreSkillShellCommand', updatedInput: { command: 'x' } };
     expect(guard('PreSkillShellCommand', envelope).hookSpecificOutput).toEqual(envelope);
   });
@@ -106,17 +139,33 @@ describe('difference 3: PostToolUseFailure updatedToolOutput', () => {
   });
 });
 
-describe('difference 4: PostCompact hookEventName exception', () => {
-  it('PostCompact is a reviewed exception with no content key of its own', () => {
-    expect(HOOK_EVENT_NAME_REVIEWED_EXCEPTIONS.has('PostCompact')).toBe(true);
+describe('difference 4: PostCompact hookEventName', () => {
+  it('PostCompact is out of the contract entirely', () => {
+    expect(EVENTS_WITH_HOOK_EVENT_NAME.has('PostCompact')).toBe(false);
+    expect(HOOK_EVENT_NAME_REVIEWED_EXCEPTIONS.has('PostCompact')).toBe(false);
     expect(EVENTS_WITH_ADDITIONAL_CONTEXT.has('PostCompact')).toBe(false);
     for (const events of KEY_EVENTS.values()) expect(events.has('PostCompact')).toBe(false);
   });
 
-  it('every PostCompact envelope the contract can describe ends name-only and is dropped', () => {
-    expect(guard('PostCompact', { hookEventName: 'PostCompact' }).hookSpecificOutput).toBeUndefined();
-    expect(
-      guard('PostCompact', { hookEventName: 'PostCompact', additionalContext: 'c' }).hookSpecificOutput
-    ).toBeUndefined();
+  it('no hookEventName reviewed exception remains', () => {
+    expect(HOOK_EVENT_NAME_REVIEWED_EXCEPTIONS.size).toBe(0);
+  });
+
+  it('guard drops every PostCompact envelope and keeps the outer output', () => {
+    for (const envelope of [
+      { hookEventName: 'PostCompact' },
+      { hookEventName: 'PostCompact', additionalContext: 'c' },
+      { additionalContext: 'c' },
+      { hookEventName: 'PostCompact', permissionDecision: 'deny' },
+    ]) {
+      const out = guard('PostCompact', envelope);
+      expect(out.hookSpecificOutput, JSON.stringify(envelope)).toBeUndefined();
+      expect(out.continue).toBe(true);
+    }
+  });
+
+  it('guard does not inject a PostCompact label into a nameless envelope', () => {
+    const out = sanitizeOutput({ continue: true, hookSpecificOutput: {} }, 'PostCompact') as Out;
+    expect(out.hookSpecificOutput).toBeUndefined();
   });
 });

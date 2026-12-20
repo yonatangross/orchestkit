@@ -5,10 +5,15 @@
 # is a committed-style fixture (same shape as tests/ci/fault-arms/verify-cc-keys.sh).
 #
 # The fixture binary must NOT emit hookEventName:R for events in
-# HOOK_EVENT_NAME_REVIEWED_EXCEPTIONS (PostCompact). Emitting R for every
+# HOOK_EVENT_NAME_REVIEWED_EXCEPTIONS. Emitting R for every
 # EVENTS_WITH_HOOK_EVENT_NAME member made the exception set vacuous: emptying
-# it still exited 0. Real CC 2.1.278 has no R("PostCompact") in the output
-# schema; the fixture must mirror that asymmetry.
+# it still exited 0. Real CC has no R("...") for a reviewed exception; the
+# fixture must mirror that asymmetry.
+#
+# The committed exception set is EMPTY since 2026-12-20: its one entry,
+# PostCompact, was removed after a live run showed Claude Code rejecting the
+# envelope. The reviewed-exception arm is still exercised, through a module
+# with PostCompact planted back as a reviewed exception (cases 4 and 5).
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -26,8 +31,8 @@ cp "$GEN_SRC" "$FIX/tree/src/hooks/bin/"
 cp "$SPEC_SRC" "$FIX/tree/spec/"
 
 # Write a fixture claude binary from a generated module path.
-# HEN R("...") literals skip HOOK_EVENT_NAME_REVIEWED_EXCEPTIONS so PostCompact
-# stays uncorroborated (real binary shape). AC prose still covers the full
+# HEN R("...") literals skip HOOK_EVENT_NAME_REVIEWED_EXCEPTIONS so a reviewed
+# exception stays uncorroborated (real binary shape). AC prose still covers the full
 # EVENTS_WITH_ADDITIONAL_CONTEXT set (AC reviewed path is separate).
 write_fixture_binary() {
   local label="$1"
@@ -112,16 +117,55 @@ bad() { echo "  FAIL: $1"; fail=$((fail + 1)); }
 
 GEN="$FIX/tree/src/hooks/bin/cc-output-keys.generated.mjs"
 
-# ── 1. Control: clean set + real-shape binary (no R PostCompact) passes ─────
+# Copy of a generated module with PostCompact planted back into
+# EVENTS_WITH_HOOK_EVENT_NAME, and (mode "reviewed") into
+# HOOK_EVENT_NAME_REVIEWED_EXCEPTIONS too.
+plant_postcompact() {
+  local mode="$1" src="$2" dst="$3"
+  node -e '
+    const fs = require("fs");
+    const [mode, src, dst] = process.argv.slice(1);
+    let s = fs.readFileSync(src, "utf8");
+    const hen = "export const EVENTS_WITH_HOOK_EVENT_NAME = new Set([";
+    if (!s.includes(hen)) { console.error("plant failed: HEN set not found"); process.exit(2); }
+    if (/^  .PostCompact.,$/m.test(s)) { console.error("plant failed: PostCompact already listed"); process.exit(2); }
+    s = s.replace(hen, hen + "\n  \u0027PostCompact\u0027,");
+    if (mode === "reviewed") {
+      const before = s;
+      s = s.replace(
+        /export const HOOK_EVENT_NAME_REVIEWED_EXCEPTIONS = new Set\(\[[\s\S]*?\]\);/,
+        "export const HOOK_EVENT_NAME_REVIEWED_EXCEPTIONS = new Set([\n  \u0027PostCompact\u0027,\n]);"
+      );
+      if (s === before) { console.error("plant failed: reviewed set not found"); process.exit(2); }
+    }
+    fs.writeFileSync(dst, s);
+  ' "$mode" "$src" "$dst"
+}
+
+# ── 1. Control: committed set + real-shape binary passes, no PostCompact ────
 write_fixture_binary "control (skip HEN reviewed exceptions)" "$GEN"
 OUT="$FIX/control.out"
 rc=0
 run_check "$OUT" || rc=$?
-if [[ "$rc" -eq 0 ]] && grep -q 'PostCompact' "$OUT"; then
-  ok "clean set passes with PostCompact as reviewed exception (no R literal)"
+if [[ "$rc" -eq 0 ]] && ! grep -q 'PostCompact' "$OUT"; then
+  ok "committed set passes and no longer names PostCompact"
 else
-  bad "clean set exited $rc or did not mention PostCompact (want 0 + reviewed log)"; cat "$OUT"
+  bad "committed set exited $rc or still names PostCompact (want 0, no PostCompact)"; cat "$OUT"
 fi
+
+# 1x. PostCompact re-added without a reviewed exception must fail: the binary
+#     has no R("PostCompact"), and the live run that removed it stands.
+plant_postcompact unreviewed "$GEN_SRC" "$GEN"
+OUT="$FIX/postcompact-readded.out"
+rc=0
+run_check "$OUT" || rc=$?
+if [[ "$rc" -eq 3 ]] && grep -q 'EVENTS_WITH_HOOK_EVENT_NAME' "$OUT" && grep -q '^  PostCompact$' "$OUT"; then
+  ok "PostCompact re-added without review exits 3 naming it"
+else
+  bad "PostCompact re-added exited $rc (want 3) or did not name it"; cat "$OUT"
+fi
+cp "$GEN_SRC" "$GEN"
+write_fixture_binary "control (skip HEN reviewed exceptions)" "$GEN"
 
 # 1a. A named binary path resolves the same fixture and reports its check.
 OUT="$FIX/pinned-binary.out"
@@ -229,10 +273,26 @@ else
   bad "planted reverse did not fail naming FakeEvent (rc=$rc)"; cat "$OUT"
 fi
 
-# ── 4. Cleared HEN reviewed exceptions: PostCompact unreviewed must exit 3 ──
-# Binary has no R("PostCompact"); generated still lists PostCompact; exception
-# set emptied. This is the arm the vacuous fixture previously could not fail.
-cp "$GEN_SRC" "$GEN"
+# ── 4. Reviewed-exception arm, on a planted exception ───────────────────────
+# PLANTED lists PostCompact in EVENTS_WITH_HOOK_EVENT_NAME and as a reviewed
+# exception; the binary is built from it, so it has no R("PostCompact").
+PLANTED="$FIX/planted-reviewed.generated.mjs"
+plant_postcompact reviewed "$GEN_SRC" "$PLANTED"
+write_fixture_binary "planted-reviewed" "$PLANTED"
+
+# 4a. With the exception present the check passes and logs it as reviewed.
+cp "$PLANTED" "$GEN"
+OUT="$FIX/planted-reviewed.out"
+rc=0
+run_check "$OUT" || rc=$?
+if [[ "$rc" -eq 0 ]] && grep -q '^  PostCompact$' "$OUT"; then
+  ok "planted reviewed exception passes and is logged"
+else
+  bad "planted reviewed exception exited $rc (want 0) or was not logged"; cat "$OUT"
+fi
+
+# 4b. Clearing the exception (same binary) must exit 3 naming PostCompact.
+#     This is the arm the vacuous fixture previously could not fail.
 node -e '
   const fs = require("fs");
   const p = process.argv[1];
@@ -246,12 +306,6 @@ node -e '
   fs.writeFileSync(p, s);
 ' "$GEN"
 
-# Binary from the CLEARED module: henReviewed is empty, so R("PostCompact")
-# would be emitted if we built from $GEN. Build from GEN_SRC (exceptions still
-# present there) so the binary omits PostCompact while the tree module lacks
-# the exception. That is the real-CC asymmetry.
-write_fixture_binary "cleared-hen-reviewed" "$GEN_SRC"
-
 OUT="$FIX/cleared.out"
 rc=0
 run_check "$OUT" || rc=$?
@@ -261,40 +315,17 @@ else
   bad "cleared exceptions exited $rc (want 3) or did not name PostCompact"; cat "$OUT"
 fi
 
-# ── 5. Sanity: emptying exceptions under a vacuous R(PostCompact) binary
-#    would pass; prove our fixture builder does NOT emit that literal when
-#    GEN_SRC still lists PostCompact as reviewed.
-VACUOUS="$FIX/vacuous-probe.txt"
-node -e '
-  import(process.argv[1]).then((m) => {
-    const henReviewed =
-      m.HOOK_EVENT_NAME_REVIEWED_EXCEPTIONS instanceof Set
-        ? m.HOOK_EVENT_NAME_REVIEWED_EXCEPTIONS
-        : new Set();
-    const emitted = [];
-    for (const e of m.EVENTS_WITH_HOOK_EVENT_NAME) {
-      if (!henReviewed.has(e)) emitted.push(e);
-    }
-    if (emitted.includes("PostCompact")) {
-      console.error("fixture would emit R(PostCompact); exception path is vacuous");
-      process.exit(1);
-    }
-    if (!m.EVENTS_WITH_HOOK_EVENT_NAME.has("PostCompact")) {
-      console.error("PostCompact missing from HEN set");
-      process.exit(1);
-    }
-    if (!henReviewed.has("PostCompact")) {
-      console.error("PostCompact missing from HEN reviewed exceptions");
-      process.exit(1);
-    }
-    console.log("ok: PostCompact in HEN + reviewed, absent from R extract");
-  });
-' "$GEN_SRC" >"$VACUOUS" 2>&1
-if [[ $? -eq 0 ]]; then
-  ok "fixture builder omits R(PostCompact) while keeping the reviewed exception"
+# ── 5. Sanity: the fixture built from the planted module must not carry
+#    R("PostCompact"), or 4b would pass vacuously.
+if ! grep -q 'hookEventName:R("PostCompact")' "$FIX/bin/claude" && grep -q 'hookEventName:R("CwdChanged")' "$FIX/bin/claude"; then
+  ok "fixture builder omits R(PostCompact) for a reviewed exception"
 else
-  bad "fixture builder still emits or drops PostCompact inconsistently"; cat "$VACUOUS"
+  bad "fixture builder emits R(PostCompact) or emits nothing"
+  # Diagnostic count of emitted labels; grep -c exits 1 on zero matches, which is a
+  # valid answer here. bad above has already recorded the failure.
+  grep -c 'hookEventName:R(' "$FIX/bin/claude" || true  # silent: diagnostic count, zero is a valid answer
 fi
+cp "$GEN_SRC" "$GEN"
 
 # 6. A neighbouring or nested key does not count as CwdChanged schema evidence.
 cp "$GEN_SRC" "$GEN"
