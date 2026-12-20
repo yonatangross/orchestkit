@@ -153,8 +153,14 @@ const TAIL_CHARS = 600;
 /**
  * Email: standard addr-spec per RFC 5321, no IP literals or quoted strings.
  * Intentionally narrow to avoid false positives on code identifiers.
+ *
+ * Bounded to the RFC limits (local part 64, domain 255, top-level label 63):
+ * unbounded, every word start in a long run of local-part characters rescanned
+ * the run, which took 336 ms on 50,000 characters of dotted words and about
+ * 2 minutes on 1 MiB. Bounded, it matched the old pattern on 300,000 random
+ * strings; it differs only past those limits.
  */
-const EMAIL_RE = /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g;
+const EMAIL_RE = /\b[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]{1,255}\.[A-Za-z]{2,63}\b/g;
 
 /**
  * Phone: international (+1-234-567-8901) and US domestic (234-567-8901, (234) 567-8901).
@@ -186,14 +192,29 @@ const PHONE_RE =
  *
  * Deliberately narrow (distinctive prefixes / structures) to avoid false
  * positives that would detour benign output into the credential path.
+ *
+ * Leading anchors: the AWS, GitHub, Slack and JWT prefixes match after any
+ * character, so a key glued to the text before it is still found; a leading
+ * word boundary missed it. Measured on 2026-12-20 over 100,000 each of hex
+ * and base64 SHA-256, base64 SHA-512, base64url, upper-case base64, UUIDs and
+ * hyphenated words, plus NEGATIVE_CORPUS: no new match. The AWS id keeps a
+ * right lookahead (without it, 5 in 100,000 upper-case base64 strings
+ * matched). The GitHub and Slack patterns end in a lookahead rather than a
+ * word boundary, so a token followed by `_` is found and masked in full.
+ * `sk-` keeps its word boundary: without one, every word ending in "sk"
+ * before a hyphen (task-, risk-, disk-) matched.
  */
 const SECRET_PATTERNS: readonly RegExp[] = [
-  /\bAKIA[0-9A-Z]{16}\b/,                                  // AWS access key id
-  /\bASIA[0-9A-Z]{16}\b/,                                  // AWS temp access key id
+  /AKIA[0-9A-Z]{16}(?![0-9A-Z])/,                                  // AWS access key id
+  /ASIA[0-9A-Z]{16}(?![0-9A-Z])/,                                  // AWS temp access key id
   /\bsk-[A-Za-z0-9_-]{20,}\b/,                             // OpenAI / Anthropic-style
-  /\bgh[pousr]_[A-Za-z0-9]{36,}\b/,                        // GitHub PAT / OAuth / refresh
-  /\bxox[baprs]-[A-Za-z0-9-]{10,}\b/,                      // Slack token
-  /\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\b/, // JWT
+  /gh[pousr]_[A-Za-z0-9]{36,}(?![A-Za-z0-9])/,           // GitHub PAT / OAuth / refresh
+  /xox[baprs]-[A-Za-z0-9-]{10,}(?![A-Za-z0-9-])/,        // Slack token
+  // JWT. Linear on any input: a match starts only where a run of base64url
+  // characters starts, the dot is checked before the lookbehind looks for
+  // `eyJ`, and the lookbehind runs once per run. The whole run is matched, so
+  // text glued before the token is masked with it.
+  /(?<![A-Za-z0-9_-])[A-Za-z0-9_-]+(?=\.)(?<=eyJ[A-Za-z0-9_-]{8,})\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}(?![A-Za-z0-9_-])/,
   /-----BEGIN (?:RSA |EC |OPENSSH |DSA |PGP )?PRIVATE KEY-----/,    // PEM private key
   /\b(?:authorization|bearer)\b\s*[:=]?\s*[A-Za-z0-9._-]{20,}/i,    // Authorization: Bearer …
 ];
