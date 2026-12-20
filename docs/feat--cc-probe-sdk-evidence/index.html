@@ -38,21 +38,22 @@ p{color:#c7d6e1;margin:0 0 1rem}
 <p>The probe reads the pricing page as markdown and maps each display name to a model id through a committed table. The page has no version. A renamed column, a changed price format or zero comparisons gives exit 2. A model the table does not know gives exit 3.</p>
 </details>
 <h2>Differences the SDK shows</h2>
+<p>All four are settled by live runs, so the check passes today. A new difference still fails it.</p>
 <details open>
-<summary>PreSkillShellCommand decision keys <code>exit 1</code></summary>
-<p>The SDK declares permissionDecision, permissionDecisionReason and updatedInput on this event. KEY_EVENTS lists none of them for it, so the probe reports drift. The output guard does not read KEY_EVENTS, so nothing is stripped at runtime.</p>
+<summary>PreSkillShellCommand updatedInput <code>reviewed exclusion</code></summary>
+<p>The SDK declares the key, but a live run showed Claude Code turning it into a deny and never applying the rewrite. Our contract leaves it out on purpose and records the pair in KEY_EVENTS_REVIEWED_EXCLUSIONS. The probe prints it as reviewed. Any pair that is not on that list still gives exit 1, and a pair that is both listed and excluded gives exit 3.</p>
 </details>
 <details>
-<summary>PostToolUseFailure updatedToolOutput <code>passes</code></summary>
-<p>The SDK types omit the key here, but a live run showed Claude Code applying it. The pair sits in KEY_EVENTS_REVIEWED_EXCEPTIONS, so the probe logs it as reviewed. If the SDK later declares it, the probe marks the exception stale.</p>
+<summary>PostToolUseFailure updatedToolOutput <code>reviewed exception</code></summary>
+<p>The SDK types omit the key here, but a live run showed Claude Code applying it. The pair sits in KEY_EVENTS_REVIEWED_EXCEPTIONS, so the probe prints it as reviewed. If the SDK later declares it, the probe marks the exception stale.</p>
 </details>
 <details>
-<summary>SubagentStart additionalContext <code>passes</code></summary>
-<p>The SDK declares the key and our set now carries it, so the two agree.</p>
+<summary>PreSkillShellCommand decision keys <code>agrees</code></summary>
+<p>permissionDecision and permissionDecisionReason are now in the contract. A live run showed that deny blocks the command and allow adds nothing.</p>
 </details>
 <details>
-<summary>PostCompact <code>passes</code></summary>
-<p>The SDK has no PostCompact variant. That event is already a reviewed exception, so the probe logs it and does not fail.</p>
+<summary>SubagentStart and PostCompact <code>agrees</code></summary>
+<p>SubagentStart now carries additionalContext. PostCompact left the contract, because Claude Code rejects its envelope and the SDK has no variant for it.</p>
 </details>
 </main>
 </body>

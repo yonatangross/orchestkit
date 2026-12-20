@@ -114,8 +114,8 @@ export declare type WorktreeCreateHookSpecificOutput = {
 
 arm "SDK declares a tracked key on a new event: KEY_EVENTS DRIFT" 1 \
   'DRIFT \[KEY_EVENTS / key=permissionDecision\]' \
-  "    hookEventName: 'PreSkillShellCommand';" \
-  "    hookEventName: 'PreSkillShellCommand';
+  "    hookEventName: 'Stop';" \
+  "    hookEventName: 'Stop';
     permissionDecision?: HookPermissionDecision;"
 
 arm "SDK drops a tracked key/event pair: KEY_EVENTS UNREVIEWED" 3 \
@@ -217,12 +217,7 @@ fi
 TREE4="$FIX/tree-no-key-exception"
 make_tree "$TREE4"
 replace_in "$TREE4/src/hooks/bin/cc-output-keys.generated.mjs" \
-  "  ['updatedToolOutput', new Set(['PostToolUseFailure'])],
-]);
-
-export const UNVERIFIED_KEYS" "]);
-
-export const UNVERIFIED_KEYS"
+  "  ['updatedToolOutput', new Set(['PostToolUseFailure'])]," ""
 rc=0; run "$TREE4" "$CLEAN" 2.1.900 "$FIX/no-key-exception.out" || rc=$?
 expect "KEY_EVENTS exception removed: the pair is UNREVIEWED" 3 \
   "$FIX/no-key-exception.out" 'UNREVIEWED \[KEY_EVENTS / key=updatedToolOutput\]' "$rc"
@@ -247,6 +242,68 @@ arm "SDK now declares the reviewed pair: passes, reported STALE" 0 \
   "    hookEventName: 'PostToolUseFailure';
     additionalContext?: string;
     updatedToolOutput?: unknown;"
+
+# ── KEY_EVENTS_REVIEWED_EXCLUSIONS ─────────────────────────────────────────
+# The other direction: the SDK declares updatedInput on PreSkillShellCommand
+# and the module leaves it out on a live run. Listed (the control): reviewed.
+if grep -q '^EXCLUDED on a live run' "$FIX/control.out" && grep -q 'updatedInput @ PreSkillShellCommand' "$FIX/control.out"; then
+  ok "control: updatedInput @ PreSkillShellCommand reported as a reviewed exclusion"
+else
+  bad "control: reviewed exclusion not reported"; sed 's/^/      /' "$FIX/control.out"
+fi
+
+EXCLUSION="  ['updatedInput', new Set(['PreSkillShellCommand'])],"
+
+# module_arm <label> <want> <pattern> <sdk dir> <from> <to>: edit the module.
+module_arm() {
+  local label="$1" want="$2" pattern="$3" sdk="$4" from="$5" to="$6"
+  local tree
+  tree="$(mktemp -d "$FIX/tree-exclusion.XXXXXX")"
+  make_tree "$tree"
+  replace_in "$tree/src/hooks/bin/cc-output-keys.generated.mjs" "$from" "$to"
+  local rc=0
+  run "$tree" "$sdk" 2.1.900 "$tree.out" || rc=$?
+  expect "$label" "$want" "$tree.out" "$pattern" "$rc"
+}
+
+module_arm "exclusion removed: the SDK-only pair is DRIFT" 1 \
+  'DRIFT \[KEY_EVENTS / key=updatedInput\]' "$CLEAN" "$EXCLUSION" ""
+
+# Listed pairs only: same key on another event, another key on the same event.
+arm "excluded key on an event the exclusion does not name: DRIFT" 1 \
+  'DRIFT \[KEY_EVENTS / key=updatedInput\]' \
+  "    hookEventName: 'Stop';" \
+  "    hookEventName: 'Stop';
+    updatedInput?: Record<string, unknown>;"
+arm "another tracked key on the excluded event: DRIFT" 1 \
+  'DRIFT \[KEY_EVENTS / key=updatedToolOutput\]' \
+  "    hookEventName: 'PreSkillShellCommand';" \
+  "    hookEventName: 'PreSkillShellCommand';
+    updatedToolOutput?: unknown;"
+
+arm "SDK no longer declares the excluded pair: passes, reported STALE" 0 \
+  'STALE \[KEY_EVENTS_REVIEWED_EXCLUSIONS\]' \
+  "    hookEventName: 'PreSkillShellCommand';
+    permissionDecision?: HookPermissionDecision;
+    permissionDecisionReason?: string;
+    updatedInput?: Record<string, unknown>;" \
+  "    hookEventName: 'PreSkillShellCommand';
+    permissionDecision?: HookPermissionDecision;
+    permissionDecisionReason?: string;"
+
+# An exclusion never hides a pair KEY_EVENTS lists, declared by the SDK or not.
+module_arm "exclusion on a listed pair the SDK declares: UNREVIEWED" 3 \
+  'UNREVIEWED \[KEY_EVENTS_REVIEWED_EXCLUSIONS\]' "$CLEAN" "$EXCLUSION" \
+  "$EXCLUSION
+  ['permissionDecision', new Set(['PreToolUse'])],"
+NO_DECISION="$FIX/sdk-no-decision"
+make_sdk sdk-clean "$NO_DECISION"
+replace_in "$NO_DECISION/sdk.d.ts" "    hookEventName: 'PreToolUse';
+    permissionDecision?: HookPermissionDecision;" "    hookEventName: 'PreToolUse';"
+module_arm "exclusion on a listed pair the SDK dropped: the pair is still UNREVIEWED" 3 \
+  'UNREVIEWED \[KEY_EVENTS / key=permissionDecision\]' "$NO_DECISION" "$EXCLUSION" \
+  "$EXCLUSION
+  ['permissionDecision', new Set(['PreToolUse'])],"
 
 # ── Version lock and inputs ────────────────────────────────────────────────
 rc=0; run "$TREE" "$CLEAN" 2.1.901 "$FIX/mismatch.out" || rc=$?
@@ -280,27 +337,6 @@ replace_in "$TREE3/scripts/lib/cc-sdk-hook-output.mjs" \
   "return text.replace(/\\/\\*[\\s\\S]*?\\*\\//g, '')" "return text; void (/x/g, '')"
 rc=0; run "$TREE3" "$CLEAN" 2.1.900 "$FIX/nostrip.out" || rc=$?
 expect "parser without comment stripping cannot read the control" 2 "$FIX/nostrip.out" 'CANNOT OBSERVE' "$rc"
-
-# ── The measured differences, as the probe classifies them ────────────────
-rc=0; run "$TREE" "$FIXTURES/sdk-known-differences" 2.1.900 "$FIX/known.out" || rc=$?
-expect "known differences: overall DRIFT" 1 "$FIX/known.out" '' "$rc"
-check_line() {
-  local label="$1" pattern="$2"
-  if grep -qE "$pattern" "$FIX/known.out"; then ok "$label"; else bad "$label: no /$pattern/"; fi
-}
-no_line() {
-  local label="$1" pattern="$2"
-  if grep -qE "$pattern" "$FIX/known.out"; then bad "$label: found /$pattern/"; else ok "$label"; fi
-}
-for key in permissionDecision permissionDecisionReason updatedInput; do
-  check_line "PreSkillShellCommand $key -> DRIFT (exit 1 class)" "DRIFT \\[KEY_EVENTS / key=$key\\]"
-done
-no_line "SubagentStart additionalContext -> in the set, no DRIFT" 'DRIFT \[EVENTS_WITH_ADDITIONAL_CONTEXT'
-check_line "PostToolUseFailure updatedToolOutput -> reviewed exception (passes)" \
-  'updatedToolOutput @ PostToolUseFailure'
-no_line "PostToolUseFailure updatedToolOutput -> not UNREVIEWED" 'UNREVIEWED \[KEY_EVENTS'
-check_line "PostCompact absent -> reviewed exception (passes)" \
-  'EVENTS_WITH_HOOK_EVENT_NAME: 9 asserted / 8 corroborated .* 1 reviewed exception .* 0 unreviewed'
 
 echo ""
 echo "derive-cc-output-keys SDK source: $pass passed, $fail failed"

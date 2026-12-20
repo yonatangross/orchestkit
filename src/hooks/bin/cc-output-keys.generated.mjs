@@ -220,6 +220,18 @@ export const KEY_EVENTS_REVIEWED_EXCEPTIONS = new Map([
 ]);
 
 /**
+ * (key, event) pairs the Agent SDK types declare and KEY_EVENTS deliberately
+ * leaves out, because a live run settled them. A check that arbitrates
+ * KEY_EVENTS must report these as reviewed, not as drift. No pair here may
+ * also be in KEY_EVENTS. Reason and evidence per pair: the spec's
+ * key_events_reviewed_exclusions (parity enforced by
+ * src/hooks/src/__tests__/hook-contract-sdk-diffs.test.ts).
+ */
+export const KEY_EVENTS_REVIEWED_EXCLUSIONS = new Map([
+  ['updatedInput', new Set(['PreSkillShellCommand'])],
+]);
+
+/**
  * Keys the spec records as UNVERIFIED. The guard must not strip these — an
  * unverified key is "we do not know", and stripping on ignorance is how the
  * previous guard broke Stop.

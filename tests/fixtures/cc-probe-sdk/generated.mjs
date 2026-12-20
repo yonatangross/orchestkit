@@ -29,8 +29,8 @@ export const ADDITIONAL_CONTEXT_REVIEWED_EXCEPTIONS = new Set(['PreToolUse']);
 export const ADDITIONAL_CONTEXT_SCHEMA_ACCEPTED = new Set(['Notification']);
 
 export const KEY_EVENTS = new Map([
-  ['permissionDecision', new Set(['PreToolUse'])],
-  ['permissionDecisionReason', new Set(['PreToolUse'])],
+  ['permissionDecision', new Set(['PreToolUse', 'PreSkillShellCommand'])],
+  ['permissionDecisionReason', new Set(['PreToolUse', 'PreSkillShellCommand'])],
   ['decision', new Set(['PermissionRequest'])],
   ['updatedInput', new Set(['PreToolUse'])],
   ['updatedToolOutput', new Set(['PostToolUse', 'PostToolUseFailure'])],
@@ -38,6 +38,10 @@ export const KEY_EVENTS = new Map([
 
 export const KEY_EVENTS_REVIEWED_EXCEPTIONS = new Map([
   ['updatedToolOutput', new Set(['PostToolUseFailure'])],
+]);
+
+export const KEY_EVENTS_REVIEWED_EXCLUSIONS = new Map([
+  ['updatedInput', new Set(['PreSkillShellCommand'])],
 ]);
 
 export const UNVERIFIED_KEYS = new Set(['updatedPermissions']);

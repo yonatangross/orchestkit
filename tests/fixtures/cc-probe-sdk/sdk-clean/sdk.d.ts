@@ -40,6 +40,9 @@ export declare type PostToolUseHookSpecificOutput = {
 
 export declare type PreSkillShellCommandHookSpecificOutput = {
     hookEventName: 'PreSkillShellCommand';
+    permissionDecision?: HookPermissionDecision;
+    permissionDecisionReason?: string;
+    updatedInput?: Record<string, unknown>;
 };
 
 export declare type PreToolUseHookSpecificOutput = {

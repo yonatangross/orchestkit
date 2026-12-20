@@ -760,6 +760,7 @@ async function mainSdk() {
   const keyDrift = arbitrateKeyEvents(
     generated.KEY_EVENTS,
     generated.KEY_EVENTS_REVIEWED_EXCEPTIONS,
+    generated.KEY_EVENTS_REVIEWED_EXCLUSIONS,
     contract,
     sourceName,
   );
@@ -773,7 +774,7 @@ async function mainSdk() {
     process.exit(EXIT_UNREVIEWED);
   }
   console.log(`\nOK: EVENTS_WITH_ADDITIONAL_CONTEXT, EVENTS_WITH_HOOK_EVENT_NAME and KEY_EVENTS`);
-  console.log(`match ${sourceName} (every declared pair present; every undeclared entry reviewed).`);
+  console.log(`match ${sourceName} (every declared pair present or excluded on review; every undeclared entry reviewed).`);
   process.exit(EXIT_OK);
 }
 
@@ -787,14 +788,22 @@ async function mainSdk() {
  * KEY_EVENTS_REVIEWED_EXCEPTIONS holds it (settled by a live run). An
  * exception pair that KEY_EVENTS does not assert breaks that module's own
  * rule and is UNREVIEWED too; one the SDK now declares is reported STALE.
+ *
+ * KEY_EVENTS_REVIEWED_EXCLUSIONS is the other direction: a pair the SDK
+ * declares and KEY_EVENTS leaves out on a live run is reported as reviewed,
+ * not DRIFT; one the SDK no longer declares is reported STALE. A pair that is
+ * both excluded and in KEY_EVENTS is UNREVIEWED (exit 3), and the exclusion
+ * changes nothing about how the listed pair itself is judged.
  */
-function arbitrateKeyEvents(keyEvents, reviewedExceptions, contract, sourceName) {
+function arbitrateKeyEvents(keyEvents, reviewedExceptions, reviewedExclusions, contract, sourceName) {
   if (!(keyEvents instanceof Map) || keyEvents.size === 0) {
     console.error('CANNOT OBSERVE: KEY_EVENTS is not a non-empty Map.');
     return { cannotObserve: true };
   }
   const reviewed = reviewedExceptions instanceof Map ? reviewedExceptions : new Map();
   const isReviewed = (key, event) => reviewed.get(key)?.has(event) === true;
+  const excluded = reviewedExclusions instanceof Map ? reviewedExclusions : new Map();
+  const isExcluded = (key, event) => excluded.get(key)?.has(event) === true;
   let missing = false;
   let unreviewed = false;
   let pairs = 0;
@@ -803,7 +812,7 @@ function arbitrateKeyEvents(keyEvents, reviewedExceptions, contract, sourceName)
   for (const [key, ours] of [...keyEvents].sort(([a], [b]) => a.localeCompare(b))) {
     const declared = eventsWithField(contract, key);
     pairs += ours.size;
-    const lacking = [...declared].filter((e) => !ours.has(e)).sort();
+    const lacking = [...declared].filter((e) => !ours.has(e) && !isExcluded(key, e)).sort();
     const undeclared = [...ours].filter((e) => !declared.has(e)).sort();
     matched += ours.size - undeclared.length;
     for (const e of undeclared.filter((x) => isReviewed(key, x))) reviewedPairs.push(`${key} @ ${e}`);
@@ -812,7 +821,8 @@ function arbitrateKeyEvents(keyEvents, reviewedExceptions, contract, sourceName)
       missing = true;
       console.error(`\nDRIFT [KEY_EVENTS / key=${key}]: ${sourceName} declares it on events KEY_EVENTS lacks:`);
       for (const e of lacking) console.error(`  ${e}`);
-      console.error('The recorded contract omits a pair the SDK declares. Settle in spec/cc-output-keys.spec.yml first.');
+      console.error('The recorded contract omits a pair the SDK declares. Settle it with a live run, spec first: add the');
+      console.error('pair, or record why it is left out in KEY_EVENTS_REVIEWED_EXCLUSIONS.');
     }
     if (open.length > 0) {
       unreviewed = true;
@@ -836,8 +846,24 @@ function arbitrateKeyEvents(keyEvents, reviewedExceptions, contract, sourceName)
     for (const p of orphans.sort()) console.error(`  ${p}`);
   }
 
+  const excludedPairs = [];
+  const staleExclusions = [];
+  const contradictions = [];
+  for (const [key, events] of excluded) {
+    for (const e of events) {
+      if (keyEvents.get(key)?.has(e)) contradictions.push(`${key} @ ${e}`);
+      else if (eventsWithField(contract, key).has(e)) excludedPairs.push(`${key} @ ${e}`);
+      else staleExclusions.push(`${key} @ ${e}`);
+    }
+  }
+  if (contradictions.length > 0) {
+    unreviewed = true;
+    console.error('\nUNREVIEWED [KEY_EVENTS_REVIEWED_EXCLUSIONS]: pairs KEY_EVENTS also asserts (a pair is listed or excluded, never both):');
+    for (const p of contradictions.sort()) console.error(`  ${p}`);
+  }
+
   console.log(
-    `\nKEY_EVENTS: ${pairs} (key, event) pairs asserted / ${matched} declared by ${sourceName} / ${reviewedPairs.length} reviewed exception`,
+    `\nKEY_EVENTS: ${pairs} (key, event) pairs asserted / ${matched} declared by ${sourceName} / ${reviewedPairs.length} reviewed exception / ${excludedPairs.length} reviewed exclusion`,
   );
   if (reviewedPairs.length > 0) {
     console.log('\nCONFIRMED by a live run, not declared by the SDK (KEY_EVENTS_REVIEWED_EXCEPTIONS):');
@@ -846,6 +872,14 @@ function arbitrateKeyEvents(keyEvents, reviewedExceptions, contract, sourceName)
   if (stale.length > 0) {
     console.log(`\nSTALE [KEY_EVENTS_REVIEWED_EXCEPTIONS]: ${sourceName} now declares these; remove them from the exception list:`);
     for (const p of stale.sort()) console.log(`  ${p}`);
+  }
+  if (excludedPairs.length > 0) {
+    console.log('\nEXCLUDED on a live run, declared by the SDK (KEY_EVENTS_REVIEWED_EXCLUSIONS, reasons in the spec):');
+    for (const p of excludedPairs.sort()) console.log(`  ${p}`);
+  }
+  if (staleExclusions.length > 0) {
+    console.log(`\nSTALE [KEY_EVENTS_REVIEWED_EXCLUSIONS]: ${sourceName} no longer declares these; remove them from the exclusion list:`);
+    for (const p of staleExclusions.sort()) console.log(`  ${p}`);
   }
   return { missing, unreviewed };
 }
