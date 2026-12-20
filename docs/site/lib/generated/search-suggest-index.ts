@@ -3130,6 +3130,7 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "setup",
       "beat",
       "Completion is an event, not a beat",
+      "Read the host before you report a lane",
       "brief",
       "The five words",
       "The rules",

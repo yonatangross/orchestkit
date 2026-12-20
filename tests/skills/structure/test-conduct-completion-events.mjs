@@ -85,8 +85,11 @@ need(rows.length === 1 && rows[0].branch === 'feat/x' && rows[0].sha === sha,
 const readSec = skill.split('### Read the host before you report a lane')[1]?.split(/\n### /)[0] ?? '';
 need(readSec.length > 0, 'conduct SKILL.md: no "Read the host before you report a lane" section');
 need(/before you write that a lane is running, read that lane in the same turn/.test(readSec), 'conduct: a lane may be reported as running without a read this turn');
-need(/did not read this turn is `unknown`, not running/.test(readSec), 'conduct: an unread lane must be unknown');
-need(/did not read this turn is unknown/.test(method), 'method.md: an unread lane must be unknown');
+need(/did not read this turn is not running/.test(readSec) && /carried over from an earlier turn as `last read at <time>/.test(readSec), 'conduct: a carried-over status must be written as last read at, not running');
+need(/a lane you never read as `unknown`/.test(readSec), 'conduct: a lane never read must be unknown');
+need(/every status line that names or counts lanes/.test(readSec), 'conduct: the read rule must cover counts, handoffs and STATE.md');
+need(/running counts only lanes you read on the host this turn/.test(skill.split('## Reply format to the operator')[1] ?? ''), 'conduct reply format: running may count unread lanes');
+need(/carried over from an earlier turn is written as `last read at <time>`, never as running/.test(method), 'method.md: a carried-over status must be last read at, not running');
 need(/messages back to the last one you sent/.test(readSec), 'conduct: an earlier run between two reads can stay unread');
 const reportFor = (status) => readSec.split('\n').filter((l) => l.startsWith('| '))
   .map((l) => l.split('|').map((c) => c.trim())).find((c) => new RegExp(`\\b${status}\\b`).test(c[1]));
@@ -97,7 +100,7 @@ for (const s of ['failed', 'cancelled', 'interrupted', 'timed out', 'crashed']) 
   need(/recovery owner/.test(reportFor(s)?.[3] ?? ''), `conduct table: ${s} needs a recovery owner`);
 }
 need(reportFor('waiting')?.[2].startsWith('waiting'), 'conduct table: waiting must be reported as waiting');
-need(reportFor('read itself')?.[2] === 'unknown', 'conduct table: a failed read must be reported as unknown');
+need(/^unknown, plus `last read at <time>`/.test(reportFor('read itself')?.[2] ?? ''), 'conduct table: a failed read must be reported as unknown');
 const steps = [...readSec.matchAll(/^(\d)\. (.*)$/gm)].map((m) => m[2]);
 const at = (re) => steps.findIndex((s) => re.test(s));
 need(/<run id>:<head sha>:<action>/.test(steps[at(/Build the key/)] ?? ''), 'conduct send: the key must come from run id, head sha and action');

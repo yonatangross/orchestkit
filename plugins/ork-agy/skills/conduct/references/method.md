@@ -79,7 +79,7 @@ Measured failure this prevents: a conductor's timer carried a hand-written lane 
 Each beat, in this order:
 
 1. **Inbox.** Read every new report, check it (section 7) and move it to `<WORK>/inbox/done/`. A message that says "ROLL" is a claim about a sha; read it back.
-2. **Lanes.** List every lane from the host, not only those that changed since the last beat, and read each one's status and its messages back to your last one, in full. Only then say which lanes are running; a lane you did not read this turn is unknown. The status table and the check before every send are in `SKILL.md` (Read the host before you report a lane). The host is the only record: keep no local list of handled runs. A finished lane whose result is saved gets closed. A failed, blocked or waiting lane gets an owner, a next step and an ETA within 30 minutes. An idle lane with nothing to do gets closed, not left open. Every lane commits or parks its work as a WIP branch before it idles.
+2. **Lanes.** List every lane from the host, not only those that changed since the last beat, and read each one's status and its messages back to your last one, in full. Only then say which lanes are running; a status carried over from an earlier turn is written as `last read at <time>`, never as running, and a lane you never read is unknown. The status table and the check before every send are in `SKILL.md` (Read the host before you report a lane). The host is the only record: keep no local list of handled runs. A finished lane whose result is saved gets closed. A failed, blocked or waiting lane gets an owner, a next step and an ETA within 30 minutes. An idle lane with nothing to do gets closed, not left open. Every lane commits or parks its work as a WIP branch before it idles.
 3. **Waiting.** Anything blocked on the operator goes on one list (section 9).
 4. **State.** Update the In flight table and append one line to `<WORK>/STATE.md`: time, what changed, what is next. Read the clock (`date`); never guess the time.
 
@@ -144,7 +144,7 @@ Every fact in the table carries the command that showed it. A successor can re-r
 
 ## 12. Your reply format to the operator
 
-Answer first. Then a short state line (`done n, running n, waiting on you n`), then what needs them, then ranked next steps. Short beats long. Say what was not verified.
+Answer first. Then a short state line (`done n, running n, waiting on you n`, where running counts only lanes read this turn), then what needs them, then ranked next steps. Short beats long. Say what was not verified.
 
 ## Where this came from
 

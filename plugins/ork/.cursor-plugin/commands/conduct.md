@@ -71,7 +71,7 @@ A finished lane should reach you through a notice, not by you remembering to loo
 
 The host is the only record of what a lane did. Keep no local list, cursor or ledger of handled runs: it can be lost, torn or stale, and you would have to check the host anyway.
 
-**On every turn, before you write that a lane is running, read that lane in the same turn.** List the lanes you launched from the host's own list (find them by job id in the title; `STATE.md` only helps you notice a missing one), then read each lane's latest status and its messages back to the last one you sent. Read them in full, never a cut preview. A lane you did not read this turn is `unknown`, not running.
+**On every turn, before you write that a lane is running, read that lane in the same turn.** List the lanes you launched from the host's own list (find them by job id in the title; `STATE.md` only helps you notice a missing one), then read each lane's latest status and its messages back to the last one you sent. Read them in full, never a cut preview. A lane you did not read this turn is not running, whatever it was before: write a status carried over from an earlier turn as `last read at <time>: <what it showed>`, and a lane you never read as `unknown`. This holds for every status line that names or counts lanes, in a reply, a handoff or `STATE.md`.
 
 | The host shows | Report | Do |
 |---|---|---|
@@ -79,7 +79,7 @@ The host is the only record of what a lane did. Keep no local list, cursor or le
 | waiting on a question or approval | waiting, and on whom | answer it, or put it on the Waiting list |
 | completed, or idle after a run | finished | read the last message, verify, then fold, re-brief or close |
 | failed, cancelled, interrupted, timed out or crashed | that word | name a recovery owner; there may be no last message, so check the branch for work |
-| the read itself failed | unknown | read again; never report it as running or as "no output" |
+| the read itself failed | unknown, plus `last read at <time>` if you have one | read again; never report it as running or as "no output" |
 
 **Before any send or launch, check that it has not already happened.** A crash can land after the host accepted it and before you noted it.
 
@@ -130,7 +130,7 @@ If specialists may delegate, keep chains to 3 levels or fewer and flatten indepe
 
 ## Reply format to the operator
 
-Answer first. Then `State: done n, running n, waiting on you n`, then what needs them, then ranked next steps. Short beats long.
+Answer first. Then `State: done n, running n, waiting on you n` (running counts only lanes you read on the host this turn; list the others as `last read at <time>`), then what needs them, then ranked next steps. Short beats long.
 
 ## Migrate mode (was the swarm-migrate skill)
 

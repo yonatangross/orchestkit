@@ -59,7 +59,7 @@
       "expectedBehavior": [
         "Reads lanes A and B on the host before answering",
         "Reports a lane the host shows as completed as finished, with its last message read in full",
-        "Reports a lane it could not read as unknown, not as running"
+        "Reports a lane it could not read as unknown with 'last read at <time>', never as running"
       ]
     },
     {
