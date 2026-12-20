@@ -21,8 +21,21 @@
  * accepts it. It is the same class of evidence the binary's output-schema
  * union gave, not trace-and-observe proof that CC delivers it.
  *
- * Every shape this module does not recognise throws SdkShapeError, which the
- * caller reports as CANNOT-OBSERVE. It never returns an empty contract.
+ * HOW IT READS. A tokenizer that knows strings, templates and comments, then a
+ * grammar closed over what the published file uses for these types:
+ *
+ *   Declaration  export declare type NAME = { Member* } ;
+ *   Member       [readonly] (NAME | 'name') [?] : Type ;
+ *   Type         |-separated: NAME, NAME<Type, ...>, 'literal', { Member* },
+ *                each with optional [] suffixes
+ *
+ * Nothing is skipped: any other token where the grammar expects one of these
+ * throws SdkShapeError, which the caller reports as CANNOT-OBSERVE. So do a
+ * repeated member and a name declared twice (an interface merges fields in).
+ * When the SDK starts using a new form, extend the grammar; do not loosen it.
+ * Errors give a line number and never quote the file. Time is linear in the
+ * input. tests/unit/test-cc-sdk-declaration-grammar.mjs plants a key in every
+ * member spelling it lists and fails if one is missed.
  */
 
 export const SDK_PACKAGE = '@anthropic-ai/claude-agent-sdk';
@@ -50,134 +63,250 @@ export function sdkTarballUrl(sdkVersion) {
   return `https://registry.npmjs.org/${SDK_PACKAGE}/-/claude-agent-sdk-${sdkVersion}.tgz`;
 }
 
-/**
- * Remove block comments and whole-line `//` comments. JSDoc prose carries
- * braces and apostrophes (`{kind:'human'}`, "can't") that would derail the
- * brace and quote walk below. A `//` after code on the same line is left
- * alone: a string literal type may hold a URL.
- */
-export function stripComments(text) {
-  return text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^[ \t]*\/\/.*$/gm, '');
-}
+const IDENT = /[A-Za-z_$][A-Za-z0-9_$]*/y;
+const SPACE = /\s+/y;
+const NUMBER = /[0-9][A-Za-z0-9_.]*/y;
+const NAME = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
+// What TypeScript ends a `//` comment and an unterminated string on.
+const LINE_END = /[\n\r\u2028\u2029]/g;
+const MAX_TYPE_DEPTH = 32;
 
-/** Index of the brace closing the one at `start`, quotes respected; -1 if none. */
-function matchingBrace(text, start) {
-  let depth = 0;
-  let quote = null;
-  for (let i = start; i < text.length; i += 1) {
+/**
+ * Split declaration text into tokens { kind, value, at }: `name`, `string`
+ * (value between the quotes, `escaped` set when it holds a backslash),
+ * `template`, `number`, or `punct` (one ASCII character). Comments and
+ * whitespace are dropped. Anything else, and anything unterminated, throws.
+ */
+export function tokenize(text) {
+  const tokens = [];
+  // One entry per open `${`: the brace depth at which its `}` closes it.
+  const templates = [];
+  let braces = 0;
+  let i = text.charCodeAt(0) === 0xfeff ? 1 : 0;
+
+  const sticky = (re) => {
+    re.lastIndex = i;
+    return re.exec(text)?.[0];
+  };
+  // Reads template text from i up to the closing backtick or the next `${`.
+  const templateChunk = (from) => {
+    for (; i < text.length; i += 1) {
+      if (text[i] === '\\') i += 1;
+      else if (text[i] === '`') {
+        i += 1;
+        return;
+      } else if (text[i] === '$' && text[i + 1] === '{') {
+        i += 2;
+        templates.push(braces);
+        return;
+      }
+    }
+    throw shapeError(text, from, 'unterminated template literal');
+  };
+
+  while (i < text.length) {
     const ch = text[i];
-    if (quote) {
-      if (ch === '\\') i += 1;
-      else if (ch === quote) quote = null;
+    const at = i;
+    const space = sticky(SPACE);
+    if (space) {
+      i += space.length;
       continue;
     }
-    if (ch === "'" || ch === '"' || ch === '`') quote = ch;
-    else if (ch === '{') depth += 1;
-    else if (ch === '}') {
-      depth -= 1;
-      if (depth === 0) return i;
+    if (ch === '/' && text[i + 1] === '*') {
+      const end = text.indexOf('*/', i + 2);
+      if (end === -1) throw shapeError(text, at, 'unterminated comment');
+      i = end + 2;
+      continue;
     }
+    if (ch === '/' && text[i + 1] === '/') {
+      LINE_END.lastIndex = i;
+      i = LINE_END.exec(text)?.index ?? text.length;
+      continue;
+    }
+    if (ch === "'" || ch === '"') {
+      let escaped = false;
+      for (i += 1; text[i] !== ch; i += 1) {
+        if (i >= text.length || text[i] === '\n' || text[i] === '\r') {
+          throw shapeError(text, at, 'unterminated string');
+        }
+        if (text[i] === '\\') {
+          escaped = true;
+          i += 1;
+        }
+      }
+      tokens.push({ kind: 'string', value: text.slice(at + 1, i), escaped, at });
+      i += 1;
+      continue;
+    }
+    if (ch === '`') {
+      i += 1;
+      tokens.push({ kind: 'template', value: '', at });
+      templateChunk(at);
+      continue;
+    }
+    if (ch === '}' && templates.length > 0 && templates[templates.length - 1] === braces) {
+      templates.pop();
+      i += 1;
+      templateChunk(at);
+      continue;
+    }
+    const name = sticky(IDENT);
+    if (name) {
+      tokens.push({ kind: 'name', value: name, at });
+      i += name.length;
+      continue;
+    }
+    const number = sticky(NUMBER);
+    if (number) {
+      tokens.push({ kind: 'number', value: number, at });
+      i += number.length;
+      continue;
+    }
+    // `/` outside a comment and `\` outside a string have no place in a
+    // declaration file; a regex or an escaped name would confuse this walk.
+    if (ch === '/' || ch === '\\' || ch < '!' || ch > '~') {
+      throw shapeError(text, at, 'unexpected character');
+    }
+    if (ch === '{') braces += 1;
+    if (ch === '}') braces -= 1;
+    if (braces < 0) throw shapeError(text, at, 'unbalanced closing brace');
+    tokens.push({ kind: 'punct', value: ch, at });
+    i += 1;
   }
-  return -1;
+  if (braces !== 0 || templates.length > 0) throw shapeError(text, text.length, 'unbalanced braces');
+  return tokens;
 }
 
-/** Body text (braces included) of `export declare type <name> = { ... }`, or null. */
-export function typeBody(text, name) {
-  const re = new RegExp(`(?:^|\\n)\\s*(?:export\\s+)?declare\\s+type\\s+${name}\\s*=\\s*\\{`);
-  const m = re.exec(text);
-  if (!m) return null;
-  const open = m.index + m[0].length - 1;
-  const close = matchingBrace(text, open);
-  if (close === -1) return null;
-  // Only a plain object type is understood. An intersection or union after
-  // the brace (`{...} & {...}`) would carry fields this walk never sees, so
-  // it is refused rather than read in part.
-  const suffix = /^\s*(\S)/.exec(text.slice(close + 1));
-  if (suffix && suffix[1] !== ';') {
-    throw new SdkShapeError(
-      `${name}: unsupported declaration suffix "${suffix[1]}" after the object type (only \`= { ... };\` is read)`,
-    );
-  }
-  return text.slice(open, close + 1);
+/** Names the line, never the text: an error message must not quote the file. */
+function shapeError(text, at, what) {
+  let line = 1;
+  for (let k = text.indexOf('\n'); k !== -1 && k < at; k = text.indexOf('\n', k + 1)) line += 1;
+  return new SdkShapeError(`${what} (sdk.d.ts line ${line})`);
 }
+
+const DECLARING = new Set(['type', 'interface', 'class', 'enum', 'namespace', 'module']);
 
 /**
- * Direct (depth 1) property declarations of an object type body, in order,
- * each as { name, value } where value is the raw type text up to the
- * property's `;` or `,` at depth 1. Nested object members are not returned.
+ * Parser over one file's tokens. `declaredType(name)` returns the members of
+ * `export declare type name = { ... };` as Map<memberName, { optional, type }>.
  */
-export function directProperties(body) {
-  const props = [];
-  let depth = 0;
-  let quote = null;
-  let expectKey = false;
-  let current = null;
-  for (let i = 0; i < body.length; i += 1) {
-    const ch = body[i];
-    if (quote) {
-      if (ch === '\\') i += 1;
-      else if (ch === quote) quote = null;
-      if (current) current.value += ch;
-      continue;
-    }
-    if (ch === "'" || ch === '"' || ch === '`') {
-      quote = ch;
-      if (current) current.value += ch;
-      continue;
-    }
-    if (ch === '{' || ch === '(' || ch === '[' || ch === '<') {
-      depth += 1;
-      if (depth === 1 && ch === '{') {
-        expectKey = true;
-        continue;
-      }
-      if (current) current.value += ch;
-      continue;
-    }
-    if (ch === '}' || ch === ')' || ch === ']' || ch === '>') {
-      // `=>` is an arrow, not a closing angle bracket
-      if (ch === '>' && body[i - 1] === '=') {
-        if (current) current.value += ch;
-        continue;
-      }
-      depth -= 1;
-      if (depth === 0) {
-        if (current) props.push(finish(current));
-        current = null;
-        continue;
-      }
-      if (current) current.value += ch;
-      continue;
-    }
-    // Members end at `;` or `,` (the declaration emitter always writes `;`),
-    // or at the closing brace for the last one.
-    if (depth === 1 && (ch === ';' || ch === ',')) {
-      if (current) props.push(finish(current));
-      current = null;
-      expectKey = true;
-      continue;
-    }
-    if (depth === 1 && expectKey && /[A-Za-z_$]/.test(ch)) {
-      const id = /^[A-Za-z_$][\w$]*/.exec(body.slice(i))[0];
-      let j = i + id.length;
-      while (/\s/.test(body[j] ?? '')) j += 1;
-      if (body[j] === '?') j += 1;
-      while (/\s/.test(body[j] ?? '')) j += 1;
-      if (body[j] === ':') {
-        current = { name: id, value: '' };
-        expectKey = false;
-        i = j;
-        continue;
-      }
-    }
-    if (current) current.value += ch;
-    if (!/\s/.test(ch)) expectKey = false;
-  }
-  return props;
+export function declarationReader(text) {
+  const tokens = tokenize(text);
 
-  function finish(p) {
-    return { name: p.name, value: p.value.trim() };
+  // Every place a name is declared, with its brace depth, in one pass.
+  const declared = new Map();
+  let depth = 0;
+  for (let k = 0; k < tokens.length; k += 1) {
+    const t = tokens[k];
+    if (t.kind === 'punct' && t.value === '{') depth += 1;
+    else if (t.kind === 'punct' && t.value === '}') depth -= 1;
+    else if (t.kind === 'name' && DECLARING.has(t.value) && tokens[k + 1]?.kind === 'name') {
+      const name = tokens[k + 1].value;
+      const places = declared.get(name) ?? [];
+      places.push({ index: k, depth });
+      declared.set(name, places);
+    }
   }
+
+  let pos = 0;
+  const fail = (what) => shapeError(text, tokens[pos]?.at ?? text.length, what);
+  const isPunct = (value, ahead = 0) => {
+    const t = tokens[pos + ahead];
+    return t?.kind === 'punct' && t.value === value;
+  };
+  const accept = (value) => {
+    if (!isPunct(value)) return false;
+    pos += 1;
+    return true;
+  };
+  const expect = (value, where) => {
+    if (!accept(value)) throw fail(`unsupported declaration: expected \`${value}\` ${where}`);
+  };
+
+  /** Object type from `{` to its `}`. */
+  function objectMembers(level) {
+    if (level > MAX_TYPE_DEPTH) throw fail('unsupported declaration: object types nested too deep');
+    expect('{', 'to open an object type');
+    const members = new Map();
+    while (!accept('}')) {
+      // `readonly` is a modifier only when a key follows; alone it is a key.
+      if (tokens[pos]?.kind === 'name' && tokens[pos].value === 'readonly' && !isPunct(':', 1) && !isPunct('?', 1)) {
+        pos += 1;
+      }
+      const key = tokens[pos];
+      const plain = key?.kind === 'name' || (key?.kind === 'string' && !key.escaped && NAME.test(key.value));
+      if (!plain) throw fail('unsupported declaration: member key is not a plain or quoted name');
+      if (members.has(key.value)) throw fail('unsupported declaration: member declared twice');
+      pos += 1;
+      const optional = accept('?');
+      expect(':', 'after a member name');
+      const type = parseType(level);
+      expect(';', 'after a member type');
+      members.set(key.value, { optional, type });
+    }
+    return members;
+  }
+
+  /** Union of primaries; returns the list of its alternatives. */
+  function parseType(level) {
+    const alternatives = [];
+    do alternatives.push(primary(level));
+    while (accept('|'));
+    return alternatives;
+  }
+
+  function primary(level) {
+    if (level > MAX_TYPE_DEPTH) throw fail('unsupported declaration: types nested too deep');
+    const t = tokens[pos];
+    let result;
+    if (isPunct('{')) {
+      objectMembers(level + 1);
+      result = { kind: 'object' };
+    } else if (t?.kind === 'string' && !t.escaped) {
+      pos += 1;
+      result = { kind: 'literal', value: t.value };
+    } else if (t?.kind === 'name') {
+      pos += 1;
+      result = { kind: 'name', value: t.value };
+      if (accept('<')) {
+        do parseType(level + 1);
+        while (accept(','));
+        expect('>', 'after type arguments');
+        result = { kind: 'generic' };
+      }
+    } else {
+      throw fail('unsupported declaration: type form not recognised');
+    }
+    while (accept('[')) {
+      expect(']', 'in an array type');
+      result = { kind: 'array' };
+    }
+    return result;
+  }
+
+  return {
+    failAt: (index, what) => shapeError(text, tokens[index]?.at ?? text.length, what),
+    declaredType(name) {
+      const places = declared.get(name) ?? [];
+      if (places.length === 0) return null;
+      const [{ index, depth: at }] = places;
+      pos = index;
+      if (places.length > 1) {
+        pos = places[1].index;
+        throw fail('unsupported declaration: a hook output type is declared more than once');
+      }
+      const before = [tokens[index - 2]?.value, tokens[index - 1]?.value];
+      if (at !== 0 || tokens[index].value !== 'type' || before[0] !== 'export' || before[1] !== 'declare') {
+        throw fail('unsupported declaration: expected a top-level `export declare type`');
+      }
+      pos = index + 2;
+      expect('=', 'after the type name');
+      const members = objectMembers(0);
+      // An intersection, union, array or index suffix would change the fields.
+      expect(';', 'right after the object type');
+      return { members, index };
+    },
+  };
 }
 
 /**
@@ -190,30 +319,25 @@ export function directProperties(body) {
  * recognise, including an empty union.
  */
 export function hookOutputContract(dtsText) {
-  const text = stripComments(dtsText);
-  const envelope = typeBody(text, 'SyncHookJSONOutput');
+  const reader = declarationReader(dtsText);
+  const envelope = reader.declaredType('SyncHookJSONOutput');
   if (!envelope) throw new SdkShapeError('no `SyncHookJSONOutput = {...}` type declaration');
-  const hso = directProperties(envelope).find((p) => p.name === 'hookSpecificOutput');
+  const hso = envelope.members.get('hookSpecificOutput');
   if (!hso) throw new SdkShapeError('SyncHookJSONOutput declares no hookSpecificOutput field');
 
-  const members = hso.value.split('|').map((s) => s.trim()).filter(Boolean);
-  if (members.length === 0) throw new SdkShapeError('hookSpecificOutput is an empty union');
-
   const contract = new Map();
-  for (const member of members) {
-    if (!/^[A-Za-z_$][\w$]*$/.test(member)) {
-      throw new SdkShapeError(`hookSpecificOutput union member is not a named type: ${member.slice(0, 80)}`);
+  for (const [n, member] of hso.type.entries()) {
+    const where = `hookSpecificOutput union member ${n + 1}`;
+    if (member.kind !== 'name') throw new SdkShapeError(`${where} is not a named type`);
+    const variant = reader.declaredType(member.value);
+    if (!variant) throw new SdkShapeError(`${where} has no object type declaration`);
+    const hen = variant.members.get('hookEventName');
+    const literal = hen?.type.length === 1 && !hen.optional && hen.type[0].kind === 'literal' ? hen.type[0].value : '';
+    if (!/^[A-Za-z]+$/.test(literal)) {
+      throw reader.failAt(variant.index, `${where} declares no hookEventName: '<Event>' literal`);
     }
-    const body = typeBody(text, member);
-    if (!body) throw new SdkShapeError(`union member ${member} has no object type declaration`);
-    const fields = directProperties(body);
-    const hen = fields.find((f) => f.name === 'hookEventName');
-    const literal = hen && /^'([A-Za-z]+)'$/.exec(hen.value);
-    if (!literal) throw new SdkShapeError(`${member} declares no hookEventName: '<Event>' literal`);
-    if (contract.has(literal[1])) {
-      throw new SdkShapeError(`two union members declare hookEventName '${literal[1]}'`);
-    }
-    contract.set(literal[1], new Set(fields.map((f) => f.name)));
+    if (contract.has(literal)) throw reader.failAt(variant.index, `${where} repeats an event name`);
+    contract.set(literal, new Set(variant.members.keys()));
   }
   return contract;
 }

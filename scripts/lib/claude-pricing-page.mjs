@@ -69,13 +69,14 @@ function cells(line) {
   return t.slice(1, -1).split('|').map((c) => c.trim());
 }
 
-/** "Claude Opus 4.1 ([retired, ...](https://...))" -> "Claude Opus 4.1". */
+/**
+ * "Claude Opus 4.1 ([retired, ...](https://...))" -> "Claude Opus 4.1".
+ * One parenthesised note at the end of the cell is dropped; any other text
+ * stays, so a name this table does not know reads as UNMAPPED.
+ */
 export function displayName(cell) {
-  return cell
-    .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
-    .replace(/\s*\(.*\)\s*$/, '')
-    .replace(/\*\*/g, '')
-    .trim();
+  const note = cell.endsWith(')') ? cell.indexOf('(') : -1;
+  return (note === -1 ? cell : cell.slice(0, note)).replaceAll('**', '').trim();
 }
 
 /** "$0.20 / MTok<sup>1</sup>" -> 0.2; throws on any other shape. */
@@ -153,13 +154,14 @@ export function parsePricingTable(markdown) {
  * the second must be the over-threshold row. Any other repeat is ambiguous.
  */
 export const PROMPT_TIER_MODELS = new Set(['Claude Haiku 5.5']);
-const TIER_UP_TO = /\(for prompts up to [\d,]+ tokens\)\s*$/;
-const TIER_OVER = /\(for prompts over [\d,]+ tokens\)\s*$/;
+const TIER_UP_TO = /\(for prompts up to ([\d,]+) tokens\)$/;
+const TIER_OVER = /\(for prompts over ([\d,]+) tokens\)$/;
 
 /**
  * One row per display name. Returns { rows, skipped } where skipped lists the
  * over-threshold tier rows that were set aside. Throws PricingShapeError on
- * any other duplicate, or a tier pair in the wrong form or order.
+ * any other duplicate, or a tier pair in the wrong form or order, or whose
+ * two thresholds differ (a gap or an overlap: not one model's two tiers).
  */
 export function baseRows(rows) {
   const byName = new Map();
@@ -170,10 +172,11 @@ export function baseRows(rows) {
       byName.set(row.name, row);
       continue;
     }
+    const upTo = TIER_UP_TO.exec(first.rawName)?.[1];
     const tiered =
       PROMPT_TIER_MODELS.has(row.name) &&
-      TIER_UP_TO.test(first.rawName) &&
-      TIER_OVER.test(row.rawName) &&
+      upTo !== undefined &&
+      upTo === TIER_OVER.exec(row.rawName)?.[1] &&
       !skipped.some((r) => r.name === row.name);
     if (!tiered) {
       throw new PricingShapeError(

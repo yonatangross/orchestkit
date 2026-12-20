@@ -79,11 +79,11 @@ import {
   realpathSync,
   rmSync,
   statSync,
-  writeFileSync,
 } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { delimiter, join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { gunzipSync } from 'node:zlib';
 import {
   SdkShapeError,
   eventsWithField,
@@ -91,6 +91,7 @@ import {
   sdkTarballUrl,
   sdkVersionForCli,
 } from './lib/cc-sdk-hook-output.mjs';
+import { fetchCapped, readRegularFile } from './lib/read-evidence.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = join(HERE, '..');
@@ -103,7 +104,10 @@ const EXIT_CANNOT_OBSERVE = 2;
 const EXIT_UNREVIEWED = 3;
 const MAX_SCHEMA_SCAN_CHARS = 64 * 1024;
 const MAX_SCHEMA_CANDIDATES = 128;
-const MAX_SDK_TARBALL_BYTES = 32 * 1024 * 1024; // 0.3.353 measured 1.65 MB
+// Measured on SDK 0.3.353: 1.65 MB tarball, 5.6 MB unpacked, 0.7 MB sdk.d.ts.
+const MAX_SDK_TARBALL_BYTES = 32 * 1024 * 1024;
+const MAX_SDK_UNPACKED_BYTES = 128 * 1024 * 1024;
+const MAX_SDK_FILE_BYTES = 16 * 1024 * 1024;
 
 /**
  * Resolve the real binary, not the shim. TWO layouts ship it and only one of
@@ -478,7 +482,7 @@ async function mainBinary() {
 
   // Same vacuous-pass bar for the hookEventName schema extract (#4291): an
   // empty set has an empty difference against any allow-list subset.
-  if (check && binaryHookEventName.size === 0) {
+  if (binaryHookEventName.size === 0) {
     console.error('CANNOT OBSERVE: binary yielded no hookEventName:<helper>("...") literals.');
     if (shipsBytecodeOnly(strings)) {
       for (const line of BYTECODE_ONLY_EXPLANATION) console.error(line);
@@ -635,19 +639,40 @@ async function sdkPackageDir(cliVersion) {
   const work = mkdtempSync(join(tmpdir(), 'ork-cc-sdk-'));
   process.on('exit', () => rmSync(work, { recursive: true, force: true }));
   try {
-    const res = await fetch(url, { signal: AbortSignal.timeout(60_000), redirect: 'error' });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const body = Buffer.from(await res.arrayBuffer());
-    if (body.length > MAX_SDK_TARBALL_BYTES) throw new Error(`tarball is ${body.length} bytes, cap ${MAX_SDK_TARBALL_BYTES}`);
-    const tarball = join(work, 'sdk.tgz');
-    writeFileSync(tarball, body);
-    execFileSync('tar', ['-xzf', tarball, '-C', work, 'package/package.json', 'package/sdk.d.ts'], {
-      stdio: ['ignore', 'pipe', 'pipe'],
+    const body = await fetchCapped(url, { maxBytes: MAX_SDK_TARBALL_BYTES, timeoutMs: 60_000 });
+    // Unpack in memory first, under a cap, so a small archive cannot fill the
+    // disk; tar then takes exactly two members from the bounded result.
+    const archive = gunzipSync(body, { maxOutputLength: MAX_SDK_UNPACKED_BYTES });
+    execFileSync('tar', ['-xf', '-', '-C', work, 'package/package.json', 'package/sdk.d.ts'], {
+      input: archive,
+      stdio: ['pipe', 'pipe', 'pipe'],
     });
   } catch (err) {
     throw new SdkShapeError(`could not fetch ${url}: ${String(err.message).split('\n')[0]}`);
   }
-  return { dir: join(work, 'package'), from: url };
+  return { dir: join(work, 'package'), from: url, unpacked: true };
+}
+
+const VERSION = /^\d+\.\d+\.\d+$/;
+
+/**
+ * package.json `version` and `claudeCodeVersion`. Both are printed later, so
+ * anything that is not a plain version is refused; the refusal never repeats
+ * it, and neither does the JSON error (V8 quotes the text it failed on).
+ */
+function sdkVersions(text) {
+  let pkg;
+  try {
+    pkg = JSON.parse(text);
+  } catch {
+    throw new SdkShapeError('the SDK package.json is not valid JSON');
+  }
+  for (const field of ['version', 'claudeCodeVersion']) {
+    if (typeof pkg?.[field] !== 'string' || !VERSION.test(pkg[field])) {
+      throw new SdkShapeError(`the SDK package.json has no plain x.y.z ${field}`);
+    }
+  }
+  return pkg;
 }
 
 async function mainSdk() {
@@ -670,16 +695,17 @@ async function mainSdk() {
     if (!existsSync(pkgPath) || !existsSync(dtsPath)) {
       throw new SdkShapeError(`${sdk.dir} lacks package.json or sdk.d.ts`);
     }
-    const pkg = JSON.parse(readFileSync(pkgPath, 'utf8'));
+    const file = { maxBytes: MAX_SDK_FILE_BYTES, unshared: sdk.unpacked };
+    const pkg = sdkVersions(readRegularFile(pkgPath, { ...file, label: 'the SDK package.json' }));
     // The version lock: the declarations must be the ones shipped for this CLI.
     if (pkg.claudeCodeVersion !== cli.version) {
       throw new SdkShapeError(
-        `SDK ${pkg.version} declares claudeCodeVersion ${pkg.claudeCodeVersion ?? '(none)'}, ` +
+        `SDK ${pkg.version} declares claudeCodeVersion ${pkg.claudeCodeVersion}, ` +
           `the CLI under test is ${cli.version}`,
       );
     }
     sdk.version = pkg.version;
-    contract = hookOutputContract(readFileSync(dtsPath, 'utf8'));
+    contract = hookOutputContract(readRegularFile(dtsPath, { ...file, label: 'sdk.d.ts' }));
   } catch (err) {
     // Every failure to read the evidence (shape, JSON, a directory where a
     // file should be, a permission error) is CANNOT-OBSERVE, never exit 1.
@@ -765,6 +791,7 @@ async function mainSdk() {
     sourceName,
   );
   reportUnverifiedKeys(setOrEmpty(generated.UNVERIFIED_KEYS), contract, sourceName);
+  reportUntrackedKeys(generated, contract, sourceName);
 
   if (acDrift.cannotObserve || henDrift.cannotObserve || keyDrift.cannotObserve) {
     process.exit(EXIT_CANNOT_OBSERVE);
@@ -774,7 +801,7 @@ async function mainSdk() {
     process.exit(EXIT_UNREVIEWED);
   }
   console.log(`\nOK: EVENTS_WITH_ADDITIONAL_CONTEXT, EVENTS_WITH_HOOK_EVENT_NAME and KEY_EVENTS`);
-  console.log(`match ${sourceName} (every declared pair present or excluded on review; every undeclared entry reviewed).`);
+  console.log(`match ${sourceName} (every declared pair of a tracked key is listed or excluded on review; every undeclared entry is reviewed).`);
   process.exit(EXIT_OK);
 }
 
@@ -891,6 +918,23 @@ function reportUnverifiedKeys(keys, contract, sourceName) {
   for (const key of [...keys].sort()) {
     const where = [...eventsWithField(contract, key)].sort();
     console.log(`  ${key}: ${where.length ? where.join(', ') : '(not a direct field of any variant)'}`);
+  }
+}
+
+/**
+ * Declared keys the recorded contract has no entry for at all. They are not
+ * judged (KEY_EVENTS is a list of tracked keys, not of every key), so print
+ * them: a new key in the SDK must be visible here even though it passes.
+ */
+function reportUntrackedKeys(generated, contract, sourceName) {
+  const known = new Set(['hookEventName', 'additionalContext']);
+  for (const k of generated.KEY_EVENTS instanceof Map ? generated.KEY_EVENTS.keys() : []) known.add(k);
+  for (const k of generated.UNVERIFIED_KEYS instanceof Set ? generated.UNVERIFIED_KEYS : []) known.add(k);
+  const untracked = new Set([...contract.values()].flatMap((fields) => [...fields]).filter((k) => !known.has(k)));
+  if (untracked.size === 0) return;
+  console.log(`\nUNTRACKED KEYS (informational, not judged) declared by ${sourceName}, absent from KEY_EVENTS:`);
+  for (const key of [...untracked].sort()) {
+    console.log(`  ${key}: ${[...eventsWithField(contract, key)].sort().join(', ')}`);
   }
 }
 

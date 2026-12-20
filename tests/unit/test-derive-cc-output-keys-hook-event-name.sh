@@ -32,7 +32,7 @@ trap cleanup EXIT
 mkdir -p "$FIX/tree/scripts" "$FIX/tree/src/hooks/bin" "$FIX/tree/spec" "$FIX/bin" "$FIX/empty-bin" "$FIX/home"
 cp "$SCRIPT" "$FIX/tree/scripts/"
 mkdir -p "$FIX/tree/scripts/lib"
-cp "$REPO_ROOT/scripts/lib/cc-sdk-hook-output.mjs" "$FIX/tree/scripts/lib/"
+cp "$REPO_ROOT/scripts/lib/"*.mjs "$FIX/tree/scripts/lib/"
 cp "$GEN_SRC" "$FIX/tree/src/hooks/bin/"
 cp "$SPEC_SRC" "$FIX/tree/spec/"
 

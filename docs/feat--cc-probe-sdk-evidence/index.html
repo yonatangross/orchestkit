@@ -31,17 +31,17 @@ p{color:#c7d6e1;margin:0 0 1rem}
 <h2>Sources</h2>
 <details open>
 <summary>Hook output keys <code>sdk.d.ts</code></summary>
-<p>The probe reads the type declarations of the Agent SDK release whose <code>claudeCodeVersion</code> equals the CLI under test. It fetches only that tarball. A different version, a failed fetch or a declaration shape the parser does not know gives exit 2.</p>
+<p>The probe reads the type declarations of the Agent SDK release whose <code>claudeCodeVersion</code> equals the CLI under test. It fetches only that tarball. A small closed grammar reads the hook types. Any form it does not know gives exit 2, and so does a different version, an oversized download or a failed fetch. Nothing is skipped.</p>
 </details>
 <details>
 <summary>Model prices <code>pricing.md</code></summary>
-<p>The probe reads the pricing page as markdown and maps each display name to a model id through a committed table. The page has no version. A renamed column, a changed price format or zero comparisons gives exit 2. A model the table does not know gives exit 3.</p>
+<p>The probe reads the pricing page as markdown and maps each display name to a model id through a committed table. The page has no version. A renamed column, a changed price format, a missing model row or zero comparisons gives exit 2. A model the table does not know gives exit 3.</p>
 </details>
 <h2>Differences the SDK shows</h2>
 <p>All four are settled by live runs, so the check passes today. A new difference still fails it.</p>
 <details open>
 <summary>PreSkillShellCommand updatedInput <code>reviewed exclusion</code></summary>
-<p>The SDK declares the key, but a live run showed Claude Code turning it into a deny and never applying the rewrite. Our contract leaves it out on purpose and records the pair in KEY_EVENTS_REVIEWED_EXCLUSIONS. The probe prints it as reviewed. Any pair that is not on that list still gives exit 1, and a pair that is both listed and excluded gives exit 3.</p>
+<p>The SDK declares the key, but a live run showed Claude Code turning it into a deny and never applying the rewrite. Our contract leaves it out on purpose and records the pair in KEY_EVENTS_REVIEWED_EXCLUSIONS. The probe prints it as reviewed. Any other SDK pair for a key we track still gives exit 1. Keys we do not track are printed, not judged. And a pair that is both listed and excluded gives exit 3.</p>
 </details>
 <details>
 <summary>PostToolUseFailure updatedToolOutput <code>reviewed exception</code></summary>

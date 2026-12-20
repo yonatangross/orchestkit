@@ -27,7 +27,7 @@ bad() { echo "  FAIL: $1"; fail=$((fail + 1)); }
 TREE="$FIX/tree"
 mkdir -p "$TREE/scripts/lib" "$TREE/src/hooks/src/lib"
 cp "$REPO_ROOT/scripts/check-model-pricing-tiers.mjs" "$TREE/scripts/"
-cp "$REPO_ROOT/scripts/lib/claude-pricing-page.mjs" "$TREE/scripts/lib/"
+cp "$REPO_ROOT/scripts/lib/"*.mjs "$TREE/scripts/lib/"
 cp "$FIXTURES/models.vocab.json" "$TREE/src/hooks/src/lib/models.vocab.json"
 
 run() {
@@ -99,8 +99,8 @@ arm "a header with no rows: CANNOT-OBSERVE" 2 'has no rows' \
 | Claude Opus 5.5" "| :---- | :---- | :---- | :---- | :---- | :---- |
 
 | Claude Opus 5.5"
-arm "a vocab model whose row left the page is reported unverified, not judged" 0 \
-  'claude-opus-5-5 \| \(none\) \| not on the page' \
+arm "a mapped vocab model with no page row: CANNOT-OBSERVE" 2 \
+  'CANNOT-OBSERVE: the page has no row for 1 model.*claude-opus-5-5' \
   "| Claude Opus 5.5 |" "| Claude Opus 4.1 |"
 
 # ── Codex HOLD on 8a5a34c8: each arm pairs with the control above ─────────
@@ -117,6 +117,11 @@ A sentence glued to the table.
 # 4 (Should): duplicates only for the recognised prompt-size tiers, in order.
 arm "a duplicated model row outside the prompt tiers: CANNOT-OBSERVE" 2 'appears twice' \
   "| Claude Mythos 5 (" "| Claude Opus 5.5 | \$9 / MTok | \$5 / MTok | \$8 / MTok | \$0.20 / MTok | \$20 / MTok |
+| Claude Mythos 5 ("
+arm "prompt tiers with different thresholds: CANNOT-OBSERVE" 2 'appears twice' \
+  "(for prompts over 100,000 tokens)" "(for prompts over 200,000 tokens)"
+arm "a page cut after its first price row: CANNOT-OBSERVE" 2 'has no row for 1 model.*claude-haiku-5-5' \
+  "| Claude Mythos 5 (" "
 | Claude Mythos 5 ("
 arm "prompt tiers in the wrong order: CANNOT-OBSERVE" 2 'appears twice' \
   "(for prompts up to 100,000 tokens)" "(for prompts over 200,000 tokens)"
@@ -148,10 +153,22 @@ rc=0
 ( cd "$TREE" && CC_PROBE_SOURCE=guess node scripts/check-model-pricing-tiers.mjs "$CHECK_FLAG" >"$FIX/badsource.out" 2>&1 ) || rc=$?
 expect "unknown evidence source: CANNOT-OBSERVE" 2 "$FIX/badsource.out" 'unknown evidence source' "$rc"
 
-# Without the check flag the script reports but never fails (unchanged contract).
+# Report mode prints findings without failing on them, but blind is never 0.
 rc=0
 ( cd "$TREE" && CC_PRICING_DOC_FILE="$FIX/missing.md" node scripts/check-model-pricing-tiers.mjs >"$FIX/report.out" 2>&1 ) || rc=$?
-expect "report mode exits 0 even when blind" 0 "$FIX/report.out" 'CANNOT-OBSERVE' "$rc"
+expect "report mode on missing evidence: CANNOT-OBSERVE" 2 "$FIX/report.out" 'CANNOT-OBSERVE' "$rc"
+
+printf '{ "pricing": {} }\n' > "$TREE/src/hooks/src/lib/models.vocab.json"
+rc=0
+( cd "$TREE" && CC_PRICING_DOC_FILE="$FIXTURES/page.md" node scripts/check-model-pricing-tiers.mjs >"$FIX/report-zero.out" 2>&1 ) || rc=$?
+expect "report mode with zero comparisons: CANNOT-OBSERVE" 2 "$FIX/report-zero.out" 'zero comparisons' "$rc"
+cp "$FIXTURES/models.vocab.json" "$TREE/src/hooks/src/lib/models.vocab.json"
+
+cp "$FIXTURES/page.md" "$FIX/report-drift.md"
+replace_in "$FIX/report-drift.md" "| Claude Opus 5.5 | \$4 / MTok" "| Claude Opus 5.5 | \$5 / MTok"
+rc=0
+( cd "$TREE" && CC_PRICING_DOC_FILE="$FIX/report-drift.md" node scripts/check-model-pricing-tiers.mjs >"$FIX/report-drift.out" 2>&1 ) || rc=$?
+expect "report mode prints a drift it did read and exits 0" 0 "$FIX/report-drift.out" '^DRIFT: ' "$rc"
 
 echo ""
 echo "check-model-pricing-tiers pricing page: $pass passed, $fail failed"

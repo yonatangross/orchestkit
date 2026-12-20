@@ -231,6 +231,16 @@ expect_pricing nomatch 2 'nothing was compared' "table + rows, no vocab model ma
 out="$LAST_OUT"
 grep -q '^OK:' "$out" && bad "nomatch fixture printed OK" || ok "nomatch fixture: no OK line"
 
+# Report mode is not a way round rule 1: blind is exit 2 there too.
+rc=0
+( cd "$REPO_ROOT" && HOME="$FIX/home-empty" CC_OUTPUT_KEYS_BINARY="$FIX/bytecode-only" \
+    node "$DERIVE" >"$FIX/report-blind.out" 2>&1 ) || rc=$?
+if [[ "$rc" -eq 2 ]] && grep -q "$REASON" "$FIX/report-blind.out"; then
+  ok "derive report mode on a bytecode-only binary exits 2"
+else
+  bad "derive report mode exited $rc (want 2)"
+fi
+
 echo
 echo "cc-probe bytecode-only: $pass passed, $fail failed"
 [[ "$fail" -eq 0 ]]

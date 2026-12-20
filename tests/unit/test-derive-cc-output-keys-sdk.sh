@@ -26,7 +26,7 @@ make_tree() {
   local tree="$1"
   mkdir -p "$tree/scripts/lib" "$tree/src/hooks/bin" "$tree/spec"
   cp "$REPO_ROOT/scripts/derive-cc-output-keys.mjs" "$tree/scripts/"
-  cp "$REPO_ROOT/scripts/lib/cc-sdk-hook-output.mjs" "$tree/scripts/lib/"
+  cp "$REPO_ROOT/scripts/lib/"*.mjs "$tree/scripts/lib/"
   cp "$FIXTURES/generated.mjs" "$tree/src/hooks/bin/cc-output-keys.generated.mjs"
   cp "$FIXTURES/spec.yml" "$tree/spec/cc-output-keys.spec.yml"
 }
@@ -87,6 +87,12 @@ else
   bad "control: PostCompact missing from the output"
 fi
 
+if grep -q '^UNTRACKED KEYS (informational' "$FIX/control.out" && grep -qx '  classifierContext: PostToolUse' "$FIX/control.out"; then
+  ok "control: a declared key KEY_EVENTS does not track is printed, not judged"
+else
+  bad "control: untracked declared key not printed"; sed 's/^/      /' "$FIX/control.out"
+fi
+
 # ── Fault arms (each pairs with the control above) ─────────────────────────
 arm() {
   local label="$1" want="$2" pattern="$3" from="$4" to="$5"
@@ -143,7 +149,7 @@ arm "a tracked key only in a nested object is not a direct field" 3 \
   "    nested: {
         decision: 'allow';"
 
-arm "an untracked declared field is never judged" 0 '^OK: ' \
+arm "a new untracked field passes and is printed" 0 '^  somethingNew: PostToolUse$' \
   "    classifierContext?: string;" \
   "    classifierContext?: string;
     somethingNew?: string;"
@@ -153,7 +159,7 @@ arm "union member with no declaration: CANNOT-OBSERVE" 2 \
   "| StopHookSpecificOutput |" "| StopHookSpecificOutputX |"
 
 arm "inline union member: CANNOT-OBSERVE" 2 'not a named type' \
-  "| StopHookSpecificOutput |" "| { hookEventName: 'Stop' } |"
+  "| StopHookSpecificOutput |" "| { hookEventName: 'Stop'; } |"
 
 arm "envelope without hookSpecificOutput: CANNOT-OBSERVE" 2 \
   'declares no hookSpecificOutput field' \
@@ -328,15 +334,15 @@ cp "$FIXTURES/generated.mjs" "$TREE2/src/hooks/bin/cc-output-keys.generated.mjs"
 rc=0; run "$TREE2" "$CLEAN" 2.1.900 "$FIX/emptyspec.out" || rc=$?
 expect "empty spec: CANNOT-OBSERVE before any SDK read" 2 "$FIX/emptyspec.out" 'has no content' "$rc"
 
-# ── Comment stripping is load-bearing ──────────────────────────────────────
+# ── Comment handling is load-bearing ──────────────────────────────────────
 # The fixture's envelope JSDoc holds an unbalanced brace, as the real file's
-# prose holds braces and apostrophes. Without stripping, the control must fail.
+# prose holds braces and apostrophes. Without comment handling, the control must fail.
 TREE3="$FIX/tree-no-strip"
 make_tree "$TREE3"
 replace_in "$TREE3/scripts/lib/cc-sdk-hook-output.mjs" \
-  "return text.replace(/\\/\\*[\\s\\S]*?\\*\\//g, '')" "return text; void (/x/g, '')"
+  "if (ch === '/' && text[i + 1] === '*') {" "if (ch === '') {"
 rc=0; run "$TREE3" "$CLEAN" 2.1.900 "$FIX/nostrip.out" || rc=$?
-expect "parser without comment stripping cannot read the control" 2 "$FIX/nostrip.out" 'CANNOT OBSERVE' "$rc"
+expect "parser without comment handling cannot read the control" 2 "$FIX/nostrip.out" 'CANNOT OBSERVE' "$rc"
 
 echo ""
 echo "derive-cc-output-keys SDK source: $pass passed, $fail failed"

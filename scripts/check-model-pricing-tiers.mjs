@@ -29,8 +29,9 @@
  *                      least one was compared
  *   1 DRIFT            a vocab row disagrees with the source; fix the vocab
  *   2 CANNOT-OBSERVE   no source read (fetch failed, page shape not
- *                      recognised, no binary or no catalog rows), or zero
- *                      vocab models compared (an OK from nothing is no OK)
+ *                      recognised, no binary or no catalog rows), zero vocab
+ *                      models compared (an OK from nothing is no OK), or a
+ *                      vocab model the display-name table maps has no page row
  *   3 UNMAPPED (docs)  a page row names a model the committed display-name
  *                      table does not know; decide whether the vocab prices it
  *     UNKNOWN-TIER (binary) a catalog row names a tier the table lacks
@@ -38,7 +39,8 @@
  *   original order (3 before 1).
  *
  * Usage:
- *   node scripts/check-model-pricing-tiers.mjs           print the comparison
+ *   node scripts/check-model-pricing-tiers.mjs           print the comparison; exits 2
+ *                                                        when blind, otherwise 0
  *   node scripts/check-model-pricing-tiers.mjs --check   same, exit non-zero on 1/2/3
  *
  * Reads only. The binary lookup is a copy of derive-cc-output-keys.mjs's (nothing checks they agree; native
@@ -56,11 +58,13 @@ import {
   baseRows,
   parsePricingTable,
 } from './lib/claude-pricing-page.mjs';
+import { fetchCapped, readRegularFile } from './lib/read-evidence.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const VOCAB_PATH = join(ROOT, 'src/hooks/src/lib/models.vocab.json');
 const CHECK = process.argv.includes('--check');
 const EPS = 1e-6;
+const MAX_PAGE_BYTES = 2 * 1024 * 1024; // the page measured 40 KB
 
 function findBinary() {
   return binaryFromVersionsDir() ?? binaryFromPath();
@@ -254,22 +258,16 @@ async function readPricingPage() {
   if (file) {
     if (!existsSync(file)) throw new PricingShapeError(`CC_PRICING_DOC_FILE is not a file: ${file}`);
     try {
-      return { text: readFileSync(file, 'utf8'), from: file };
+      return { text: readRegularFile(file, { maxBytes: MAX_PAGE_BYTES, label: 'the page file' }), from: file };
     } catch (err) {
       throw new PricingShapeError(`cannot read CC_PRICING_DOC_FILE ${file}: ${err.message}`);
     }
   }
-  let res;
   try {
-    res = await fetch(PRICING_PAGE_URL, { signal: AbortSignal.timeout(30_000) });
+    const body = await fetchCapped(PRICING_PAGE_URL, { maxBytes: MAX_PAGE_BYTES, timeoutMs: 30_000 });
+    return { text: body.toString('utf8'), from: PRICING_PAGE_URL };
   } catch (err) {
     throw new PricingShapeError(`fetch ${PRICING_PAGE_URL} failed: ${err.message}`);
-  }
-  if (!res.ok) throw new PricingShapeError(`fetch ${PRICING_PAGE_URL} answered HTTP ${res.status}`);
-  try {
-    return { text: await res.text(), from: PRICING_PAGE_URL };
-  } catch (err) {
-    throw new PricingShapeError(`reading the body of ${PRICING_PAGE_URL} failed: ${err.message}`);
   }
 }
 
@@ -312,10 +310,13 @@ async function mainDocs() {
   const pricing = vocab.pricing ?? {};
   let drift = 0;
   let compared = 0;
+  const mappedIds = new Set(DISPLAY_NAME_TO_MODEL_ID.values());
+  const missing = [];
   const lines = ['| vocab model | page row | verdict |', '|---|---|---|'];
   for (const [model, p] of Object.entries(pricing)) {
     const row = byId.get(model);
     if (!row) {
+      if (mappedIds.has(model)) missing.push(model);
       lines.push(`| ${model} | (none) | not on the page, vocab unverified |`);
       continue;
     }
@@ -340,6 +341,12 @@ async function mainDocs() {
   if (compared === 0) {
     console.log('\nCANNOT-OBSERVE: the page table was read, but no vocab model maps to a row, so nothing was');
     console.log('  compared. Refusing to report OK from zero comparisons.');
+    return 2;
+  }
+  if (missing.length) {
+    console.log(`\nCANNOT-OBSERVE: the page has no row for ${missing.length} model(s) the display-name table maps: ${missing.join(', ')}.`);
+    console.log('  Either the page was cut short, or it dropped the model. If it dropped it, map the display name to');
+    console.log('  null in scripts/lib/claude-pricing-page.mjs. The rows above were compared; the check is not complete.');
     return 2;
   }
   if (drift) {
@@ -372,4 +379,6 @@ const rc = await main().catch((err) => {
   console.log(`CANNOT-OBSERVE: unexpected error, nothing was verified: ${err?.stack ?? err}`);
   return 2;
 });
-process.exit(CHECK ? rc : 0);
+// Report mode prints findings without failing on them, but a run that could
+// not read its evidence, or compared nothing, is never a success.
+process.exit(CHECK || rc === 2 ? rc : 0);

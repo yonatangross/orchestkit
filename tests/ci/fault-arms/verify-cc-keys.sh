@@ -24,7 +24,7 @@ SDK_FIX="$REPO/tests/fixtures/cc-probe-sdk"
 rm -rf "$FIX"
 mkdir -p "$FIX/tree/scripts/lib" "$FIX/tree/src/hooks/bin" "$FIX/tree/spec" "$FIX/home"
 cp "$REPO/scripts/derive-cc-output-keys.mjs" "$FIX/tree/scripts/"
-cp "$REPO/scripts/lib/cc-sdk-hook-output.mjs" "$FIX/tree/scripts/lib/"
+cp "$REPO/scripts/lib/"*.mjs "$FIX/tree/scripts/lib/"
 cp "$SDK_FIX/generated.mjs" "$FIX/tree/src/hooks/bin/cc-output-keys.generated.mjs"
 cp "$REPO/spec/cc-output-keys.spec.yml" "$FIX/tree/spec/"
 
