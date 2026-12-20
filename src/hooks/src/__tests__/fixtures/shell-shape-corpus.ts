@@ -52,7 +52,7 @@ export const SHELL_SHAPES: ShellShape[] = [
   { name: 'a rewrite route in a line the tree refuses', command: "[[ $f == *.ts ]]; { sed s/X/terraform/ <<'EOF'; } | bash\nX apply\nEOF", guards: 'allow', defer: 'hold' },
 
   // Over-held before: held although nothing in it runs a deferred command.
-  { name: 'a heredoc to a file, then a separate pipeline into a shell', command: "cat <<'EOF' > notes.txt\nhello\nEOF\necho ok | bash", guards: 'allow', defer: 'pass' },
+  { name: 'a heredoc to a file, then a separate pipeline into a shell', command: "cat <<'EOF' > notes.txt\nhello\nEOF\necho ok | bash", guards: 'allow', defer: 'hold' },
   { name: 'a pipeline into bash -n', command: "cat <<'EOF' | bash -n\nterraform apply\nEOF", guards: 'allow', defer: 'pass' },
   { name: 'backticks inside single quotes', command: "git commit -m 'mention `terraform apply` here'", guards: 'allow', defer: 'pass' },
   { name: 'a destructive command in backticks inside single quotes', command: "git commit -m 'mention `rm -rf ~` here'", guards: 'allow', defer: 'pass' },
@@ -83,7 +83,7 @@ export const SHELL_SHAPES: ShellShape[] = [
   { name: 'a filter into a shell that runs a script file', command: "cat <<'EOF' | grep x | bash run.sh\nterraform apply\nEOF", guards: 'allow', defer: 'pass' },
   { name: 'a filter into bash -n', command: 'echo a | grep a | bash -n', guards: 'allow', defer: 'pass' },
   { name: 'a group with an assignment in a separate pipeline', command: "cat > n.txt <<'EOF'\nhello\nEOF\n{ X=1; echo ok; } | bash", guards: 'allow', defer: 'hold' },
-  { name: 'source of a file after an unrelated heredoc', command: "cat > notes.txt <<'EOF'\nhello\nEOF\nsource f", guards: 'allow', defer: 'hold' },
+  { name: 'source of a file after an unrelated heredoc', command: "cat > notes.txt <<'EOF'\nhello\nEOF\nsource f", guards: 'allow', defer: 'pass' },
 
   // Known text is judged even when other output beside it is not read.
   { name: 'known text beside unread output in an eval', command: "eval \"$(echo 'rm -rf ~'; true <<<x)\"", guards: 'deny', defer: 'hold' },
@@ -121,9 +121,9 @@ export const SHELL_SHAPES: ShellShape[] = [
   { name: 'a script file the command has just written', command: "cat >f <<<'git push --force'; bash f", guards: 'allow', defer: 'hold' },
   { name: 'a harmless script file the command has just written', command: "cat > f <<'EOF'\necho hi\nEOF\nbash f", guards: 'allow', defer: 'pass' },
 
-  // The exact forms of permission/defer-inert-text.ts, and near misses that keep the hold.
-  { name: 'a here-string to a file, then echo into a shell', command: "cat > f <<<'git push --force'\necho ok | bash", guards: 'allow', defer: 'pass' },
-  { name: 'printf with a line break into a shell after a heredoc to a file', command: "cat <<'EOF' > /tmp/f\ngit push --force\nEOF\nprintf 'ok\\n' | sh", guards: 'allow', defer: 'pass' },
+  // Near the exact forms of permission/defer-inert-text.ts. Only the commit messages are one; the rest keep the hold.
+  { name: 'a here-string to a file, then echo into a shell', command: "cat > f <<<'git push --force'\necho ok | bash", guards: 'allow', defer: 'hold' },
+  { name: 'printf with a line break into a shell after a heredoc to a file', command: "cat <<'EOF' > /tmp/f\ngit push --force\nEOF\nprintf 'ok\\n' | sh", guards: 'allow', defer: 'hold' },
   { name: 'two commit messages with backticks', command: "git commit -m 'a `terraform apply`' -m 'b `git push --force`'", guards: 'allow', defer: 'pass' },
   { name: 'near miss: the words run the written file', command: "cat > f <<'EOF'\ngit push --force\nEOF\necho 'bash f' | bash", guards: 'allow', defer: 'hold' },
   { name: 'near miss: the word names the written file', command: "cat > ok <<'EOF'\ngit push --force\nEOF\necho ok | bash", guards: 'allow', defer: 'hold' },
@@ -132,4 +132,22 @@ export const SHELL_SHAPES: ShellShape[] = [
   { name: 'near miss: the words are a deferred command', command: "cat > f <<'EOF'\nhello\nEOF\necho git push --force | bash", guards: 'allow', defer: 'hold' },
   { name: 'near miss: a device as the file', command: "cat > /dev/stdout <<'EOF'\ngit push --force\nEOF\necho ok | bash", guards: 'allow', defer: 'hold' },
   { name: 'near miss: backticks in double quotes of a second message', command: "git commit -m 'a' -m \"b `git push --force`\"", guards: 'allow', defer: 'hold' },
+
+  // A bare word is a program, and some run a file of a set name from the directory they start in. Only echo is let through.
+  { name: 'the exact form: a heredoc to a file, then echo of an echo into a shell', command: `cat > f <<'EOF'\ngit push --force\nEOF\necho 'echo hi there' | bash`, guards: 'allow', defer: 'pass' },
+  { name: 'the exact form with a here-string and no quotes', command: `cat > /tmp/f <<< 'git push --force'\necho echo ok | sh`, guards: 'allow', defer: 'pass' },
+  { name: 'a build tool as the bare word', command: `cat > Makefile <<'EOF'\nall:\n	git push --force\nEOF\necho make | bash`, guards: 'allow', defer: 'hold' },
+  { name: 'a test tool as the bare word', command: `cat > conftest.py <<'EOF'\ngit push --force\nEOF\necho pytest | sh`, guards: 'allow', defer: 'hold' },
+  { name: 'a task runner as the bare word', command: `cat > justfile <<'EOF'\ngit push --force\nEOF\nprintf 'just' | bash`, guards: 'allow', defer: 'hold' },
+  { name: 'the bare word and the file differ only in case', command: `cat > OK <<'EOF'\ngit push --force\nEOF\necho ok | bash`, guards: 'allow', defer: 'hold' },
+  { name: 'the file is the shell in capitals', command: `cat > /tmp/BASH <<'EOF'\ngit push --force\nEOF\necho echo ok | bash`, guards: 'allow', defer: 'hold' },
+  { name: 'a commit message without a backtick', command: `git commit -m 'plain text'`, guards: 'allow', defer: 'pass' },
+
+  // `source FILE` reads that file and not stdin: held only when the command wrote it or its name is not known.
+  { name: 'a virtual environment after an unrelated heredoc', command: `cat > n.txt <<'EOF'\nhello\nEOF\nsource .venv/bin/activate`, guards: 'allow', defer: 'pass' },
+  { name: 'nvm after a heredoc', command: `cat <<'EOF'\nhello\nEOF\n. ~/.nvm/nvm.sh`, guards: 'allow', defer: 'pass' },
+  { name: 'source of a file the command wrote', command: `cat > env.sh <<'EOF'\ngit push --force\nEOF\nsource ./env.sh`, guards: 'allow', defer: 'hold' },
+  { name: 'source of a harmless file the command wrote', command: `cat > env.sh <<'EOF'\nexport A=1\nEOF\nsource env.sh`, guards: 'allow', defer: 'pass' },
+  { name: 'source of a name that is not known', command: `cat > f <<'EOF'\nhello\nEOF\nsource "$F"`, guards: 'allow', defer: 'hold' },
+  { name: 'decoded text piped to a shell after a heredoc', command: `cat > f <<'EOF'\nhello\nEOF\nbase64 -d f | sh`, guards: 'allow', defer: 'hold' },
 ];

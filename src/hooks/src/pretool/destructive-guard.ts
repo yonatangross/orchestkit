@@ -19,7 +19,7 @@ import type { HookContext, HookInput, HookResult } from '../types.js';
 import { outputAsk, outputDeny, outputSilentSuccess } from '../lib/common.js';
 import { NOOP_CTX } from '../lib/context.js';
 import { deleteRoots, isDisposableOrInside, pathProbe, resolveTarget, type PathProbe } from '../lib/delete-scope.js';
-import { LIMITS, SHELLS, walkRuns, type Run } from '../lib/shell-runs.js';
+import { canExtend, LIMITS, SHELLS, walkRuns, type Run } from '../lib/shell-runs.js';
 import { LITERAL_DOLLAR, programOf, readCommand, readsScriptFromStdin, shellProgram, type Segment } from '../lib/shell-words.js';
 
 const PROD_ENV = /(?:^|\/)(?:\.env(?:\.[\w-]+)*\.(?:prod|production)(?:\.local)?|(?:prod|production)\.env)$/i;
@@ -249,7 +249,7 @@ export function destructiveGuard(input: HookInput, ctx: HookContext = NOOP_CTX):
     const probe = pathProbe();
     verdict = judgeCommand(command, { cwd, roots, probe });
     // Each reading can only make the verdict stricter: text as written, then with what the extended walk adds.
-    for (const extended of [false, true]) {
+    for (const extended of canExtend(command) ? [false, true] : [false]) {
       if (verdict?.decision === 'deny') break;
       const read = judgeRuns(command, { cwd, roots, probe }, extended);
       if (read?.decision === 'deny' || verdict === null) verdict = read;

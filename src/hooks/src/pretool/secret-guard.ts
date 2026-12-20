@@ -19,8 +19,8 @@ import type { HookContext, HookInput, HookResult } from '../types.js';
 import { outputAsk, outputDeny, outputSilentSuccess } from '../lib/common.js';
 import { NOOP_CTX } from '../lib/context.js';
 import { GUARD_SECRET_PATTERNS } from '../lib/secret-patterns.js';
-import { LITERAL_DOLLAR, programOf, readCommand, readings, readsScriptFromStdin, shellProgram, type Segment } from '../lib/shell-words.js';
-import { LIMITS, SHELLS, syntaxOnly, walkRuns, type Limits, type Output, type Run } from '../lib/shell-runs.js';
+import { asWritten, LITERAL_DOLLAR, programOf, readCommand, readings, readsScriptFromStdin, shellProgram, type Segment } from '../lib/shell-words.js';
+import { canExtend, LIMITS, meter, SHELLS, Stop, syntaxOnly, walkRuns, type Limits, type Output, type Run } from '../lib/shell-runs.js';
 import { WRITE_SECRET_PATTERNS } from '../lib/write-secret-patterns.js';
 
 const ASSIGNMENT = /(?:api_key|secret_key|api_secret|access_token|auth_token|private_key)\s*[=:]\s*["'][A-Za-z0-9_\-/.+]{16,}["']/i;
@@ -71,7 +71,7 @@ function judgeCommand(command: string, depth = 0): string | null {
     // A shell fed text on stdin runs it (`sh <<EOF ... EOF`, `sh <<< "..."`), and what it prints is on
     // screen. The body is the one the reader parsed, so a near-miss terminator keeps its rest here.
     if (depth < 2 && SHELLS.has(program) && readsScriptFromStdin(args)) {
-      for (const text of [...seg.heredocBodies, ...seg.hereStrings.flatMap(readings)]) {
+      for (const text of [...seg.heredocBodies, ...seg.hereStrings.map(asWritten)]) {
         const found = judgeCommand(text, depth + 1);
         if (found) return found;
       }
@@ -157,13 +157,22 @@ function judgeRefused(text: string, limits: Limits, depth: number, extended: boo
   // guards.ts denies such a line at the top; nested, it asks.
   if (!segments) return UNREAD;
   const end = limits.now() + limits.deadline;
+  const { charge } = meter(limits);
   for (const [at, seg] of segments.entries()) {
     if (!segmentOnScreen(segments, at)) continue;
     const source = text.slice(seg.start, seg.end);
     const part = segments.length > 1 && source.trim() !== text.trim();
-    // A second shell reads the script after this one expanded it: the extended reading judges both forms.
-    const scripts = (words: string[]): string[] => scriptsIn(words).flatMap((script) => (extended ? readings(script) : readings(script).slice(0, 1)));
-    for (const script of part ? [source] : scripts(seg.words)) {
+    let scripts = part ? [source] : scriptsIn(seg.words).map(asWritten);
+    if (extended && !part) {
+      // A second shell reads the script after this one expanded it: the extended reading judges both forms.
+      try {
+        scripts = scriptsIn(seg.words).flatMap((script) => readings(script, charge));
+      } catch (error) {
+        if (!(error instanceof Stop)) throw error;
+        return UNREAD;
+      }
+    }
+    for (const script of scripts) {
       const found = judgeRuns(script, until(limits, end), depth + 1, part, extended);
       if (found) return found.reason;
     }
@@ -209,7 +218,7 @@ export function secretGuard(input: HookInput, ctx: HookContext = NOOP_CTX): Hook
     const found = judgeCommand(command);
     let verdict: Verdict = found ? { decision: 'deny', reason: found } : judgeRuns(command);
     // The extended reading can only make the verdict stricter.
-    if (verdict?.decision !== 'deny') {
+    if (verdict?.decision !== 'deny' && canExtend(command)) {
       const more = judgeRuns(command, LIMITS, 0, true, true);
       if (more?.decision === 'deny' || !verdict) verdict = more;
     }
