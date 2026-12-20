@@ -1,0 +1,11 @@
+{
+  "slug": "issue-routing",
+  "source": "docs/fix--5693-eval-recall-1912/issue-routing.html",
+  "title": "Which request names an issue?",
+  "description": "Choose a prompt to see the expected routing in the fix-issue evaluation. Each example uses a fixed test case.",
+  "tags": [
+    "evals",
+    "fix-issue"
+  ],
+  "date": "2026-12-20"
+}
