@@ -1,5 +1,5 @@
 
-> Since the 2026-12-08 hook cut, ork writes only `hook-timing.jsonl` (from the hook runner). The agent, skill and session files below stop growing; read them as history.
+> Since the 2026-12-08 hook cut (11.0, #5665), the hook runner writes two telemetry files: `~/.claude/analytics/hook-timing.jsonl` and the per-session `.claude/memory/sessions/<session id>/events.jsonl`. No hook writes the agent, skill and session files below any more; read them as history.
 
 # telemetry-inspect
 
@@ -102,27 +102,27 @@ The SQLite coordination layer lives **outside `.claude/`**, at `~/.local/state/o
 
 | Source | What it tells you |
 |--------|-------------------|
-| `sessions.db` | live session / lock / worktree state (SQLite) |
-| `events.jsonl` | coordination event stream (goal_converged, chain_stale, …) |
-| `coordination-metrics.jsonl` | `sessions.db` write throughput counters (#1915) |
+| `sessions.db` | session / lock / worktree state as of your 11.0 upgrade (SQLite) |
+| `events.jsonl` | coordination events written before 11.0 (goal_converged, chain_stale, …) |
+| `coordination-metrics.jsonl` | `sessions.db` write counters from before 11.0 (#1915) |
 
-**Live counts** — the DB file is a standard SQLite database; read it with `sqlite3` (read-only SELECTs only):
+**Row counts (history):** the DB file is a standard SQLite database; read it with `sqlite3` (read-only SELECTs only). The counts are what was written before 11.0, not current activity:
 
 ```bash
 DB="$HOME/.local/state/orchestkit/sessions.db"
-[ -f "$DB" ] || echo "coordination layer idle (no multi-session activity yet)"
-sqlite3 "$DB" "SELECT COUNT(*) FROM sessions WHERE status='running'"                  # live sessions
-sqlite3 "$DB" "SELECT COUNT(*) FROM skill_invocation"                                 # skill invocations
+[ -f "$DB" ] || echo "no coordination history (the layer never ran here)"
+sqlite3 "$DB" "SELECT COUNT(*) FROM sessions WHERE status='running'"                  # marked running when the writers stopped
+sqlite3 "$DB" "SELECT COUNT(*) FROM skill_invocation"                                 # skill invocations before 11.0
 ```
 
-**Write throughput** — `coordination-metrics.jsonl` is append-only `{ts, metric, count}` lines emitted async by `lib/metrics-emitter.ts` on every `sessions.db` write. Event rate ≈ recent `sessions_db_write` lines:
+**Write history:** `coordination-metrics.jsonl` holds append-only `{ts, metric, count}` lines that `lib/metrics-emitter.ts` wrote on every `sessions.db` write until 11.0 removed it. The `sessions_db_write` lines show how busy the layer was before then:
 
 ```bash
 M="$HOME/.local/state/orchestkit/coordination-metrics.jsonl"
 [ -f "$M" ] && tail -200 "$M" | grep -c '"sessions_db_write"'
 ```
 
-Degrade gracefully: if `sqlite3` is absent or the DB / metrics file doesn't exist, report **"coordination layer idle"** — never error. Like the rest of this skill, these are **read-only** observations.
+Degrade gracefully: if `sqlite3` is absent or the DB / metrics file doesn't exist, report **"no coordination history"**, and never error. Like the rest of this skill, these are **read-only** observations.
 
 ## Upstream OTel metric notes
 

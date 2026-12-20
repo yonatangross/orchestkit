@@ -369,11 +369,13 @@ is behind a login; map them to whatever it asks.
 > one.
 >
 > **No telemetry by default, and no endpoint compiled in.**
-> `grep -o 'https\?://' plugins/ork/hooks/dist/*.mjs` returns nothing. Since 11.0
-> the hook runner writes one local file, `~/.claude/analytics/hook-timing.jsonl`,
-> rotated, recording hook names, durations and verdicts, never prompt or file
-> contents. No hook and no CLI sends anything over the network, and no setting turns
-> that on: the HTTP telemetry sink (`ORK_HQ_TELEMETRY_URL`,
+> `grep -o 'https\?://' plugins/ork/hooks/dist/*.mjs` returns nothing. The hooks
+> write only local files, each listed with its contents and lifetime on
+> https://orchestkit.dev/privacy. Since 11.0 the hook runner writes two of them:
+> `~/.claude/analytics/hook-timing.jsonl` (rotated) and the per-session
+> `<project>/.claude/memory/sessions/<session id>/events.jsonl`. Both record which
+> hooks ran, how long they took and how they ended, never prompt or file contents. No telemetry leaves
+> the machine, and no setting turns it on: the HTTP telemetry sink (`ORK_HQ_TELEMETRY_URL`,
 > `ORK_HQ_TELEMETRY_USE_HQ_API`), the webhook (`ORCHESTKIT_HOOK_URL`,
 > `ORCHESTKIT_HOOK_TOKEN`) and `telemetry-sync.mjs` were removed in 11.0 (#5665).
 >
