@@ -198,6 +198,8 @@ const PHONE_RE =
 const SECRET_PATTERNS: readonly RegExp[] = SHARED_SECRET_PATTERNS.map(
   (p) => new RegExp(p.re.source, p.re.flags.replace('g', '')),
 );
+/** Per entry of SECRET_PATTERNS: text it cannot match without, if any. */
+const SECRET_REQUIRES: readonly (RegExp | undefined)[] = SHARED_SECRET_PATTERNS.map((p) => p.requires);
 
 /**
  * True if the text contains anything that looks like a credential. Conservative:
@@ -205,7 +207,10 @@ const SECRET_PATTERNS: readonly RegExp[] = SHARED_SECRET_PATTERNS.map(
  * a false positive only detours that one output to the 0600 session file.
  */
 export function looksSecretBearing(text: string): boolean {
-  return SECRET_PATTERNS.some((re) => re.test(text)) || maskCredentialPairs(text) !== text;
+  return (
+    SECRET_PATTERNS.some((re, i) => !(SECRET_REQUIRES[i] && !SECRET_REQUIRES[i]!.test(text)) && re.test(text)) ||
+    maskCredentialPairs(text) !== text
+  );
 }
 
 /**
@@ -295,7 +300,8 @@ export const meta: HookMeta = {
 function redactPII(text: string): { text: string; redactionCount: number } {
   let count = 0;
 
-  const afterEmail = text.replace(EMAIL_RE, () => {
+  // An address needs an @; without one the scan is skipped.
+  const afterEmail = !text.includes('@') ? text : text.replace(EMAIL_RE, () => {
     count++;
     return '[REDACTED_EMAIL]';
   });

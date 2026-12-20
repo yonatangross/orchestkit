@@ -147,6 +147,23 @@ describe('lib/secret-patterns', () => {
     for (const secret of secrets) expect(out).not.toContain(secret);
   });
 
+  test('an entry with `requires` never matches text without it (the shortcut drops no match)', () => {
+    const texts = [...Object.values(POSITIVE_SEEDS).flat(), ...NEGATIVE_CORPUS.map((e) => e.text)];
+    const withRequires = SECRET_PATTERNS.filter((p) => p.requires);
+    expect(withRequires.length).toBeGreaterThan(0);
+    let matched = 0;
+    for (const p of withRequires) {
+      const re = new RegExp(p.re.source, p.re.flags.replace('g', ''));
+      for (const text of texts) {
+        if (re.test(text)) {
+          matched++;
+          expect(p.requires!.test(text)).toBe(true);
+        }
+      }
+    }
+    expect(matched).toBeGreaterThan(0);
+  });
+
   test('every mask-only entry is global, so a masker replaces every match', () => {
     for (const p of SECRET_PATTERNS.filter((e) => e.maskOnly)) expect(p.re.flags).toContain('g');
   });
