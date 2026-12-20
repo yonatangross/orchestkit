@@ -53,6 +53,51 @@ cleanup_all() {
 }
 trap cleanup_all EXIT
 
+# The committed bundles are release-owned (#3578) and lag the source between
+# releases, so a run against them grades an old bundle: on 2026-12-20 the
+# malformed Bash input checks in section 5 failed on main while the source
+# denied them. Build from source into the sandbox and run every hook through
+# the test entry that loads that directory, as test-hooks-unit.sh does (#5880).
+# A stub runner (ORK_HOOK_RUNNER) is left as it is.
+if [[ -z "${ORK_HOOK_RUNNER:-}" ]]; then
+  BUILT_DIST="$SANDBOX_TMP/dist"
+  if ! (cd "$PROJECT_ROOT/src/hooks" && ORK_HOOKS_OUT_DIR="$BUILT_DIST" node esbuild.config.mjs) >"$SANDBOX_TMP/build.log" 2>&1; then
+    echo "${RED}✗ could not build the hook bundles from source (src/hooks needs its dependencies: cd src/hooks && bun install --frozen-lockfile)${NC}"
+    tail -20 "$SANDBOX_TMP/build.log"
+    exit 1
+  fi
+  export ORK_HOOKS_DIST_DIR="$BUILT_DIST"
+  RUNNER="$PROJECT_ROOT/tests/hooks/run-hook-with-dist.mjs"
+  # The shared helpers in test-helpers.sh read the same variable.
+  export ORK_HOOK_RUNNER="$RUNNER"
+  # Tripwire: a `node` first on PATH that records any call naming a shipped
+  # runner (which would load the committed bundles), then runs the real node.
+  # It sees calls made through env, timeout and background jobs alike. The
+  # suite fails at the end if it recorded one.
+  REAL_NODE="$(command -v node)"
+  DIRECT_CALLS="$SANDBOX_TMP/direct-runner-calls.txt"
+  : >"$DIRECT_CALLS"
+  mkdir -p "$SANDBOX_TMP/shim"
+  cat >"$SANDBOX_TMP/shim/node" <<SHIM
+#!/bin/bash
+case "\${1:-}" in
+  */hooks/bin/run-hook.mjs) printf '%s %s\\n' "\$1" "\${2:-}" >>"$DIRECT_CALLS" ;;
+esac
+exec "$REAL_NODE" "\$@"
+SHIM
+  chmod +x "$SANDBOX_TMP/shim/node"
+  export PATH="$SANDBOX_TMP/shim:$PATH"
+  # The runner ignores a bundle directory that does not exist and loads the
+  # committed bundles without failing; its override notice names the one it
+  # loaded. Without this exact directory, the suite would grade the old bundle.
+  printf '%s' '{"tool_name":"Read","tool_input":{"file_path":"/dev/null"}}' \
+    | node "$RUNNER" pretool/guards >/dev/null 2>"$SANDBOX_TMP/dist-check.txt" || true
+  if ! grep -qF "overrides hook bundles to \"$BUILT_DIST\"" "$SANDBOX_TMP/dist-check.txt"; then
+    echo "${RED}✗ the runner did not load the bundles built from source ($BUILT_DIST)${NC}"
+    exit 1
+  fi
+fi
+
 # ---------------------------------------------------------------------------
 # Local helpers
 # ---------------------------------------------------------------------------
@@ -551,6 +596,15 @@ else
       shellcheck -S error "$hook" 2>&1 | head -20
     fi
   done
+fi
+
+if [[ -n "${DIRECT_CALLS:-}" ]]; then
+  section "Every hook call used the bundles built from source"
+  if [[ -s "$DIRECT_CALLS" ]]; then
+    log_fail "$(wc -l <"$DIRECT_CALLS" | tr -d ' ') hook call(s) ran the shipped runner, so they graded the committed bundles: $(head -3 "$DIRECT_CALLS" | tr '\n' ' ')"
+  else
+    log_pass "no hook call ran the shipped runner"
+  fi
 fi
 
 echo
