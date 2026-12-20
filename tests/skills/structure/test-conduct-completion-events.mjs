@@ -181,6 +181,9 @@ need(/the lane's status on the host, read this turn/.test(live), 'verify-live.md
 need(/sends it to the same lane/.test(oneJob) && !/restarts the lane/.test(oneJob), 'one-job.md: an answer restarts the lane');
 need(/Never overwrite a report/.test(ref('templates/BRIEF.md')) && /Never overwrite one/.test(ref('templates/REPORT.md')), 'templates: a second report overwrites the first');
 need(/-review-<leg>-<first 8 of the sha>\.md/.test(ref('templates/REVIEW.md')), 'REVIEW template: two legs write the same file');
+for (const [name, text] of [['templates/REVIEW.md', ref('templates/REVIEW.md')], ['review-legs.md', legs]]) need(/never overwrites? (a|the) report[^.]*if that name exists in `inbox\/` or `inbox\/done\/`,\s+(it )?adds? `-2`/i.test(text), `${name}: a replacement reviewer overwrites the first one's findings`);
+const brief = ref('templates/BRIEF.md').split('## Report')[1] ?? '';
+need(/Finished and pushed: Status DONE, send `ROLL <branch> <sha>`\. Never send ROLL for anything else/.test(brief) && /Blocked: Status BLOCKED, send `BLOCKED`/.test(brief) && /Failed: Status FAILED, send `BLOCKED`/.test(brief), 'BRIEF template: a failed or blocked lane sends ROLL');
 need(!existsSync(join(ROOT, 'src/skills/conduct/scripts/run-ledger.mjs')), 'conduct: the local run ledger is back');
 need(!/runs\.jsonl|run-ledger|Handled runs/.test(skill + method + state), 'conduct: text still points at a local ledger');
 

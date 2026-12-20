@@ -19,7 +19,7 @@ A review leg is one independent reader of one head. The conductor chooses how ma
 
 The legs should look at different things. One reads the diff, CI and the repo's checks; the other runs the real code path on hostile inputs. Their value is the difference.
 
-Each required leg runs once per sha. Before starting one, check for a review by that leg (its reviewer name or provider) on that sha: skip it if it is running or has a verdict. The other leg's review does not count. If it ended with no verdict, replace it.
+Each required leg runs once per sha. Before starting one, check for a review by that leg (its reviewer name or provider) on that sha: skip it if it is running or has a verdict. The other leg's review does not count. If it ended with no verdict, replace it. The replacement never overwrites the report the first one left: if that name exists in `inbox/` or `inbox/done/`, it adds `-2`, `-3` and so on.
 
 ## Trailer lines
 

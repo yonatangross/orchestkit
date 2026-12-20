@@ -19,7 +19,8 @@
   label { display: flex; gap: .6rem; align-items: flex-start; background: #fff; border: 1px solid #c9d6ce; border-radius: .4rem; padding: .7rem .8rem; cursor: pointer }
   label:has(input:checked) { border-color: #135b52; box-shadow: inset 0 0 0 1px #135b52 }
   input { margin-top: .4rem; accent-color: #135b52 }
-  input:focus-visible { outline: 3px solid #ae4800; outline-offset: 3px }
+  select { font: inherit; margin-left: auto; max-width: 60%; padding: .2rem .3rem; color: inherit; background: #fff; border: 1px solid #59696a; border-radius: .25rem }
+  input:focus-visible, select:focus-visible { outline: 3px solid #ae4800; outline-offset: 3px }
   output { display: block; background: #fff; border-left: 4px solid #ae4800; padding: .9rem 1rem; min-height: 5.2rem }
   output strong { display: block }
 </style>
@@ -38,10 +39,7 @@
   <section>
     <h2>Which reviews still have to run?</h2>
     <p>The change touches a security path, so two different reviewers must read the same commit.</p>
-    <fieldset id="legs"><legend>Who has already given a verdict on this commit?</legend>
-      <label><input type="checkbox" value="A" checked>Reviewer A</label>
-      <label><input type="checkbox" value="B">Reviewer B</label>
-    </fieldset>
+    <fieldset id="legs"><legend>Where is each reviewer on this commit?</legend></fieldset>
     <output id="legs-answer"></output>
   </section>
   <p>This is guidance in the conduct skill. Nothing blocks a conductor that skips these checks.</p>
@@ -68,12 +66,27 @@
     label.append(input, name);
     document.querySelector('#lane').append(label);
   });
+  const states = [
+    ['Not started', 'start it.'],
+    ['Still running', 'wait. It is already reading this commit.'],
+    ['Gave a verdict', 'nothing to do. It has read this commit.'],
+    ['Ended with no verdict', 'replace it, and keep the report it left.'],
+  ];
+  ['A', 'B'].forEach((name, i) => {
+    const label = document.createElement('label');
+    const select = document.createElement('select');
+    states.forEach(([text], value) => select.add(new Option(text, value)));
+    select.value = i === 0 ? 2 : 0;
+    label.append('Reviewer ' + name, select);
+    document.querySelector('#legs').append(label);
+  });
   function legs() {
-    const boxes = [...document.querySelectorAll('#legs input')];
-    const left = boxes.filter((box) => !box.checked).map((box) => 'Reviewer ' + box.value);
-    if (left.length === 0) show('#legs-answer', 'None. Both have read this commit.', 'A new commit needs both to read again.');
-    else if (left.length === 2) show('#legs-answer', 'Start both reviewers.', 'Each one runs once on this commit.');
-    else show('#legs-answer', 'Start ' + left[0] + ' only.', 'The verdict already given does not count for the other reviewer.');
+    const lines = [...document.querySelectorAll('#legs select')].map((select, i) => {
+      const line = document.createElement('div');
+      line.textContent = 'Reviewer ' + 'AB'[i] + ': ' + states[select.value][1];
+      return line;
+    });
+    document.querySelector('#legs-answer').replaceChildren(...lines, 'One reviewer never stands in for the other.');
   }
   document.querySelector('#legs').onchange = legs;
   show('#lane-answer', lane[0][1], lane[0][2]);

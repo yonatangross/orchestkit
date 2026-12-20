@@ -37,6 +37,9 @@ and stop. If a permission is denied, say NEED and stop; do not route around it.
 
 ## Report
 Send `PLAN` (one line) first and keep working. When you finish, fail or get blocked, write
-`<WORK>/inbox/REPORT-<job-id>.md` (full path) from the REPORT template and send
-`ROLL <branch> <sha>`. Never overwrite a report: if that name exists in `inbox/` or `inbox/done/`,
-add `-2`, `-3` and so on. Commit and push your branch before you stop.
+`<WORK>/inbox/REPORT-<job-id>.md` (full path) from the REPORT template. Never overwrite a report:
+if that name exists in `inbox/` or `inbox/done/`, add `-2`, `-3` and so on. Commit and push your
+branch before you stop. Then send one line:
+- Finished and pushed: Status DONE, send `ROLL <branch> <sha>`. Never send ROLL for anything else.
+- Blocked: Status BLOCKED, send `BLOCKED` with the question, or `NEED` for a permission or decision.
+- Failed: Status FAILED, send `BLOCKED` with what failed. Name any pushed work in the report.

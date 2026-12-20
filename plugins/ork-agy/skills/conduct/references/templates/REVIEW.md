@@ -15,7 +15,8 @@ Check:
 4. Confirm the head with `git ls-remote` before you start and again before you answer.
 
 Answer in `<WORK>/inbox/REPORT-<job-id>-review-<leg>-<first 8 of the sha>.md`, so two legs never
-write the same file. Findings are MUST, SHOULD or NIT, each with
+write the same file. Never overwrite a report: if that name exists in `inbox/` or `inbox/done/`,
+add `-2`, `-3` and so on. Findings are MUST, SHOULD or NIT, each with
 file, line, what is wrong and a fix. Say what you verified and what you did not. End with:
 
 ```
