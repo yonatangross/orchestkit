@@ -768,6 +768,26 @@ describe('posttool/mcp-output-transform', () => {
       expect(output).not.toContain('[Result truncated');
     });
 
+    test('a credential split across two short text blocks is masked when the result is kept whole', () => {
+      const head = token.slice(0, 10);
+      const tail = token.slice(10);
+      const output = run({ tool_response: [{ type: 'text', text: `first ${head}` }, { type: 'text', text: `${tail} second` }] }) ?? '';
+      expect(output).not.toContain(head);
+      expect(output).not.toContain(tail);
+      expect(output).toContain('[REDACTED:credential]');
+    });
+
+    test('a credential split across two text blocks over 50,000 characters is masked and kept whole', () => {
+      const head = token.slice(0, 10);
+      const tail = token.slice(10);
+      const output =
+        run({ tool_response: [{ type: 'text', text: `${'x'.repeat(30_000)} ${head}` }, { type: 'text', text: `${tail} ${'y'.repeat(30_000)}` }] }) ?? '';
+      expect(output).not.toContain(head);
+      expect(output).not.toContain(tail);
+      expect(output).toContain('[REDACTED:credential]');
+      expect(output).not.toContain('[Result truncated');
+    });
+
     test('text blocks kept whole are masked too', () => {
       const output = run({ tool_response: [{ type: 'text', text: `first ${token}` }, { type: 'text', text: 'second' }] });
       expect(output).toBe('first [REDACTED:credential]\nsecond');

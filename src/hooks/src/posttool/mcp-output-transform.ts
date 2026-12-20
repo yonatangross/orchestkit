@@ -474,8 +474,8 @@ function maskSplitSecrets(texts: string[]): string[] {
  * Stringify tool_output to a string for processing.
  * MCP results can be string or structured content blocks.
  */
-function stringifyOutput(output: unknown): string | null {
-  if (typeof output === 'string') return output;
+function stringifyOutput(output: unknown): { text: string; splitMasked: boolean } | null {
+  if (typeof output === 'string') return { text: output, splitMasked: false };
   if (output == null) return null;
 
   // MCP content blocks: array of { type: 'text', text: '...' }
@@ -486,12 +486,14 @@ function stringifyOutput(output: unknown): string | null {
         return (block as Record<string, unknown>).type === 'text';
       })
       .map((block: Record<string, unknown>) => String(block.text || ''));
-    return texts.length > 0 ? maskSplitSecrets(texts).join('\n') : JSON.stringify(output);
+    if (texts.length === 0) return { text: JSON.stringify(output), splitMasked: false };
+    const masked = maskSplitSecrets(texts);
+    return { text: masked.join('\n'), splitMasked: masked.some((t, i) => t !== texts[i]) };
   }
 
   // Fallback: serialize to JSON
   try {
-    return JSON.stringify(output);
+    return { text: JSON.stringify(output), splitMasked: false };
   } catch {
     return null;
   }
@@ -537,7 +539,8 @@ export function mcpOutputTransform(input: HookInput, ctx: HookContext = NOOP_CTX
   // `tool_output`/`tool_result` are kept as fallbacks — reading only those is why
   // this hook never fired on live MCP outputs even after the field-name fix (#2552).
   const rawOutput = input.tool_response ?? input.tool_output ?? input.tool_result;
-  const outputStr = stringifyOutput(rawOutput);
+  const stringified = stringifyOutput(rawOutput);
+  const outputStr = stringified?.text ?? null;
 
   // Nothing to transform
   if (!outputStr || outputStr.length === 0) {
@@ -583,7 +586,9 @@ export function mcpOutputTransform(input: HookInput, ctx: HookContext = NOOP_CTX
     ));
     if (!truncated && credentialBearing) final = scrubSecrets(redacted);
   }
-  const credentialMasked = credentialBearing && !truncated;
+  // A credential split across two text blocks was masked while the blocks
+  // were joined; a result kept whole carries that mask too.
+  const credentialMasked = !truncated && (credentialBearing || (!redactionExempt && stringified!.splitMasked));
 
   // Skip if no transformation was applied
   if (!truncated && redactionCount === 0 && !credentialMasked) {
