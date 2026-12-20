@@ -545,7 +545,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "conduct",
     "description": "Runs a small team of coding agents (lanes) for one person: briefs, one lane per worktree, ROLL reports, one rolling PR a day, review legs, live verification, handoff. Use when coordinating several agents or lanes. Not for one task in one session.",
     "version": "1.0.0",
-    "sha256": "6bd0a8009d5589e1c958c88660637f3ae575f839fff22d61f406f22cf7b155d3",
+    "sha256": "5eee01641be0a4fe5cc910b0ca4a5326ef1cfc12b9f2bfb137fb3e06e4ebb021",
     "author": "OrchestKit",
     "tags": [
       "conductor",
@@ -579,9 +579,6 @@ export const SKILLS: Record<string, SkillMeta> = {
         "swarm-migrate",
         "templates",
         "verify-live.md"
-      ],
-      "scripts": [
-        "run-ledger.mjs"
       ]
     },
     "plugins": [

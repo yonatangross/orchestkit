@@ -8,10 +8,10 @@
 //     list) and reads every finished lane in full;
 //   - chain-patterns no longer claims an ork Notification hook surfaces
 //     agent_completed (removed in #5665) and warns against cron for completion;
-//   - the watcher re-arms on Monitor expiry and dedupes by run id in a seen file;
-//   - inbox, notices and beats share one run ledger handler (no single cursor,
-//     oldest first), whose behaviour test-conduct-run-ledger.mjs covers, and a
-//     re-briefed lane that finishes again is not hidden by an earlier action;
+//   - the watcher re-arms on Monitor expiry, and its lines are hints;
+//   - the host is the only record: a lane is never reported as running without a
+//     read in the same turn, and every send is checked on the host first. There
+//     is no local ledger, cursor or seen file to lose, tear or race on;
 //   - the STATE template records each lane's completion signal, and the
 //     /ork:memory resume parser still reads the widened In flight table.
 //
@@ -19,7 +19,7 @@
 // ORK_TEST_ROOT=<tree> runs it against another checkout (used to prove it fails
 // on the pre-fix text).
 
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -44,7 +44,7 @@ need(/notify-on-completion/.test(sec), 'conduct: launch must subscribe via the l
 need(/`notify_when_idle` subscription/.test(sec), 'conduct: peer sessions subscribe with notify_when_idle');
 need(/`Monitor`/.test(sec) && /keyed on the run id/.test(sec), 'conduct: fallback is one Monitor watcher keyed on run id');
 need(/Never hand it, or a timer prompt, a list of lanes/.test(sec), 'conduct: forbids a hand-typed lane list');
-need(/never the first N characters/.test(skill), 'conduct: finished runs are saved in full, not truncated');
+need(/in full, never a cut preview/.test(skill), 'conduct: finished lanes are read in full, not truncated');
 need(/fire only while your session is idle/.test(sec), 'conduct: states that cron and /loop fire only when idle');
 need(/Completion signal column/.test(sec), 'conduct: launch records the signal in the In flight row');
 need(/\*\*Completion is an event\.\*\*/.test(skill), 'conduct: rules list lacks "Completion is an event"');
@@ -52,24 +52,16 @@ need(/\*\*Completion is an event\.\*\*/.test(skill), 'conduct: rules list lacks 
 // 1b. the watcher expires: re-arm, recover, dedupe durably by run id.
 need(/It expires; re-arm it/.test(sec) && /5 minutes by default, 30 at most/.test(sec), 'conduct: Monitor watch deadline and re-arm on expiry not stated');
 need(/interruption or a session restart/.test(sec), 'conduct: no re-arm after interruption or session restart');
-need(/Save first, replay until acknowledged/.test(sec) && /dedupes by run id/.test(sec), 'conduct: watcher must save events first and replay until acked, receiver dedupes');
-need(/runs that finished while no watch was live/.test(sec), 'conduct: re-armed watcher must report runs that ended in the gap');
-need(/Every delivery goes to one handler/.test(sec), 'conduct: notices, inbox and beats must share one handler');
+need(/Its output is a hint/.test(sec) && /missed while no watch was live/.test(sec), 'conduct: watcher lines must be hints, a missed or repeated one harmless');
+need(/Every delivery means the same thing: go and read/.test(sec), 'conduct: notices, inbox, watcher and beats must all lead to the host read');
 need(/re-arm it on the expiry notice/.test(method), 'method.md: watcher expiry and re-arm not stated');
 
 // 1c. a later run of a re-briefed lane is not hidden by an earlier action.
 need(/subscribe again on every re-brief/.test(sec), 'conduct: launch notices are first run only; must resubscribe on re-brief');
-need(/hand each finished run to the run ledger/.test(skill), 'conduct beat: finished runs do not go to the run ledger');
-need(/Never keep a single "last handled" cursor/.test(skill), 'conduct beat: does not forbid a single last-handled cursor');
-need(/oldest first by the host's run ordinal/.test(skill), 'conduct beat: unhandled runs not taken oldest first by host ordinal');
-need(/A run handled for one re-brief does not cover the next run/.test(skill), 'conduct beat: an action on one run must not hide another run');
-need(/hand each finished run to the run ledger/.test(method), 'method.md beat: finished runs do not go to the run ledger');
-need(/Never keep a single "last handled" cursor/.test(method) && /oldest first by the host's run ordinal/.test(method), 'method.md beat: cursor not forbidden or order not oldest first');
-need(!/Last handled run/.test(skill + method + state), 'conduct: a Last handled run cursor is still described');
 need(/subscribe again on every re-brief/.test(method), 'method.md: no resubscribe on re-brief');
 
 // 2. conduct beat: no "changed since last beat" filter.
-need(/not only the ones that changed since the last beat/.test(skill), 'conduct beat step 2: must list every lane, not only changed ones');
+need(/read every lane on the host .*and only then say which lanes are running/.test(skill), 'conduct beat step 2: must read every lane before reporting it');
 need(/not only those that changed since the last beat/.test(method), 'method.md beat step 2: must list every lane, not only changed ones');
 need(!/or on a timer \(every 30 minutes is a good start\)/.test(method), 'method.md: still makes a 30 minute timer a primary beat trigger');
 need(/Completion is an event, not a beat/.test(method), 'method.md: section 6 lacks the completion-event rule');
@@ -77,8 +69,8 @@ need(/Completion is an event, not a beat/.test(method), 'method.md: section 6 la
 // 3. STATE template carries the signal; the resume parser still reads it.
 const header = state.split('\n').find((l) => l.startsWith('| Job id'));
 need(/\| Completion signal \|/.test(header || ''), 'STATE template: In flight has no Completion signal column');
-need(/\| Handled runs \|/.test(header || ''), 'STATE template: In flight has no Handled runs column');
-need(/run ledger path/.test(state) && /runs\.jsonl/.test(state), 'STATE template: Timers or In flight does not point at the run ledger');
+need(/\| Last read on the host \|/.test(header || ''), 'STATE template: In flight has no Last read on the host column');
+need(/never proof that the lane is still in that state/.test(state), 'STATE template: the last read must not count as proof');
 const handoff = await import(pathToFileURL(join(ROOT, 'src/skills/memory/scripts/handoff.mjs')).href);
 const sha = 'c'.repeat(40);
 const sample = ['## In flight', header,
@@ -89,22 +81,34 @@ const rows = handoff.parseInFlight(sample);
 need(rows.length === 1 && rows[0].branch === 'feat/x' && rows[0].sha === sha,
   `memory resume parseInFlight cannot read the widened table: ${JSON.stringify(rows)}`);
 
-// 3b. The run ledger section: five outcomes, intent before acting, verify after a
-// crash, absent vs unavailable output. Its behaviour (crashes, duplicate delivery,
-// failed reads and writes, [2, 1] restart) is tested in test-conduct-run-ledger.mjs.
-{
-  const led = skill.split('### One handler: the run ledger')[1]?.split(/\n### /)[0] ?? '';
-  need(led.length > 0, 'conduct: no "One handler: the run ledger" section');
-  for (const o of ['succeeded', 'failed', 'cancelled', 'timed_out', 'crashed']) need(led.includes(`\`${o}\``), `conduct ledger: terminal outcome ${o} not listed`);
-  need(/Idle or running is a wake-up only/.test(led), 'conduct ledger: idle must be a wake-up only');
-  need(/before acting/.test(led) && /idempotency key/.test(led), 'conduct ledger: intent and idempotency key before acting');
-  need(/look the key up on the host first/.test(led) && /never re-brief twice/.test(led), 'conduct ledger: verify the effect after a crash');
-  need(/recovery owner/.test(led) && /"read unavailable"/.test(led) && /never "no output"/.test(led), 'conduct ledger: absent output vs read unavailable');
-  need(/records nothing for that step/.test(led), 'conduct ledger: failed reads and writes must record no progress');
-  need(/scripts\/run-ledger\.mjs/.test(led), 'conduct ledger: does not name the script');
-  need(/hides that run forever after an interruption/.test(skill) && /one returned `\[2, 1\]`/.test(method),
-    'conduct and method.md must name the newest-first interruption case');
+// 3b. The host is the only record. Parse the rules, not just their words.
+const readSec = skill.split('### Read the host before you report a lane')[1]?.split(/\n### /)[0] ?? '';
+need(readSec.length > 0, 'conduct SKILL.md: no "Read the host before you report a lane" section');
+need(/before you write that a lane is running, read that lane in the same turn/.test(readSec), 'conduct: a lane may be reported as running without a read this turn');
+need(/did not read this turn is `unknown`, not running/.test(readSec), 'conduct: an unread lane must be unknown');
+need(/did not read this turn is unknown/.test(method), 'method.md: an unread lane must be unknown');
+need(/messages back to the last one you sent/.test(readSec), 'conduct: an earlier run between two reads can stay unread');
+const reportFor = (status) => readSec.split('\n').filter((l) => l.startsWith('| '))
+  .map((l) => l.split('|').map((c) => c.trim())).find((c) => new RegExp(`\\b${status}\\b`).test(c[1]));
+for (const s of ['queued', 'starting', 'running']) need(/^running/.test(reportFor(s)?.[2] ?? ''), `conduct table: ${s} must be reported as running`);
+for (const s of ['completed', 'idle']) need(reportFor(s)?.[2] === 'finished', `conduct table: ${s} must be reported as finished`);
+for (const s of ['failed', 'cancelled', 'interrupted', 'timed out', 'crashed']) {
+  need(reportFor(s)?.[2] === 'that word', `conduct table: ${s} must be reported as itself`);
+  need(/recovery owner/.test(reportFor(s)?.[3] ?? ''), `conduct table: ${s} needs a recovery owner`);
 }
+need(reportFor('waiting')?.[2].startsWith('waiting'), 'conduct table: waiting must be reported as waiting');
+need(reportFor('read itself')?.[2] === 'unknown', 'conduct table: a failed read must be reported as unknown');
+const steps = [...readSec.matchAll(/^(\d)\. (.*)$/gm)].map((m) => m[2]);
+const at = (re) => steps.findIndex((s) => re.test(s));
+need(/<run id>:<head sha>:<action>/.test(steps[at(/Build the key/)] ?? ''), 'conduct send: the key must come from run id, head sha and action');
+need(at(/Read the lane again/) !== -1 && at(/Read the lane again/) < at(/^Send with the key/), 'conduct send: the host must be read before the send');
+need(/run newer than the one you are acting on.*do not send/.test(steps[at(/Read the lane again/)] ?? ''), 'conduct send: a newer run must stop the send');
+need(/first line of the message/.test(steps[at(/^Send with the key/)] ?? ''), 'conduct send: a successor cannot find the key on the host');
+need(/host cannot be read, do not send/.test(steps[at(/If the send fails/)] ?? ''), 'conduct send: an unreadable host must stop the send');
+need(/request key alone is not enough/.test(readSec) && /one session/.test(readSec), 'conduct send: key scope limit after a restart not stated');
+need(/a lane has one conductor/.test(readSec), 'conduct send: two live conductors not ruled out');
+need(!existsSync(join(ROOT, 'src/skills/conduct/scripts/run-ledger.mjs')), 'conduct: the local run ledger is back');
+need(!/runs\.jsonl|run-ledger|Handled runs/.test(skill + method + state), 'conduct: text still points at a local ledger');
 
 // 4. chain-patterns and doctor: no false claim of an ork completion hook.
 need(!('Notification' in hooks.hooks), 'hooks.json registers Notification again: update chain-patterns and this test');
@@ -116,4 +120,4 @@ need(/fires only while agent view is open in a terminal/.test(doctor), 'doctor: 
 
 for (const f of failures) console.log(`FAIL ${f}`);
 if (failures.length) process.exit(1);
-console.log('PASS conduct completion events: subscribe at launch, watcher fallback, full reads, no lane list, no stale hook claim');
+console.log('PASS conduct completion events: subscribe at launch, watcher fallback, host read before every report and send, no local ledger, no stale hook claim');
