@@ -13,12 +13,12 @@ import { outputSilentSuccess } from '../lib/common.js';
 import { bufferWrite } from '../lib/analytics-buffer.js';
 import { NOOP_CTX } from '../lib/context.js';
 import { safeProjectDir } from '../lib/paths.js';
-import { SECRET_PATTERNS } from '../lib/secret-patterns.js';
+import { MASKER_SECRET_PATTERNS } from '../lib/secret-patterns.js';
 
 export function maskSecrets(value: unknown, hits: Map<string, number>): unknown {
   if (typeof value === 'string') {
     let out = value;
-    for (const { name, re } of SECRET_PATTERNS) {
+    for (const { name, re } of MASKER_SECRET_PATTERNS) {
       out = out.replace(re, () => {
         hits.set(name, (hits.get(name) ?? 0) + 1);
         return `[REDACTED:${name}]`;

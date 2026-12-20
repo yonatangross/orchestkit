@@ -187,8 +187,9 @@ const PHONE_RE =
 
 /**
  * High-confidence secret shapes: the shared list in lib/secret-patterns.ts,
- * every entry including the mask-only ones, so the MCP transform and the Bash
- * and Read masker match the same formats (by construction, one list). A match
+ * every entry including the mask-only and MCP-only ones, so the MCP transform
+ * reads the same list as the secret guard and the Bash and Read masker (by
+ * construction, one list; each of those reads a subset). A match
  * routes the FULL result to a 0600 file under the session temp dir (#4510)
  * when mcp_keep_secret_results is on, and scrubs the head and tail that reach
  * the transcript via `scrubSecrets`. The g flag is dropped so test() keeps no

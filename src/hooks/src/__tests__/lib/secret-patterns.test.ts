@@ -8,7 +8,7 @@
  */
 
 import { describe, test, expect } from 'vitest';
-import { SECRET_PATTERNS, GUARD_SECRET_PATTERNS } from '../../lib/secret-patterns.js';
+import { SECRET_PATTERNS, GUARD_SECRET_PATTERNS, MASKER_SECRET_PATTERNS } from '../../lib/secret-patterns.js';
 import { maskSecrets } from '../../posttool/secret-handler.js';
 import { looksSecretBearing } from '../../posttool/mcp-output-transform.js';
 import { POSITIVE_SEEDS } from '../fixtures/positive-seeds.js';
@@ -35,14 +35,25 @@ const GUARD_SNAPSHOT: ReadonlyArray<readonly [string, string, string]> = [
 const aws = FAKE_AWS_TEMP_KEY_IDS.middleStash;
 const github = `gh${'p'}_${'a1B2c3D4'.repeat(5)}`;
 const jwt = `ey${'J'}${'x'.repeat(12)}.${'y'.repeat(12)}.${'z'.repeat(12)}`;
-// Shapes only a mask-only entry matches.
-const MASK_ONLY_SHAPES: ReadonlyArray<readonly [string, string, string]> = [
+// Shapes only a mask-only entry matches: both maskers read these.
+const MASKER_SHAPES: ReadonlyArray<readonly [string, string, string]> = [
   ['an AWS key id after letters', `SSS${aws}`, aws],
   ['a GitHub token after letters', `token${github}`, github],
-  ['a short sk- key', `key sk-${'Ab3_'.repeat(6)} end`, `sk-${'Ab3_'.repeat(6)}`],
   ['a Slack token followed by an underscore', `${FAKE_SLACK_BOT_TOKEN}_note`, FAKE_SLACK_BOT_TOKEN.slice(-10)],
   ['a JWT whose second part is not a header', `t=${jwt}`, jwt],
+];
+// Shapes only an MCP-only entry matches: the MCP transform reads these.
+const MCP_ONLY_SHAPES: ReadonlyArray<readonly [string, string, string]> = [
+  ['a short sk- key', `key sk-${'Ab3_'.repeat(6)} end`, `sk-${'Ab3_'.repeat(6)}`],
   ['an Authorization header value', `Authorization: Bearer ${'Zx9'.repeat(8)}`, 'Zx9'.repeat(8)],
+];
+const MASK_ONLY_SHAPES = [...MASKER_SHAPES, ...MCP_ONLY_SHAPES];
+// File names and code that Read, Grep and Glob return: the Bash and Read masker leaves them alone.
+const PATHS_AND_CODE: ReadonlyArray<readonly [string, string]> = [
+  ['a handler file name', 'src/auth/bearer-token-validation-handler.ts'],
+  ['a metadata file name', 'config/authorization-server-metadata.json'],
+  ['a header built from a call', 'Authorization: getAccessTokenFromStorage()'],
+  ['a package name', `pip install s${'k'}-learn-preprocessing-pipeline-v2`],
 ];
 
 const guardName = (text: string): string | null =>
@@ -69,10 +80,33 @@ describe('lib/secret-patterns', () => {
     expect(guardName(text)).toBeNull();
   });
 
-  test.each(MASK_ONLY_SHAPES)('the Bash and Read masker masks %s', (_label, text, secret) => {
+  test.each(MASKER_SHAPES)('the Bash and Read masker masks %s', (_label, text, secret) => {
     const out = maskSecrets(text, new Map()) as string;
     expect(out).not.toContain(secret);
     expect(out).toContain('[REDACTED:');
+  });
+
+  test.each(MCP_ONLY_SHAPES)('the MCP transform detects %s, which the Bash and Read masker does not read', (_label, text) => {
+    expect(looksSecretBearing(text)).toBe(true);
+    expect(maskSecrets(text, new Map())).toBe(text);
+  });
+
+  test.each(PATHS_AND_CODE)('the Bash and Read masker leaves %s alone', (_label, text) => {
+    expect(maskSecrets(text, new Map())).toBe(text);
+  });
+
+  test.each([
+    ['a handler file name', 'src/auth/bearer-token-validation-handler.ts'],
+    ['a metadata file name', 'config/authorization-server-metadata.json'],
+  ])('the bearer pattern needs a separator before the value: %s', (_label, text) => {
+    const bearer = SECRET_PATTERNS.find((p) => p.name === 'bearer-token');
+    expect(bearer && new RegExp(bearer.re.source, bearer.re.flags.replace('g', '')).test(text)).toBe(false);
+  });
+
+  test('the masker reads every entry except the MCP-only ones', () => {
+    expect(MASKER_SECRET_PATTERNS.map((p) => p.name)).not.toContain('bearer-token');
+    expect(MASKER_SECRET_PATTERNS.map((p) => p.name)).not.toContain('sk-key');
+    expect(SECRET_PATTERNS.filter((p) => p.mcpOnly && !p.maskOnly)).toEqual([]);
   });
 
   test.each([
@@ -95,6 +129,7 @@ describe('lib/secret-patterns', () => {
     ['dotted words', 'a.'],
     ['PEM headers', `${header}\n`],
     ['Bearer words', 'bearer '],
+    ['spaces after bearer', `bearer${' '.repeat(64)}!`],
   ];
   const bestOf3 = (text: string) => {
     let best = Infinity;

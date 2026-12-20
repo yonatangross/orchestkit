@@ -3,8 +3,11 @@
  * Read output masker (posttool/secret-handler) and the MCP output transform
  * (posttool/mcp-output-transform). Each is anchored by a prefix or a header.
  *
- * An entry marked maskOnly is read by the two maskers and not by the guard
- * (GUARD_SECRET_PATTERNS), so adding one never changes a guard decision.
+ * An entry marked maskOnly is read by the maskers and not by the guard
+ * (GUARD_SECRET_PATTERNS), so adding one never changes a guard decision. An
+ * entry also marked mcpOnly is read by the MCP transform alone, not by the
+ * Bash and Read masker (MASKER_SECRET_PATTERNS): its shape also matches file
+ * names and code that Read, Grep and Glob return.
  * __tests__/lib/secret-patterns.test.ts pins the guard's entries.
  */
 
@@ -13,6 +16,8 @@ export interface SecretPattern {
   readonly re: RegExp;
   /** Masking only: the secret guard does not read this entry. */
   readonly maskOnly?: true;
+  /** MCP transform only: the Bash and Read masker does not read it either. Set with maskOnly. */
+  readonly mcpOnly?: true;
 }
 
 export const SECRET_PATTERNS: readonly SecretPattern[] = [
@@ -36,9 +41,11 @@ export const SECRET_PATTERNS: readonly SecretPattern[] = [
   // Mask-only entries. Wider shapes the MCP transform used to keep in its own
   // list. The prefixes are not anchored on the left, so a credential directly
   // after other text is masked too; measured false positives are in the PR
-  // that added them. Every one is linear on any input.
+  // that added them. Every one is linear on any input: the time budgets in
+  // __tests__/lib/secret-patterns.test.ts and mcp-output-transform.test.ts
+  // run each masker on long adversarial input.
   { name: 'aws-access-key-id', re: /(?:AKIA|ASIA)[0-9A-Z]{16}(?![0-9A-Z])/g, maskOnly: true },
-  { name: 'sk-key', re: /\bsk-[A-Za-z0-9_-]{20,}\b/g, maskOnly: true },
+  { name: 'sk-key', re: /\bsk-[A-Za-z0-9_-]{20,}\b/g, maskOnly: true, mcpOnly: true },
   { name: 'github-token', re: /gh[pousr]_[A-Za-z0-9]{36,}(?![A-Za-z0-9])/g, maskOnly: true },
   { name: 'slack-token', re: /xox[baprs]-[A-Za-z0-9-]{10,}(?![A-Za-z0-9-])/g, maskOnly: true },
   // A match starts only where a run of base64url characters starts, the dot
@@ -48,8 +55,18 @@ export const SECRET_PATTERNS: readonly SecretPattern[] = [
     re: /(?<![A-Za-z0-9_-])[A-Za-z0-9_-]+(?=\.)(?<=eyJ[A-Za-z0-9_-]{8,})\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}(?![A-Za-z0-9_-])/g,
     maskOnly: true,
   },
-  { name: 'bearer-token', re: /\b(?:authorization|bearer)\b\s*[:=]?\s*[A-Za-z0-9._-]{20,}/gi, maskOnly: true },
+  // The value must follow a space, a colon or an equals sign, and only spaces
+  // and tabs may sit around the separator, so the pattern stays linear.
+  {
+    name: 'bearer-token',
+    re: /\b(?:authorization|bearer)\b(?:[ \t]*[:=][ \t]*|[ \t]+)[A-Za-z0-9._-]{20,}/gi,
+    maskOnly: true,
+    mcpOnly: true,
+  },
 ];
 
 /** The entries the secret guard reads: every entry that is not mask-only. */
 export const GUARD_SECRET_PATTERNS: readonly SecretPattern[] = SECRET_PATTERNS.filter((p) => !p.maskOnly);
+
+/** The entries the Bash and Read masker reads: every entry that is not MCP-only. */
+export const MASKER_SECRET_PATTERNS: readonly SecretPattern[] = SECRET_PATTERNS.filter((p) => !p.mcpOnly);
