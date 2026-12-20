@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claude Code support window on 2026-12-20</title>
+<style>
+  :root { --bg:#fbfaf7; --ink:#1d1d1b; --muted:#6b6a65; --line:#e4e1d8; --in:#2f7a4f; --out:#b4412f; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.55 system-ui, sans-serif; }
+  main { max-width:680px; margin:0 auto; padding:40px 20px 60px; }
+  h1 { font-size:26px; margin:0 0 8px; }
+  p.lead { color:var(--muted); margin:0 0 24px; }
+  label { display:block; font-weight:600; margin-bottom:6px; }
+  input { font:inherit; padding:8px 12px; border:1px solid var(--line); border-radius:6px; width:12em; }
+  output { display:block; margin:14px 0 28px; font-weight:600; }
+  output.in { color:var(--in); } output.out { color:var(--out); }
+  table { border-collapse:collapse; width:100%; background:#fff; border:1px solid var(--line); }
+  th, td { text-align:left; padding:9px 14px; border-top:1px solid var(--line); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Claude Code support window on 2026-12-20</h1>
+  <p class="lead">OrchestKit supports the latest Claude Code patch and the three patch numbers before it. With 2.1.353 as the latest, the floor moved from 2.1.345 to 2.1.350.</p>
+  <label for="v">Check a version</label>
+  <input id="v" value="2.1.348" inputmode="decimal" autocomplete="off">
+  <output id="r" for="v"></output>
+  <table>
+    <tr><th>Version</th><th>Status</th></tr>
+    <tr><td>2.1.353</td><td>latest</td></tr>
+    <tr><td>2.1.350 to 2.1.352</td><td>supported</td></tr>
+    <tr><td>2.1.349 and older</td><td>dropped, update Claude Code</td></tr>
+  </table>
+</main>
+<script>
+  const floor = [2, 1, 350], latest = [2, 1, 353];
+  const input = document.getElementById('v'), out = document.getElementById('r');
+  const cmp = (a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2];
+  function show() {
+    const m = input.value.trim().match(/^(\d+)\.(\d+)\.(\d+)$/);
+    if (!m) { out.className = ''; out.textContent = 'Enter a version such as 2.1.350.'; return; }
+    const v = m.slice(1).map(Number);
+    const ok = cmp(v, floor) >= 0;
+    out.className = ok ? 'in' : 'out';
+    out.textContent = !ok ? 'Not supported. Update to 2.1.350 or newer.'
+      : cmp(v, latest) > 0 ? 'Newer than the latest version reviewed here (2.1.353).' : 'Supported.';
+  }
+  input.addEventListener('input', show); show();
+</script>
+</body>
+</html>
