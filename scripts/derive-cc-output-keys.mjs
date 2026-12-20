@@ -42,7 +42,8 @@
  * (#4291). Truth is the hookEventName:R("Event") literals in the binary's
  * output-schema union (22 variants on CC 2.1.278). Escape hatch:
  * HOOK_EVENT_NAME_REVIEWED_EXCEPTIONS, for entries settled without a matching
- * R("...") literal (PostCompact: input schema only, no output variant).
+ * R("...") literal. Empty today: its one entry, PostCompact, was removed after
+ * a live run showed Claude Code rejecting the envelope.
  *
  * WHERE IT RUNS
  *

@@ -1,0 +1,12 @@
+{
+  "slug": "hook-contract-preskill-postcompact",
+  "source": "docs/feat--hook-contract-preskill-postcompact/hook-contract-preskill-postcompact.html",
+  "title": "The last two hook contract entries, settled by live runs",
+  "description": "PreSkillShellCommand now accepts permissionDecision and its reason, which can only block a skill-injected command, while updatedInput stays out. PostCompact leaves the hookEventName list after Claude Code rejected its envelope.",
+  "tags": [
+    "hooks",
+    "cc-contract",
+    "pre-skill-shell-command"
+  ],
+  "date": "2026-12-20"
+}
