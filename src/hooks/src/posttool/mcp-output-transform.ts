@@ -554,6 +554,12 @@ export function mcpOutputTransform(input: HookInput, ctx: HookContext = NOOP_CTX
     ? { text: outputStr, redactionCount: 0 }
     : redactPII(outputStr);
 
+  // Credentials are masked on every result, whatever its size. A result that
+  // is cut is masked inside truncateOutput (it also decides whether to keep
+  // the full text); a result that is kept whole is masked here. An exempt
+  // tool (#3951) keeps its whole results as they came.
+  const credentialBearing = !redactionExempt && looksSecretBearing(redacted);
+
   // Phase 2: Truncation (skip if CC explicitly kept a large result)
   let final: string;
   let originalLength: number;
@@ -562,7 +568,7 @@ export function mcpOutputTransform(input: HookInput, ctx: HookContext = NOOP_CTX
 
   if (ccKeptLargeResult) {
     // CC decided this result needs to be large — respect that decision
-    final = redacted;
+    final = credentialBearing ? scrubSecrets(redacted) : redacted;
     originalLength = redacted.length;
     truncated = false;
   } else {
@@ -571,10 +577,12 @@ export function mcpOutputTransform(input: HookInput, ctx: HookContext = NOOP_CTX
       input.session_id || '',
       outputStr,
     ));
+    if (!truncated && credentialBearing) final = scrubSecrets(redacted);
   }
+  const credentialMasked = credentialBearing && !truncated;
 
   // Skip if no transformation was applied
-  if (!truncated && redactionCount === 0) {
+  if (!truncated && redactionCount === 0 && !credentialMasked) {
     return outputSilentSuccess();
   }
 
