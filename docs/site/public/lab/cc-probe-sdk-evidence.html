@@ -22,7 +22,7 @@ summary code{float:right;line-height:1.65}
 p{color:#c7d6e1;margin:0 0 1rem}
 @media(max-width:32rem){summary code{float:none;display:block;margin-left:1rem}}
 </style>
-<!-- ork-lab-head:start --><meta property="og:type" content="website"><meta property="og:site_name" content="OrchestKit"><meta property="og:title" content="Where does the probe read the contract now?"><meta property="og:description" content="Inspect the SDK and pricing page sources and how the probe classifies each SDK difference."><meta property="og:url" content="https://orchestkit.dev/lab/cc-probe-sdk-evidence.html"><meta property="og:image" content="https://orchestkit.dev/opengraph-image"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Where does the probe read the contract now?"><meta name="twitter:description" content="Inspect the SDK and pricing page sources and how the probe classifies each SDK difference."><meta name="twitter:image" content="https://orchestkit.dev/opengraph-image"><!-- ork-lab-head:end --></head>
+<!-- ork-lab-head:start --><meta property="og:type" content="website"><meta property="og:site_name" content="OrchestKit"><meta property="og:title" content="Where does the probe read the contract now?"><meta property="og:description" content="Inspect the SDK and pricing page sources, the one open SDK difference and the three settled ones."><meta property="og:url" content="https://orchestkit.dev/lab/cc-probe-sdk-evidence.html"><meta property="og:image" content="https://orchestkit.dev/opengraph-image"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Where does the probe read the contract now?"><meta name="twitter:description" content="Inspect the SDK and pricing page sources, the one open SDK difference and the three settled ones."><meta name="twitter:image" content="https://orchestkit.dev/opengraph-image"><!-- ork-lab-head:end --></head>
 <body>
 <main>
 <header>OrchestKit / 19 Dec 2026 / CC contract probe</header>
@@ -38,17 +38,17 @@ p{color:#c7d6e1;margin:0 0 1rem}
 <p>The probe reads the pricing page as markdown and maps each display name to a model id through a committed table. The page has no version. A renamed column, a changed price format or zero comparisons gives exit 2. A model the table does not know gives exit 3.</p>
 </details>
 <h2>Differences the SDK shows</h2>
-<details>
-<summary>SubagentStart additionalContext <code>exit 1</code></summary>
-<p>The SDK declares the key and our set lacks it, so the probe reports drift. Add it to the spec only after deciding that hooks may send context there.</p>
-</details>
-<details>
+<details open>
 <summary>PreSkillShellCommand decision keys <code>exit 1</code></summary>
-<p>The SDK declares permissionDecision, permissionDecisionReason and updatedInput on this event. KEY_EVENTS lists none of them for it. The output guard does not read KEY_EVENTS, so nothing is stripped at runtime.</p>
+<p>The SDK declares permissionDecision, permissionDecisionReason and updatedInput on this event. KEY_EVENTS lists none of them for it, so the probe reports drift. The output guard does not read KEY_EVENTS, so nothing is stripped at runtime.</p>
 </details>
 <details>
-<summary>PostToolUseFailure updatedToolOutput <code>exit 3</code></summary>
-<p>Our spec lists the key here and the SDK does not. No reviewed exception exists for KEY_EVENTS, so someone must settle the pair with evidence or remove it.</p>
+<summary>PostToolUseFailure updatedToolOutput <code>passes</code></summary>
+<p>The SDK types omit the key here, but a live run showed Claude Code applying it. The pair sits in KEY_EVENTS_REVIEWED_EXCEPTIONS, so the probe logs it as reviewed. If the SDK later declares it, the probe marks the exception stale.</p>
+</details>
+<details>
+<summary>SubagentStart additionalContext <code>passes</code></summary>
+<p>The SDK declares the key and our set now carries it, so the two agree.</p>
 </details>
 <details>
 <summary>PostCompact <code>passes</code></summary>

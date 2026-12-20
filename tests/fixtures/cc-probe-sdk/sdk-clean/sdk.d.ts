@@ -26,7 +26,6 @@ export declare type PermissionRequestHookSpecificOutput = {
 export declare type PostToolUseFailureHookSpecificOutput = {
     hookEventName: 'PostToolUseFailure';
     additionalContext?: string;
-    updatedToolOutput?: unknown;
 };
 
 export declare type PostToolUseHookSpecificOutput = {
@@ -61,6 +60,7 @@ export declare type StopHookSpecificOutput = {
 
 export declare type SubagentStartHookSpecificOutput = {
     hookEventName: 'SubagentStart';
+    additionalContext?: string;
 };
 
 export declare type SyncHookJSONOutput = {

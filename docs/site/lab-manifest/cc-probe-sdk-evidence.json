@@ -2,7 +2,7 @@
   "slug": "cc-probe-sdk-evidence",
   "source": "docs/feat--cc-probe-sdk-evidence/index.html",
   "title": "Where does the probe read the contract now?",
-  "description": "Inspect the SDK and pricing page sources and how the probe classifies each SDK difference.",
+  "description": "Inspect the SDK and pricing page sources, the one open SDK difference and the three settled ones.",
   "tags": ["hooks", "ci", "testing"],
   "date": "2026-12-19"
 }

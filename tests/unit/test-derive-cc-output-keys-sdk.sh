@@ -100,8 +100,8 @@ arm() {
 
 arm "SDK declares additionalContext on an event the set lacks: DRIFT" 1 \
   'DRIFT \[EVENTS_WITH_ADDITIONAL_CONTEXT' \
-  "    hookEventName: 'SubagentStart';" \
-  "    hookEventName: 'SubagentStart';
+  "    hookEventName: 'PermissionRequest';" \
+  "    hookEventName: 'PermissionRequest';
     additionalContext?: string;"
 
 arm "SDK union gains an event the set lacks: DRIFT" 1 \
@@ -120,11 +120,9 @@ arm "SDK declares a tracked key on a new event: KEY_EVENTS DRIFT" 1 \
 
 arm "SDK drops a tracked key/event pair: KEY_EVENTS UNREVIEWED" 3 \
   'UNREVIEWED \[KEY_EVENTS / key=updatedToolOutput\]' \
-  "    additionalContext?: string;
-    updatedToolOutput?: unknown;
-};" \
-  "    additionalContext?: string;
-};"
+  "    classifierContext?: string;
+    updatedToolOutput?: unknown;" \
+  "    classifierContext?: string;"
 
 arm "SDK drops additionalContext from a schema-accepted event: UNREVIEWED" 3 \
   'ADDITIONAL_CONTEXT_SCHEMA_ACCEPTED\]: no output-schema' \
@@ -208,6 +206,48 @@ rc=0; run "$TREE2" "$CLEAN" 2.1.900 "$FIX/no-exception.out" || rc=$?
 expect "module asserts PostCompact with the exception removed: UNREVIEWED" 3 \
   "$FIX/no-exception.out" 'DRIFT \[EVENTS_WITH_HOOK_EVENT_NAME.*SDK.*does not' "$rc"
 
+# ── KEY_EVENTS_REVIEWED_EXCEPTIONS (#5877) ─────────────────────────────────
+# Present (the control): updatedToolOutput on PostToolUseFailure is undeclared
+# by the SDK and passes as reviewed. Removed: the same pair is UNREVIEWED.
+if grep -q 'updatedToolOutput @ PostToolUseFailure' "$FIX/control.out"; then
+  ok "control: updatedToolOutput @ PostToolUseFailure reported as a reviewed exception"
+else
+  bad "control: reviewed KEY_EVENTS pair not reported"; sed 's/^/      /' "$FIX/control.out"
+fi
+TREE4="$FIX/tree-no-key-exception"
+make_tree "$TREE4"
+replace_in "$TREE4/src/hooks/bin/cc-output-keys.generated.mjs" \
+  "  ['updatedToolOutput', new Set(['PostToolUseFailure'])],
+]);
+
+export const UNVERIFIED_KEYS" "]);
+
+export const UNVERIFIED_KEYS"
+rc=0; run "$TREE4" "$CLEAN" 2.1.900 "$FIX/no-key-exception.out" || rc=$?
+expect "KEY_EVENTS exception removed: the pair is UNREVIEWED" 3 \
+  "$FIX/no-key-exception.out" 'UNREVIEWED \[KEY_EVENTS / key=updatedToolOutput\]' "$rc"
+
+# An exception pair KEY_EVENTS does not assert breaks the module's own rule.
+TREE5="$FIX/tree-orphan-exception"
+make_tree "$TREE5"
+replace_in "$TREE5/src/hooks/bin/cc-output-keys.generated.mjs" \
+  "  ['updatedToolOutput', new Set(['PostToolUseFailure'])],
+]);" "  ['updatedToolOutput', new Set(['PostToolUseFailure'])],
+  ['retry', new Set(['PermissionDenied'])],
+]);"
+rc=0; run "$TREE5" "$CLEAN" 2.1.900 "$FIX/orphan.out" || rc=$?
+expect "exception pair not in KEY_EVENTS: UNREVIEWED" 3 \
+  "$FIX/orphan.out" 'every exception must be in KEY_EVENTS' "$rc"
+
+# Once the SDK declares a reviewed pair, it passes and is reported STALE.
+arm "SDK now declares the reviewed pair: passes, reported STALE" 0 \
+  'STALE \[KEY_EVENTS_REVIEWED_EXCEPTIONS\]' \
+  "    hookEventName: 'PostToolUseFailure';
+    additionalContext?: string;" \
+  "    hookEventName: 'PostToolUseFailure';
+    additionalContext?: string;
+    updatedToolOutput?: unknown;"
+
 # ── Version lock and inputs ────────────────────────────────────────────────
 rc=0; run "$TREE" "$CLEAN" 2.1.901 "$FIX/mismatch.out" || rc=$?
 expect "SDK claudeCodeVersion differs from the CLI under test: CANNOT-OBSERVE" 2 \
@@ -241,20 +281,24 @@ replace_in "$TREE3/scripts/lib/cc-sdk-hook-output.mjs" \
 rc=0; run "$TREE3" "$CLEAN" 2.1.900 "$FIX/nostrip.out" || rc=$?
 expect "parser without comment stripping cannot read the control" 2 "$FIX/nostrip.out" 'CANNOT OBSERVE' "$rc"
 
-# ── The four measured differences, as the probe classifies them ────────────
+# ── The measured differences, as the probe classifies them ────────────────
 rc=0; run "$TREE" "$FIXTURES/sdk-known-differences" 2.1.900 "$FIX/known.out" || rc=$?
 expect "known differences: overall DRIFT" 1 "$FIX/known.out" '' "$rc"
 check_line() {
   local label="$1" pattern="$2"
   if grep -qE "$pattern" "$FIX/known.out"; then ok "$label"; else bad "$label: no /$pattern/"; fi
 }
-check_line "SubagentStart additionalContext -> DRIFT (exit 1 class)" \
-  'DRIFT \[EVENTS_WITH_ADDITIONAL_CONTEXT / key=additionalContext\]: SDK'
+no_line() {
+  local label="$1" pattern="$2"
+  if grep -qE "$pattern" "$FIX/known.out"; then bad "$label: found /$pattern/"; else ok "$label"; fi
+}
 for key in permissionDecision permissionDecisionReason updatedInput; do
   check_line "PreSkillShellCommand $key -> DRIFT (exit 1 class)" "DRIFT \\[KEY_EVENTS / key=$key\\]"
 done
-check_line "PostToolUseFailure updatedToolOutput -> UNREVIEWED (exit 3 class)" \
-  'UNREVIEWED \[KEY_EVENTS / key=updatedToolOutput\]'
+no_line "SubagentStart additionalContext -> in the set, no DRIFT" 'DRIFT \[EVENTS_WITH_ADDITIONAL_CONTEXT'
+check_line "PostToolUseFailure updatedToolOutput -> reviewed exception (passes)" \
+  'updatedToolOutput @ PostToolUseFailure'
+no_line "PostToolUseFailure updatedToolOutput -> not UNREVIEWED" 'UNREVIEWED \[KEY_EVENTS'
 check_line "PostCompact absent -> reviewed exception (passes)" \
   'EVENTS_WITH_HOOK_EVENT_NAME: 9 asserted / 8 corroborated .* 1 reviewed exception .* 0 unreviewed'
 

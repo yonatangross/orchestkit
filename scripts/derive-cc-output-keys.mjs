@@ -757,7 +757,12 @@ async function mainSdk() {
       'see spec/cc-output-keys.spec.yml events_with_hook_specific_output_reviewed_exceptions):',
   });
 
-  const keyDrift = arbitrateKeyEvents(generated.KEY_EVENTS, contract, sourceName);
+  const keyDrift = arbitrateKeyEvents(
+    generated.KEY_EVENTS,
+    generated.KEY_EVENTS_REVIEWED_EXCEPTIONS,
+    contract,
+    sourceName,
+  );
   reportUnverifiedKeys(setOrEmpty(generated.UNVERIFIED_KEYS), contract, sourceName);
 
   if (acDrift.cannotObserve || henDrift.cannotObserve || keyDrift.cannotObserve) {
@@ -778,38 +783,70 @@ async function mainSdk() {
  * we never track is not drift. A declared (key, event) pair we lack is DRIFT
  * (exit 1: the recorded contract is missing a pair; output-guard.mjs does not
  * read KEY_EVENTS today, so nothing is stripped at runtime). A pair we assert
- * and the SDK does not declare is UNREVIEWED (exit 3): KEY_EVENTS has no
- * reviewed-exception set, so a human settles it.
+ * and the SDK does not declare is UNREVIEWED (exit 3) unless
+ * KEY_EVENTS_REVIEWED_EXCEPTIONS holds it (settled by a live run). An
+ * exception pair that KEY_EVENTS does not assert breaks that module's own
+ * rule and is UNREVIEWED too; one the SDK now declares is reported STALE.
  */
-function arbitrateKeyEvents(keyEvents, contract, sourceName) {
+function arbitrateKeyEvents(keyEvents, reviewedExceptions, contract, sourceName) {
   if (!(keyEvents instanceof Map) || keyEvents.size === 0) {
     console.error('CANNOT OBSERVE: KEY_EVENTS is not a non-empty Map.');
     return { cannotObserve: true };
   }
+  const reviewed = reviewedExceptions instanceof Map ? reviewedExceptions : new Map();
+  const isReviewed = (key, event) => reviewed.get(key)?.has(event) === true;
   let missing = false;
   let unreviewed = false;
   let pairs = 0;
   let matched = 0;
+  const reviewedPairs = [];
   for (const [key, ours] of [...keyEvents].sort(([a], [b]) => a.localeCompare(b))) {
     const declared = eventsWithField(contract, key);
     pairs += ours.size;
     const lacking = [...declared].filter((e) => !ours.has(e)).sort();
     const undeclared = [...ours].filter((e) => !declared.has(e)).sort();
     matched += ours.size - undeclared.length;
+    for (const e of undeclared.filter((x) => isReviewed(key, x))) reviewedPairs.push(`${key} @ ${e}`);
+    const open = undeclared.filter((e) => !isReviewed(key, e));
     if (lacking.length > 0) {
       missing = true;
       console.error(`\nDRIFT [KEY_EVENTS / key=${key}]: ${sourceName} declares it on events KEY_EVENTS lacks:`);
       for (const e of lacking) console.error(`  ${e}`);
       console.error('The recorded contract omits a pair the SDK declares. Settle in spec/cc-output-keys.spec.yml first.');
     }
-    if (undeclared.length > 0) {
+    if (open.length > 0) {
       unreviewed = true;
       console.error(`\nUNREVIEWED [KEY_EVENTS / key=${key}]: KEY_EVENTS asserts it on events ${sourceName} does not declare:`);
-      for (const e of undeclared) console.error(`  ${e}`);
-      console.error('No reviewed exception exists for KEY_EVENTS; settle with evidence or remove the pair.');
+      for (const e of open) console.error(`  ${e}`);
+      console.error('Settle with live evidence and add it to KEY_EVENTS_REVIEWED_EXCEPTIONS, or remove the pair.');
     }
   }
-  console.log(`\nKEY_EVENTS: ${pairs} (key, event) pairs asserted / ${matched} declared by ${sourceName}`);
+
+  const orphans = [];
+  const stale = [];
+  for (const [key, events] of reviewed) {
+    for (const e of events) {
+      if (!keyEvents.get(key)?.has(e)) orphans.push(`${key} @ ${e}`);
+      else if (eventsWithField(contract, key).has(e)) stale.push(`${key} @ ${e}`);
+    }
+  }
+  if (orphans.length > 0) {
+    unreviewed = true;
+    console.error('\nUNREVIEWED [KEY_EVENTS_REVIEWED_EXCEPTIONS]: pairs KEY_EVENTS does not assert (every exception must be in KEY_EVENTS):');
+    for (const p of orphans.sort()) console.error(`  ${p}`);
+  }
+
+  console.log(
+    `\nKEY_EVENTS: ${pairs} (key, event) pairs asserted / ${matched} declared by ${sourceName} / ${reviewedPairs.length} reviewed exception`,
+  );
+  if (reviewedPairs.length > 0) {
+    console.log('\nCONFIRMED by a live run, not declared by the SDK (KEY_EVENTS_REVIEWED_EXCEPTIONS):');
+    for (const p of reviewedPairs.sort()) console.log(`  ${p}`);
+  }
+  if (stale.length > 0) {
+    console.log(`\nSTALE [KEY_EVENTS_REVIEWED_EXCEPTIONS]: ${sourceName} now declares these; remove them from the exception list:`);
+    for (const p of stale.sort()) console.log(`  ${p}`);
+  }
   return { missing, unreviewed };
 }
 

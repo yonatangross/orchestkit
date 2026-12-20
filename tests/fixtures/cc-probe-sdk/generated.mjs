@@ -21,6 +21,7 @@ export const EVENTS_WITH_ADDITIONAL_CONTEXT = new Set([
   'PostToolUseFailure',
   'PreToolUse',
   'Stop',
+  'SubagentStart',
 ]);
 
 export const ADDITIONAL_CONTEXT_REVIEWED_EXCEPTIONS = new Set(['PreToolUse']);
@@ -33,6 +34,10 @@ export const KEY_EVENTS = new Map([
   ['decision', new Set(['PermissionRequest'])],
   ['updatedInput', new Set(['PreToolUse'])],
   ['updatedToolOutput', new Set(['PostToolUse', 'PostToolUseFailure'])],
+]);
+
+export const KEY_EVENTS_REVIEWED_EXCEPTIONS = new Map([
+  ['updatedToolOutput', new Set(['PostToolUseFailure'])],
 ]);
 
 export const UNVERIFIED_KEYS = new Set(['updatedPermissions']);
