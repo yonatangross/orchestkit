@@ -59,22 +59,35 @@ events_with_hook_specific_output:
   - UserPromptExpansion
   - UserPromptSubmit
   - WorktreeCreate
-  # Reviewed exception (no matching R("...") in the output union; input schema
-  # and executePostCompactHooks exist). Keep prior guard behaviour; do not
-  # treat the missing R("...") as proof of absence (#4291 ambiguity).
-  - PostCompact
+  # PostCompact is deliberately ABSENT. It was kept here as a reviewed
+  # exception (#4291: input schema and executePostCompactHooks exist, but the
+  # output union has no hookEventName:R("PostCompact") variant). A live run
+  # settled it: Claude Code rejects the envelope. See removed_exceptions below.
 
 # Mirror HOOK_EVENT_NAME_REVIEWED_EXCEPTIONS in the generated module.
 # Sibling key (not nested under the list): a sequence cannot carry a mapping.
-events_with_hook_specific_output_reviewed_exceptions:
+# Empty: the only entry (PostCompact) was removed on a live run.
+events_with_hook_specific_output_reviewed_exceptions: []
+
+# Entries removed from events_with_hook_specific_output on a live run. Kept as
+# a record so nobody re-adds them on schema or documentation grounds alone.
+events_with_hook_specific_output_removed:
   - event: PostCompact
     evidence: |
-      Input schema carries hook_event_name:R("PostCompact") and
-      executePostCompactHooks. Output-schema union has no
-      hookEventName:R("PostCompact") among the 22 variants on 2.1.278.
-      Removing the allow-list entry would be a guess; leaving it
-      unreviewed would fail the reverse arbitration arm.
-    source: "issue #4291, binary measure on CC 2.1.278"
+      Live run, CC 2.1.353, 2026-12-20, `claude -p` in a scratch project with
+      fake values. Three PostCompact command hooks in one session that ran
+      /compact (compact_boundary, trigger manual): one returned
+      {"hookSpecificOutput":{"hookEventName":"PostCompact"}}, one the same
+      plus additionalContext, and a control returned the bogus label
+      OrkProbeNotAnEvent. Claude Code's debug log shows all three failing with
+      the same "Hook JSON output validation failed" error. Verdict: REJECTED.
+      Matches the Agent SDK output union (no PostCompact variant) and the
+      hooks reference ("PostCompact hooks have no decision control").
+      No live output changes: no ork hook is registered on PostCompact, and
+      the only envelope the contract allowed there (the label alone, since no
+      key is listed for PostCompact) was already dropped as name-only.
+    source: "hook contract SDK diff probe 4 rerun, CC 2.1.353, 2026-12-20"
+    previously: "reviewed exception, issue #4291, binary measure on CC 2.1.278"
 
 # Per-key contract. `events` is the closed set of events on which CC reads the
 # key. `evidence` quotes the binary verbatim.
@@ -263,16 +276,33 @@ keys:
     # PermissionRequest is NOT listed: that event reads nested decision.behavior
     # (see `decision` key below). A PreToolUse permissionDecision on
     # PermissionRequest is inert (F11 / SC47).
-    events: [PreToolUse, PreModelSwitch]
+    events: [PreToolUse, PreModelSwitch, PreSkillShellCommand]
     evidence: |
       "- `decision` - \"block\" for PostToolUse/Stop/UserPromptSubmit hooks
        (deprecated for PreToolUse, use hookSpecificOutput.permissionDecision
        instead)"
+      PreSkillShellCommand: typed in the Agent SDK's
+      PreSkillShellCommandHookSpecificOutput, and the hooks reference says a
+      hook on this event "can block a command ... but you can't approve or
+      change one". Live run, CC 2.1.353, 2026-12-20, `claude -p` in a scratch
+      project, one skill and session per case, each skill injecting one
+      read-only printf whose output differs from its text:
+        allow: the command ran; allow added nothing.
+        deny:  debug log shows permissionDecision deny with the hook's reason;
+               the command did not run.
+      Verdict: AS DOCUMENTED. The key adds a block path for a skill-injected
+      command and no approve path. An allow on a command that needs approval
+      was not observable in print mode (the permission check refused it
+      before the hook ran), so "cannot approve" rests on the hooks reference
+      plus the allow case adding nothing.
+    source: "hook contract SDK diff probe 2 rerun (cases A, B, D), CC 2.1.353, 2026-12-20"
 
   permissionDecisionReason:
-    events: [PreToolUse, PreModelSwitch]
+    events: [PreToolUse, PreModelSwitch, PreSkillShellCommand]
     evidence: |
       Documented alongside permissionDecision in the PreToolUse field list.
+      PreSkillShellCommand: same live run as permissionDecision; the deny
+      case's reason appeared verbatim in Claude Code's debug log.
 
   decision:
     events: [PermissionRequest]
@@ -315,6 +345,15 @@ keys:
   updatedInput:
     events: [PreToolUse]
     evidence: "Documented in the PreToolUse hookSpecificOutput field list."
+    note: |
+      PreSkillShellCommand is deliberately NOT listed, although the Agent SDK
+      types updatedInput on it. Live run, CC 2.1.353, 2026-12-20 (probe 2
+      case C): a hook that returned only an updatedInput rewrite got
+      "returned permissionDecision: deny (reason: the hook changed the
+      command, which isn't supported here)" in the debug log; the command did
+      not run and the rewritten marker never appeared. Claude Code turns the
+      key into a deny and never applies it. Do not add the pair: a hook that
+      means to block should say deny.
 
   updatedToolOutput:
     events: [PostToolUse, PostToolUseFailure]

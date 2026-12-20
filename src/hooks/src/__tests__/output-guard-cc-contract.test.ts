@@ -28,13 +28,43 @@
  *
  * Every case below FAILS against the pre-2026-08-08 allow-lists.
  */
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, it, expect } from 'vitest';
 import { sanitizeOutput } from '../../bin/output-guard.mjs';
 import {
   EVENTS_WITH_ADDITIONAL_CONTEXT,
   EVENTS_WITH_HOOK_EVENT_NAME,
+  HOOK_EVENT_NAME_REVIEWED_EXCEPTIONS,
+  KEY_EVENTS,
   UNVERIFIED_KEYS,
 } from '../../bin/cc-output-keys.generated.mjs';
+
+// The spec is the source of truth and the generated module is hand-mirrored
+// from it. These helpers read the two lists this file compares, so a sync
+// that lands on one side only fails here instead of drifting.
+const SPEC = readFileSync(join(__dirname, '../../../../spec/cc-output-keys.spec.yml'), 'utf8');
+
+/** Plain `  - Name` entries of a top-level YAML list, comments skipped. */
+function specTopLevelList(key: string): string[] {
+  const lines = SPEC.split('\n');
+  const start = lines.indexOf(`${key}:`);
+  if (start < 0) throw new Error(`spec has no top-level ${key}:`);
+  const out: string[] = [];
+  for (const line of lines.slice(start + 1)) {
+    if (/^\S/.test(line)) break;
+    const m = /^ {2}- (\w+)\s*$/.exec(line);
+    if (m) out.push(m[1]);
+  }
+  return out;
+}
+
+/** The flow-style `events: [...]` list of one key under `keys:`. */
+function specKeyEvents(key: string): string[] {
+  const m = new RegExp(`\\n  ${key}:\\n(?:    #.*\\n)*    events: \\[([^\\]]*)\\]`).exec(SPEC);
+  if (!m) throw new Error(`spec has no keys.${key}.events flow list`);
+  return m[1].split(',').map((e) => e.trim()).filter(Boolean);
+}
 
 /** What a hook returns when it wants to hand feedback back to the model. */
 const withContext = (event: string) => ({
@@ -94,11 +124,19 @@ describe('the guard still strips where CC does NOT read', () => {
   // against the shipped 2.1.228 binary and found to lack the
   // `hook_additional_context` executor marker every real additionalContext
   // consumer carries (see spec/cc-output-keys.spec.yml). Confirms #3321.
-  it('strips additionalContext on PostCompact (settled unsupported, #3321/#3457)', () => {
+  //
+  // 2026-12-20: PostCompact also left EVENTS_WITH_HOOK_EVENT_NAME. A live run
+  // on CC 2.1.353 showed Claude Code rejecting {hookEventName: PostCompact}
+  // with the same validation error as a made-up event name. The guard now
+  // drops the whole envelope under Rule 1 (event does not consume it), so a
+  // PostCompact response can never carry hookSpecificOutput.
+  it('drops hookSpecificOutput on PostCompact (CC rejects the envelope)', () => {
     const out = sanitizeOutput(withContext('PostCompact'), 'PostCompact') as {
-      hookSpecificOutput?: { additionalContext?: string };
+      hookSpecificOutput?: unknown;
+      continue?: boolean;
     };
-    expect(out.hookSpecificOutput?.additionalContext).toBeUndefined();
+    expect(out.hookSpecificOutput).toBeUndefined();
+    expect(out.continue).toBe(true);
   });
 
   it('drops hookSpecificOutput entirely once it is emptied', () => {
@@ -270,7 +308,9 @@ describe('never emits hookSpecificOutput without hookEventName', () => {
   // leave {hookEventName: X} — a named but content-free envelope (#4285
   // second-read LOW). The guard now drops it: the label alone carries no
   // decision for CC to act on.
-  it.each(['PermissionDenied', 'PermissionRequest', 'PostCompact', 'PreModelSwitch'])(
+  // PostCompact used to be in this list; it now fails Rule 1 instead (see the
+  // PostCompact case under 'the guard still strips where CC does NOT read').
+  it.each(['PermissionDenied', 'PermissionRequest', 'PreModelSwitch'])(
     'drops a name-only envelope left behind on %s (additionalContext was the only content)',
     (event) => {
       const result = {
@@ -366,6 +406,24 @@ describe('never emits hookSpecificOutput without hookEventName', () => {
 });
 
 describe('the generated contract is internally coherent', () => {
+  it('EVENTS_WITH_HOOK_EVENT_NAME matches the spec list exactly', () => {
+    expect(new Set(specTopLevelList('events_with_hook_specific_output'))).toEqual(
+      EVENTS_WITH_HOOK_EVENT_NAME
+    );
+  });
+
+  it('HOOK_EVENT_NAME_REVIEWED_EXCEPTIONS matches the spec (empty since PostCompact left)', () => {
+    expect(SPEC).toMatch(/^events_with_hook_specific_output_reviewed_exceptions: \[\]$/m);
+    expect(HOOK_EVENT_NAME_REVIEWED_EXCEPTIONS.size).toBe(0);
+  });
+
+  it.each(['permissionDecision', 'permissionDecisionReason', 'updatedInput'])(
+    'KEY_EVENTS %s matches the spec events list',
+    (key) => {
+      expect(KEY_EVENTS.get(key)).toEqual(new Set(specKeyEvents(key)));
+    }
+  );
+
   it('every additionalContext event also accepts hookSpecificOutput', () => {
     // CC requires hookEventName inside every hookSpecificOutput. An event that
     // reads additionalContext but is missing from the hookEventName list would

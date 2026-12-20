@@ -29,6 +29,11 @@ export const CC_VERSION = '2.1.332';
  * schema union (23 on CC 2.1.332: the 22 on 2.1.278 plus PreSkillShellCommand),
  * plus HOOK_EVENT_NAME_REVIEWED_EXCEPTIONS.
  * The derive script's check mode arbitrates this Set bidirectionally (#4291).
+ *
+ * PostCompact is deliberately ABSENT. It used to be the one reviewed
+ * exception; a live run (CC 2.1.353, 2026-12-20) showed Claude Code rejecting
+ * {hookEventName: 'PostCompact'} with the same validation error as a made-up
+ * event name. See the spec's events_with_hook_specific_output_removed.
  */
 export const EVENTS_WITH_HOOK_EVENT_NAME = new Set([
   // CC 2.1.278 output-schema union (hookEventName:R("...")):
@@ -57,25 +62,21 @@ export const EVENTS_WITH_HOOK_EVENT_NAME = new Set([
   'UserPromptExpansion',
   'UserPromptSubmit',
   'WorktreeCreate',
-  // Reviewed exception: see HOOK_EVENT_NAME_REVIEWED_EXCEPTIONS.
-  'PostCompact',
 ]);
 
 /**
  * hookEventName events the binary's R("...") extract does NOT name, but the
  * derive script's check mode treats as PROVEN rather than DRIFT.
  *
- * PostCompact (#4291): the input schema carries hook_event_name:R("PostCompact")
- * and executePostCompactHooks, but the output-schema union has no matching
- * hookEventName:R("PostCompact") variant. Removing it would be a guess that
- * the pattern is complete; keeping it without a reviewed exception would fail
- * the reverse arm. Membership here keeps the prior guard behaviour
- * (envelope allowed; additionalContext still stripped per #3457) while naming
- * the ambiguity. Do not add further exceptions on documentation absence alone.
+ * Empty. PostCompact was the only entry (#4291: input schema and
+ * executePostCompactHooks, no output variant). A live run (CC 2.1.353,
+ * 2026-12-20) settled it the other way: Claude Code rejects the envelope, so
+ * it left EVENTS_WITH_HOOK_EVENT_NAME too. No live output changed: no ork
+ * hook is registered on PostCompact, and the only envelope the contract
+ * allowed there (the label alone) was already dropped as name-only. Do not
+ * add an exception on documentation absence or schema shape alone.
  */
-export const HOOK_EVENT_NAME_REVIEWED_EXCEPTIONS = new Set([
-  'PostCompact',
-]);
+export const HOOK_EVENT_NAME_REVIEWED_EXCEPTIONS = new Set([]);
 
 /**
  * Events on which CC reads additionalContext.
@@ -182,11 +183,17 @@ export const ADDITIONAL_CONTEXT_SCHEMA_ACCEPTED = new Set([
 export const KEY_EVENTS = new Map([
   // PermissionRequest removed from permissionDecision* (F11 / SC47): that
   // event answers with nested decision.behavior, not permissionDecision.
-  ['permissionDecision', new Set(['PreToolUse', 'PreModelSwitch'])],
-  ['permissionDecisionReason', new Set(['PreToolUse', 'PreModelSwitch'])],
+  // PreSkillShellCommand added on a live run (CC 2.1.353, 2026-12-20): deny
+  // blocks the skill-injected command, allow adds nothing. It can block, never
+  // approve or rewrite; see the spec's permissionDecision evidence.
+  ['permissionDecision', new Set(['PreToolUse', 'PreModelSwitch', 'PreSkillShellCommand'])],
+  ['permissionDecisionReason', new Set(['PreToolUse', 'PreModelSwitch', 'PreSkillShellCommand'])],
   ['decision', new Set(['PermissionRequest'])],
   ['retry', new Set(['PermissionDenied'])],
   ['worktreePath', new Set(['WorktreeCreate'])],
+  // Not PreSkillShellCommand, although the Agent SDK types it there: Claude
+  // Code turns an updatedInput on that event into a deny and never applies it
+  // (live run, CC 2.1.353, 2026-12-20; spec updatedInput note).
   ['updatedInput', new Set(['PreToolUse'])],
   ['updatedToolOutput', new Set(['PostToolUse', 'PostToolUseFailure'])],
   ['updatedMCPToolOutput', new Set(['PostToolUse'])],
