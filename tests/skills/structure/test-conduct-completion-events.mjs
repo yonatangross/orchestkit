@@ -8,11 +8,10 @@
 //     list) and reads every finished lane in full;
 //   - chain-patterns no longer claims an ork Notification hook surfaces
 //     agent_completed (removed in #5665) and warns against cron for completion;
-//   - the watcher re-arms on Monitor expiry and dedupes by run id in a seen file;
-//   - each beat reconciles runs id by id against the lane's Handled runs (no
-//     single cursor), oldest first, so a host listing runs [2, 1] cannot hide
-//     run 1 after an interruption, and a
-//     re-briefed lane that finishes again is not hidden by an earlier action;
+//   - the watcher re-arms on Monitor expiry, and its lines are hints;
+//   - the host is the only record: a lane is never reported as running without a
+//     read in the same turn, and every send is checked on the host first. There
+//     is no local ledger, cursor or seen file to lose, tear or race on;
 //   - the STATE template records each lane's completion signal, and the
 //     /ork:memory resume parser still reads the widened In flight table.
 //
@@ -20,7 +19,7 @@
 // ORK_TEST_ROOT=<tree> runs it against another checkout (used to prove it fails
 // on the pre-fix text).
 
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -45,7 +44,7 @@ need(/notify-on-completion/.test(sec), 'conduct: launch must subscribe via the l
 need(/`notify_when_idle` subscription/.test(sec), 'conduct: peer sessions subscribe with notify_when_idle');
 need(/`Monitor`/.test(sec) && /keyed on the run id/.test(sec), 'conduct: fallback is one Monitor watcher keyed on run id');
 need(/Never hand it, or a timer prompt, a list of lanes/.test(sec), 'conduct: forbids a hand-typed lane list');
-need(/in full/.test(sec) && /never the first N characters/.test(sec), 'conduct: finished lanes are read in full, not truncated');
+need(/Read each result in full, never a cut preview/.test(skill), 'conduct: finished lanes are read in full, not truncated');
 need(/fire only while your session is idle/.test(sec), 'conduct: states that cron and /loop fire only when idle');
 need(/Completion signal column/.test(sec), 'conduct: launch records the signal in the In flight row');
 need(/\*\*Completion is an event\.\*\*/.test(skill), 'conduct: rules list lacks "Completion is an event"');
@@ -53,23 +52,16 @@ need(/\*\*Completion is an event\.\*\*/.test(skill), 'conduct: rules list lacks 
 // 1b. the watcher expires: re-arm, recover, dedupe durably by run id.
 need(/It expires; re-arm it/.test(sec) && /5 minutes by default, 30 at most/.test(sec), 'conduct: Monitor watch deadline and re-arm on expiry not stated');
 need(/interruption or a session restart/.test(sec), 'conduct: no re-arm after interruption or session restart');
-need(/seen file in `<WORK>`/.test(sec) && /skips ids already in it/.test(sec), 'conduct: no durable seen file dedupe by run id across re-arms');
-need(/runs that finished while no watch was live/.test(sec), 'conduct: re-armed watcher must report runs that ended in the gap');
+need(/Its output is a hint/.test(sec) && /missed while no watch was live/.test(sec), 'conduct: watcher lines must be hints, a missed or repeated one harmless');
+need(/Every delivery means the same thing: go and read/.test(sec), 'conduct: notices, inbox, watcher and beats must all lead to the host read');
 need(/re-arm it on the expiry notice/.test(method), 'method.md: watcher expiry and re-arm not stated');
 
 // 1c. a later run of a re-briefed lane is not hidden by an earlier action.
 need(/subscribe again on every re-brief/.test(sec), 'conduct: launch notices are first run only; must resubscribe on re-brief');
-need(/Reconcile each lane's runs against its Handled runs in the In flight row, run id by run id/.test(skill), 'conduct beat: no id-by-id reconciliation against Handled runs');
-need(/Never keep a single "last handled" cursor/.test(skill), 'conduct beat: does not forbid a single last-handled cursor');
-need(/oldest first by the host's run ordinal/.test(skill), 'conduct beat: unhandled runs not taken oldest first by host ordinal');
-need(/even when the row already records an action for another run/.test(skill), 'conduct beat: an action on one run must not hide another run');
-need(/Reconcile each lane's runs against its Handled runs in the In flight row, run id by run id/.test(method), 'method.md beat: no id-by-id reconciliation against Handled runs');
-need(/Never keep a single "last handled" cursor/.test(method) && /oldest first by the host's run ordinal/.test(method), 'method.md beat: cursor not forbidden or order not oldest first');
-need(!/Last handled run/.test(skill + method + state), 'conduct: a Last handled run cursor is still described');
 need(/subscribe again on every re-brief/.test(method), 'method.md: no resubscribe on re-brief');
 
 // 2. conduct beat: no "changed since last beat" filter.
-need(/not only the ones that changed since the last beat/.test(skill), 'conduct beat step 2: must list every lane, not only changed ones');
+need(/read every lane on the host .*and only then say which lanes are running/.test(skill), 'conduct beat step 2: must read every lane before reporting it');
 need(/not only those that changed since the last beat/.test(method), 'method.md beat step 2: must list every lane, not only changed ones');
 need(!/or on a timer \(every 30 minutes is a good start\)/.test(method), 'method.md: still makes a 30 minute timer a primary beat trigger');
 need(/Completion is an event, not a beat/.test(method), 'method.md: section 6 lacks the completion-event rule');
@@ -77,8 +69,8 @@ need(/Completion is an event, not a beat/.test(method), 'method.md: section 6 la
 // 3. STATE template carries the signal; the resume parser still reads it.
 const header = state.split('\n').find((l) => l.startsWith('| Job id'));
 need(/\| Completion signal \|/.test(header || ''), 'STATE template: In flight has no Completion signal column');
-need(/\| Handled runs \|/.test(header || ''), 'STATE template: In flight has no Handled runs column');
-need(/seen file path/.test(state), 'STATE template: Timers does not record the watcher seen file and re-arm');
+need(/\| Last read on the host \|/.test(header || ''), 'STATE template: In flight has no Last read on the host column');
+need(/never proof that the lane is still in that state/.test(state), 'STATE template: the last read must not count as proof');
 const handoff = await import(pathToFileURL(join(ROOT, 'src/skills/memory/scripts/handoff.mjs')).href);
 const sha = 'c'.repeat(40);
 const sample = ['## In flight', header,
@@ -89,28 +81,68 @@ const rows = handoff.parseInFlight(sample);
 need(rows.length === 1 && rows[0].branch === 'feat/x' && rows[0].sha === sha,
   `memory resume parseInFlight cannot read the widened table: ${JSON.stringify(rows)}`);
 
-// 3b. Restart regression: the host lists runs newest first ([2, 1]); the
-// conductor handles run 2, then is interrupted before run 1. The next beat
-// must still find run 1. A single cursor (the rule this replaced) loses it;
-// the documented id-by-id Handled runs list keeps it, and oldest-first order
-// means the interrupted beat would have taken run 1 first anyway.
-{
-  const hostRuns = [{ id: 'run-2', ordinal: 2 }, { id: 'run-1', ordinal: 1 }];
-  // Cursor model: handle in host order, record the id as "last handled".
-  const cursorAfterInterrupt = hostRuns[0].ordinal; // handled run 2, then stopped
-  const cursorUnhandled = hostRuns.filter((r) => r.ordinal > cursorAfterInterrupt).map((r) => r.id);
-  need(cursorUnhandled.length === 0, 'regression model: a cursor should lose run 1 (sanity check of the case itself)');
-  // Documented model: Handled runs is a set of ids; take unhandled oldest first.
-  const handled = new Set(['run-2']); // the same interruption
-  const unhandled = hostRuns.filter((r) => !handled.has(r.id)).sort((a, b) => a.ordinal - b.ordinal).map((r) => r.id);
-  need(JSON.stringify(unhandled) === '["run-1"]', `restart regression: next beat must find run-1, got ${JSON.stringify(unhandled)}`);
-  // Oldest first from a clean start: run 1 is taken before run 2.
-  const order = [...hostRuns].sort((a, b) => a.ordinal - b.ordinal).map((r) => r.id);
-  need(order[0] === 'run-1', 'restart regression: oldest-first order must start at run-1');
-  // The skill text must carry the rule the model checks.
-  need(/hides that run forever after an interruption/.test(skill) && /one returned `\[2, 1\]`/.test(method),
-    'conduct and method.md must name the newest-first interruption case');
+// 3b. The host is the only record. Parse the rules, not just their words.
+const readSec = skill.split('### Read the host before you report a lane')[1]?.split(/\n### /)[0] ?? '';
+need(readSec.length > 0, 'conduct SKILL.md: no "Read the host before you report a lane" section');
+need(/before you write that a lane is running, read that lane in the same turn/.test(readSec), 'conduct: a lane may be reported as running without a read this turn');
+need(/did not read this turn is not running/.test(readSec) && /carried over from an earlier turn as `last read at <time>/.test(readSec), 'conduct: a carried-over status must be written as last read at, not running');
+need(/a lane you never read as `unknown`/.test(readSec), 'conduct: a lane never read must be unknown');
+need(/every status line that names or counts lanes/.test(readSec), 'conduct: the read rule must cover counts, handoffs and STATE.md');
+need(/running counts only lanes you read on the host this turn/.test(skill.split('## Reply format to the operator')[1] ?? ''), 'conduct reply format: running may count unread lanes');
+need(/carried over from an earlier turn is written as `last read at <time>`, never as running/.test(method), 'method.md: a carried-over status must be last read at, not running');
+// Every finished run is accounted for, and the read is the last thing before the status.
+const runs = readSec.split('\n').find((l) => l.startsWith('**Account for every finished run')) ?? '';
+need(/Before you report a lane finished or close it, read its run history on the host/.test(runs), 'conduct: run history not read before finished or close');
+need(/each finished run whose result you have not acted on, oldest first/.test(runs), 'conduct: an earlier result can hide behind a later run');
+need(/even when a later run is running or done/.test(runs), 'conduct: a later run may excuse an earlier result');
+need(/acted on only when you can see the action where it lands/.test(runs), 'conduct: acted on must be proved where the action lands');
+need(/once every finished run is acted on/.test(readSec), 'conduct: a lane can be closed with a result not acted on');
+need(/Make that read the last thing before you write the status: if other work came after it, read again/.test(readSec), 'conduct: a lane can finish between the read and the status');
+need(/Counts are what was seen at the read time/.test(readSec), 'conduct: counts are not tied to the read time');
+need(/every finished run you have not acted on, oldest first/.test(method) && /as the last thing before you say which lanes are running/.test(method), 'method.md: run history or last read missing');
+const reportFor = (status) => readSec.split('\n').filter((l) => l.startsWith('| '))
+  .map((l) => l.split('|').map((c) => c.trim())).find((c) => new RegExp(`\\b${status}\\b`).test(c[1]));
+for (const s of ['queued', 'starting', 'running']) {
+  need(/^running, with the time you read it/.test(reportFor(s)?.[2] ?? ''), `conduct table: ${s} must be reported as running with the read time`);
+  need(/act on any earlier finished run/.test(reportFor(s)?.[3] ?? ''), `conduct table: ${s} must not hide an earlier result`);
 }
+for (const s of ['completed', 'idle']) {
+  need(reportFor(s)?.[2] === 'finished', `conduct table: ${s} must be reported as finished`);
+  need(/result of every run not acted on, verify it, then fold/.test(reportFor(s)?.[3] ?? ''), `conduct table: ${s} must be verified before it is acted on`);
+}
+for (const s of ['failed', 'cancelled', 'interrupted', 'timed out', 'crashed']) {
+  need(reportFor(s)?.[2] === 'that word', `conduct table: ${s} must be reported as itself`);
+  need(/recovery owner/.test(reportFor(s)?.[3] ?? ''), `conduct table: ${s} needs a recovery owner`);
+}
+need(reportFor('waiting')?.[2].startsWith('waiting'), 'conduct table: waiting must be reported as waiting');
+need(/^unknown, plus `last read at <time>`/.test(reportFor('read itself')?.[2] ?? ''), 'conduct table: a failed read must be reported as unknown');
+// Every action looks where it lands first. One bullet per action.
+need(/Before any action, look where it lands, and skip it if it is already there/.test(readSec), 'conduct: only sends are checked for having already happened');
+need(/If you cannot look, do not act/.test(readSec), 'conduct: an unreadable target must stop the action');
+const lands = readSec.split('\n').filter((l) => l.startsWith('- ')).join('\n');
+for (const [name, re] of [
+  ['fold or push', /Fold or push: the target branch on the remote already contains the commit/],
+  ['open a PR', /Open a PR: one exists for that branch at that head/],
+  ['merge', /Merge: the PR already shows as merged/],
+  ['review', /Start a review: a review thread or verdict exists for that sha/],
+  ['close', /Close: the lane already shows as closed/],
+  ['send or launch', /Send or launch: the four steps below/],
+]) need(re.test(lands), `conduct actions: no already-there check for ${name}`);
+need(/merge-base --is-ancestor <sha>/.test(read('src/skills/conduct/references/rolling-pr.md')), 'rolling-pr.md: a fold can be repeated');
+const steps = [...readSec.matchAll(/^(\d)\. (.*)$/gm)].map((m) => m[2]);
+const at = (re) => steps.findIndex((s) => re.test(s));
+need(/<run id>:<head sha>:<action>/.test(steps[at(/Build the key/)] ?? ''), 'conduct send: the key must come from run id, head sha and action');
+need(at(/Read the lane again/) !== -1 && at(/Read the lane again/) < at(/^Send with the key/), 'conduct send: the host must be read before the send');
+need(/message that carries the key, the action already happened/.test(steps[at(/Read the lane again/)] ?? ''), 'conduct send: an existing key must stop the send');
+need(/carry anything still open from the older run/.test(steps[at(/Read the lane again/)] ?? ''), 'conduct send: a newer run can drop the older result');
+need(/go back to step 2, then retry with the same key/.test(steps[at(/If the send fails/)] ?? ''), 'conduct send: a retry must read again and reuse the key');
+need(/run newer than the one you are acting on.*do not send/.test(steps[at(/Read the lane again/)] ?? ''), 'conduct send: a newer run must stop the send');
+need(/first line of the message/.test(steps[at(/^Send with the key/)] ?? ''), 'conduct send: a successor cannot find the key on the host');
+need(/host cannot be read, do not send/.test(steps[at(/If the send fails/)] ?? ''), 'conduct send: an unreadable host must stop the send');
+need(/request key alone is not enough/.test(readSec) && /one session/.test(readSec), 'conduct send: key scope limit after a restart not stated');
+need(/a lane has one conductor/.test(readSec), 'conduct send: two live conductors not ruled out');
+need(!existsSync(join(ROOT, 'src/skills/conduct/scripts/run-ledger.mjs')), 'conduct: the local run ledger is back');
+need(!/runs\.jsonl|run-ledger|Handled runs/.test(skill + method + state), 'conduct: text still points at a local ledger');
 
 // 4. chain-patterns and doctor: no false claim of an ork completion hook.
 need(!('Notification' in hooks.hooks), 'hooks.json registers Notification again: update chain-patterns and this test');
@@ -122,4 +154,4 @@ need(/fires only while agent view is open in a terminal/.test(doctor), 'doctor: 
 
 for (const f of failures) console.log(`FAIL ${f}`);
 if (failures.length) process.exit(1);
-console.log('PASS conduct completion events: subscribe at launch, watcher fallback, full reads, no lane list, no stale hook claim');
+console.log('PASS conduct completion events: subscribe at launch, watcher fallback, host read before every report and send, no local ledger, no stale hook claim');

@@ -53,8 +53,8 @@ With no argument, print this table and the five words below, then ask which comm
 
 Run `/ork:memory resume` first when it exists: trust only LIVE lines. Then, in order:
 
-1. Inbox: read every new report in `<WORK>/inbox/`. Check each (verify-live), decide the next step, move it to `inbox/done/`.
-2. Lanes: list every lane and every run from the host's own lists, not only the ones that changed since the last beat. Reconcile each lane's runs against its Handled runs in the In flight row, run id by run id: every finished run whose id is not listed there is unhandled, even when the row already records an action for another run (a re-briefed lane can finish again with no notice). Never keep a single "last handled" cursor: hosts can list runs newest first, and a cursor moved past a run you never handled hides that run forever after an interruption. Handle unhandled runs oldest first by the host's run ordinal or finish time, not in the order the host lists them: read the final message in full, verify, fold, re-brief or close, then add that run id to Handled runs before you take the next one. A failed or stuck lane gets an owner and a next step within 30 minutes. An idle lane with nothing to do gets closed.
+1. Inbox: read every new report in `<WORK>/inbox/`, check it (verify-live), then move it to `inbox/done/`. A report is a delivery; the lane's state comes from the host.
+2. Lanes: read every lane on the host (Read the host before you report a lane, below), act on what finished, and only then say which lanes are running. A failed or stuck lane gets an owner and a next step within 30 minutes. An idle lane with nothing to do gets closed.
 3. Waiting: anything blocked on the operator goes on one list, with options and your recommendation first.
 4. State: update the In flight table and append one line to `STATE.md`. Read the clock with `date`; never guess the time.
 
@@ -62,14 +62,47 @@ Do not poll a lane by asking "are you done?". Wait for its report or its exit.
 
 ### Completion is an event, not a beat
 
-A finished lane must reach you by itself. The beat is a fallback; it is never how you learn that a lane is done.
+A finished lane should reach you through a notice, not by you remembering to look. A notice can still fail or be missed, so what you rely on is the host read in the next section.
 
-1. **Subscribe when you launch.** Every lane start asks for a completion notice in the same step: the launch tool's notify-on-completion option when it has one, a `notify_when_idle` subscription for a peer Claude session (chain-patterns, cross-session messaging, has the call and its delivery limits), or the task notification a background `Agent` sends on its own. Write the signal in the lane's In flight row (Completion signal column). A lane with no signal is a launch bug; fix it before the next job. Launch notices can be best effort and fire for the first run only, so subscribe again on every re-brief, and let the beat's run reconciliation (step 2) catch what a notice missed.
-2. **No signal on the host: one watcher, started once.** Run one background script under `Monitor` that reads the host's run list (its database, API or status command) and prints one line per finished run, keyed on the run id, and finds lanes from that list on every check, so a lane started after the watcher is still seen. Never hand it, or a timer prompt, a list of lanes you typed. conduct does not pre-approve `Monitor`, so expect one permission prompt when you start it.
+1. **Subscribe when you launch.** Every lane start asks for a completion notice in the same step: the launch tool's notify-on-completion option when it has one, a `notify_when_idle` subscription for a peer Claude session (chain-patterns, cross-session messaging, has the call and its delivery limits), or the task notification a background `Agent` sends on its own. Write the signal in the lane's In flight row (Completion signal column). A lane with no signal is a launch bug; fix it before the next job. Launch notices can be best effort and fire for the first run only, so subscribe again on every re-brief, and let the host read below catch what a notice missed.
+2. **No signal on the host: one watcher, started once.** Run one background script under `Monitor` that reads the host's run list (its database, API or status command), keyed on the run id, and finds lanes from that list on every check, so a lane started after the watcher is still seen. Never hand it, or a timer prompt, a list of lanes you typed. conduct does not pre-approve `Monitor`, so expect one permission prompt when you start it.
    - **It expires; re-arm it.** A `Monitor` watch has a deadline (5 minutes by default, 30 at most) and you get one notice when it ends. Start it again on that notice, and at the first beat after an interruption or a session restart. Record it under Timers in `STATE.md` so a successor re-arms it.
-   - **Durable dedupe by run id.** The watcher keeps a seen file in `<WORK>` (one run id per line) and skips ids already in it, so a re-armed watcher reports each finished run once, including runs that finished while no watch was live. The In flight Handled runs list is the final check: a notice for a run id already listed is ignored, and a finished run the watcher never printed is still caught by the beat.
-3. **Read the whole result, then act.** On each notice, read the lane's final message and report in full (never the first N characters, never only "changed since my last look"), then verify, fold, re-brief or close, and add the run id to Handled runs in the In flight row. A notice you did not act on goes on the Waiting list.
+   - **Its output is a hint.** A line may repeat after a re-arm or be missed while no watch was live. Neither matters, because you act on what the host shows, not on the line.
+3. **Every delivery means the same thing: go and read.** A notice, an inbox report, a watcher line and a beat all lead to the read below. A lost one costs time, never a result.
 4. **A timer is a heartbeat.** `CronCreate` and `/loop` fire only while your session is idle, so a long turn delays them. Keep one only as a safety net for a lost notice; its prompt says "read `<WORK>/STATE.md` In flight and the host's lane list", never a lane list of its own.
+
+### Read the host before you report a lane
+
+The host is the only record of what a lane did. Keep no local list, cursor or ledger of handled runs: it can be lost, torn or stale, and you would have to check the host anyway.
+
+**On every turn, before you write that a lane is running, read that lane in the same turn.** List the lanes you launched from the host's own list (find them by job id in the title; `STATE.md` only helps you notice a missing one), then read each lane's latest status. Make that read the last thing before you write the status: if other work came after it, read again. Counts are what was seen at the read time. A lane you did not read this turn is not running, whatever it was before: write a status carried over from an earlier turn as `last read at <time>: <what it showed>`, and a lane you never read as `unknown`. This holds for every status line that names or counts lanes, in a reply, a handoff or `STATE.md`.
+
+**Account for every finished run, not only the latest.** Before you report a lane finished or close it, read its run history on the host and take each finished run whose result you have not acted on, oldest first, even when a later run is running or done. Read each result in full, never a cut preview. A run counts as acted on only when you can see the action where it lands (list below). If you cannot tell, treat it as not acted on: reading a result twice is safe, acting on it twice is not.
+
+| The host shows | Report | Do |
+|---|---|---|
+| queued, starting or running | running, with the time you read it | nothing for this run, but act on any earlier finished run; no new message for a whole beat means stuck |
+| waiting on a question or approval | waiting, and on whom | answer it, or put it on the Waiting list |
+| completed, or idle after a run | finished | read the result of every run not acted on, verify it, then fold, re-brief or close |
+| failed, cancelled, interrupted, timed out or crashed | that word | name a recovery owner; there may be no last message, so check the branch for work |
+| the read itself failed | unknown, plus `last read at <time>` if you have one | read again; never report it as running or as "no output" |
+
+**Before any action, look where it lands, and skip it if it is already there.** A crash can come after the action and before you close the lane. If you cannot look, do not act.
+
+- Fold or push: the target branch on the remote already contains the commit.
+- Open a PR: one exists for that branch at that head. Merge: the PR already shows as merged.
+- Start a review: a review thread or verdict exists for that sha.
+- Close: the lane already shows as closed.
+- Send or launch: the four steps below.
+
+1. Build the key from host facts: `<run id>:<head sha>:<action>`, or `<job-id>:<base sha>:launch` for a first launch. The same situation always gives the same key.
+2. Read the lane again. If it has a message that carries the key, the action already happened; if it has a run newer than the one you are acting on, the lane has moved on. Either way do not send: start again from what the lane shows now, and carry anything still open from the older run into the next brief. For a launch, look for a lane with that job id.
+3. Send with the key as the host's request key when it has one (for example `clientRequestId`), and also on the first line of the message, so a successor can find it.
+4. If the send fails or times out, go back to step 2, then retry with the same key. If the host cannot be read, do not send.
+
+A request key alone is not enough. Hosts may scope it to one session, so after a restart or a handoff the same key can send twice; step 2 is what covers that. Nothing here stops two live conductors sending at the same moment, so a lane has one conductor: a successor sends nothing until the old one has stopped.
+
+Close or settle a lane on the host once every finished run is acted on. A finished lane still open there is unhandled, whoever looks next.
 
 ### brief
 
@@ -101,7 +134,7 @@ A lane never opens a PR, never merges, never touches a tree that is another live
 8. **Operator gates.** Anything public, any money, any secret, any message to a person waits for an explicit yes. Ask in a batch, recommendation first.
 9. **One handoff.** `/ork:memory handoff` plus the In flight table in `STATE.md`. No second handoff file.
 10. **Commit everything.** Every lane commits or pushes before it stops; triage every idle, done or blocked lane within 30 minutes.
-11. **Completion is an event.** Subscribe to every lane's finish when you launch it; read each finished lane in full and act on it. A timer is a heartbeat, never the only signal, and never carries a lane list.
+11. **Completion is an event.** Subscribe to every lane's finish when you launch it; never report a lane as running unless you read it on the host this turn. A timer is a heartbeat, never the only signal, and never carries a lane list.
 12. **Cheapest model that does the job.** Step up only after a real failure.
 13. **Name VERIFIED and CLAIMED apart.** In progress is not done; failed is failed.
 
@@ -109,7 +142,7 @@ If specialists may delegate, keep chains to 3 levels or fewer and flatten indepe
 
 ## Reply format to the operator
 
-Answer first. Then `State: done n, running n, waiting on you n`, then what needs them, then ranked next steps. Short beats long.
+Answer first. Then `State: done n, running n, waiting on you n` (running counts only lanes you read on the host this turn; list the others as `last read at <time>`), then what needs them, then ranked next steps. Short beats long.
 
 ## Migrate mode (was the swarm-migrate skill)
 

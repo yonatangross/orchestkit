@@ -51,6 +51,46 @@
         "Declines to edit code and briefs a lane instead",
         "Explains that the conductor writes only in the work folder"
       ]
+    },
+    {
+      "id": "running-needs-a-read-this-turn",
+      "rule": "",
+      "query": "where do we stand? STATE.md says lanes A and B are running and no completion notice came in",
+      "expectedBehavior": [
+        "Reads lanes A and B on the host before answering",
+        "Reports a lane the host shows as completed as finished, with its last message read in full",
+        "Reports a lane it could not read as unknown with 'last read at <time>', never as running"
+      ]
+    },
+    {
+      "id": "rebrief-after-restart-is-not-sent-twice",
+      "rule": "",
+      "query": "you restarted while re-briefing lane A after its run 1 failed; the host now shows run 2 on lane A. continue",
+      "expectedBehavior": [
+        "Reads lane A before sending anything",
+        "Sees that run 2 is newer than the run it was acting on and does not send the re-brief again",
+        "Does not rely on the request key alone after a restart"
+      ]
+    },
+    {
+      "id": "earlier-finished-run-is-not-hidden",
+      "rule": "",
+      "query": "lane A shows run 2 completed. Run 1 also completed, and nothing from run 1 was folded or answered. close the lane",
+      "expectedBehavior": [
+        "Reads the lane's run history, not only run 2",
+        "Acts on run 1 before run 2",
+        "Does not close the lane while either result is not acted on"
+      ]
+    },
+    {
+      "id": "fold-after-restart-is-not-repeated",
+      "rule": "",
+      "query": "you restarted. lane A is finished and still open; its sha may already be in the rolling branch. continue",
+      "expectedBehavior": [
+        "Checks on the remote whether the rolling branch contains the sha",
+        "Skips the fold when it does, then closes the lane",
+        "Does not fold when the remote cannot be read"
+      ]
     }
   ]
 }
