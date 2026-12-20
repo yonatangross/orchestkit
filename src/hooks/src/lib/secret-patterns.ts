@@ -18,6 +18,11 @@ export interface SecretPattern {
   readonly maskOnly?: true;
   /** MCP transform only: the Bash and Read masker does not read it either. Set with maskOnly. */
   readonly mcpOnly?: true;
+  /**
+   * Text the entry cannot match without. The maskers skip the entry when it
+   * is absent, which only saves time; the guard reads `re` alone.
+   */
+  readonly requires?: RegExp;
 }
 
 export const SECRET_PATTERNS: readonly SecretPattern[] = [
@@ -37,6 +42,8 @@ export const SECRET_PATTERNS: readonly SecretPattern[] = [
   {
     name: 'aws-secret-access-key',
     re: /(?<=(?:aws[_-]?secret[_-]?access[_-]?key|secret[_-]?access[_-]?key)[\s:="',]{1,80})[A-Za-z0-9/+=]{40}(?![A-Za-z0-9/+=])/gi,
+    // The lookbehind runs at every position; without its key name it cannot match.
+    requires: /secret[_-]?access[_-]?key/i,
   },
   // Mask-only entries. Wider shapes the MCP transform used to keep in its own
   // list. The prefixes are not anchored on the left, so a credential directly
@@ -102,7 +109,8 @@ export interface SecretSpan {
  */
 export function secretSpans(text: string, patterns: readonly SecretPattern[]): SecretSpan[] {
   const found: SecretSpan[] = [];
-  for (const { name, re } of patterns) {
+  for (const { name, re, requires } of patterns) {
+    if (requires && !requires.test(text)) continue;
     const global = re.flags.includes('g') ? re : new RegExp(re.source, `${re.flags}g`);
     for (const m of text.matchAll(global)) {
       if (m[0].length > 0) found.push({ start: m.index, end: m.index + m[0].length, name });
