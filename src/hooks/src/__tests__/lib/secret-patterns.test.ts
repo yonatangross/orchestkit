@@ -41,12 +41,17 @@ const MASKER_SHAPES: ReadonlyArray<readonly [string, string, string]> = [
   ['an AWS key id after letters', `SSS${aws}`, aws],
   ['a GitHub token after letters', `token${github}`, github],
   ['a Slack token followed by an underscore', `${FAKE_SLACK_BOT_TOKEN}_note`, FAKE_SLACK_BOT_TOKEN.slice(-10)],
-  ['a JWT whose second part is not a header', `t=${jwt}`, jwt],
 ];
 // Shapes only an MCP-only entry matches: the MCP transform reads these.
 const MCP_ONLY_SHAPES: ReadonlyArray<readonly [string, string, string]> = [
   ['a short sk- key', `key sk-${'Ab3_'.repeat(6)} end`, `sk-${'Ab3_'.repeat(6)}`],
   ['an Authorization header value', `Authorization: Bearer ${'Zx9'.repeat(8)}`, 'Zx9'.repeat(8)],
+  ['a JWT whose second part is not a header', `t=${jwt}`, jwt],
+  ['a Bearer value on the next line', `Bearer\n${'Zx9'.repeat(8)}`, 'Zx9'.repeat(8)],
+  ['a bearer value after a CRLF', `bearer\r\n${'Zx9'.repeat(8)}`, 'Zx9'.repeat(8)],
+  ['an authorization value indented on the next line', `authorization:\n  ${'Zx9'.repeat(8)}`, 'Zx9'.repeat(8)],
+  ['an Authorization= value on the next line', `Authorization=\n${'Zx9'.repeat(8)}`, 'Zx9'.repeat(8)],
+  ['a GitHub token whose body ends in another prefix, then an underscore', `${github.slice(0, 37)}gh${'p'}_end`, github.slice(4, 37)],
 ];
 const MASK_ONLY_SHAPES = [...MASKER_SHAPES, ...MCP_ONLY_SHAPES];
 // File names and code that Read, Grep and Glob return: the Bash and Read masker leaves them alone.
@@ -54,6 +59,7 @@ const PATHS_AND_CODE: ReadonlyArray<readonly [string, string]> = [
   ['a handler file name', 'src/auth/bearer-token-validation-handler.ts'],
   ['a metadata file name', 'config/authorization-server-metadata.json'],
   ['a header built from a call', 'Authorization: getAccessTokenFromStorage()'],
+  ['a member chain in code', 'return this.keyJsonParsers.registryEntries.resolveAllPending();'],
   ['a package name', `pip install s${'k'}-learn-preprocessing-pipeline-v2`],
 ];
 
@@ -109,6 +115,7 @@ describe('lib/secret-patterns', () => {
     expect(MASKER_SECRET_PATTERNS.map((p) => p.name)).not.toContain('bearer-token');
     expect(MASKER_SECRET_PATTERNS.map((p) => p.name)).not.toContain('sk-key');
     expect(MASKER_SECRET_PATTERNS.map((p) => p.name)).not.toContain('private-key-header');
+    expect(MASKER_SECRET_PATTERNS.filter((p) => p.name === 'jwt').every((p) => !p.maskOnly)).toBe(true);
     expect(SECRET_PATTERNS.filter((p) => p.mcpOnly && !p.maskOnly)).toEqual([]);
   });
 
@@ -126,6 +133,8 @@ describe('lib/secret-patterns', () => {
   const skBody = `${'Ab3_'.repeat(6)}`;
   const UNION_CASES: ReadonlyArray<readonly [string, string, readonly string[]]> = [
     ['two GitHub tokens glued together', `${github}${github2}`, [github.slice(-12), github2.slice(-12)]],
+  ];
+  const MCP_UNION_CASES: ReadonlyArray<readonly [string, string, readonly string[]]> = [
     ['a GitHub token glued to a JWT', `${github}${jwt}`, [github.slice(-12), jwt.slice(-12)]],
     ['a JWT glued after a GitHub token in a header', `Bearer ${github}${jwt}`, [github.slice(-12), jwt.slice(-12)]],
   ];
@@ -135,6 +144,7 @@ describe('lib/secret-patterns', () => {
   });
   test.each([
     ...UNION_CASES,
+    ...MCP_UNION_CASES,
     ['a header value made of a GitHub token and an sk- key', `Bearer ${github}s${'k'}-${skBody}`, [github.slice(-12), skBody]],
   ] as ReadonlyArray<readonly [string, string, readonly string[]]>)('the MCP transform masks %s', (_label, text, secrets) => {
     const padded = `${'P'.repeat(1500)} ${text} ${'Q'.repeat(1500)}`;

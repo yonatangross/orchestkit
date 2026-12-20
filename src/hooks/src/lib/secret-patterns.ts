@@ -67,16 +67,23 @@ export const SECRET_PATTERNS: readonly SecretPattern[] = [
     name: 'jwt',
     re: /(?<![A-Za-z0-9_-])[A-Za-z0-9_-]+(?=\.)(?<=eyJ[A-Za-z0-9_-]{8,})\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}(?![A-Za-z0-9_-])/g,
     maskOnly: true,
+    // Member chains in code match the same shape, so only the MCP transform reads it.
+    mcpOnly: true,
   },
+  // The GitHub token shape the MCP transform used before the lists were
+  // shared. Read beside the entry above, it still covers a token whose body
+  // ends in another token prefix.
+  { name: 'github-token-run', re: /gh[pousr]_[A-Za-z0-9]{36,}(?![A-Za-z0-9])/g, maskOnly: true, mcpOnly: true },
   // A private key header on its own, as the MCP transform matched it before
   // the lists were shared. Source code names this header, so the Bash and
   // Read masker keeps reading only the header-plus-body entry above.
   { name: 'private-key-header', re: /-{5}BEGIN (?:RSA |EC |OPENSSH |DSA |PGP )?PRIVATE KEY-{5}/g, maskOnly: true, mcpOnly: true },
-  // The value must follow a space, a colon or an equals sign, and only spaces
-  // and tabs may sit around the separator, so the pattern stays linear.
+  // The value follows whitespace, or a colon or an equals sign with optional
+  // whitespace around it, on the same line or the next. Each branch has one
+  // run of whitespace before a fixed character, so the pattern stays linear.
   {
     name: 'bearer-token',
-    re: /\b(?:authorization|bearer)\b(?:[ \t]*[:=][ \t]*|[ \t]+)[A-Za-z0-9._-]{20,}/gi,
+    re: /\b(?:authorization|bearer)\b(?:\s*[:=]\s*|\s+)[A-Za-z0-9._-]{20,}/gi,
     maskOnly: true,
     mcpOnly: true,
   },
