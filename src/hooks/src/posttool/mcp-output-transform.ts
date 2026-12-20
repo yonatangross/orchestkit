@@ -58,7 +58,7 @@ import { bufferWrite } from '../lib/analytics-buffer.js';
 import { join } from 'node:path';
 import { NOOP_CTX } from '../lib/context.js';
 import { stashOriginal, buildPointer, stashSecretResult, buildSecretPointer } from '../lib/headroom-store.js';
-import { SECRET_PATTERNS as SHARED_SECRET_PATTERNS } from '../lib/secret-patterns.js';
+import { SECRET_PATTERNS as SHARED_SECRET_PATTERNS, maskSpans, secretSpans } from '../lib/secret-patterns.js';
 
 // -----------------------------------------------------------------------------
 // Configuration
@@ -187,8 +187,9 @@ const PHONE_RE =
 
 /**
  * High-confidence secret shapes: the shared list in lib/secret-patterns.ts,
- * every entry including the mask-only ones, so the MCP transform and the Bash
- * and Read masker match the same formats (by construction, one list). A match
+ * every entry including the mask-only and MCP-only ones, so the MCP transform
+ * reads the same list as the secret guard and the Bash and Read masker (by
+ * construction, one list; each of those reads a subset). A match
  * routes the FULL result to a 0600 file under the session temp dir (#4510)
  * when mcp_keep_secret_results is on, and scrubs the head and tail that reach
  * the transcript via `scrubSecrets`. The g flag is dropped so test() keeps no
@@ -266,11 +267,8 @@ const CREDENTIAL_PARAM_RE =
  * only ever sees this scrubbed view.
  */
 function scrubSecrets(text: string): string {
-  let out = text;
-  for (const re of SECRET_PATTERNS) {
-    const flags = re.flags.includes('g') ? re.flags : `${re.flags}g`;
-    out = out.replace(new RegExp(re.source, flags), '[REDACTED:credential]');
-  }
+  // Every match on the original text, masked as one union (lib/secret-patterns.ts).
+  const out = maskSpans(text, secretSpans(text, SHARED_SECRET_PATTERNS), () => '[REDACTED:credential]');
   return maskCredentialPairs(out.replace(CREDENTIAL_PARAM_RE, '$1[REDACTED:credential]'));
 }
 

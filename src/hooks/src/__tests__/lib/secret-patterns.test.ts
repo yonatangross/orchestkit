@@ -8,9 +8,10 @@
  */
 
 import { describe, test, expect } from 'vitest';
-import { SECRET_PATTERNS, GUARD_SECRET_PATTERNS } from '../../lib/secret-patterns.js';
+import { SECRET_PATTERNS, GUARD_SECRET_PATTERNS, MASKER_SECRET_PATTERNS } from '../../lib/secret-patterns.js';
 import { maskSecrets } from '../../posttool/secret-handler.js';
-import { looksSecretBearing } from '../../posttool/mcp-output-transform.js';
+import { looksSecretBearing, mcpOutputTransform } from '../../posttool/mcp-output-transform.js';
+import { createTestContext } from '../fixtures/test-context.js';
 import { POSITIVE_SEEDS } from '../fixtures/positive-seeds.js';
 import { NEGATIVE_CORPUS } from '../fixtures/negative-corpus.js';
 import { FAKE_AWS_TEMP_KEY_IDS, FAKE_SLACK_BOT_TOKEN } from '../fixtures/secret-scanning-fixtures.js';
@@ -35,14 +36,25 @@ const GUARD_SNAPSHOT: ReadonlyArray<readonly [string, string, string]> = [
 const aws = FAKE_AWS_TEMP_KEY_IDS.middleStash;
 const github = `gh${'p'}_${'a1B2c3D4'.repeat(5)}`;
 const jwt = `ey${'J'}${'x'.repeat(12)}.${'y'.repeat(12)}.${'z'.repeat(12)}`;
-// Shapes only a mask-only entry matches.
-const MASK_ONLY_SHAPES: ReadonlyArray<readonly [string, string, string]> = [
+// Shapes only a mask-only entry matches: both maskers read these.
+const MASKER_SHAPES: ReadonlyArray<readonly [string, string, string]> = [
   ['an AWS key id after letters', `SSS${aws}`, aws],
   ['a GitHub token after letters', `token${github}`, github],
-  ['a short sk- key', `key sk-${'Ab3_'.repeat(6)} end`, `sk-${'Ab3_'.repeat(6)}`],
   ['a Slack token followed by an underscore', `${FAKE_SLACK_BOT_TOKEN}_note`, FAKE_SLACK_BOT_TOKEN.slice(-10)],
   ['a JWT whose second part is not a header', `t=${jwt}`, jwt],
+];
+// Shapes only an MCP-only entry matches: the MCP transform reads these.
+const MCP_ONLY_SHAPES: ReadonlyArray<readonly [string, string, string]> = [
+  ['a short sk- key', `key sk-${'Ab3_'.repeat(6)} end`, `sk-${'Ab3_'.repeat(6)}`],
   ['an Authorization header value', `Authorization: Bearer ${'Zx9'.repeat(8)}`, 'Zx9'.repeat(8)],
+];
+const MASK_ONLY_SHAPES = [...MASKER_SHAPES, ...MCP_ONLY_SHAPES];
+// File names and code that Read, Grep and Glob return: the Bash and Read masker leaves them alone.
+const PATHS_AND_CODE: ReadonlyArray<readonly [string, string]> = [
+  ['a handler file name', 'src/auth/bearer-token-validation-handler.ts'],
+  ['a metadata file name', 'config/authorization-server-metadata.json'],
+  ['a header built from a call', 'Authorization: getAccessTokenFromStorage()'],
+  ['a package name', `pip install s${'k'}-learn-preprocessing-pipeline-v2`],
 ];
 
 const guardName = (text: string): string | null =>
@@ -51,11 +63,12 @@ const snapshotName = (text: string): string | null =>
   GUARD_SNAPSHOT.find(([, source, flags]) => new RegExp(source, flags.replace('g', '')).test(text))?.[0] ?? null;
 
 describe('lib/secret-patterns', () => {
-  test('the guard reads exactly the entries it read before', () => {
+  test("the guard's list holds exactly the entries it held before", () => {
     expect(GUARD_SECRET_PATTERNS.map((p) => [p.name, p.re.source, p.re.flags])).toEqual(GUARD_SNAPSHOT.map((r) => [...r]));
   });
 
-  test('the guard decides every fixture the same way as before', () => {
+  // The real guard entry point is checked in __tests__/pretool/secret-guard-decisions.test.ts.
+  test("the guard's list matches every fixture the same way as before", () => {
     const texts = [
       ...Object.values(POSITIVE_SEEDS).flat(),
       ...NEGATIVE_CORPUS.map((e) => e.text),
@@ -65,14 +78,38 @@ describe('lib/secret-patterns', () => {
     for (const text of texts) expect(guardName(text)).toBe(snapshotName(text));
   });
 
-  test.each(MASK_ONLY_SHAPES)('the guard does not deny %s', (_label, text) => {
+  test.each(MASK_ONLY_SHAPES)("the guard's list does not match %s", (_label, text) => {
     expect(guardName(text)).toBeNull();
   });
 
-  test.each(MASK_ONLY_SHAPES)('the Bash and Read masker masks %s', (_label, text, secret) => {
+  test.each(MASKER_SHAPES)('the Bash and Read masker masks %s', (_label, text, secret) => {
     const out = maskSecrets(text, new Map()) as string;
     expect(out).not.toContain(secret);
     expect(out).toContain('[REDACTED:');
+  });
+
+  test.each(MCP_ONLY_SHAPES)('the MCP transform detects %s, which the Bash and Read masker does not read', (_label, text) => {
+    expect(looksSecretBearing(text)).toBe(true);
+    expect(maskSecrets(text, new Map())).toBe(text);
+  });
+
+  test.each(PATHS_AND_CODE)('the Bash and Read masker leaves %s alone', (_label, text) => {
+    expect(maskSecrets(text, new Map())).toBe(text);
+  });
+
+  test.each([
+    ['a handler file name', 'src/auth/bearer-token-validation-handler.ts'],
+    ['a metadata file name', 'config/authorization-server-metadata.json'],
+  ])('the bearer pattern needs a separator before the value: %s', (_label, text) => {
+    const bearer = SECRET_PATTERNS.find((p) => p.name === 'bearer-token');
+    expect(bearer && new RegExp(bearer.re.source, bearer.re.flags.replace('g', '')).test(text)).toBe(false);
+  });
+
+  test('the masker reads every entry except the MCP-only ones', () => {
+    expect(MASKER_SECRET_PATTERNS.map((p) => p.name)).not.toContain('bearer-token');
+    expect(MASKER_SECRET_PATTERNS.map((p) => p.name)).not.toContain('sk-key');
+    expect(MASKER_SECRET_PATTERNS.map((p) => p.name)).not.toContain('private-key-header');
+    expect(SECRET_PATTERNS.filter((p) => p.mcpOnly && !p.maskOnly)).toEqual([]);
   });
 
   test.each([
@@ -81,6 +118,33 @@ describe('lib/secret-patterns', () => {
     ['a Tavily key', `tvly-${'c3D4'.repeat(5)}`],
   ])('the MCP transform detects %s from the shared list', (_label, text) => {
     expect(looksSecretBearing(text)).toBe(true);
+  });
+
+  // Both maskers collect every match on the original text and mask the union,
+  // so one pattern's mask never hides text from another pattern.
+  const github2 = `gh${'o'}_${'Q7w8E9r0'.repeat(5)}`;
+  const skBody = `${'Ab3_'.repeat(6)}`;
+  const UNION_CASES: ReadonlyArray<readonly [string, string, readonly string[]]> = [
+    ['two GitHub tokens glued together', `${github}${github2}`, [github.slice(-12), github2.slice(-12)]],
+    ['a GitHub token glued to a JWT', `${github}${jwt}`, [github.slice(-12), jwt.slice(-12)]],
+    ['a JWT glued after a GitHub token in a header', `Bearer ${github}${jwt}`, [github.slice(-12), jwt.slice(-12)]],
+  ];
+  test.each(UNION_CASES)('the Bash and Read masker masks %s', (_label, text, secrets) => {
+    const out = maskSecrets(text, new Map()) as string;
+    for (const secret of secrets) expect(out).not.toContain(secret);
+  });
+  test.each([
+    ...UNION_CASES,
+    ['a header value made of a GitHub token and an sk- key', `Bearer ${github}s${'k'}-${skBody}`, [github.slice(-12), skBody]],
+  ] as ReadonlyArray<readonly [string, string, readonly string[]]>)('the MCP transform masks %s', (_label, text, secrets) => {
+    const padded = `${'P'.repeat(1500)} ${text} ${'Q'.repeat(1500)}`;
+    const out = String(
+      mcpOutputTransform(
+        { hook_event: 'PostToolUse', tool_name: 'mcp__x__y', session_id: '', tool_input: {}, tool_output: padded } as never,
+        createTestContext({ projectDir: '/tmp' }),
+      ).hookSpecificOutput?.updatedToolOutput,
+    );
+    for (const secret of secrets) expect(out).not.toContain(secret);
   });
 
   test('every mask-only entry is global, so a masker replaces every match', () => {
@@ -95,6 +159,7 @@ describe('lib/secret-patterns', () => {
     ['dotted words', 'a.'],
     ['PEM headers', `${header}\n`],
     ['Bearer words', 'bearer '],
+    ['spaces after bearer', `bearer${' '.repeat(64)}!`],
   ];
   const bestOf3 = (text: string) => {
     let best = Infinity;
