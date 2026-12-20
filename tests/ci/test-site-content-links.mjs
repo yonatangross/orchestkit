@@ -133,8 +133,24 @@ function missingSkillLinks(file, text) {
 	});
 }
 
-export function findDead(docsRoot, files = walk(docsRoot), read = readFileSync) {
-	const urls = new Set(files.map((f) => pageUrl(docsRoot, f)));
+/**
+ * URL paths of the static pages the Next app serves under /docs
+ * (app/docs/<route>/page.tsx, such as /docs/commands). They have no .mdx, so a
+ * link to one would read as dead. Dynamic segments ([slug], [[...slug]]) are
+ * skipped: their pages are the content files themselves.
+ */
+export function appRouteUrls(appDocsDir) {
+	if (!existsSync(appDocsDir)) return [];
+	return walk(appDocsDir, "page.tsx")
+		.map((f) => path.relative(appDocsDir, path.dirname(f)).split(path.sep).join("/"))
+		.filter((rel) => !/[[\]]/.test(rel))
+		.map((rel) => (rel ? `/docs/${rel}` : "/docs"));
+}
+
+const APP_DOCS = path.join(ROOT, "docs/site/app/docs");
+
+export function findDead(docsRoot, files = walk(docsRoot), read = readFileSync, appUrls = appRouteUrls(APP_DOCS)) {
+	const urls = new Set([...files.map((f) => pageUrl(docsRoot, f)), ...appUrls]);
 	const dead = [];
 	for (const f of files) {
 		const from = pageUrl(docsRoot, f);
@@ -207,6 +223,12 @@ const check = (ok, name) => {
 	const [bad, next] = findDead(DOCS, [path.join(DOCS, "sample.mdx")], () => "[a](/docs/100%.md) [b](/docs/missing)");
 	check(bad?.page === "sample.mdx" && bad.target === "/docs/100%.md" && bad.resolved === "malformed URL encoding"
 		&& next?.target === "/docs/missing", "arm: malformed site link names the page and scanning continues");
+	const appPage = () => "[c](/docs/commands) [d](/docs/not-a-route)";
+	const appDead = findDead(DOCS, [path.join(DOCS, "sample.mdx")], appPage, ["/docs/commands"]);
+	check(appDead.length === 1 && appDead[0].target === "/docs/not-a-route", "arm: a static app route counts as a page, an unknown path stays dead");
+	check(findDead(DOCS, [path.join(DOCS, "sample.mdx")], appPage, []).length === 2, "arm: without the app route the same link is dead");
+	const routes = appRouteUrls(APP_DOCS);
+	check(routes.includes("/docs/commands") && !routes.some((r) => r.includes("[")), "arm: app routes list /docs/commands and skip dynamic segments");
 }
 
 const dead = findDead(DOCS);
