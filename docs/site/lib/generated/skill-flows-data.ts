@@ -875,45 +875,38 @@ export const SKILL_FLOWS: Record<string, SkillFlow> = {
     ]
   },
   "conduct": {
-    "tier": "sections",
+    "tier": "table",
     "lanes": [
       {
-        "id": "map",
-        "label": "What it covers",
+        "id": "core",
+        "label": "Phases",
         "nodes": [
           {
-            "num": "",
-            "label": "Commands",
-            "does": "",
-            "out": null,
+            "num": "1",
+            "label": "Outcome",
+            "does": "event",
+            "out": "From the host's authoritative run status, one of five: succeeded, failed, cancelled, timed_out, crashed. Idle or running is a wake-up only. Save the full final message and report (never the first N characters) and the host evidence (status, exit, times). No final message is absent, and the action must name a recovery owner. A report you could not read is \"read unavailable\": a retryable error, never \"no output\".",
             "tag": null
           },
           {
-            "num": "",
-            "label": "The five words",
-            "does": "",
-            "out": null,
+            "num": "2",
+            "label": "Decide",
+            "does": "intent",
+            "out": "Save the action and its idempotency key <run>:<action> before acting. Pass the key to the host when it takes one (a re-brief title or tag).",
             "tag": null
           },
           {
-            "num": "",
-            "label": "The rules",
-            "does": "",
-            "out": null,
+            "num": "3",
+            "label": "Act",
+            "does": "effect",
+            "out": "After a crash, an intent with no effect means: look the key up on the host first. If the effect is there (the re-brief already exists), record it; never re-brief twice.",
             "tag": null
           },
           {
-            "num": "",
-            "label": "Reply format to the operator",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "",
-            "label": "Migrate mode (was the swarm-migrate skill)",
-            "does": "",
-            "out": null,
+            "num": "4",
+            "label": "Done",
+            "does": "ack",
+            "out": "The run is handled. Any later delivery of it is a duplicate and is ignored.",
             "tag": null
           }
         ]

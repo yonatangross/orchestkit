@@ -49,8 +49,8 @@ With no argument, print this table and the five words below, then ask which comm
 
 Run `/ork:memory resume` first when it exists: trust only LIVE lines. Then, in order:
 
-1. Inbox: read every new report in `<WORK>/inbox/`. Check each (verify-live), decide the next step, move it to `inbox/done/`.
-2. Lanes: list every lane and every run from the host's own lists, not only the ones that changed since the last beat. Reconcile each lane's runs against its Handled runs in the In flight row, run id by run id: every finished run whose id is not listed there is unhandled, even when the row already records an action for another run (a re-briefed lane can finish again with no notice). Never keep a single "last handled" cursor: hosts can list runs newest first, and a cursor moved past a run you never handled hides that run forever after an interruption. Handle unhandled runs oldest first by the host's run ordinal or finish time, not in the order the host lists them: read the final message in full, verify, fold, re-brief or close, then add that run id to Handled runs before you take the next one. A failed or stuck lane gets an owner and a next step within 30 minutes. An idle lane with nothing to do gets closed.
+1. Inbox: every new report in `<WORK>/inbox/` names its run; hand that run to the run ledger (below), then move the report to `inbox/done/`. A report is a delivery, not the outcome.
+2. Lanes: list every lane and every run from the host's own lists, not only the ones that changed since the last beat, and hand each finished run to the run ledger. A run handled for one re-brief does not cover the next run of the same lane: a re-briefed lane can finish again with no notice. Never keep a single "last handled" cursor: hosts can list runs newest first, and a cursor moved past a run you never handled hides that run forever after an interruption. Take pending runs oldest first by the host's run ordinal or finish time. A failed or stuck lane gets an owner and a next step within 30 minutes. An idle lane with nothing to do gets closed.
 3. Waiting: anything blocked on the operator goes on one list, with options and your recommendation first.
 4. State: update the In flight table and append one line to `STATE.md`. Read the clock with `date`; never guess the time.
 
@@ -61,11 +61,32 @@ Do not poll a lane by asking "are you done?". Wait for its report or its exit.
 A finished lane must reach you by itself. The beat is a fallback; it is never how you learn that a lane is done.
 
 1. **Subscribe when you launch.** Every lane start asks for a completion notice in the same step: the launch tool's notify-on-completion option when it has one, a `notify_when_idle` subscription for a peer Claude session (chain-patterns, cross-session messaging, has the call and its delivery limits), or the task notification a background `Agent` sends on its own. Write the signal in the lane's In flight row (Completion signal column). A lane with no signal is a launch bug; fix it before the next job. Launch notices can be best effort and fire for the first run only, so subscribe again on every re-brief, and let the beat's run reconciliation (step 2) catch what a notice missed.
-2. **No signal on the host: one watcher, started once.** Run one background script under `Monitor` that reads the host's run list (its database, API or status command) and prints one line per finished run, keyed on the run id, and finds lanes from that list on every check, so a lane started after the watcher is still seen. Never hand it, or a timer prompt, a list of lanes you typed. conduct does not pre-approve `Monitor`, so expect one permission prompt when you start it.
+2. **No signal on the host: one watcher, started once.** Run one background script under `Monitor` that reads the host's run list (its database, API or status command), keyed on the run id, and finds lanes from that list on every check, so a lane started after the watcher is still seen. Never hand it, or a timer prompt, a list of lanes you typed. conduct does not pre-approve `Monitor`, so expect one permission prompt when you start it.
    - **It expires; re-arm it.** A `Monitor` watch has a deadline (5 minutes by default, 30 at most) and you get one notice when it ends. Start it again on that notice, and at the first beat after an interruption or a session restart. Record it under Timers in `STATE.md` so a successor re-arms it.
-   - **Durable dedupe by run id.** The watcher keeps a seen file in `<WORK>` (one run id per line) and skips ids already in it, so a re-armed watcher reports each finished run once, including runs that finished while no watch was live. The In flight Handled runs list is the final check: a notice for a run id already listed is ignored, and a finished run the watcher never printed is still caught by the beat.
-3. **Read the whole result, then act.** On each notice, read the lane's final message and report in full (never the first N characters, never only "changed since my last look"), then verify, fold, re-brief or close, and add the run id to Handled runs in the In flight row. A notice you did not act on goes on the Waiting list.
+   - **Save first, replay until acknowledged.** For each finished run the watcher writes an event to the run ledger first, then prints every pending (unacknowledged) event. After a restart it prints them again. Nothing is lost, including runs that finished while no watch was live, because an event stays pending until the handler acknowledges it; repeats are harmless because the handler dedupes by run id. A failed host read or ledger write is retried on the next check and records nothing.
+3. **Every delivery goes to one handler.** A completion notice, an inbox report and a beat all hand the run to the run ledger; none of them acts on its own.
 4. **A timer is a heartbeat.** `CronCreate` and `/loop` fire only while your session is idle, so a long turn delays them. Keep one only as a safety net for a lost notice; its prompt says "read `<WORK>/STATE.md` In flight and the host's lane list", never a lane list of its own.
+
+### One handler: the run ledger
+
+`scripts/run-ledger.mjs` keeps `<WORK>/runs.jsonl`, append only, each record written and fsynced before the next step. The steps for one run, in order:
+
+| Step | Record | Rule |
+|---|---|---|
+| Outcome | `event` | From the host's authoritative run status, one of five: `succeeded`, `failed`, `cancelled`, `timed_out`, `crashed`. Idle or running is a wake-up only. Save the full final message and report (never the first N characters) and the host evidence (status, exit, times). No final message is `absent`, and the action must name a recovery owner. A report you could not read is "read unavailable": a retryable error, never "no output". |
+| Decide | `intent` | Save the action and its idempotency key `<run>:<action>` before acting. Pass the key to the host when it takes one (a re-brief title or tag). |
+| Act | `effect` | After a crash, an intent with no effect means: look the key up on the host first. If the effect is there (the re-brief already exists), record it; never re-brief twice. |
+| Done | `ack` | The run is handled. Any later delivery of it is a duplicate and is ignored. |
+
+A failed host read or ledger write records nothing for that step; run it again later. Commands:
+
+```bash
+node ${CLAUDE_SKILL_DIR}/scripts/run-ledger.mjs pending <WORK>/runs.jsonl         # unacked runs, oldest first
+node ${CLAUDE_SKILL_DIR}/scripts/run-ledger.mjs next <WORK>/runs.jsonl <run>       # the next step for one run
+node ${CLAUDE_SKILL_DIR}/scripts/run-ledger.mjs record <WORK>/runs.jsonl intent <run> '{"key":"<run>:rebrief","action":{"kind":"rebrief"}}'
+```
+
+A scripted host calls `handle()` from the same file. The ledger is the record of what was handled; the In flight row's Handled runs column is a view of its acks.
 
 ### brief
 
@@ -364,15 +385,15 @@ Lanes talk to you in the five words (`SKILL.md`), and write one report when they
 **Completion is an event, not a beat.** Learning that a lane finished must not depend on you remembering to look:
 
 - Subscribe when you launch: the launch tool's notify-on-completion option, a `notify_when_idle` subscription for a peer session (chain-patterns, cross-session messaging), or the task notification of a background `Agent`. Record it in the lane's In flight row. A launch notice can be best effort and first run only: subscribe again on every re-brief.
-- Where the host has no such option, start one `Monitor` watcher that reads the host's run list and prints one line per finished run, keyed on run id. It discovers lanes from that list each time; you never give it a list. A `Monitor` watch expires (5 minutes by default, 30 at most): re-arm it on the expiry notice and at the first beat after an interruption or restart. It keeps a seen file of run ids in `<WORK>` and skips ids already there, so re-arms report each finished run once, including runs that ended while no watch was live.
+- Where the host has no such option, start one `Monitor` watcher that reads the host's run list and prints one line per finished run, keyed on run id. It discovers lanes from that list each time; you never give it a list. A `Monitor` watch expires (5 minutes by default, 30 at most): re-arm it on the expiry notice and at the first beat after an interruption or restart. It writes each finished run to the run ledger (`SKILL.md`, One handler) before printing, and prints every unacknowledged event again after a restart, so nothing is lost and the handler dedupes repeats.
 - A heartbeat timer (`CronCreate`, `/loop`) fires only while your session is idle, so a long turn delays it. It is a safety net. Its prompt reads the lane list from `<WORK>/STATE.md` and the host; a lane list typed into the prompt misses every lane started after it.
 
 Measured failure this prevents: a conductor's timer carried a hand-written lane list and its read helper showed only lanes changed since the last call, cut to a few hundred characters. Finished lanes sat unread for 30 minutes and longer until a person pointed at them.
 
 Each beat, in this order:
 
-1. **Inbox.** Read every new report. Check each one (section 7), decide the next step, move it to `<WORK>/inbox/done/`. A message that says "ROLL" is a claim about a sha; read it back.
-2. **Lanes.** List every lane and every run from the host, not only those that changed since the last beat. Reconcile each lane's runs against its Handled runs in the In flight row, run id by run id: every finished run whose id is not listed is unhandled, even if the row records an action for another run, because a re-briefed lane can finish again with no notice. Never keep a single "last handled" cursor: a host can list runs newest first (one returned `[2, 1]`), and a cursor moved to run 2 before an interruption hides run 1 forever. Take unhandled runs oldest first by the host's run ordinal or finish time; read each in full (its final message and report, never a truncated preview), act on it, and add its id to Handled runs before the next. A finished lane whose result is saved gets closed. A failed, blocked or waiting lane gets an owner, a next step and an ETA within 30 minutes. An idle lane with nothing to do gets closed, not left open. Every lane commits or parks its work as a WIP branch before it idles.
+1. **Inbox.** Read every new report and hand its run to the run ledger; check it (section 7) and move it to `<WORK>/inbox/done/`. A message that says "ROLL" is a claim about a sha; read it back.
+2. **Lanes.** List every lane and every run from the host, not only those that changed since the last beat, and hand each finished run to the run ledger (`SKILL.md`, One handler): outcome from the host's run status, intent saved before acting, the effect verified on the host after a crash, then the ack. A run handled for one re-brief does not cover the next run of that lane. Never keep a single "last handled" cursor: a host can list runs newest first (one returned `[2, 1]`), and a cursor moved to run 2 before an interruption hides run 1 forever. Take pending runs oldest first by the host's run ordinal or finish time, and read each in full (never a truncated preview). A finished lane whose result is saved gets closed. A failed, blocked or waiting lane gets an owner, a next step and an ETA within 30 minutes. An idle lane with nothing to do gets closed, not left open. Every lane commits or parks its work as a WIP branch before it idles.
 3. **Waiting.** Anything blocked on the operator goes on one list (section 9).
 4. **State.** Update the In flight table and append one line to `<WORK>/STATE.md`: time, what changed, what is next. Read the clock (`date`); never guess the time.
 

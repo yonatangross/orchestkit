@@ -10,6 +10,49 @@ name: conduct
 allowed-tools: "Read Write Edit Grep Glob Bash AskUserQuestion"
 ---
 
+## Before running a script from this command (Cursor)
+
+Cursor does not tell a command where this plugin is installed. Run plugin scripts only from the installed plugin directory, never by a relative `skills/...` or `hooks/...` path.
+
+Find the installed plugin directory first:
+
+```bash
+(
+  ork_ws="$(pwd -P)"
+  ork_home="$(cd "$HOME" 2>/dev/null && pwd -P)"
+  ork_base="$(cd "$HOME/.cursor/plugins" 2>/dev/null && pwd -P)"
+  ork_above=""
+  case "$ork_home/" in ("$ork_ws"/*) ork_above=1 ;; esac
+  ork_pick() {
+    ork_best=""
+    ork_best_pj=""
+    while IFS= read -r ork_pj; do
+      ork_r="$(cd "${ork_pj%/.cursor-plugin/plugin.json}" && pwd -P)" || continue
+      case "$ork_r/" in ("$ork_base"/*) ;; (*) continue ;; esac
+      if [ -z "$ork_above" ]; then
+        case "$ork_r/" in ("$ork_ws"/*) continue ;; esac
+      fi
+      case "$ork_ws/" in ("$ork_r"/*) continue ;; esac
+      grep -Eq '^  "name"[[:space:]]*:[[:space:]]*"ork"' "$ork_pj" || continue
+      [ -d "$ork_r/skills/conduct" ] || continue
+      if [ -z "$ork_best" ] || [ "$ork_pj" -nt "$ork_best_pj" ]; then
+        ork_best="$ork_r"
+        ork_best_pj="$ork_pj"
+      fi
+    done
+    [ -n "$ork_best" ] && printf '%s\n' "$ork_best"
+  }
+  ork_real=""
+  if [ -n "$ork_base" ]; then
+    ork_real="$(find "$ork_base" -maxdepth 6 -type f -path '*/.cursor-plugin/plugin.json' 2>/dev/null | ork_pick)"
+  fi
+  [ -n "$ork_real" ] || { echo "REFUSED: no installed OrchestKit plugin with this skill under ~/.cursor/plugins"; exit 3; }
+  echo "ORK_PLUGIN_DIR=$ork_real"
+)
+```
+
+Run a script only when this prints `ORK_PLUGIN_DIR=<dir>`, and use that `<dir>` in place of `<ORK_PLUGIN_DIR>` below. If it prints `REFUSED: ...`, stop and tell the user the reason.
+
 # Auto-generated from skills/conduct/SKILL.md
 # Source: https://github.com/yonatangross/orchestkit
 
@@ -49,8 +92,8 @@ With no argument, print this table and the five words below, then ask which comm
 
 Run `/ork:memory resume` first when it exists: trust only LIVE lines. Then, in order:
 
-1. Inbox: read every new report in `<WORK>/inbox/`. Check each (verify-live), decide the next step, move it to `inbox/done/`.
-2. Lanes: list every lane and every run from the host's own lists, not only the ones that changed since the last beat. Reconcile each lane's runs against its Handled runs in the In flight row, run id by run id: every finished run whose id is not listed there is unhandled, even when the row already records an action for another run (a re-briefed lane can finish again with no notice). Never keep a single "last handled" cursor: hosts can list runs newest first, and a cursor moved past a run you never handled hides that run forever after an interruption. Handle unhandled runs oldest first by the host's run ordinal or finish time, not in the order the host lists them: read the final message in full, verify, fold, re-brief or close, then add that run id to Handled runs before you take the next one. A failed or stuck lane gets an owner and a next step within 30 minutes. An idle lane with nothing to do gets closed.
+1. Inbox: every new report in `<WORK>/inbox/` names its run; hand that run to the run ledger (below), then move the report to `inbox/done/`. A report is a delivery, not the outcome.
+2. Lanes: list every lane and every run from the host's own lists, not only the ones that changed since the last beat, and hand each finished run to the run ledger. A run handled for one re-brief does not cover the next run of the same lane: a re-briefed lane can finish again with no notice. Never keep a single "last handled" cursor: hosts can list runs newest first, and a cursor moved past a run you never handled hides that run forever after an interruption. Take pending runs oldest first by the host's run ordinal or finish time. A failed or stuck lane gets an owner and a next step within 30 minutes. An idle lane with nothing to do gets closed.
 3. Waiting: anything blocked on the operator goes on one list, with options and your recommendation first.
 4. State: update the In flight table and append one line to `STATE.md`. Read the clock with `date`; never guess the time.
 
@@ -61,11 +104,32 @@ Do not poll a lane by asking "are you done?". Wait for its report or its exit.
 A finished lane must reach you by itself. The beat is a fallback; it is never how you learn that a lane is done.
 
 1. **Subscribe when you launch.** Every lane start asks for a completion notice in the same step: the launch tool's notify-on-completion option when it has one, a `notify_when_idle` subscription for a peer Claude session (chain-patterns, cross-session messaging, has the call and its delivery limits), or the task notification a background `Agent` sends on its own. Write the signal in the lane's In flight row (Completion signal column). A lane with no signal is a launch bug; fix it before the next job. Launch notices can be best effort and fire for the first run only, so subscribe again on every re-brief, and let the beat's run reconciliation (step 2) catch what a notice missed.
-2. **No signal on the host: one watcher, started once.** Run one background script under `Monitor` that reads the host's run list (its database, API or status command) and prints one line per finished run, keyed on the run id, and finds lanes from that list on every check, so a lane started after the watcher is still seen. Never hand it, or a timer prompt, a list of lanes you typed. conduct does not pre-approve `Monitor`, so expect one permission prompt when you start it.
+2. **No signal on the host: one watcher, started once.** Run one background script under `Monitor` that reads the host's run list (its database, API or status command), keyed on the run id, and finds lanes from that list on every check, so a lane started after the watcher is still seen. Never hand it, or a timer prompt, a list of lanes you typed. conduct does not pre-approve `Monitor`, so expect one permission prompt when you start it.
    - **It expires; re-arm it.** A `Monitor` watch has a deadline (5 minutes by default, 30 at most) and you get one notice when it ends. Start it again on that notice, and at the first beat after an interruption or a session restart. Record it under Timers in `STATE.md` so a successor re-arms it.
-   - **Durable dedupe by run id.** The watcher keeps a seen file in `<WORK>` (one run id per line) and skips ids already in it, so a re-armed watcher reports each finished run once, including runs that finished while no watch was live. The In flight Handled runs list is the final check: a notice for a run id already listed is ignored, and a finished run the watcher never printed is still caught by the beat.
-3. **Read the whole result, then act.** On each notice, read the lane's final message and report in full (never the first N characters, never only "changed since my last look"), then verify, fold, re-brief or close, and add the run id to Handled runs in the In flight row. A notice you did not act on goes on the Waiting list.
+   - **Save first, replay until acknowledged.** For each finished run the watcher writes an event to the run ledger first, then prints every pending (unacknowledged) event. After a restart it prints them again. Nothing is lost, including runs that finished while no watch was live, because an event stays pending until the handler acknowledges it; repeats are harmless because the handler dedupes by run id. A failed host read or ledger write is retried on the next check and records nothing.
+3. **Every delivery goes to one handler.** A completion notice, an inbox report and a beat all hand the run to the run ledger; none of them acts on its own.
 4. **A timer is a heartbeat.** `CronCreate` and `/loop` fire only while your session is idle, so a long turn delays them. Keep one only as a safety net for a lost notice; its prompt says "read `<WORK>/STATE.md` In flight and the host's lane list", never a lane list of its own.
+
+### One handler: the run ledger
+
+`<ORK_PLUGIN_DIR>/skills/conduct/scripts/run-ledger.mjs` keeps `<WORK>/runs.jsonl`, append only, each record written and fsynced before the next step. The steps for one run, in order:
+
+| Step | Record | Rule |
+|---|---|---|
+| Outcome | `event` | From the host's authoritative run status, one of five: `succeeded`, `failed`, `cancelled`, `timed_out`, `crashed`. Idle or running is a wake-up only. Save the full final message and report (never the first N characters) and the host evidence (status, exit, times). No final message is `absent`, and the action must name a recovery owner. A report you could not read is "read unavailable": a retryable error, never "no output". |
+| Decide | `intent` | Save the action and its idempotency key `<run>:<action>` before acting. Pass the key to the host when it takes one (a re-brief title or tag). |
+| Act | `effect` | After a crash, an intent with no effect means: look the key up on the host first. If the effect is there (the re-brief already exists), record it; never re-brief twice. |
+| Done | `ack` | The run is handled. Any later delivery of it is a duplicate and is ignored. |
+
+A failed host read or ledger write records nothing for that step; run it again later. Commands:
+
+```bash
+node <ORK_PLUGIN_DIR>/skills/conduct/scripts/run-ledger.mjs pending <WORK>/runs.jsonl         # unacked runs, oldest first
+node <ORK_PLUGIN_DIR>/skills/conduct/scripts/run-ledger.mjs next <WORK>/runs.jsonl <run>       # the next step for one run
+node <ORK_PLUGIN_DIR>/skills/conduct/scripts/run-ledger.mjs record <WORK>/runs.jsonl intent <run> '{"key":"<run>:rebrief","action":{"kind":"rebrief"}}'
+```
+
+A scripted host calls `handle()` from the same file. The ledger is the record of what was handled; the In flight row's Handled runs column is a view of its acks.
 
 ### brief
 
