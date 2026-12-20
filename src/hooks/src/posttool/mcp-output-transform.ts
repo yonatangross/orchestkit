@@ -58,7 +58,7 @@ import { bufferWrite } from '../lib/analytics-buffer.js';
 import { join } from 'node:path';
 import { NOOP_CTX } from '../lib/context.js';
 import { stashOriginal, buildPointer, stashSecretResult, buildSecretPointer } from '../lib/headroom-store.js';
-import { SECRET_PATTERNS as SHARED_SECRET_PATTERNS } from '../lib/secret-patterns.js';
+import { SECRET_PATTERNS as SHARED_SECRET_PATTERNS, maskSpans, secretSpans } from '../lib/secret-patterns.js';
 
 // -----------------------------------------------------------------------------
 // Configuration
@@ -267,11 +267,8 @@ const CREDENTIAL_PARAM_RE =
  * only ever sees this scrubbed view.
  */
 function scrubSecrets(text: string): string {
-  let out = text;
-  for (const re of SECRET_PATTERNS) {
-    const flags = re.flags.includes('g') ? re.flags : `${re.flags}g`;
-    out = out.replace(new RegExp(re.source, flags), '[REDACTED:credential]');
-  }
+  // Every match on the original text, masked as one union (lib/secret-patterns.ts).
+  const out = maskSpans(text, secretSpans(text, SHARED_SECRET_PATTERNS), () => '[REDACTED:credential]');
   return maskCredentialPairs(out.replace(CREDENTIAL_PARAM_RE, '$1[REDACTED:credential]'));
 }
 

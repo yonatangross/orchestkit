@@ -13,18 +13,14 @@ import { outputSilentSuccess } from '../lib/common.js';
 import { bufferWrite } from '../lib/analytics-buffer.js';
 import { NOOP_CTX } from '../lib/context.js';
 import { safeProjectDir } from '../lib/paths.js';
-import { MASKER_SECRET_PATTERNS } from '../lib/secret-patterns.js';
+import { MASKER_SECRET_PATTERNS, maskSpans, secretSpans } from '../lib/secret-patterns.js';
 
 export function maskSecrets(value: unknown, hits: Map<string, number>): unknown {
   if (typeof value === 'string') {
-    let out = value;
-    for (const { name, re } of MASKER_SECRET_PATTERNS) {
-      out = out.replace(re, () => {
-        hits.set(name, (hits.get(name) ?? 0) + 1);
-        return `[REDACTED:${name}]`;
-      });
-    }
-    return out;
+    // Every match on the original text, masked as one union (lib/secret-patterns.ts).
+    const spans = secretSpans(value, MASKER_SECRET_PATTERNS);
+    for (const { name } of spans) hits.set(name, (hits.get(name) ?? 0) + 1);
+    return maskSpans(value, spans, (name) => `[REDACTED:${name}]`);
   }
   if (Array.isArray(value)) return value.map((v) => maskSecrets(v, hits));
   if (value !== null && typeof value === 'object') {

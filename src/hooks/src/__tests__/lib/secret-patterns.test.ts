@@ -10,7 +10,8 @@
 import { describe, test, expect } from 'vitest';
 import { SECRET_PATTERNS, GUARD_SECRET_PATTERNS, MASKER_SECRET_PATTERNS } from '../../lib/secret-patterns.js';
 import { maskSecrets } from '../../posttool/secret-handler.js';
-import { looksSecretBearing } from '../../posttool/mcp-output-transform.js';
+import { looksSecretBearing, mcpOutputTransform } from '../../posttool/mcp-output-transform.js';
+import { createTestContext } from '../fixtures/test-context.js';
 import { POSITIVE_SEEDS } from '../fixtures/positive-seeds.js';
 import { NEGATIVE_CORPUS } from '../fixtures/negative-corpus.js';
 import { FAKE_AWS_TEMP_KEY_IDS, FAKE_SLACK_BOT_TOKEN } from '../fixtures/secret-scanning-fixtures.js';
@@ -117,6 +118,33 @@ describe('lib/secret-patterns', () => {
     ['a Tavily key', `tvly-${'c3D4'.repeat(5)}`],
   ])('the MCP transform detects %s from the shared list', (_label, text) => {
     expect(looksSecretBearing(text)).toBe(true);
+  });
+
+  // Both maskers collect every match on the original text and mask the union,
+  // so one pattern's mask never hides text from another pattern.
+  const github2 = `gh${'o'}_${'Q7w8E9r0'.repeat(5)}`;
+  const skBody = `${'Ab3_'.repeat(6)}`;
+  const UNION_CASES: ReadonlyArray<readonly [string, string, readonly string[]]> = [
+    ['two GitHub tokens glued together', `${github}${github2}`, [github.slice(-12), github2.slice(-12)]],
+    ['a GitHub token glued to a JWT', `${github}${jwt}`, [github.slice(-12), jwt.slice(-12)]],
+    ['a JWT glued after a GitHub token in a header', `Bearer ${github}${jwt}`, [github.slice(-12), jwt.slice(-12)]],
+  ];
+  test.each(UNION_CASES)('the Bash and Read masker masks %s', (_label, text, secrets) => {
+    const out = maskSecrets(text, new Map()) as string;
+    for (const secret of secrets) expect(out).not.toContain(secret);
+  });
+  test.each([
+    ...UNION_CASES,
+    ['a header value made of a GitHub token and an sk- key', `Bearer ${github}s${'k'}-${skBody}`, [github.slice(-12), skBody]],
+  ] as ReadonlyArray<readonly [string, string, readonly string[]]>)('the MCP transform masks %s', (_label, text, secrets) => {
+    const padded = `${'P'.repeat(1500)} ${text} ${'Q'.repeat(1500)}`;
+    const out = String(
+      mcpOutputTransform(
+        { hook_event: 'PostToolUse', tool_name: 'mcp__x__y', session_id: '', tool_input: {}, tool_output: padded } as never,
+        createTestContext({ projectDir: '/tmp' }),
+      ).hookSpecificOutput?.updatedToolOutput,
+    );
+    for (const secret of secrets) expect(out).not.toContain(secret);
   });
 
   test('every mask-only entry is global, so a masker replaces every match', () => {

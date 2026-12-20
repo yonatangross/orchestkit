@@ -46,7 +46,13 @@ export const SECRET_PATTERNS: readonly SecretPattern[] = [
   // run each masker on long adversarial input.
   { name: 'aws-access-key-id', re: /(?:AKIA|ASIA)[0-9A-Z]{16}(?![0-9A-Z])/g, maskOnly: true },
   { name: 'sk-key', re: /\bsk-[A-Za-z0-9_-]{20,}\b/g, maskOnly: true, mcpOnly: true },
-  { name: 'github-token', re: /gh[pousr]_[A-Za-z0-9]{36,}(?![A-Za-z0-9])/g, maskOnly: true },
+  // Stops where another GitHub token prefix starts, so two tokens written
+  // together are two matches.
+  {
+    name: 'github-token',
+    re: /gh[pousr]_(?:(?!gh[pousr]_)[A-Za-z0-9]){36,}(?=gh[pousr]_|[^A-Za-z0-9]|$)/g,
+    maskOnly: true,
+  },
   { name: 'slack-token', re: /xox[baprs]-[A-Za-z0-9-]{10,}(?![A-Za-z0-9-])/g, maskOnly: true },
   // A match starts only where a run of base64url characters starts, the dot
   // is checked first, and one lookbehind finds the header, so it stays linear.
@@ -74,3 +80,47 @@ export const GUARD_SECRET_PATTERNS: readonly SecretPattern[] = SECRET_PATTERNS.f
 
 /** The entries the Bash and Read masker reads: every entry that is not MCP-only. */
 export const MASKER_SECRET_PATTERNS: readonly SecretPattern[] = SECRET_PATTERNS.filter((p) => !p.mcpOnly);
+
+export interface SecretSpan {
+  readonly start: number;
+  readonly end: number;
+  readonly name: string;
+}
+
+/**
+ * Every match of the given patterns on the original text, with overlapping
+ * or touching spans merged; a merged span keeps the name of its earliest
+ * match. Masking the union means no pattern ever reads another pattern's
+ * mask, so the order of the list does not change what is masked.
+ */
+export function secretSpans(text: string, patterns: readonly SecretPattern[]): SecretSpan[] {
+  const found: SecretSpan[] = [];
+  for (const { name, re } of patterns) {
+    const global = re.flags.includes('g') ? re : new RegExp(re.source, `${re.flags}g`);
+    for (const m of text.matchAll(global)) {
+      if (m[0].length > 0) found.push({ start: m.index, end: m.index + m[0].length, name });
+    }
+  }
+  found.sort((a, b) => a.start - b.start || b.end - a.end);
+  const merged: SecretSpan[] = [];
+  for (const span of found) {
+    const last = merged[merged.length - 1];
+    if (last && span.start <= last.end) {
+      if (span.end > last.end) merged[merged.length - 1] = { ...last, end: span.end };
+    } else {
+      merged.push(span);
+    }
+  }
+  return merged;
+}
+
+/** Replace each span (from secretSpans) with the label for its name. */
+export function maskSpans(text: string, spans: readonly SecretSpan[], label: (name: string) => string): string {
+  let out = '';
+  let at = 0;
+  for (const span of spans) {
+    out += text.slice(at, span.start) + label(span.name);
+    at = span.end;
+  }
+  return out + text.slice(at);
+}
