@@ -262,7 +262,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   },
   {
     "url": "/docs/guides/ask-fallback",
-    "title": "AskUserQuestion picker fallback (ORK_ASK_FALLBACK removed)",
+    "title": "AskUserQuestion picker fallback (removed)",
     "description": "What to do when the Claude Code AskUserQuestion picker refuses keystrokes. The ORK_ASK_FALLBACK hook was removed in 11.0."
   },
   {

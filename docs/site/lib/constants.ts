@@ -73,7 +73,7 @@ export const SITE_TITLE = `${SITE.name}: for Claude Code and ${SITE_HOSTS.length
 // 30 to 60 characters, brand first, and it names more than one agent host:
 // the plugin runs in Claude Code and the other SITE_HOSTS, so a title that
 // says "Claude Code plugin" alone undersells it (SEO gaps row 1, 15.11.2026).
-export const HOME_TITLE = `${SITE.name}: ${COUNTS.skills} skills for Claude Code, Cursor and Codex`;
+export const HOME_TITLE = `${SITE.name}: Claude Code plugin, also for Cursor and Codex`;
 
 // One-sentence summaries shared by an HTML page and its Markdown twin. Each is
 // already that page's `metadata.description`; hoisting it here is what lets the
@@ -86,7 +86,7 @@ export const PAGE_SUMMARY = {
   // Keep it 140 to 160 characters: a search result cuts a longer one.
   // Cross-harness and one skill total (AEO fix list, 15.11.2026): skills and
   // agents load in Cursor and Codex too, hooks run in Claude Code only.
-  site: `${SITE.name}: ${COUNTS.skills} skills and ${COUNTS.agents} agents for Claude Code, Cursor and Codex, plus ${COUNTS.hooks} Claude Code hooks for review, testing, security, memory. Free and open source.`,
+  site: `${SITE.name}, the free open-source plugin for Claude Code, Cursor and Codex: ${COUNTS.skills} skills, ${COUNTS.agents} agents and ${COUNTS.hooks} Claude Code hooks for review and testing.`,
   // app/(home)/pricing `metadata.description`, and the lead of /pricing.md.
   pricing: `${SITE.name} is free and open source under the MIT license. No paid tiers, no usage limits, no account required.`,
 } as const;

@@ -13,7 +13,7 @@ import {
 } from "@/components/structured-data";
 
 export const metadata: Metadata = {
-	title: `OrchestKit slash commands: ${COUNTS.commands} skills you call by name`,
+	title: `Slash commands: ${COUNTS.commands} skills you call by name`,
 	description: `The ${COUNTS.commands} user-invocable OrchestKit skills. Each one runs as /ork:<name> in Claude Code.`,
 	alternates: { canonical: `${SITE.domain}/docs/commands` },
 };

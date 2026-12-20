@@ -14,7 +14,7 @@ import {
 // two are different layers, not competitors; this page says so honestly and
 // shows where OrchestKit (a plugin) sits.
 export const metadata: Metadata = {
-	title: "Claude Agent SDK vs Claude Code plugins: when you need which",
+	title: "Claude Agent SDK vs Claude Code plugins",
 	description:
 		"The Claude Agent SDK is a programmatic layer for building your own agents; Claude Code plugins extend Anthropic's coding CLI. They are complementary layers, not competitors. Here is how to choose.",
 	alternates: {

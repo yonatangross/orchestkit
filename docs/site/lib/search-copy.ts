@@ -27,6 +27,26 @@ function kindOf(slug: readonly string[]): Kind {
 	return "doc";
 }
 
+// The longest form of a title that fits beside the brand suffix: first without
+// its parentheticals (a "part 1 of 3" tag stays, it tells pages apart), then
+// without leading "Parent: " segments, and last cut at a word boundary.
+function fitTitle(title: string): string {
+	const budget = TITLE_MAX - SUFFIX.length;
+	const plain = title.replace(/`/g, "");
+	const bare = plain.replace(/\s*\((?!part )[^)]*\)/g, "").trim();
+	const segments = bare.split(": ");
+	const forms = [plain, bare, ...segments.map((_, i) => segments.slice(i + 1).join(": "))];
+	const whole = forms.find((f) => f && f.length <= budget);
+	if (whole) return whole;
+	const last = segments[segments.length - 1];
+	return last
+		.slice(0, budget + 1)
+		.replace(/\s+\S*$/, "")
+		.replace(/(\s+(and|or|the|a|of|to|under|for|with))+$/i, "")
+		.replace(/[,:;(-]+$/, "")
+		.slice(0, budget);
+}
+
 /** The full <title> for a docs page, suffix included. */
 export function docsSearchTitle(
 	slug: readonly string[],
@@ -35,9 +55,13 @@ export function docsSearchTitle(
 ): string {
 	if (seoTitle) return seoTitle;
 	const kind = kindOf(slug);
-	const sub = slug.length > 3 ? ` ${slug.slice(3).join(" ")}` : "";
+	// A file page under a split skill (<name>/references/<file>) has a title of
+	// its own; appending its path only repeated it and ran past the limit.
+	const sub = slug.length === 4 ? ` ${slug[3]}` : "";
 	const candidates =
-		kind === "skill"
+		kind === "skill" && slug.length > 4
+			? [title]
+			: kind === "skill"
 			? [
 					`${title}${sub} skill for AI coding agents`,
 					`${title}${sub} skill for coding agents`,
@@ -53,7 +77,7 @@ export function docsSearchTitle(
 		const full = `${c}${SUFFIX}`;
 		if (full.length <= TITLE_MAX) return full;
 	}
-	return `${candidates[candidates.length - 1]}${SUFFIX}`;
+	return `${fitTitle(candidates[candidates.length - 1])}${SUFFIX}`;
 }
 
 function inRange(text: string): boolean {

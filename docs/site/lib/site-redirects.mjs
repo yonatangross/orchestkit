@@ -107,10 +107,10 @@ const RETIRED_SKILL_PAGES = [
 	["documentation-patterns", "implement"],
 	// Removed in the lean cut (2026-12-07): unused skills. Each lands on the
 	// closest skill page that remains.
-	["accessibility", "cover"],
-	["agent-orchestration", "implement"],
+	["accessibility", "/docs/reference/agents/frontend-ui-developer"],
+	["agent-orchestration", "/docs/agents/multi-agent-patterns"],
 	["ai-ui-generation", "design-to-code"],
-	["animation-motion-design", "design-to-code"],
+	["animation-motion-design", "/docs/reference/agents/frontend-ui-developer"],
 	["async-jobs", "python-backend"],
 	["audit-full", "verify"],
 	["audit-activation", "doctor"],
@@ -121,29 +121,29 @@ const RETIRED_SKILL_PAGES = [
 	["design-import", "design-to-code"],
 	["design-ship", "design-to-code"],
 	["design-stylecards", "design-to-code"],
-	["domain-driven-design", "implement"],
+	["domain-driven-design", "/docs/reference/agents/event-driven-architect"],
 	["figma-design-handoff", "design-to-code"],
 	["freeze", "disk-cleanup"],
-	["golden-dataset", "assess"],
+	["golden-dataset", "/docs/reference/agents/eval-runner"],
 	["i18n-date-patterns", "implement"],
 	["interaction-patterns", "design-to-code"],
 	["iterate-plan", "implement"],
 	["iterate-research", "brainstorm"],
 	["json-render-catalog", "design-to-code"],
-	["langgraph", "implement"],
-	["llm-integration", "help"],
+	["langgraph", "/docs/reference/agents/workflow-architect"],
+	["llm-integration", "/docs/reference/agents/llm-integrator"],
 	["mcp-patterns", "setup"],
 	["memory-fabric", "memory"],
-	["monitoring-observability", "devops-deployment"],
+	["monitoring-observability", "/docs/reference/agents/monitoring-engineer"],
 	["multi-surface-render", "design-to-code"],
-	["multimodal-llm", "help"],
+	["multimodal-llm", "/docs/reference/agents/multimodal-specialist"],
 	["okr-design", "write-prd"],
 	["portless", "dev"],
 	["prioritization", "write-prd"],
 	["product-analytics", "write-prd"],
 	["prompt-focus", "analytics"],
-	["rag-retrieval", "python-backend"],
-	["release-management", "create-pr"],
+	["rag-retrieval", "/docs/reference/agents/data-pipeline-engineer"],
+	["release-management", "/docs/reference/agents/release-engineer"],
 	["responsive-patterns", "design-to-code"],
 	["review-artifact-comments", "review-pr"],
 	["storybook-testing", "cover"],
@@ -153,7 +153,7 @@ const RETIRED_SKILL_PAGES = [
 	["zustand-patterns", "design-to-code"],
 	// Removed (2026-12-08): hidden skills nothing loaded. Each lands on the closest
 	// skill page that remains; older pages still link their reference URLs.
-	["architecture-decision-record", "implement"],
+	["architecture-decision-record", "visualize-plan"],
 	["architecture-patterns", "implement"],
 	["design-system-tokens", "design-to-code"],
 	["error-analysis", "assess"],
@@ -162,18 +162,18 @@ const RETIRED_SKILL_PAGES = [
 	// Removed (2026-12-09): hidden skills no agent preloaded. The files other skills
 	// read at runtime moved into those skills; each URL lands on the closest page left.
 	["code-review-playbook", "review-pr"],
-	["database-patterns", "python-backend"],
+	["database-patterns", "/docs/reference/agents/database-engineer"],
 	["github-operations", "create-pr"],
 	["quality-gates", "assess"],
 	["scope-appropriate-architecture", "implement"],
 	["testing-integration", "testing-unit"],
-	["testing-llm", "assess"],
+	["testing-llm", "/docs/reference/agents/eval-runner"],
 	["testing-perf", "verify"],
 	// Skill cut (2026-12-11): 9 skills merged into a kept skill (their guide lives docs-facts-ignore: dated skill cut history
 	// under that skill's references/) and 7 removed. Each lands on the kept page.
 	["configure", "setup"],
 	["design-context-extract", "design-to-code"],
-	["distributed-systems", "python-backend"],
+	["distributed-systems", "/docs/reference/agents/event-driven-architect"],
 	["emulate-seed", "dev"],
 	["mcp-visual-output", "glyph"],
 	["prd-to-goal", "write-prd"],
@@ -182,11 +182,18 @@ const RETIRED_SKILL_PAGES = [
 	["testing-e2e", "cover"],
 	["demo-producer", "help"],
 	["explore", "help"],
-	["performance", "help"],
+	["performance", "/docs/reference/agents/frontend-performance-engineer"],
 	["product-frameworks", "business-case"],
 	["release-sync", "memory"],
 	["web-research-workflow", "browser-tools"],
+	["issue-progress-tracking", "fix-issue"],
+	["task-dependency-patterns", "implement"],
 ];
+
+// A target above is a skill slug, or a full path when the page that covers the
+// old topic is not a skill page (usually the agent that took the work over).
+const retiredTarget = (to) =>
+	to.startsWith("/") ? to : `/docs/reference/skills/${to}`;
 
 // Sub-URLs of the skill reference pages the build wrote as ONE file. The docs
 // generator writes a skill as a folder (index plus references, rules, ...
@@ -259,6 +266,28 @@ function pathRedirects(skillSlugs = []) {
 			destination: "/docs/reference/agents",
 			permanent: false,
 		},
+		// Pages that still drew impressions in Search Console and answered 404:
+		// hook events with no page of their own, two cut agents, and a doctor
+		// reference file that was renumbered.
+		...[
+			...[
+				"config-change",
+				"post-tool-batch",
+				"elicitation-result",
+				"stop-failure",
+				"user-prompt-expansion",
+			].map((name) => [`hooks/${name}`, "hooks"]),
+			["agents/ai-safety-auditor", "agents"],
+			["agents/security-layer-auditor", "agents"],
+			[
+				"skills/doctor/references/version-compatibility/03-prompt-caching-recommendation",
+				"skills/doctor/references/version-compatibility/04-prompt-caching-recommendation",
+			],
+		].map(([from, to]) => ({
+			source: `/docs/reference/${from}`,
+			destination: `/docs/reference/${to}`,
+			permanent: true,
+		})),
 		{
 			source: "/docs",
 			destination: "/docs/foundations/overview",
@@ -306,17 +335,17 @@ function pathRedirects(skillSlugs = []) {
 		// most-shown pages in 90 days). A 307 tells Google to keep the old URL.
 		...RETIRED_SKILL_PAGES.map(([from, to]) => ({
 			source: `/docs/reference/skills/${from}`,
-			destination: `/docs/reference/skills/${to}`,
+			destination: retiredTarget(to),
 			permanent: true,
 		})),
 		// configure and performance were split into folder pages before the
 		// 2026-12-11 cut, so their sub-URLs need a rule of their own (one hop).
 		...[
 			["configure", "setup"],
-			["performance", "help"],
+			["performance", "/docs/reference/agents/frontend-performance-engineer"],
 		].map(([from, to]) => ({
 			source: `/docs/reference/skills/${from}/:path+`,
-			destination: `/docs/reference/skills/${to}`,
+			destination: retiredTarget(to),
 			permanent: true,
 		})),
 		...singlePageSkillRedirects(skillSlugs),

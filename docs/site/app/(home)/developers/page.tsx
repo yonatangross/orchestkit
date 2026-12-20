@@ -19,9 +19,10 @@ export const metadata: Metadata = {
 	// "OrchestKit API / OpenAPI / MCP") have to have something to match in the
 	// title itself, not only in the "| OrchestKit" suffix the layout template
 	// appends: an agent that reads og:title or strips the site suffix would
-	// otherwise see no product name at all. So the title leads with the product,
-	// names the surfaces, and keeps the studio name.
-	title: "OrchestKit Developer Resources by Yonyon: API, OpenAPI Spec, MCP Server",
+	// otherwise see no product name at all. So the title leads with the product
+	// and keeps the studio name. The title length budget leaves room for one
+	// surface (API); the description names the others.
+	title: "OrchestKit Developer Resources by Yonyon: API",
 	description: `OrchestKit by Yonyon developer resources: API docs, OpenAPI spec, MCP server (hosted + Docker), SDK packages on npm and PyPI, auth and API policy.`,
 	alternates: { canonical: `${SITE.domain}/developers` },
 };

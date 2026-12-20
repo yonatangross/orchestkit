@@ -15,7 +15,7 @@ import {
 // approximate at time of writing. We maintain OrchestKit and say so up top;
 // competitors get real links and their own README's framing.
 export const metadata: Metadata = {
-	title: "Best Claude Code plugins and marketplaces (2026)",
+	title: "Best Claude Code plugins and marketplaces 2026",
 	description:
 		"An honest roundup of Claude Code plugins and plugin marketplaces: Anthropic's official catalogs, the biggest community marketplaces, and where OrchestKit fits. Maintainer-disclosed.",
 	alternates: { canonical: `${SITE.domain}/best-claude-code-plugins` },

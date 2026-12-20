@@ -1763,6 +1763,20 @@ def generate_hooks(hooks_json: str, hooks_out: str, shipped_json: str | None = N
         index_lines.append(
             f"| [{cat}](/docs/reference/hooks/{slug}) | {count} | Hooks for `{cat}` events |"
         )
+    # Link every spotlight from the reference index, at its canonical URL.
+    spotlight_pages = sorted(
+        (Path(project_root) / "docs" / "site" / "content" / "docs" / "hooks" / "spotlights").glob("*.mdx")
+    )
+    spotlight_links = []
+    for page in spotlight_pages:
+        if page.stem == "index":
+            continue
+        match = re.search(r'^title:\s*"?(.*?)"?\s*$', page.read_text(encoding="utf-8"), re.M)
+        label = match.group(1) if match else page.stem
+        spotlight_links.append(f"- [{label}](/docs/hooks/spotlights/{page.stem})")
+    if spotlight_links:
+        index_lines += ["", "## Spotlights", "", *spotlight_links]
+
     (out_dir / "index.mdx").write_text("\n".join(index_lines) + "\n", encoding="utf-8")
 
     # Copy spotlights from docs/hooks/spotlights/ source directory
