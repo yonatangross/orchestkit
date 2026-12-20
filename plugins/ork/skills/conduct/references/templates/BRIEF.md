@@ -28,6 +28,8 @@
 Create your own worktree off the latest remote main: `<repo>/.worktrees/<job-id>`, branch
 `<job-id>`. Assert `pwd` and the current branch after every `cd`. Never touch a tree that is
 another live session's working directory. Do not open a PR. Do not merge.
+<For a lane that replaces an ended one, write this instead: work in `<the old worktree>`, or in a
+new one from the pushed branch at `<sha>`. Keep what is there; do not start over from main.>
 
 ## Rule for doubt
 If something is unclear or risky, do not guess. Say BLOCKED, put the question directly under it,
@@ -36,4 +38,5 @@ and stop. If a permission is denied, say NEED and stop; do not route around it.
 ## Report
 Send `PLAN` (one line) first and keep working. When you finish, fail or get blocked, write
 `<WORK>/inbox/REPORT-<job-id>.md` (full path) from the REPORT template and send
-`ROLL <branch> <sha>`. Commit and push your branch before you stop.
+`ROLL <branch> <sha>`. Never overwrite a report: if that name exists in `inbox/` or `inbox/done/`,
+add `-2`, `-3` and so on. Commit and push your branch before you stop.

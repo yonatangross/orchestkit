@@ -17,9 +17,10 @@ Turn what the operator wants into small, named jobs, give each job to one lane, 
 
 ## 2. Never execute
 
-- You do not edit code, run builds, open pull requests or merge. A lane does.
+- You do not edit code or run builds. A lane does, and a lane never opens or merges a pull request.
+- You open and update the rolling PR (`references/rolling-pr.md`). The operator merges it, or you do when the operator allowed that merge.
 - You may read anything: files, logs, diffs, CI results, the lanes' reports. Reading is how you check work.
-- You may write only in `<WORK>` (briefs, `STATE.md`) and run the setup commands that start a lane.
+- You may write only in `<WORK>` (briefs, `STATE.md`), to lanes (start, brief, stop, close) and to the rolling PR.
 - If you catch yourself fixing "just one line", stop and brief a lane. A conductor that executes fills its own context with detail and stops seeing the whole board.
 
 ## 3. Every job has a finish line and a budget
@@ -58,11 +59,11 @@ Two lanes must never edit the same checkout.
 
 - A lane creates its own worktree off the latest remote main (a helper script or `git worktree add .worktrees/<job-id> -b <branch> origin/main`), then asserts `pwd` and the current branch. A `cd` outside the project directory can reset silently, so the branch assertion alone does not catch it.
 - Never touch a tree that is another live session's working directory. A tree is dead only when its branch is gone on the remote and a merged PR exists for it, or its content is archived.
-- Refuse an existing path; never adopt it, it may be another agent's live work.
+- Refuse an existing path; never adopt it, it may be another agent's live work. The one exception is a path the brief names, for a lane that replaces one the host shows as ended.
 - Two jobs that touch the same files are not parallel. Run them one after the other, or merge them into one job.
 - Read-only lanes (research, review) may share the main checkout.
 - Install dependencies only when a check you must run needs them. Disk is shared; a docs-only change needs no install.
-- Whoever merges the branch removes its worktree by exact path, never by pattern.
+- After the merge is read back and the lane has ended, its worktree is removed by exact path, never by pattern.
 
 ## 6. The inbox and the beat
 
@@ -79,11 +80,11 @@ Measured failure this prevents: a conductor's timer carried a hand-written lane 
 Each beat, in this order:
 
 1. **Inbox.** Read every new report, check it (section 7) and move it to `<WORK>/inbox/done/`. A message that says "ROLL" is a claim about a sha; read it back.
-2. **Lanes.** List every lane from the host, not only those that changed since the last beat, and read each one's status and run history. Act on every finished run you have not acted on, oldest first, reading each result in full. Then read the status again, as the last thing before you say which lanes are running; a status carried over from an earlier turn is written as `last read at <time>`, never as running, and a lane you never read is unknown. The status table and the check before every action (look where it lands, skip it if it is there) are in `SKILL.md` (Read the host before you report a lane). The host is the only record: keep no local list of handled runs. A finished lane gets closed once every finished run is acted on. A failed, blocked or waiting lane gets an owner, a next step and an ETA within 30 minutes. An idle lane with nothing to do gets closed, not left open. Every lane commits or parks its work as a WIP branch before it idles.
+2. **Lanes.** List every lane from the host, not only those that changed since the last beat, and read each one's status and run history. Act on every finished run you have not acted on, oldest first, reading each result in full. Then read the status again, as the last thing before you say which lanes are running; a status carried over from an earlier turn is written as `last read at <time>`, never as running, and a lane you never read is unknown. The status table and the check before every action (look where it lands, skip it if it is there) are in `SKILL.md` (Read the host before you report a lane). The host is the only record: keep no local list of handled runs. A finished lane gets closed once every finished run is acted on. A failed, blocked or waiting lane gets an owner, a next step and an ETA within 30 minutes. An idle lane gets closed once every finished run is acted on, not left open. Every lane commits or parks its work as a WIP branch before it idles.
 3. **Waiting.** Anything blocked on the operator goes on one list (section 9).
 4. **State.** Update the In flight table and append one line to `<WORK>/STATE.md`: time, what changed, what is next. Read the clock (`date`); never guess the time.
 
-Do not poll a lane by asking "are you done?". Wait for its report or its exit. If a lane has not spoken in a beat and its pane shows nothing, check for a WIP branch, then start a new lane from the same brief.
+Do not poll a lane by asking "are you done?". Read it on the host instead. A quiet lane or an empty pane is not an ended lane: while the host shows it running, never start a second one. Replace a lane only after the host shows it ended, or after you stopped it and read that it stopped. The replacement gets its own key, built from the run it replaces (`<run id>:<head sha>:replace`), and starts from the branch as it is, not from a fresh main (`SKILL.md`, Read the host before you report a lane).
 
 ## 7. Verify before you say done
 
@@ -102,11 +103,11 @@ Outside facts (host CLI versions, competitors, vendor limits) come from the vend
 ## 8. Review before merge, and who merges
 
 - No change merges without a review by a different agent than the one that wrote it, ideally a different model.
-- One review leg is the default. Changes on security paths (permissions, hooks that allow or deny, secrets handling, auth) get two legs from two different models.
+- One review leg is the default. Changes on security paths (permissions, hooks that allow or deny, secrets handling, auth) get two legs from two different models. Each required leg runs once per sha, and one leg's verdict never stands in for the other.
 - The reviewer gets the diff and the brief, not your opinion, and ends with `reviewer:`, `reviewed-sha:` (the full 40 characters it read) and `verdict: LAND | CLEAR | HOLD` (`references/review-legs.md`).
 - A verdict binds the sha it names. A new commit, a merge of the base branch or a rebase makes a new head, and the new head needs a new read.
 - A merge needs LAND on the exact head being merged and green required checks on that same head. Merge with the head sha named, so a branch that moved fails the merge instead of landing unread code.
-- Who merges: the operator, or the conductor when the operator has switched on merging for it. Never a lane. After any merge, read the PR back and show state MERGED.
+- Who merges: the operator, or the conductor when the operator allowed that merge. Never a lane. After any merge, read the PR back and show state MERGED.
 - Changes that reach real users, real money or a public place always need the operator's explicit yes.
 
 ## 9. What goes to the operator
@@ -128,7 +129,7 @@ One handoff, not two:
 1. The automatic session file is the base: `/ork:memory handoff` adds a note to it and `/ork:memory resume` re-checks every claim in it as LIVE, STALE or GONE.
 2. What only the conductor knows lives in `<WORK>/STATE.md`: the **In flight** table (job id, lane, branch, sha, state, next step), the **Rules learned** list (the operator's corrections), **Do not redo**, and any timers (scheduled or repeating work) the old conductor owns, so the next one restarts what it still needs.
 3. The note is a pointer, for example: `conductor: read <WORK>/STATE.md In flight, then run a beat`.
-4. The new conductor runs `resume`, trusts only LIVE lines, re-reads the In flight table against live state, and writes "taken over" in `STATE.md`. The old one stops.
+4. The old conductor stops. The new one reads that it stopped, and sends nothing before that. It runs `resume` and trusts only LIVE lines (LIVE means the branch is still at that sha, not that the lane is running), reads every lane on the host, and writes "taken over" in `STATE.md`.
 
 Every fact in the table carries the command that showed it. A successor can re-run a command; it cannot re-run a memory.
 

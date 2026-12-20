@@ -73,7 +73,7 @@ Option B: same account (needs a data migration).
 
 > j1 needs one product call: is a+b@example.com the same account as a@example.com? I recommend A, different accounts: it fixes the crash today with no migration, and B can follow later as its own job.
 
-You: "A." The conductor writes the answer under "Known already" and restarts the lane in the same worktree.
+You: "A." The conductor writes the answer under "Known already" and sends it to the same lane, which continues in the same worktree.
 
 ## 5. The lane finishes: ROLL
 
@@ -100,7 +100,7 @@ And the one-line message: `ROLL j1-signup-plus 8d41e07...` (the full 40 characte
 
 ## 6. The conductor verifies, folds, and a leg reads
 
-The conductor runs `git ls-remote --heads origin j1-signup-plus`, sees 8d41e07, reads the test line, and folds the branch into the day's rolling PR. This is a docs-and-auth-forms change, not a security path, so one review leg reads the head:
+The conductor runs `git ls-remote --heads origin j1-signup-plus`, sees 8d41e07, reads the test line, checks that the rolling branch does not contain it yet, and folds the branch into the day's rolling PR. This is a docs-and-auth-forms change, not a security path, so one review leg reads the head. The conductor first checks that this leg has not already read that sha:
 
 ```
 Verdict for the rolling PR head: LAND. Nit: the test could also cover "a.b+c@example.com".
@@ -120,7 +120,7 @@ verdict: LAND
 
 ## 8. After you merge
 
-You merge the rolling PR (or the conductor does, when you allowed it) with the head sha named. On the next beat the conductor reads the PR back, sees state MERGED, and the worktree is removed by exact path:
+You merge the rolling PR (or the conductor does, when you allowed that merge) with the head sha named. On the next beat the conductor reads the PR back, sees state MERGED, closes the lane, and the worktree is removed by exact path:
 
 ```
 - 2026-01-14 09:50: j1-signup-plus MERGED (read back from the host). Closed. Waiting on you: 0.

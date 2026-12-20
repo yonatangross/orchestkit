@@ -14,7 +14,8 @@ Check:
 3. Is anything risky: secrets, data loss, security, a public effect?
 4. Confirm the head with `git ls-remote` before you start and again before you answer.
 
-Answer in `<WORK>/inbox/REPORT-<job-id>-review.md`. Findings are MUST, SHOULD or NIT, each with
+Answer in `<WORK>/inbox/REPORT-<job-id>-review-<leg>-<first 8 of the sha>.md`, so two legs never
+write the same file. Findings are MUST, SHOULD or NIT, each with
 file, line, what is wrong and a fix. Say what you verified and what you did not. End with:
 
 ```

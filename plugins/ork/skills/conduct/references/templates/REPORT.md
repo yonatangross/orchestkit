@@ -1,6 +1,7 @@
 # REPORT <job-id>
 
 <!-- A lane writes this to <WORK>/inbox/REPORT-<job-id>.md (full path), once, at the end.
+     Never overwrite one: if the name exists in inbox/ or inbox/done/, add -2, -3 and so on.
      Then it sends one line: ROLL <branch> <sha>, or BLOCKED, or NEED. -->
 
 Status: `<DONE | BLOCKED | FAILED>`
