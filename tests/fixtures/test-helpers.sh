@@ -399,7 +399,9 @@ hook_decision() {
     echo "hook '$hook_key' called with an EMPTY payload — the caller's payload builder failed; this hook measured nothing" >&2
     return 0
   fi
-  local runner="${PROJECT_ROOT}/src/hooks/bin/run-hook.mjs"
+  # ORK_HOOK_RUNNER: the runner a suite chose (a stub, or the test entry that
+  # loads bundles built from source); every caller of this helper then uses it.
+  local runner="${ORK_HOOK_RUNNER:-${PROJECT_ROOT}/src/hooks/bin/run-hook.mjs}"
   local out
 
   if [[ ! -f "$runner" ]]; then
