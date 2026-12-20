@@ -82,8 +82,8 @@ describe('elicitation/elicitation-guard (#1264 Phase 3 — real CC payload)', ()
 
   // CC 2.1.284 (CHANGELOG: "Fixed `{"decision":"block"}` returned by
   // Elicitation and ElicitationResult hooks being ignored; it now declines the
-  // MCP elicitation, as exit code 2 does"). The supported floor is 2.1.345
-  // (shared/cc-support.json), so decision:'block' declines on every supported
+  // MCP elicitation, as exit code 2 does"). The supported floor
+  // (shared/cc-support.json) is above both, so decision:'block' declines on every supported
   // version. The continue:false half that covered 2.1.277 to 2.1.283 is gone:
   // CC discards `continue` from Elicitation output (hooks reference).
   it('a block declines the elicitation and nothing else', () => {

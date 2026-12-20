@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claude Code support window on 2026-12-20</title>
+<style>
+  :root { --bg:#fbfaf7; --ink:#1d1d1b; --muted:#6b6a65; --line:#e4e1d8; --in:#2f7a4f; --out:#b4412f; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.55 system-ui, sans-serif; }
+  main { max-width:680px; margin:0 auto; padding:40px 20px 60px; }
+  h1 { font-size:26px; margin:0 0 8px; }
+  p.lead { color:var(--muted); margin:0 0 24px; }
+  label { display:block; font-weight:600; margin-bottom:6px; }
+  input { font:inherit; padding:8px 12px; border:1px solid var(--line); border-radius:6px; width:12em; }
+  output { display:block; margin:14px 0 28px; font-weight:600; }
+  output.in { color:var(--in); } output.out { color:var(--out); }
+  table { border-collapse:collapse; width:100%; background:#fff; border:1px solid var(--line); }
+  th, td { text-align:left; padding:9px 14px; border-top:1px solid var(--line); }
+</style>
+<!-- ork-lab-head:start --><meta property="og:type" content="website"><meta property="og:site_name" content="OrchestKit"><meta property="og:title" content="Claude Code support window on 2026-12-20"><meta property="og:description" content="Check whether a Claude Code version is inside the support window after the floor moved from 2.1.345 to 2.1.350."><meta property="og:url" content="https://orchestkit.dev/lab/cc-support-window-2-1-350.html"><meta property="og:image" content="https://orchestkit.dev/opengraph-image"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Claude Code support window on 2026-12-20"><meta name="twitter:description" content="Check whether a Claude Code version is inside the support window after the floor moved from 2.1.345 to 2.1.350."><meta name="twitter:image" content="https://orchestkit.dev/opengraph-image"><!-- ork-lab-head:end --></head>
+<body>
+<main>
+  <h1>Claude Code support window on 2026-12-20</h1>
+  <p class="lead">OrchestKit supports the latest Claude Code patch and the three patch numbers before it. With 2.1.353 as the latest, the floor moved from 2.1.345 to 2.1.350.</p>
+  <label for="v">Check a version</label>
+  <input id="v" value="2.1.348" inputmode="decimal" autocomplete="off">
+  <output id="r" for="v"></output>
+  <table>
+    <tr><th>Version</th><th>Status</th></tr>
+    <tr><td>2.1.353</td><td>latest</td></tr>
+    <tr><td>2.1.350 to 2.1.352</td><td>supported</td></tr>
+    <tr><td>2.1.349 and older</td><td>dropped, update Claude Code</td></tr>
+  </table>
+</main>
+<script>
+  const floor = [2, 1, 350], latest = [2, 1, 353];
+  const input = document.getElementById('v'), out = document.getElementById('r');
+  const cmp = (a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2];
+  function show() {
+    const m = input.value.trim().match(/^(\d+)\.(\d+)\.(\d+)$/);
+    if (!m) { out.className = ''; out.textContent = 'Enter a version such as 2.1.350.'; return; }
+    const v = m.slice(1).map(Number);
+    const ok = cmp(v, floor) >= 0;
+    out.className = ok ? 'in' : 'out';
+    out.textContent = !ok ? 'Not supported. Update to 2.1.350 or newer.'
+      : cmp(v, latest) > 0 ? 'Newer than the latest version reviewed here (2.1.353).' : 'Supported.';
+  }
+  input.addEventListener('input', show); show();
+</script>
+<!-- ork-lab-chrome:start --><footer id="ork-lab-chrome" style="position:relative;z-index:2147483000;clear:both;box-sizing:border-box;width:100%;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 24px;margin:48px 0 0;padding:16px 24px;border:0;border-top:1px solid rgba(148,163,184,.25);background:#0d1017;color:#cbd5e1;font:14px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;text-align:left"><a href="/" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0;color:#f8fafc;font-weight:700">OrchestKit</a><nav aria-label="OrchestKit site" style="display:flex;flex-wrap:wrap;gap:8px 20px;margin:0;padding:0"><a href="/docs" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">Read the docs</a><a href="/docs/getting-started/installation" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">Install</a><a href="/docs/showcase/lab" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">More playgrounds</a><a href="https://github.com/yonatangross/orchestkit" rel="noopener" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">GitHub</a></nav></footer><script>(function(){var f=document.getElementById("ork-lab-chrome"),framed;try{framed=window.self!==window.top}catch(e){framed=true}if(framed){if(f)f.remove();return}var h=location.hostname;if(h==="localhost"||h==="127.0.0.1")return;function dc(s){return s.replace(/(?:%[0-9A-Fa-f]{2})+/g,function(r){try{return decodeURIComponent(r)}catch(e){return r.replace(/%([0-7][0-9A-Fa-f])/g,function(m,h){return String.fromCharCode(parseInt(h,16))})}})}function bad(s){var i,r,j;for(i=s.indexOf("%");i>=0;i=s.indexOf("%",i+1)){if(!/^%[0-9A-Fa-f]{2}$/.test(s.slice(i,i+3)))return true}r=s.match(/(?:%[0-9A-Fa-f]{2})+/g)||[];for(j=0;j<r.length;j++){try{decodeURIComponent(r[j])}catch(e){return true}}return false}function cs(s){if(!/[@%\uFF20\uFE6B]/.test(s))return[s,0];if(s.indexOf("%")>=0&&bad(s))return[":bad",1];var d=s,i,n;for(i=0;i<5;i++){n=dc(d);if(n===d)break;d=n}if(dc(d)!==d)return[":bad",1];d=d.replace(/[\uFF20\uFE6B]/g,"@");var m=d.search(/[?#]/),h=m>=0?d.slice(0,m):d,a=h.lastIndexOf("@");if(a<=0&&m<0)return[s,0];return[(a>0?h.slice(a+1):h).replace(/\//g,"%2F"),m>=0?1:0]}function ap(p){if(!/[@%\uFF20\uFE6B]/.test(p))return p;var a=p.split("/"),o=[],i,r;for(i=0;i<a.length;i++){r=cs(a[i]);o.push(r[0]);if(r[1])break}return o.join("/")}function ar(r){try{var u=new URL(r);if(u.origin!=="null")return u.origin+ap(u.pathname)}catch(e){}return ap(r.split(/[?#]/)[0])}try{var b=JSON.stringify({project_id:"orchestkit",events:[{name:"page_view",path:ap(location.pathname),referrer:ar(document.referrer||""),timestamp:new Date().toISOString()}]});fetch("/api/analytics",{method:"POST",headers:{"Content-Type":"application/json"},body:b,keepalive:true,referrerPolicy:"no-referrer",credentials:"omit"}).catch(function(){return null});}catch(e){return null}})();</script><!-- ork-lab-chrome:end --></body>
+</html>
