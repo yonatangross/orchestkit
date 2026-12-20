@@ -1,0 +1,8 @@
+{
+  "slug": "cc-support-window-2-1-350",
+  "source": "docs/docs--floor-2-1-350-notes/index.html",
+  "title": "Claude Code support window on 2026-12-20",
+  "description": "Check whether a Claude Code version is inside the support window after the floor moved from 2.1.345 to 2.1.350.",
+  "tags": ["claude-code", "compatibility"],
+  "date": "2026-12-20"
+}
