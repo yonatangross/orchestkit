@@ -8,6 +8,8 @@ import { LIMITS } from '../../lib/shell-runs.js';
 import { headlessDefer } from '../../permission/headless-defer.js';
 import { guards } from '../../pretool/guards.js';
 import type { HookInput } from '../../types.js';
+import pins from '../fixtures/first-reading-pins.json' with { type: 'json' };
+import { longScripts, NEAR_LIMIT_WORDS, nearWorkLimit } from '../fixtures/near-limit-commands.js';
 import { SHELL_SHAPES } from '../fixtures/shell-shape-corpus.js';
 
 // A worktree outside every temp directory, so `~` is a home outside the worktree, as in guards.test.ts.
@@ -38,6 +40,28 @@ describe('shell shape corpus (#5688)', () => {
 
   it('names every row once', () => {
     expect(new Set(SHELL_SHAPES.map((shape) => shape.name)).size).toBe(SHELL_SHAPES.length);
+  });
+
+  // The hook reads up to 512 KiB and has 10 s. Reading the values of one such script took 14.7 s at 867ab093.
+  it.each(longScripts(500_000).map((long) => [long.name, long.command] as const))('stops a delete after 500 KB of %s in time', (_name, command) => {
+    vi.stubEnv('CLAUDE_CODE_ENTRYPOINT', 'sdk-cli');
+    const started = process.cpuUsage();
+    const decision = guards(input(command)).hookSpecificOutput?.permissionDecision;
+    const { user, system } = process.cpuUsage(started);
+    expect(decision).toBe('deny');
+    expect((user + system) / 1000).toBeLessThan(5000);
+  });
+
+  it('denies near the work limit wherever the first reading still gets to the delete', () => {
+    vi.stubEnv('CLAUDE_CODE_ENTRYPOINT', 'cli');
+    const deadline = LIMITS.deadline;
+    LIMITS.deadline = 600_000;
+    try {
+      const decisions = NEAR_LIMIT_WORDS.map((words) => guards(input(nearWorkLimit(words))).hookSpecificOutput?.permissionDecision);
+      expect(decisions).toEqual(NEAR_LIMIT_WORDS.map((words) => (pins.nearLimit[`${words}` as keyof typeof pins.nearLimit].endsWith('true') ? 'deny' : 'ask')));
+    } finally {
+      LIMITS.deadline = deadline;
+    }
   });
 
   // Judged by main in 10.7 s, past the hook's 10 s timeout: each stage looked through all the stages after it.

@@ -32,7 +32,20 @@ describe('outerExpanded', () => {
 
 describe('readings', () => {
   it('gives the text as written first, and the second reading only when it differs', () => {
-    expect(readings('echo $T')).toEqual(['echo $T']);
-    expect(readings("# it's\necho $T")).toEqual(["# it's\necho $T", `# it's\necho '"$T"'`]);
+    expect(readings('echo $T', () => {})).toEqual(['echo $T']);
+    expect(readings("# it's\necho $T", () => {})).toEqual(["# it's\necho $T", `# it's\necho '"$T"'`]);
+  });
+
+  it('charges every character once, and stops when the charge throws', () => {
+    let charged = 0;
+    readings('$1'.repeat(50_000), (cost) => (charged += cost));
+    expect(charged).toBe(100_000);
+    let calls = 0;
+    const stop = (): void => {
+      calls++;
+      throw new Error('stop');
+    };
+    expect(() => readings('$1'.repeat(50_000), stop)).toThrow('stop');
+    expect(calls).toBe(1);
   });
 });

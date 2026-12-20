@@ -2,18 +2,22 @@ import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { deleteRoots, isDisposableOrInside, pathProbe } from '../../lib/delete-scope.js';
 import { join } from 'node:path';
-import { afterAll, beforeAll, describe, expect, it, onTestFinished, vi } from 'vitest';
+import { beforeAll, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { LIMITS } from '../../lib/shell-runs.js';
 import { destructiveGuard } from '../../pretool/destructive-guard.js';
 import { guards } from '../../pretool/guards.js';
 import { judgeRuns, secretGuard } from '../../pretool/secret-guard.js';
 import type { HookInput } from '../../types.js';
 
-// A worktree outside every temp directory, so "outside the worktree" is real.
-const base = mkdtempSync(join(process.cwd(), '.guard-test-'));
-const repo = join(base, 'repo');
-mkdirSync(join(repo, '.git'), { recursive: true });
-mkdirSync(join(repo, 'build'), { recursive: true });
+// A worktree outside every temp directory, so "outside the worktree" is real. It is not on disk: a place that is
+// would depend on where the checkout is, and a checkout under /tmp made every path in it disposable. The guards
+// only ask whether its .git exists, and resolve the rest of a path from the part that does.
+const { base, repo } = vi.hoisted(() => ({ base: '/ork-guard-test-no-such-dir', repo: '/ork-guard-test-no-such-dir/repo' }));
+vi.mock('node:fs', async (original) => {
+  const fs = await original<typeof import('node:fs')>();
+  const existsSync = (path: Parameters<typeof fs.existsSync>[0]): boolean => path === `${repo}/.git` || fs.existsSync(path);
+  return { ...fs, existsSync, default: { ...fs, existsSync } };
+});
 // vitest.setup.ts points HOME at a temp dir per test file, and the guard treats a temp dir as
 // scratch, so `rm -rf ~` would be allowed. These tests need a home that is outside every temp dir
 // and outside every repo, as a real one is: the real home path, which the global setup exports as
@@ -23,7 +27,6 @@ function stubBaseEnv(): void {
   if (process.env.ORK_VITEST_REAL_HOME) vi.stubEnv('HOME', process.env.ORK_VITEST_REAL_HOME);
 }
 beforeAll(stubBaseEnv);
-afterAll(() => rmSync(base, { recursive: true, force: true }));
 
 // Joined at run time so this file holds no secret shaped literal.
 const KEY = ['ghp', 'a'.repeat(36)].join('_');
