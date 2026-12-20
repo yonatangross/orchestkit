@@ -35,7 +35,7 @@ echo ""
 cd "$DEMOS_DIR"
 
 # A thumbnail left by a retired composition would end up in the manifest.
-node scripts/composition-ids.mjs --check-thumbnails
+node scripts/composition-ids.mjs --check-orphans
 
 # Get all composition IDs from remotion
 
@@ -88,6 +88,9 @@ for COMP_ID in $COMP_IDS; do
     # Don't exit — continue with remaining compositions
   fi
 done
+
+# Checked after rendering: a deleted thumbnail has just been re-created.
+node scripts/composition-ids.mjs --check-gallery
 
 # Generate manifest
 echo ""

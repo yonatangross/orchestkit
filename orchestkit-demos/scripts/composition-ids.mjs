@@ -3,7 +3,9 @@
  * The registered Remotion compositions, read from src/Root.tsx, and the check
  * that no thumbnail or video is left over from a retired one.
  *
- * `node scripts/composition-ids.mjs --check-thumbnails` exits 1 on an orphan.
+ * `node scripts/composition-ids.mjs --check-orphans` exits 1 on an orphan.
+ * `--check-gallery` exits 1 on a gallery entry with no composition or
+ * thumbnail; run it after rendering, which is what creates a missing one.
  */
 
 import fs from "fs";
@@ -60,16 +62,16 @@ export function brokenEntries(entries = galleryIds(), dir = THUMBNAILS_DIR, ids 
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  if (process.argv.includes("--check-thumbnails")) {
-    try {
-      assertNoOrphans(THUMBNAILS_DIR, ".png");
+  try {
+    if (process.argv.includes("--check-orphans")) assertNoOrphans(THUMBNAILS_DIR, ".png");
+    if (process.argv.includes("--check-gallery")) {
       const broken = brokenEntries();
       if (broken.length > 0) {
         throw new Error(`gallery entries without a registered composition and thumbnail: ${broken.join(", ")}`);
       }
-    } catch (err) {
-      console.error(`ERROR: ${err.message}`);
-      process.exit(1);
     }
+  } catch (err) {
+    console.error(`ERROR: ${err.message}`);
+    process.exit(1);
   }
 }
