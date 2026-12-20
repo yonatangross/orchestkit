@@ -179,14 +179,22 @@ function nearForm() {
     default: return `${chance(0.2) ? pick(['GIT_EDITOR=x ', 'cd a && ', 'git add . && ']) : ''}git commit${pick(['', '', ' -a'])} -m ${quoted(`see \`${payload.replaceAll("'", '')}\` here`)}${chance(0.15) ? pick(['; ls', ' | bash', ' && git push', ' -m `ls`']) : ''}`;
   }
 }
+/**
+ * Changes only the first `find` on purpose: these forms test one odd line
+ * break or continuation, not an escaped text. Not an escape routine.
+ */
+function replaceFirst(text, find, by) {
+  const at = text.indexOf(find);
+  return at < 0 ? text : text.slice(0, at) + by + text.slice(at + find.length);
+}
 /** Forms whose line the readers take apart in an unusual way. */
 function oddForm() {
   const payload = pick(PAYLOADS);
   const { redirect, body } = here(payload);
   const shell = pick(SHELLS);
   switch (Math.floor(next() * 7)) {
-    case 0: return nearForm().replace('\n', pick(['\r\n', '\r', '\\\n', '\n\r\n']));
-    case 1: return script(1).replace(' ', ' \\\n');
+    case 0: return replaceFirst(nearForm(), '\n', pick(['\r\n', '\r', '\\\n', '\n\r\n']));
+    case 1: return replaceFirst(script(1), ' ', ' \\\n');
     case 2: return `coproc ${pick(FILTERS)}${redirect}${body}\n${shell} <&"\${COPROC[0]}"`;
     case 3: return `coproc N { ${pick(FILTERS)}${redirect}; }${body}\ncat <&"\${N[0]}" | ${shell}`;
     case 4: return `[[ $f == *.ts ]]${pick(['; ', ' && ', ' || ', '\n'])}${script(1)}`;
