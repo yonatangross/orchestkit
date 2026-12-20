@@ -20,7 +20,7 @@ import { getSessionHeadroomDir, hashContent } from '../../lib/headroom-store.js'
 import { mcpOutputTransform, looksSecretBearing } from '../../posttool/mcp-output-transform.js';
 import type { HookInput } from '../../types.js';
 import { createTestContext } from '../fixtures/test-context.js';
-import { FAKE_AWS_TEMP_KEY_IDS } from '../fixtures/secret-scanning-fixtures.js';
+import { FAKE_AWS_TEMP_KEY_IDS, FAKE_SLACK_BOT_TOKEN } from '../fixtures/secret-scanning-fixtures.js';
 
 function createInput(overrides: Partial<HookInput> = {}): HookInput {
   return {
@@ -649,6 +649,51 @@ describe('posttool/mcp-output-transform', () => {
       ['code identifier', 'const skipper = getGhostList();'],
     ])('does NOT flag %s', (_label, text) => {
       expect(looksSecretBearing(text)).toBe(false);
+    });
+  });
+
+  // ===========================================================================
+  // Credentials directly after other word characters
+  // ===========================================================================
+
+  describe('credential prefixes after word characters', () => {
+    // Built at run time from fixtures or plain filler, so no literal token sits in the source.
+    const aws = FAKE_AWS_TEMP_KEY_IDS.middleStash;
+    const github = `gh${'p'}_${'a1B2c3D4'.repeat(5)}`;
+    const jwt = `ey${'J'}${'x'.repeat(12)}.${'y'.repeat(12)}.${'z'.repeat(12)}`;
+
+    test.each([
+      ['AWS key id', `SSS${aws}`],
+      ['AWS key id after a digit', `9${aws} `],
+      ['GitHub token', `token${github}`],
+      ['Slack token', `id_${FAKE_SLACK_BOT_TOKEN}`],
+      ['JWT', `abc${jwt}`],
+    ])('flags a %s that follows word characters', (_label, text) => {
+      expect(looksSecretBearing(text)).toBe(true);
+    });
+
+    test.each([
+      ['hyphenated words ending in sk', 'task-0123456789abcdefghij risk-assessment-for-the-quarter'],
+      ['a SHA-256 in hex', 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855'],
+      ['upper-case base64 with no key prefix', 'QUJDREVGR0hJSktMTU5PUFFSU1RVVldYWVo0MTIzNDU2Nzg5MEFCQ0RFRkdISUpL'],
+      ['an AWS-shaped run followed by more upper-case', `AKIA${'Q'.repeat(20)}`],
+    ])('does not flag %s', (_label, text) => {
+      expect(looksSecretBearing(text)).toBe(false);
+    });
+
+    test('a cut result with such a key is masked, not stashed, with reversible mode on', () => {
+      delete process.env.CLAUDE_PLUGIN_OPTION_MCP_KEEP_SECRET_RESULTS;
+      process.env.ORK_HEADROOM_REVERSIBLE = '1';
+      try {
+        const original = `${'A'.repeat(1000)} SSS${aws} ${'B'.repeat(2500)}`;
+        const output = mcpOutputTransform(createInput({ tool_output: original, session_id: '' }), testCtx)
+          .hookSpecificOutput?.updatedToolOutput as string;
+        expect(output).not.toContain(aws);
+        expect(output).toContain('which was masked and not stored');
+        expect(output).not.toContain('Full output: Read');
+      } finally {
+        delete process.env.ORK_HEADROOM_REVERSIBLE;
+      }
     });
   });
 

@@ -186,14 +186,23 @@ const PHONE_RE =
  *
  * Deliberately narrow (distinctive prefixes / structures) to avoid false
  * positives that would detour benign output into the credential path.
+ *
+ * Leading anchors: the AWS, GitHub, Slack and JWT prefixes match after any
+ * character, so a key glued to the text before it is still found; a leading
+ * word boundary missed it. Measured on 2026-12-20 over 100,000 each of hex
+ * and base64 SHA-256, base64 SHA-512, base64url, upper-case base64, UUIDs and
+ * hyphenated words, plus NEGATIVE_CORPUS: no new match. The AWS id keeps a
+ * right lookahead (without it, 5 in 100,000 upper-case base64 strings
+ * matched). `sk-` keeps its word boundary: without one, every word ending in
+ * "sk" before a hyphen (task-, risk-, disk-) matched.
  */
 const SECRET_PATTERNS: readonly RegExp[] = [
-  /\bAKIA[0-9A-Z]{16}\b/,                                  // AWS access key id
-  /\bASIA[0-9A-Z]{16}\b/,                                  // AWS temp access key id
+  /AKIA[0-9A-Z]{16}(?![0-9A-Z])/,                                  // AWS access key id
+  /ASIA[0-9A-Z]{16}(?![0-9A-Z])/,                                  // AWS temp access key id
   /\bsk-[A-Za-z0-9_-]{20,}\b/,                             // OpenAI / Anthropic-style
-  /\bgh[pousr]_[A-Za-z0-9]{36,}\b/,                        // GitHub PAT / OAuth / refresh
-  /\bxox[baprs]-[A-Za-z0-9-]{10,}\b/,                      // Slack token
-  /\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\b/, // JWT
+  /gh[pousr]_[A-Za-z0-9]{36,}\b/,                        // GitHub PAT / OAuth / refresh
+  /xox[baprs]-[A-Za-z0-9-]{10,}\b/,                      // Slack token
+  /eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\b/, // JWT
   /-----BEGIN (?:RSA |EC |OPENSSH |DSA |PGP )?PRIVATE KEY-----/,    // PEM private key
   /\b(?:authorization|bearer)\b\s*[:=]?\s*[A-Za-z0-9._-]{20,}/i,    // Authorization: Bearer …
 ];

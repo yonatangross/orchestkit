@@ -165,8 +165,8 @@ function ensurePrivateDir(dir: string): void {
  * Crash-safe via unpredictable tmp-file + exclusive 'wx' create + rename
  * (rename preserves the tmp inode's 0600 mode and replaces a planted link
  * at the final path rather than writing through it).
- * Best-effort by contract: callers wrap in try/catch and degrade to lossy
- * truncation on any throw.
+ * Best-effort by contract: callers wrap it in try/catch, and on any throw
+ * they must not emit or store the unmasked text.
  */
 export function stashSecretResult(
   fullText: string,
@@ -175,7 +175,7 @@ export function stashSecretResult(
   // #4510 hardening: an empty or corrupt session id must not collapse into
   // the shared 'invalid' bucket getSessionTempDir falls back to. On /tmp
   // that bucket is writable by any process that knows the name, so refuse
-  // and let the caller degrade to lossy truncation.
+  // and leave the fallback to the caller.
   if (!looksLikeIdentifier(sessionId)) {
     throw new Error('refusing secret stash for invalid session id');
   }
