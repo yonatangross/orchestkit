@@ -53,6 +53,7 @@ export const SKILLS: Record<string, SkillMeta> = {
         "trends-analysis.md"
       ],
       "scripts": [
+        "coordination-history.sh",
         "outcomes.mjs"
       ]
     },

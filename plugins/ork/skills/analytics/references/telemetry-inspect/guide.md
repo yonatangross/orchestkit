@@ -1,5 +1,5 @@
 
-> Since the 2026-12-08 hook cut, ork writes only `hook-timing.jsonl` (from the hook runner). The agent, skill and session files below stop growing; read them as history.
+> Since the 2026-12-08 hook cut (11.0, #5665), the hook runner writes two telemetry files: `~/.claude/analytics/hook-timing.jsonl` and the per-session `.claude/memory/sessions/<session id>/events.jsonl`. No hook writes the agent, skill and session files below any more; read them as history.
 
 # telemetry-inspect
 
@@ -17,10 +17,10 @@ One-shot health check for OrchestKit's telemetry pipeline. Reports writer activi
 
 1. **Writer activity** — for each registered telemetry file, recent write count (from mtime scan) and last-write delta
 2. **File health** — size (warn at 256 KB, critical at 1 MB), line count, mtime
-3. **Schema lock status** — which files have validators in `lib/telemetry-schemas.ts`
+3. **Schema lock status**: which files had validators in `lib/telemetry-schemas.ts`, which 11.0 removed (#5665). The 7 locked paths are listed in `references/telemetry-inventory.md`
 4. **Orphan detection** — files on disk under `.claude/{telemetry,logs,state,feedback}/` that aren't in the registry (possible stale writer or new file needing schema), plus inventory rows whose writer hook no longer exists in `src/hooks/src/` (dead writer → orphan)
 5. **Growth trend** — bytes per hour since session start (fire alert if > 100 KB/hr)
-6. **Coordination layer (M168)** — live counts from `sessions.db` (running sessions, held locks, pending worktree links, skill invocations) plus write throughput from `coordination-metrics.jsonl`
+6. **Coordination layer (M168), history only**: row counts left in `sessions.db` (sessions marked running, locks, worktree links, skill invocations) and the batched write counters in `coordination-metrics.jsonl`. Nothing has written either since 11.0
 7. **Runtime fired-census** — which hooks actually *fired*, from the per-invocation records `run-hook.mjs` writes to `~/.claude/analytics/hook-timing.jsonl`. Checks 1–4 answer "is the file being written?"; this answers "is the *writer* running at all?" — the upstream question. A hook can be wired and reachable (the closure gate proves that statically) and still never fire: #2886 shipped exactly that with 12 green tests.
 
 ## Usage
@@ -70,7 +70,7 @@ Summary
 
 ## Implementation plan (for an agent/LLM running this skill)
 
-1. **List known files** — read `lib/telemetry-schemas.ts`'s `SCHEMA_LOCKED` inventory for the 7 locked paths. Extend with the unlocked paths listed in the skill-local `references/telemetry-inventory.md`.
+1. **List known files**: take the 7 schema-locked paths and the unlocked paths from the skill-local `references/telemetry-inventory.md`. `lib/telemetry-schemas.ts`, which held the `SCHEMA_LOCKED` list, was removed in 11.0 (#5665).
 2. **Cross-check inventory writers against the registry closure** — never trust the inventory blindly:
    - Run `node src/hooks/scripts/validate-registry.mjs` (from the OrchestKit repo root; skip gracefully if not in the OrchestKit repo) and confirm it passes.
    - For every writer named in the inventory, verify the source file exists: `test -f src/hooks/src/<writer>.ts`.
@@ -98,41 +98,43 @@ Core logic is deterministic + read-only. Do NOT write to any telemetry file — 
 
 The SQLite coordination layer lives **outside `.claude/`**, at `~/.local/state/orchestkit/`:
 
+> Since 11.0 (#5665) no hook writes these files: the session registrar, finalizer, heartbeat and skill tracker were removed. Their last rows date from your 11.0 upgrade; read them as history, not live state.
+
 | Source | What it tells you |
 |--------|-------------------|
-| `sessions.db` | live session / lock / worktree state (SQLite) |
-| `events.jsonl` | coordination event stream (goal_converged, chain_stale, …) |
-| `coordination-metrics.jsonl` | `sessions.db` write throughput counters (#1915) |
+| `sessions.db` | session / lock / worktree state as of your 11.0 upgrade (SQLite) |
+| `events.jsonl` | coordination events written before 11.0 (goal_converged, chain_stale, …) |
+| `coordination-metrics.jsonl` | `sessions.db` write counters from before 11.0 (#1915) |
 
-**Live counts** — the DB file is a standard SQLite database; read it with `sqlite3` (read-only SELECTs only):
+**Row counts (history):** run the skill's script. It never opens `sessions.db` itself: it copies the file and its `-wal` into a private temporary directory, opens the copy (so rows still held in the WAL are counted), and deletes the directory, so nothing next to the original is created or changed. It prints one plain line for a missing or empty file, a missing `sqlite3`, a failed copy, or a missing table. The counts are what was written before 11.0, not current activity:
 
 ```bash
-DB="$HOME/.local/state/orchestkit/sessions.db"
-[ -f "$DB" ] || echo "coordination layer idle (no multi-session activity yet)"
-sqlite3 "$DB" "SELECT COUNT(*) FROM sessions WHERE status='running'"                  # live sessions
-sqlite3 "$DB" "SELECT COUNT(*) FROM skill_invocation"                                 # skill invocations
+bash "${CLAUDE_SKILL_DIR}/scripts/coordination-history.sh"   # optional argument: another sessions.db path
 ```
 
-**Write throughput** — `coordination-metrics.jsonl` is append-only `{ts, metric, count}` lines emitted async by `lib/metrics-emitter.ts` on every `sessions.db` write. Event rate ≈ recent `sessions_db_write` lines:
+Do not query `sessions.db` with your own `sqlite3` command: a plain open of a missing path creates an empty database, a `mode=ro` open of a WAL-mode file can create `-wal` and `-shm` files or fail depending on the SQLite build, and an `immutable=1` open skips committed rows that are still in the WAL.
+
+**Write history:** `coordination-metrics.jsonl` holds append-only `{ts, metric, count}` lines from `lib/metrics-emitter.ts`, which 11.0 removed. It counted writes in memory and appended one line per metric per flush, so a line can stand for several writes; with `ORK_DISABLE_COORDINATION_METRICS=1` it wrote nothing. Sum the `count` field, not the lines, and read a missing or short file as "not recorded", not as "idle":
 
 ```bash
 M="$HOME/.local/state/orchestkit/coordination-metrics.jsonl"
-[ -f "$M" ] && tail -200 "$M" | grep -c '"sessions_db_write"'
+[ -f "$M" ] && jq -s '[.[] | select(.metric == "sessions_db_write") | .count] | add // 0' "$M"
 ```
 
-Degrade gracefully: if `sqlite3` is absent or the DB / metrics file doesn't exist, report **"coordination layer idle"** — never error. Like the rest of this skill, these are **read-only** observations.
+Degrade gracefully: if `sqlite3` is absent or the DB / metrics file doesn't exist, report **"no coordination history"**, and never error. Like the rest of this skill, these are **read-only** observations.
 
 ## Upstream OTel metric notes
 
 When inspecting Claude Code's own OTel metrics (downstream of this skill — `claude_code.*` in your collector):
 
-- **CC 2.1.129+**: `claude_code.pull_request.count` now also counts PRs/MRs filed via MCP tools (e.g., GitHub MCP `create_pull_request`), not just shell commands run through the Bash tool. Dashboards built before 2.1.129 will see a step-function increase at the cutover, annotate, don't alert.- **CC 2.1.161+**: `OTEL_RESOURCE_ATTRIBUTES` values are now attached as labels on all metric datapoints, enabling dimensional slicing (team, repo, environment). Existing dashboards keep working; new dashboards should use label selectors to segment usage.
+- **CC 2.1.129+**: `claude_code.pull_request.count` now also counts PRs/MRs filed via MCP tools (e.g., GitHub MCP `create_pull_request`), not just shell commands run through the Bash tool. Dashboards built before 2.1.129 will see a step-function increase at the cutover, annotate, don't alert.
+- **CC 2.1.161+**: `OTEL_RESOURCE_ATTRIBUTES` values are now attached as labels on all metric datapoints, enabling dimensional slicing (team, repo, environment). Existing dashboards keep working; new dashboards should use label selectors to segment usage.
 - **CC 2.1.145+**: `claude_code.tool` OTEL spans carry `agent_id` + `parent_agent_id`, and background subagent spans nest under the dispatching Agent tool span. Build the trace tree by querying on `parent_agent_id` — enables per-skill fan-out timing and cost attribution for multi-agent skills (`brainstorm`, `explore`, `implement`); no schema change needed.
 - **CC 2.1.174+**: `/usage` exposes CC-native per-component attribution — cache misses, long context, subagents, and per-skill/agent/plugin/MCP cost breakdowns over 24h/7d (surfaced first in the VSCode Account & usage dialog). Treat it as a cross-check source in the health report: if ork telemetry shows a skill/agent active but CC attribution shows zero usage for it (or vice versa), flag the divergence as a possible missing writer or stale install rather than trusting either side alone.
-- **CC 2.1.202+**: telemetry from workflow-spawned agents (a `/workflows` run) carries `workflow.run_id` + `workflow.name` attributes, so a whole workflow run is reconstructable from OTel — group all agent events on `workflow.run_id` to rebuild one run's fan-out, and slice by `workflow.name`. See `../analytics/references/otel-fields.md` ("From 2.1.202") for the field table; filter `select(.["workflow.run_id"] != null)` first, since ordinary session events lack these attributes.
+- **CC 2.1.202+**: telemetry from workflow-spawned agents (a `/workflows` run) carries `workflow.run_id` + `workflow.name` attributes, so a whole workflow run is reconstructable from OTel: group all agent events on `workflow.run_id` to rebuild one run's fan-out, and slice by `workflow.name`. See `../otel-fields.md` ("From 2.1.202") for the field table; filter `select(.["workflow.run_id"] != null)` first, since ordinary session events lack these attributes.
 
 ## Related
 
-- `lib/telemetry-schemas.ts` — source of truth for schema-locked paths
+- `references/telemetry-inventory.md`: the list of telemetry files and their writers, including the schema-locked paths that `lib/telemetry-schemas.ts` held until 11.0 removed it
 - `analytics` — aggregates data across sessions (different use case)
 - M121 "Observability Consolidation" milestone

@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reading OrchestKit's telemetry history after 11.0</title>
+<style>
+body{font:16px/1.5 system-ui,sans-serif;max-width:820px;margin:2rem auto;padding:0 1rem;background:#fff;color:#1a1a1a}
+@media (prefers-color-scheme:dark){body{background:#111;color:#eee}}
+button{font:inherit;padding:.4rem .9rem;margin:0 .5rem .5rem 0;border:1px solid #888;border-radius:6px;background:transparent;color:inherit;cursor:pointer}
+button[aria-pressed="true"]{background:#2563eb;border-color:#2563eb;color:#fff}
+pre{background:rgba(127,127,127,.12);padding:.8rem;border-radius:6px;white-space:pre-wrap}
+</style>
+</head>
+<body>
+<h1>Reading OrchestKit's telemetry history after 11.0</h1>
+<p>Since 11.0 the hook runner writes two files, <code>~/.claude/analytics/hook-timing.jsonl</code> and the per-session <code>events.jsonl</code>. The HTTP sink is gone, and nothing writes the coordination database <code>sessions.db</code> any more, so the analytics skill reads it as history with <code>scripts/coordination-history.sh</code>, from a private copy. Pick what is on disk to see what the script prints. In every case it creates no file and changes nothing.</p>
+<p id="pick"></p>
+<pre id="out" aria-live="polite"></pre>
+<p id="why"></p>
+<script>
+const cases = {
+  "No sessions.db": ["no coordination history: ~/.local/state/orchestkit/sessions.db does not exist", "A plain sqlite3 open of a missing path would create an empty database."],
+  "Zero-byte file": ["no coordination history: ~/.local/state/orchestkit/sessions.db is empty", "Nothing to read, so SQLite is not started."],
+  "WAL file, no tables": ["sessions marked running when the writers stopped: not recorded (no such table, or the query failed)\nskill invocations before 11.0: not recorded (no such table, or the query failed)", "The script reads a private copy, so the original gets no -wal or -shm file next to it, whichever SQLite build runs."],
+  "WAL file with rows": ["sessions marked running when the writers stopped: 2\nskill invocations before 11.0: 4", "Counts from before the 11.0 upgrade, not current activity."],
+  "Rows still only in the WAL": ["sessions marked running when the writers stopped: 1\nskill invocations before 11.0: 1", "Committed rows that were never folded into the database file are counted, because the copy is opened normally. An immutable open would miss them."],
+  "No sqlite3": ["sqlite3 is not installed, so ~/.local/state/orchestkit/sessions.db cannot be read", "One plain line and exit 0, never an error."]
+};
+const pick = document.getElementById("pick");
+function show(name) {
+  document.getElementById("out").textContent = cases[name][0];
+  document.getElementById("why").textContent = cases[name][1];
+  for (const b of pick.children) b.setAttribute("aria-pressed", String(b.textContent === name));
+}
+for (const name of Object.keys(cases)) {
+  const b = document.createElement("button");
+  b.textContent = name;
+  b.addEventListener("click", () => show(name));
+  pick.appendChild(b);
+}
+show("WAL file with rows");
+</script>
+</body>
+</html>

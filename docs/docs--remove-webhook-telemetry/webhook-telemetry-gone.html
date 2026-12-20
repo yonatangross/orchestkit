@@ -14,13 +14,15 @@
 </head>
 <body>
 <h1>Webhook telemetry is gone</h1>
-<p class="verdict">Nothing in OrchestKit 11 sends session events to a URL. Setting a webhook does nothing.</p>
+<p class="verdict">Nothing in OrchestKit 11 sends session events to a URL. Setting a webhook or a telemetry URL does nothing.</p>
+<p>11.0 also stopped writing the local session registry, <code>~/.local/state/orchestkit/sessions.db</code>. Its rows end at your 11.0 upgrade; read it as history.</p>
 <h2>Clean up an older install</h2>
 <ul id="steps">
   <li>Remove <code>type: "http"</code> entries you do not want from <code>.claude/settings.local.json</code>. Claude Code still runs those.</li>
   <li>Delete <code>webhookUrl</code> from <code>.claude/orchestration/config.json</code>.</li>
   <li>Delete <code>telemetry.sinks</code> from <code>.claude/settings.local.json</code>.</li>
   <li>Unset <code>ORCHESTKIT_HOOK_TOKEN</code> in your shell profile.</li>
+  <li>Unset <code>ORK_HQ_TELEMETRY_URL</code> and <code>ORK_HQ_TELEMETRY_USE_HQ_API</code> in your shell profile or the <code>env</code> block of <code>~/.claude/settings.json</code>.</li>
 </ul>
 <button id="copy">Copy as prompt</button> <span id="done"></span>
 <script>
