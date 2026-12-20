@@ -768,6 +768,7 @@ describe('posttool/mcp-output-transform', () => {
       ['dotted words', 'a.'],
       ['mixed separators', 'a-b.c+'],
       ['spaces after bearer', `bearer${' '.repeat(4096)}!`],
+      ['newlines after bearer', `bearer${'\n'.repeat(4096)}!`],
     ];
     const bestOf3 = (text: string) => {
       let best = Infinity;
