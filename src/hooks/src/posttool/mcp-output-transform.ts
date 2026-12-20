@@ -321,18 +321,22 @@ function truncateOutput(
   // the path. The emitted head/tail is scrubbed so no credential fragment
   // reaches the transcript. Runs unconditionally, flag-independent: the
   // stash file is the recovery path, so it cannot wait on
-  // ORK_HEADROOM_REVERSIBLE. Best-effort: a failed write falls through to
-  // the reversible/lossy paths below.
+  // ORK_HEADROOM_REVERSIBLE. Best-effort: a failed write returns the same
+  // masked, cut result as the option-off path, never the unmasked paths below.
   //
   // Directory readiness: keeping the full result writes a credential to disk,
   // so it is its own opt-in (plugin option mcp_keep_secret_results, off by
   // default). Off, the result is scrubbed and cut, and nothing is stored.
-  if (looksSecretBearing(text) && !keepSecretResultsEnabled()) {
-    const scrubbed = scrubSecrets(text);
-    const notice = `\n\n[Result truncated from ${originalLength} chars to ${truncatedLength} chars; it held a credential, which was masked and not stored]\n\n`;
-    return { text: scrubbed.slice(0, HEAD_CHARS) + notice + scrubbed.slice(-TAIL_CHARS), originalLength, truncated: true };
-  }
   if (looksSecretBearing(text)) {
+    // Scrub the WHOLE result before slicing: a credential straddling the
+    // head or tail boundary would otherwise survive as an unmasked
+    // fragment (#4510 reviewer pass).
+    const scrubbed = scrubSecrets(text);
+    const maskedNotStored = () => {
+      const notice = `\n\n[Result truncated from ${originalLength} chars to ${truncatedLength} chars; it held a credential, which was masked and not stored]\n\n`;
+      return { text: scrubbed.slice(0, HEAD_CHARS) + notice + scrubbed.slice(-TAIL_CHARS), originalLength, truncated: true };
+    };
+    if (!keepSecretResultsEnabled()) return maskedNotStored();
     try {
       const { hash, path } = stashSecretResult(fullText, sessionId);
       const pointer = buildSecretPointer({
@@ -340,10 +344,6 @@ function truncateOutput(
         keptLen: truncatedLength,
         path,
       });
-      // Scrub the WHOLE result before slicing: a credential straddling the
-      // head or tail boundary would otherwise survive as an unmasked
-      // fragment (#4510 reviewer pass).
-      const scrubbed = scrubSecrets(text);
       return {
         text: `${scrubbed.slice(0, HEAD_CHARS)}\n\n${pointer}\n\n${scrubbed.slice(-TAIL_CHARS)}`,
         originalLength,
@@ -351,7 +351,9 @@ function truncateOutput(
         stashHash: hash,
       };
     } catch {
-      // fall through to reversible/lossy handling
+      // The file could not be written. The result is still masked and cut,
+      // as if the option were off: the paths below slice unmasked text.
+      return maskedNotStored();
     }
   }
 
@@ -361,9 +363,9 @@ function truncateOutput(
   // failing the hook — a result is always returned.
   //
   // Secret-bearing results never reach this branch: the #4510 path above
-  // already handled them, and the looksSecretBearing guard stays as
-  // defence-in-depth so a failed 0600 write degrades to lossy, never to the
-  // default-perms stash.
+  // returns for every one of them, a failed 0600 write included. The
+  // looksSecretBearing guard stays as defence-in-depth, so no change above
+  // can route one to the default-perms stash.
   if (headroomReversibleEnabled() && !looksSecretBearing(text)) {
     try {
       const { hash, path } = stashOriginal(text);
