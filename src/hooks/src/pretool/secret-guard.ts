@@ -151,7 +151,7 @@ function scriptsIn(words: string[]): string[] {
  * tree refuses too gives up the scripts its words carry. Returns the reason to ask, if any: the tree did not
  * read the text, so even a print found in one of its parts asks rather than denies.
  */
-function judgeRefused(text: string, limits: Limits, depth: number): string | null {
+function judgeRefused(text: string, limits: Limits, depth: number, extended: boolean): string | null {
   const segments = depth < MAX_NEST ? readCommand(text) : null;
   // Nested too deep, or neither reader can read it: an unterminated quote or `$(`, which a shell refuses too.
   // guards.ts denies such a line at the top; nested, it asks.
@@ -161,9 +161,10 @@ function judgeRefused(text: string, limits: Limits, depth: number): string | nul
     if (!segmentOnScreen(segments, at)) continue;
     const source = text.slice(seg.start, seg.end);
     const part = segments.length > 1 && source.trim() !== text.trim();
-    // The script is read by a second shell after this one expanded it.
-    for (const script of part ? [source] : scriptsIn(seg.words).flatMap(readings)) {
-      const found = judgeRuns(script, until(limits, end), depth + 1, part);
+    // A second shell reads the script after this one expanded it: the extended reading judges both forms.
+    const scripts = (words: string[]): string[] => scriptsIn(words).flatMap((script) => (extended ? readings(script) : readings(script).slice(0, 1)));
+    for (const script of part ? [source] : scripts(seg.words)) {
+      const found = judgeRuns(script, until(limits, end), depth + 1, part, extended);
       if (found) return found.reason;
     }
   }
@@ -172,9 +173,10 @@ function judgeRefused(text: string, limits: Limits, depth: number): string | nul
 
 /**
  * Every command the shell tree shows, in the order it runs: the first deny wins, else the first ask.
- * `judgedTop` says the segment reading already judged the top level of `command`.
+ * `judgedTop` says the segment reading already judged the top level of `command`. `extended` picks the reading
+ * of walkRuns.
  */
-export function judgeRuns(command: string, limits: Limits = LIMITS, depth = 0, judgedTop = true): Verdict {
+export function judgeRuns(command: string, limits: Limits = LIMITS, depth = 0, judgedTop = true, extended = false): Verdict {
   const found: { denied?: string | null; asked?: string | null } = {};
   const end = limits.now() + limits.deadline;
   walkRuns(
@@ -186,13 +188,14 @@ export function judgeRuns(command: string, limits: Limits = LIMITS, depth = 0, j
       unreadable(text, output) {
         if (found.denied || !onScreen([], output)) return;
         // Top-level text the segment reading has not judged is judged by it here, then the scripts nested in it.
-        found.asked ??= (judgedTop && text === command ? null : judgeCommand(text)) ?? judgeRefused(text, until(limits, end), depth);
+        found.asked ??= (judgedTop && text === command ? null : judgeCommand(text)) ?? judgeRefused(text, until(limits, end), depth, extended);
       },
       limit: () => (found.asked ??= UNREAD),
       enter() {},
       leave() {},
     },
     limits,
+    extended,
   );
   const { denied, asked } = found;
   if (denied) return { decision: 'deny', reason: denied };
@@ -204,7 +207,12 @@ export function secretGuard(input: HookInput, ctx: HookContext = NOOP_CTX): Hook
   if (tool === 'Bash') {
     const command = input.tool_input.command || '';
     const found = judgeCommand(command);
-    const verdict: Verdict = found ? { decision: 'deny', reason: found } : judgeRuns(command);
+    let verdict: Verdict = found ? { decision: 'deny', reason: found } : judgeRuns(command);
+    // The extended reading can only make the verdict stricter.
+    if (verdict?.decision !== 'deny') {
+      const more = judgeRuns(command, LIMITS, 0, true, true);
+      if (more?.decision === 'deny' || !verdict) verdict = more;
+    }
     if (!verdict) return outputSilentSuccess();
     ctx.log('secret-guard', `${verdict.decision}: ${verdict.reason}`);
     const advice = `${verdict.reason}. Check it exists with \`test -n "$NAME"\` instead.`;

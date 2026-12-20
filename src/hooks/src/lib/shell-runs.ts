@@ -71,7 +71,7 @@ export interface Sink {
   /**
    * A shell runs text that may come from the command but is not shown in it: a heredoc, here-string or echo
    * that another program may have rewritten, or, once the command has given any heredoc or here-string, a file
-   * or the output of a program that is not followed.
+   * or the output of a program that is not followed. Only the extended reading reports it.
    */
   derived?(): void;
   /** The walk stopped before the end: nested too deep, too much work, too many runs or too slow. */
@@ -130,6 +130,11 @@ function isStdin(path: string): boolean {
 const toStdout = ({ fd, op }: Redirect): boolean => (op[0] === '>' && (fd === undefined || Number(fd) === 1)) || op[0] === '&';
 const toStdin = ({ fd, op }: Redirect): boolean => op[0] === '<' && (fd === undefined || Number(fd) === 0);
 
+/** `exec` with nothing to run, alone or behind assignments and the words that keep it a builtin. */
+const isBareExec = (words: string[]): boolean =>
+  words.includes('exec') && words.every((word) => /^(?:[A-Za-z_]\w*\+?=[\s\S]*|command|builtin|exec|--|-[cl]+)$/.test(word));
+const baseName = (path: string): string => path.slice(path.lastIndexOf('/') + 1);
+
 /** What a walk used, for tests and measurement. */
 export interface Spent {
   work: number;
@@ -137,7 +142,13 @@ export interface Spent {
   complete: boolean;
 }
 
-export function walkRuns(command: string, sink: Sink, limits: Limits = LIMITS): Spent {
+/**
+ * Walks the command in one of two readings. The first takes text as it is written. The `extended` one also takes
+ * the values the outer shell puts in a script, the text written to `>(..)` and to files, and reports text that
+ * reaches a shell unread (`derived`). A guard runs the first, then the extended one, and keeps the stricter
+ * verdict: the extended reading can lose a text the first one finds, so it never stands alone.
+ */
+export function walkRuns(command: string, sink: Sink, limits: Limits = LIMITS, extended = false): Spent {
   const spent: Spent = { work: 0, runs: 0, complete: true };
   const end = limits.now() + limits.deadline;
   /** The command has given a heredoc or a here-string, to any descriptor: it may be in a file by now. */
@@ -146,6 +157,8 @@ export function walkRuns(command: string, sink: Sink, limits: Limits = LIMITS): 
   let execStdin = false;
   /** For a text that a shell may run, the second reading of it (shell-words.ts, readings). */
   const rereads = new Map<string, string>();
+  /** What the command wrote to each file, by the last part of its path. */
+  const written = new Map<string, Feed>();
   const charge = (cost: number): void => {
     spent.work += cost;
     if (spent.work > limits.work || limits.now() > end) throw new Stop();
@@ -171,22 +184,27 @@ export function walkRuns(command: string, sink: Sink, limits: Limits = LIMITS): 
   }
   /** The text as written, with its second reading kept for when a shell runs it. */
   function scriptOf(text: string): string {
+    if (!extended) return plain(text);
     charge(text.length);
-    const [written, second] = readings(text);
-    if (second !== undefined) rereads.set(written, second);
-    return written;
+    const [first, second] = readings(text);
+    if (second !== undefined) rereads.set(first, second);
+    return first;
   }
   /** The output of a program that is not followed. */
-  const unfollowed = (at: At): Feed => (hereSeen || at.stdin.length > 0 ? [DERIVED] : []);
+  const unfollowed = (at: At): Feed => (extended && (hereSeen || at.stdin.length > 0) ? [DERIVED] : []);
 
   /** A word before its quotes and dollars are settled: what is known of the output replaces a substitution that is the whole word. */
   function expanded({ text, feed }: Arg): string {
-    const texts = feed ?? [text];
-    if (texts.length === 0 || texts.includes(DERIVED)) return UNKNOWN;
+    // What is known is kept beside DERIVED: the caller passes DERIVED on (`unread`).
+    const texts = (feed ?? [text]).filter((known) => known !== DERIVED);
+    if (texts.length === 0) return UNKNOWN;
     // Counted before the text is built: a feed can hold one long text many times.
     for (const text of texts) charge(text.length + 1);
     return texts.join('\n');
   }
+
+  /** DERIVED when a word holds output that is not fully known. */
+  const unread = (args: Arg[]): Feed => (args.some(({ feed }) => feed?.includes(DERIVED)) ? [DERIVED] : []);
 
   function script(text: string, at: At): Feed {
     if (at.depth > MAX_DEPTH) {
@@ -231,7 +249,8 @@ export function walkRuns(command: string, sink: Sink, limits: Limits = LIMITS): 
     let stdin = at.stdin;
     for (const { commands } of pipelines) {
       const only = commands[0];
-      if (commands.length === 1 && only.words.length === 1 && only.words[0].value === 'exec') {
+      const bare = extended ? isBareExec(only.words.map((word) => word.value)) : only.words.length === 1 && only.words[0].value === 'exec';
+      if (commands.length === 1 && bare) {
         stdin = input(only.redirects, stdin, at);
         if (stdin.length > 0) execStdin = true;
       }
@@ -277,21 +296,31 @@ export function walkRuns(command: string, sink: Sink, limits: Limits = LIMITS): 
   }
 
   /** A file, or a descriptor other than stdin: its text is not read, and the command may have put it there. */
-  const fromFile = (): Feed => (hereSeen ? [DERIVED] : []);
+  function fromFile(path: string): Feed {
+    if (!extended) return [];
+    const known = written.get(baseName(path)) ?? [];
+    return hereSeen ? join([known, [DERIVED]]) : known;
+  }
+  function writeTo(path: string, feed: Feed): void {
+    if (extended && feed.length > 0) written.set(baseName(path), join([written.get(baseName(path)) ?? [], feed]));
+  }
+  /** An expansion after an earlier heredoc may hold its text: `read x <<EOF`, then `cat <<< "$x"`. */
+  const mayHold = (text: string, seen: boolean): Feed => (extended && seen && /[$`]/.test(text) ? [DERIVED] : []);
 
   /** What stdin holds after the redirects. The last one wins. */
   function input(redirects: Redirect[], inherited: Feed, at: At): Feed {
     let stdin = inherited;
     for (const redirect of redirects) {
       const { op, target, here } = redirect;
+      const earlier = hereSeen;
       if (here || op === '<<<') hereSeen = true;
       if (here) for (const sub of here.subs) subshell(() => list(sub.list, { ...at, output: CAPTURED }));
-      const feed = here ? undefined : substitutions(target, at, true);
+      const feed = here ? undefined : substitutions(target, at, extended);
       if (!toStdin(redirect)) continue;
       // The outer shell expands the body: `\$` is a literal dollar, and the live references are replaced by values.
-      if (here) stdin = [here.expands ? scriptOf(liveBody(here.text)) : here.text];
-      else if (op === '<<<') stdin = feed ?? [scriptOf(unquoted(target))];
-      else if (!isStdin(target.value) && target.value !== '0') stdin = feed ?? fromFile();
+      if (here) stdin = here.expands ? [scriptOf(liveBody(here.text)), ...mayHold(here.text, earlier)] : [here.text];
+      else if (op === '<<<') stdin = feed ?? [scriptOf(unquoted(target)), ...mayHold(unquoted(target), earlier)];
+      else if (!isStdin(target.value) && target.value !== '0') stdin = feed ?? fromFile(target.value);
     }
     return stdin;
   }
@@ -301,19 +330,21 @@ export function walkRuns(command: string, sink: Sink, limits: Limits = LIMITS): 
     charge(words.length + 1);
     // A definition is read as if it were called here.
     if (definition) return subshell(() => one(definition.body, at));
-    const args = words.map((word): Arg => ({ text: unquoted(word), feed: substitutions(word, at, true) }));
+    const args = words.map((word): Arg => ({ text: unquoted(word), feed: substitutions(word, at, extended) }));
     const stdin = input(redirects, at.stdin, at);
     const files = redirects.filter(toStdout).map(({ target }) => unquoted(target));
     if (files.length > 0) charge(files.length + at.output.files.length);
     const inner = { ...at, stdin, output: files.length > 0 ? { ...at.output, files: [...files, ...at.output.files] } : at.output };
-    const out = group ? compound(group, inner) : program(args, files, inner, group ? [] : hereTexts(redirects));
+    const out = group ? compound(group, inner) : program(args, files, inner, extended ? hereTexts(redirects) : []);
     if (group && files.length > 0) program([], files, at);
+    if (!extended) return files.length > 0 ? [] : out;
+    for (const file of files) writeTo(file, out);
     // A command may copy its stdin into a `>(..)` argument, as tee does. A redirect into one carries its output.
     for (const word of words) writers(word, stdin, at);
     for (const redirect of redirects) if (!redirect.here) writers(redirect.target, toStdout(redirect) ? out : unfollowed(inner), at);
     if (files.length === 0) return out;
     // Sent to a file, nothing is left for a pipe. /dev/stdout, `>&2` (with `2>&1`) and `>(..)` may still reach it.
-    return files.some((file) => /^(?:\d+|\/dev\/.*|.*[$(].*)$/s.test(file)) ? fromFile() : [];
+    return files.some((file) => /^\d+$|dev\/|\/fd\/|[$(]/.test(file)) ? unfollowed(inner) : [];
   }
 
   function compound(group: NonNullable<Command['group']>, at: At): Feed {
@@ -357,10 +388,10 @@ export function walkRuns(command: string, sink: Sink, limits: Limits = LIMITS): 
     if (SHELLS.has(name)) return shell(args, at);
     switch (name) {
       case 'eval':
-        return nested([scriptOf(args.map(expanded).join(' '))], at);
+        return nested([scriptOf(args.map(expanded).join(' ')), ...unread(args)], at);
       case 'source':
       case '.':
-        return args.length > 0 ? nested(isStdin(texts[0]) ? at.stdin : (args[0].feed ?? fromFile()), at) : [];
+        return args.length > 0 ? nested(isStdin(texts[0]) ? at.stdin : (args[0].feed ?? fromFile(texts[0])), at) : [];
       case 'su':
       case 'runuser':
         return su(args, at);
@@ -375,9 +406,11 @@ export function walkRuns(command: string, sink: Sink, limits: Limits = LIMITS): 
       case 'cat':
         return cat(args, at);
       case 'tee':
+        for (const text of texts) if (!text.startsWith('-')) writeTo(text, at.stdin);
         return at.stdin;
       case '':
-        return [];
+        // zsh copies stdin where a command is only redirects. Bash prints nothing.
+        return extended ? at.stdin : [];
       default:
         return unfollowed(at);
     }
@@ -388,9 +421,13 @@ export function walkRuns(command: string, sink: Sink, limits: Limits = LIMITS): 
     const { command: inline, scriptFile, operand } = shellProgram(texts);
     if (syntaxOnly(texts.slice(0, operand < 0 ? undefined : operand))) return [];
     const arg = args[operand];
-    let scripts = at.stdin.length === 0 && execStdin ? [DERIVED] : at.stdin;
+    let scripts = extended && at.stdin.length === 0 && execStdin ? [DERIVED] : at.stdin;
     if (inline !== null) scripts = arg.feed ?? [scriptOf(inline)];
-    else if (scriptFile && !isStdin(arg.text)) scripts = arg.feed ?? [];
+    else if (scriptFile && !isStdin(arg.text)) {
+      // The file runs with this stdin. What the command wrote to it is read; another file is not known.
+      const known = arg.feed ?? (extended ? (written.get(baseName(arg.text)) ?? []) : []);
+      return subshell(() => join([nested(known, { ...at, stdin: [] }), unfollowed(at)]));
+    }
     return subshell(() => nested(scripts, inline === null ? { ...at, stdin: [] } : at));
   }
 
@@ -433,7 +470,8 @@ export function walkRuns(command: string, sink: Sink, limits: Limits = LIMITS): 
   function xargs(args: Arg[], at: At): Feed {
     const { values, rest } = splitOptions(args, XARGS_VALUED, false);
     const token = values.get('I') ?? values.get('J') ?? values.get('replace');
-    return child(rest, token?.text ?? '{}', { ...at, stdin: [] });
+    const out = child(rest, token?.text ?? '{}', { ...at, stdin: [] });
+    return extended ? join([out, unfollowed(at)]) : out;
   }
 
   function find(args: Arg[], at: At): Feed {
@@ -468,16 +506,16 @@ export function walkRuns(command: string, sink: Sink, limits: Limits = LIMITS): 
   }
 
   /** Printed text. A variable in it (`while read l; do echo "$l"`) may hold text of a heredoc. */
-  function printed(text: string): Feed {
-    const known = [scriptOf(text.replaceAll('\\n', '\n'))];
-    return hereSeen && text.includes('$') ? [...known, DERIVED] : known;
+  function printed(text: string, args: Arg[]): Feed {
+    const rest = mayHold(text, hereSeen);
+    return [scriptOf(text.replaceAll('\\n', '\n')), ...(rest.length > 0 ? rest : unread(args))];
   }
 
   function echo(args: Arg[]): Feed {
     const from = args.findIndex((arg) => !/^-[neE]+$/.test(arg.text));
     if (from < 0) return [];
     // sh and zsh turn \n into a line break without -e.
-    return printed(args.slice(from).map(expanded).join(' '));
+    return printed(args.slice(from).map(expanded).join(' '), args);
   }
 
   function printf(args: Arg[]): Feed {
@@ -492,12 +530,12 @@ export function walkRuns(command: string, sink: Sink, limits: Limits = LIMITS): 
       lines.push(line);
       if (next === before) break;
     } while (next < values.length);
-    return printed(lines.join(''));
+    return printed(lines.join(''), args);
   }
 
   function cat(args: Arg[], at: At): Feed {
     const files = args.filter((arg) => arg.text === '-' || !arg.text.startsWith('-'));
-    return files.length === 0 ? at.stdin : join(files.map((file) => (isStdin(file.text) ? at.stdin : (file.feed ?? fromFile()))));
+    return files.length === 0 ? at.stdin : join(files.map((file) => (isStdin(file.text) ? at.stdin : (file.feed ?? fromFile(file.text)))));
   }
 
   try {

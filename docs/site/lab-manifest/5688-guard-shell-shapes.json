@@ -2,7 +2,7 @@
   "slug": "5688-guard-shell-shapes",
   "source": "docs/fix--5688-guard-shell-shapes/index.html",
   "title": "Shell shapes the guards missed or over-held",
-  "description": "Pick a shell shape from the shared corpus and compare the verdict on main with the new one, for the guards and for headless deferral. States the stricter hold and the print the guard still misses.",
+  "description": "Pick a shell shape from the shared corpus and compare the verdict on main with the new one, for the guards and for headless deferral. Each guard keeps the stricter of two readings, and only two exact forms got looser.",
   "tags": [
     "hooks",
     "guards",

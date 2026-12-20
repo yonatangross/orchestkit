@@ -8,14 +8,12 @@
  *  - the body of `$(...)` and of backticks;
  *  - the script of `bash -c` (and sh, zsh, dash, ksh, ash), the arguments of `eval`, and the
  *    command `xargs` runs;
- *  - a heredoc or here-string piped to a shell that reads its stdin;
+ *  - a heredoc or here-string, when the command also runs a shell (it may be the shell's input);
  *  - every command the shell tree walk shows (lib/shell-runs.ts), which also follows text that a group,
  *    a subshell or `exec` hands to a shell: `(cat) <<EOF | bash`, `(bash) <<EOF`, `{ bash; } <<< '..'`.
- * Text from the command that a program other than cat or tee passes on to a shell (`{ sed s/X/Y/ <<EOF; } | bash`)
- * may be rewritten into anything, so the command is held. So is a shell that reads a file or the output of any
- * program after a heredoc or here-string, which may have put the text there (`cat > f <<EOF`, then `bash < f`). Where the tree reads the text, it says which text
- * reaches which shell. Where it cannot, the scan guesses, failing closed: a heredoc reaches any later shell that
- * reads its stdin, and the text between backticks runs even inside single quotes.
+ * The walk runs twice, as written and in its extended reading (lib/shell-runs.ts), and only adds. The scan reads
+ * more than runs on purpose: a heredoc counts as reaching any later shell, and backticks count inside single
+ * quotes. Only the exact forms in defer-inert-text.ts are read without that text.
  * A lookup (`command -v docker`) is not a run and gives no candidate. A shell with -n only reads its
  * script and runs none of it, so it gives none either.
  *
@@ -25,8 +23,8 @@
  */
 
 import { LITERAL_DOLLAR, programOf, readCommand, readsScriptFromStdin, shellProgram, type Segment } from '../lib/shell-words.js';
-import { syntaxOnly, walkRuns } from '../lib/shell-runs.js';
-import { readTree } from '../lib/shell-tree.js';
+import { LIMITS, syntaxOnly, walkRuns } from '../lib/shell-runs.js';
+import { withoutInertText } from './defer-inert-text.js';
 
 export interface Candidate {
   /** What a pattern is matched against. */
@@ -46,6 +44,8 @@ const SHELLS = new Set(['bash', 'sh', 'zsh', 'dash', 'ksh', 'ash']);
 const XARGS_VALUED = new Set(['-I', '-n', '-P', '-L', '-d', '-E', '-s', '-a', '-J', '-S']);
 /** How deep nested commands are read before the rest is treated as unreadable. */
 const MAX_DEPTH = 5;
+/** More commands than this in one text are not read: the command is held. */
+const MAX_SEGMENTS = 5000;
 /** A word that is only an expansion: `$CMD`, `${CMD}`, `$(...)`. `$HOME/bin/x` is a path, not this. */
 const BARE_EXPANSION = /^(?:\$\{[^}]*\}|\$[A-Za-z_][A-Za-z0-9_]*|\$\([\s\S]*\))$/;
 
@@ -100,7 +100,7 @@ function substitutionBodies(word: string): string[] {
   }
 }
 
-/** The text between backticks. Over-reads a backtick inside single quotes, so it is used only where the tree cannot read. */
+/** The text between backticks. Over-reads a backtick inside single quotes, which only adds a candidate. */
 function backtickBodies(command: string): string[] {
   return [...command.matchAll(/`((?:[^`\\]|\\.)*)`/g)].map((match) => match[1]);
 }
@@ -147,36 +147,47 @@ function scanXargs(args: string[], depth: number, out: Candidates): void {
   }
 }
 
-/**
- * A shell later in the command that reads a script from stdin and was given no text of its own. The text may
- * reach it through a group (`{ cat <<EOF; } | bash`, `(cat <<EOF) | bash`), which the segments do not record,
- * so it is treated as reaching it (fail closed). Used only on text the tree cannot read: where it can, the walk
- * follows the groups. Returns the position of that shell, or -1.
- */
-function laterStdinShell(segments: Segment[], at: number): number {
-  return segments.findIndex((s, k) => {
-    if (k <= at) return false;
-    const { program, args } = programOf(s.words);
-    return SHELLS.has(program) && runsStdinScript(args) && s.heredocBodies.length === 0 && s.hereStrings.length === 0;
-  });
-}
-
 /** Programs that pass their input through unchanged. Any other program in a pipeline may rewrite it. */
 const PASSTHROUGH = new Set(['cat', 'tee']);
 
 /** A program that carries text on unchanged, or the `}` that closes a brace group (a segment of its own). */
 const isCarrier = (program: string): boolean => PASSTHROUGH.has(program) || program === '}';
 
-/** Whether a shell later in the same pipeline reads this segment's output as its script, and whether a program on the way may rewrite it. */
-function pipelineToShell(segments: Segment[], at: number): { shell: boolean; rewritten: boolean } {
-  // The stage that reads the text counts too: `sed s/x/y/ <<EOF | bash` rewrites it before the shell runs it.
-  let rewritten = !PASSTHROUGH.has(programOf(segments[at].words).program);
-  for (let k = at + 1; k < segments.length && segments[k - 1].piped; k++) {
+/** Where the text given to one segment can go. */
+interface Reach {
+  /** A shell later in the same pipeline reads this segment's output as its script. */
+  shell: boolean;
+  /** A program on the way to that shell may rewrite the text. */
+  rewritten: boolean;
+  /**
+   * The next shell later in the command that reads a script from stdin and was given no text of its own, or -1. The
+   * text may reach it through a group (`{ cat <<EOF; } | bash`, `(cat <<EOF) | bash`), which the segments do not
+   * record, so it is treated as reaching it (fail closed).
+   */
+  laterShell: number;
+  /** How many of this segment and those before it are no carrier. */
+  rewriters: number;
+}
+
+/** The reach of every segment, in one pass from the right, so a long pipeline costs its length once. */
+function reachOf(segments: Segment[]): Reach[] {
+  const out: Reach[] = new Array(segments.length);
+  let laterShell = -1;
+  let nextReads = false;
+  for (let k = segments.length - 1; k >= 0; k--) {
     const { program, args } = programOf(segments[k].words);
-    if (SHELLS.has(program) && runsStdinScript(args)) return { shell: true, rewritten };
-    if (!PASSTHROUGH.has(program)) rewritten = true;
+    const passes = PASSTHROUGH.has(program);
+    const reads = SHELLS.has(program) && runsStdinScript(args);
+    const after = segments[k].piped ? out[k + 1] : undefined;
+    const direct = after !== undefined && nextReads;
+    // The stage that reads the text counts too: `sed s/x/y/ <<EOF | bash` rewrites it before the shell runs it.
+    const rewritten = !passes || (!direct && after?.rewritten === true);
+    out[k] = { shell: direct || after?.shell === true, rewritten, laterShell, rewriters: isCarrier(program) ? 0 : 1 };
+    if (reads && segments[k].heredocBodies.length === 0 && segments[k].hereStrings.length === 0) laterShell = k;
+    nextReads = reads;
   }
-  return { shell: false, rewritten };
+  for (let k = 1; k < out.length; k++) out[k].rewriters += out[k - 1].rewriters;
+  return out;
 }
 
 function scan(command: string, depth: number, nested: boolean, out: Candidates): void {
@@ -186,9 +197,7 @@ function scan(command: string, depth: number, nested: boolean, out: Candidates):
     out.opaque ??= redact(whole);
     return;
   }
-  // Where the tree reads the text, the walk finds the backticks that run and the routes through groups.
-  const guess = readTree(command).kind !== 'ok';
-  if (guess) for (const body of backtickBodies(command)) scan(body, depth + 1, true, out);
+  for (const body of backtickBodies(command)) scan(body, depth + 1, true, out);
 
   const segments = readCommand(command);
   if (!segments) {
@@ -200,6 +209,12 @@ function scan(command: string, depth: number, nested: boolean, out: Candidates):
     return;
   }
 
+  if (segments.length > MAX_SEGMENTS) {
+    out.opaque ??= redact(whole);
+    return;
+  }
+
+  const reach = reachOf(segments);
   for (const [at, segment] of segments.entries()) {
     for (const word of [...segment.words, ...segment.writes, ...segment.hereStrings]) {
       for (const body of substitutionBodies(word)) scan(body, depth + 1, true, out);
@@ -215,12 +230,12 @@ function scan(command: string, depth: number, nested: boolean, out: Candidates):
     // segment's program, or any program later in the same pipeline. A program on the way that is not cat
     // or tee may rewrite the text, so the command is held (fail closed).
     const own = programOf(segment.words);
-    const piped = SHELLS.has(own.program) && runsStdinScript(own.args) ? { shell: true, rewritten: false } : pipelineToShell(segments, at);
-    const shellAt = guess && !piped.shell && (segment.hereStrings.length > 0 || segment.heredocBodies.length > 0) ? laterStdinShell(segments, at) : -1;
+    const piped = SHELLS.has(own.program) && runsStdinScript(own.args) ? { shell: true, rewritten: false } : reach[at];
+    const shellAt = !piped.shell && (segment.hereStrings.length > 0 || segment.heredocBodies.length > 0) ? reach[at].laterShell : -1;
     // A group hides the pipe, so every segment from this one up to the shell may have rewritten the text.
     const route =
       shellAt >= 0
-        ? { shell: true, rewritten: segments.slice(at, shellAt).some((s) => !isCarrier(programOf(s.words).program)) }
+        ? { shell: true, rewritten: reach[shellAt - 1].rewriters > (at > 0 ? reach[at - 1].rewriters : 0) }
         : piped;
     if (route.shell) {
       // A `$` that was single quoted here is live in the shell that reads this text.
@@ -257,9 +272,8 @@ function scan(command: string, depth: number, nested: boolean, out: Candidates):
 /**
  * Adds every command the shell tree walk shows. It only adds: the scan above keeps every candidate and every
  * hold it finds. A walk that stopped at its limits holds the command, since what it did not reach may run.
- * The scan above has read the command itself; nested text the tree cannot read is scanned here.
  */
-function walk(command: string, out: Candidates): void {
+function walk(command: string, out: Candidates, extended: boolean): void {
   const refused = new Set<string>();
   walkRuns(command, {
     run({ program, args, lookup }) {
@@ -268,7 +282,8 @@ function walk(command: string, out: Candidates): void {
       out.found.push({ text, source: redact(text) });
     },
     unreadable(text) {
-      if (text === command || refused.has(text)) return;
+      // The scan has read the command itself. Text nested where it does not look (`su -c`) is scanned here.
+      if (!extended || text === command || refused.has(text)) return;
       refused.add(text);
       scan(text, 1, true, out);
     },
@@ -280,12 +295,16 @@ function walk(command: string, out: Candidates): void {
     },
     enter: () => {},
     leave: () => {},
-  });
+  }, LIMITS, extended);
 }
 
 export function commandCandidates(command: string): Candidates {
   const out: Candidates = { found: [], opaque: null };
-  scan(command, 0, false, out);
-  walk(command, out);
+  const rest = withoutInertText(command);
+  // The whole command stays a candidate, so a pattern written against its text still matches.
+  if (rest !== null) out.found.push({ text: command.trim(), source: redact(command.trim()) });
+  scan(rest ?? command, 0, false, out);
+  walk(command, out, false);
+  walk(command, out, true);
   return out;
 }
