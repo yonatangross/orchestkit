@@ -46,4 +46,18 @@ describe("Search Console redirects", () => {
 		const broken = skillRules.filter((rule) => !exists(rule.destination));
 		expect(broken.map((rule) => `${rule.source} -> ${rule.destination}`)).toEqual([]);
 	});
+
+	// The sub-URL rules (`/docs/reference/skills/<name>/:path+`) share the skill
+	// table's targets, which may be a skill slug or a full path. A full path that
+	// gets the skill prefix again ends in a 404 two hops away.
+	it("every retired skill sub-URL lands on a page that exists", () => {
+		const subRules = rules.filter((rule) =>
+			/^\/docs\/reference\/skills\/[a-z0-9-]+\/:path\+$/.test(rule.source),
+		);
+		expect(subRules.length).toBeGreaterThan(0);
+		const broken = subRules.filter(
+			(rule) => rule.destination.includes("//") || !exists(rule.destination),
+		);
+		expect(broken.map((rule) => `${rule.source} -> ${rule.destination}`)).toEqual([]);
+	});
 });

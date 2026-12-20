@@ -345,7 +345,7 @@ function pathRedirects(skillSlugs = []) {
 			["performance", "/docs/reference/agents/frontend-performance-engineer"],
 		].map(([from, to]) => ({
 			source: `/docs/reference/skills/${from}/:path+`,
-			destination: `/docs/reference/skills/${to}`,
+			destination: retiredTarget(to),
 			permanent: true,
 		})),
 		...singlePageSkillRedirects(skillSlugs),
