@@ -1,11 +1,18 @@
 /**
- * Known secret formats, read by the secret guard and the output masker (by
- * construction, one list). Each is anchored by a prefix or a header.
+ * Known secret formats: the one list read by the secret guard, the Bash and
+ * Read output masker (posttool/secret-handler) and the MCP output transform
+ * (posttool/mcp-output-transform). Each is anchored by a prefix or a header.
+ *
+ * An entry marked maskOnly is read by the two maskers and not by the guard
+ * (GUARD_SECRET_PATTERNS), so adding one never changes a guard decision.
+ * __tests__/lib/secret-patterns.test.ts pins the guard's entries.
  */
 
 export interface SecretPattern {
   readonly name: string;
   readonly re: RegExp;
+  /** Masking only: the secret guard does not read this entry. */
+  readonly maskOnly?: true;
 }
 
 export const SECRET_PATTERNS: readonly SecretPattern[] = [
@@ -26,4 +33,23 @@ export const SECRET_PATTERNS: readonly SecretPattern[] = [
     name: 'aws-secret-access-key',
     re: /(?<=(?:aws[_-]?secret[_-]?access[_-]?key|secret[_-]?access[_-]?key)[\s:="',]{1,80})[A-Za-z0-9/+=]{40}(?![A-Za-z0-9/+=])/gi,
   },
+  // Mask-only entries. Wider shapes the MCP transform used to keep in its own
+  // list. The prefixes are not anchored on the left, so a credential directly
+  // after other text is masked too; measured false positives are in the PR
+  // that added them. Every one is linear on any input.
+  { name: 'aws-access-key-id', re: /(?:AKIA|ASIA)[0-9A-Z]{16}(?![0-9A-Z])/g, maskOnly: true },
+  { name: 'sk-key', re: /\bsk-[A-Za-z0-9_-]{20,}\b/g, maskOnly: true },
+  { name: 'github-token', re: /gh[pousr]_[A-Za-z0-9]{36,}(?![A-Za-z0-9])/g, maskOnly: true },
+  { name: 'slack-token', re: /xox[baprs]-[A-Za-z0-9-]{10,}(?![A-Za-z0-9-])/g, maskOnly: true },
+  // A match starts only where a run of base64url characters starts, the dot
+  // is checked first, and one lookbehind finds the header, so it stays linear.
+  {
+    name: 'jwt',
+    re: /(?<![A-Za-z0-9_-])[A-Za-z0-9_-]+(?=\.)(?<=eyJ[A-Za-z0-9_-]{8,})\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}(?![A-Za-z0-9_-])/g,
+    maskOnly: true,
+  },
+  { name: 'bearer-token', re: /\b(?:authorization|bearer)\b\s*[:=]?\s*[A-Za-z0-9._-]{20,}/gi, maskOnly: true },
 ];
+
+/** The entries the secret guard reads: every entry that is not mask-only. */
+export const GUARD_SECRET_PATTERNS: readonly SecretPattern[] = SECRET_PATTERNS.filter((p) => !p.maskOnly);

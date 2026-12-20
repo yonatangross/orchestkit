@@ -670,7 +670,7 @@ describe('posttool/mcp-output-transform', () => {
       ['OpenAI-style', 'token sk-abcdefABCDEF0123456789xyz here'],
       ['GitHub PAT', 'ghp_0123456789abcdefABCDEF0123456789abcdef'],
       ['JWT', 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c'],
-      ['PEM key', '-----BEGIN RSA PRIVATE KEY-----'],
+      ['PEM key with its body', `${'-'.repeat(5)}BEGIN RSA PRIVATE KEY${'-'.repeat(5)}\n${'A'.repeat(64)}\n${'-'.repeat(5)}END RSA PRIVATE KEY${'-'.repeat(5)}`],
       ['Authorization', 'Authorization: Bearer abcdef0123456789ghij'],
     ])('flags %s', (_label, text) => {
       expect(looksSecretBearing(text)).toBe(true);
@@ -680,6 +680,8 @@ describe('posttool/mcp-output-transform', () => {
       ['plain prose', 'the quick brown fox jumps over the lazy dog'],
       ['short hex id', 'commit a1b2c3d'],
       ['code identifier', 'const skipper = getGhostList();'],
+      // The shared list needs a key body; a header alone is source that names it.
+      ['a PEM header with no key body', `${'-'.repeat(5)}BEGIN RSA PRIVATE KEY${'-'.repeat(5)}`],
     ])('does NOT flag %s', (_label, text) => {
       expect(looksSecretBearing(text)).toBe(false);
     });
