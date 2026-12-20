@@ -650,12 +650,13 @@ describe('posttool/mcp-output-transform', () => {
       expect(after).toBe(before);
     });
 
-    test('secret-bearing output under the threshold is untouched and writes nothing', () => {
+    test('secret-bearing output under the threshold is masked, not cut, and writes nothing', () => {
       const token = FAKE_AWS_TEMP_KEY_IDS.underThreshold;
       const original = `short result with cred=${token}`;
       const { sessionId, result } = runWithSession(original);
+      const output = result.hookSpecificOutput?.updatedToolOutput as string;
 
-      expect(result.hookSpecificOutput?.updatedToolOutput).toBeUndefined();
+      expect(output).toBe('short result with cred=[REDACTED:credential]');
       expect(existsSync(getSessionHeadroomDir(sessionId))).toBe(false);
     });
   });
@@ -670,7 +671,8 @@ describe('posttool/mcp-output-transform', () => {
       ['OpenAI-style', 'token sk-abcdefABCDEF0123456789xyz here'],
       ['GitHub PAT', 'ghp_0123456789abcdefABCDEF0123456789abcdef'],
       ['JWT', 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c'],
-      ['PEM key', '-----BEGIN RSA PRIVATE KEY-----'],
+      ['PEM key with its body', `${'-'.repeat(5)}BEGIN RSA PRIVATE KEY${'-'.repeat(5)}\n${'A'.repeat(64)}\n${'-'.repeat(5)}END RSA PRIVATE KEY${'-'.repeat(5)}`],
+      ['PEM header alone', `${'-'.repeat(5)}BEGIN RSA PRIVATE KEY${'-'.repeat(5)}`],
       ['Authorization', 'Authorization: Bearer abcdef0123456789ghij'],
     ])('flags %s', (_label, text) => {
       expect(looksSecretBearing(text)).toBe(true);
@@ -731,6 +733,96 @@ describe('posttool/mcp-output-transform', () => {
   });
 
   // ===========================================================================
+  // Credentials on results of every size
+  // ===========================================================================
+
+  describe('credentials on results of every size', () => {
+    beforeEach(() => {
+      delete process.env.CLAUDE_PLUGIN_OPTION_MCP_KEEP_SECRET_RESULTS;
+      delete process.env.ORK_HEADROOM_REVERSIBLE;
+    });
+    const token = FAKE_AWS_TEMP_KEY_IDS.middleStash;
+    const run = (overrides: Partial<HookInput>) =>
+      mcpOutputTransform(createInput({ session_id: '', ...overrides }), testCtx).hookSpecificOutput
+        ?.updatedToolOutput as string | undefined;
+
+    test('a short result is masked and kept whole', () => {
+      const output = run({ tool_output: `key ${token} end` });
+      expect(output).toBe('key [REDACTED:credential] end');
+    });
+
+    test('a result over 50,000 characters is masked and kept whole', () => {
+      const original = `${'A'.repeat(30_000)} ${token} ${'B'.repeat(30_000)}`;
+      const output = run({ tool_output: original }) ?? '';
+      expect(output).not.toContain(token);
+      expect(output).toContain('[REDACTED:credential]');
+      expect(output).not.toContain('[Result truncated');
+      expect(output.length).toBe(original.length - token.length + '[REDACTED:credential]'.length);
+    });
+
+    test('a result Claude Code keeps in full (_meta) is masked and kept whole', () => {
+      const text = `${'C'.repeat(3_000)} ${token} ${'D'.repeat(3_000)}`;
+      const output = run({ tool_response: { content: text, _meta: { 'anthropic/maxResultSizeChars': 200_000 } } }) ?? '';
+      expect(output).not.toContain(token);
+      expect(output).toContain('[REDACTED:credential]');
+      expect(output).not.toContain('[Result truncated');
+    });
+
+    test('a credential split across two short text blocks is masked when the result is kept whole', () => {
+      const head = token.slice(0, 10);
+      const tail = token.slice(10);
+      const output = run({ tool_response: [{ type: 'text', text: `first ${head}` }, { type: 'text', text: `${tail} second` }] }) ?? '';
+      expect(output).not.toContain(head);
+      expect(output).not.toContain(tail);
+      expect(output).toContain('[REDACTED:credential]');
+    });
+
+    test('a credential split across two text blocks over 50,000 characters is masked and kept whole', () => {
+      const head = token.slice(0, 10);
+      const tail = token.slice(10);
+      const output =
+        run({ tool_response: [{ type: 'text', text: `${'x'.repeat(30_000)} ${head}` }, { type: 'text', text: `${tail} ${'y'.repeat(30_000)}` }] }) ?? '';
+      expect(output).not.toContain(head);
+      expect(output).not.toContain(tail);
+      expect(output).toContain('[REDACTED:credential]');
+      expect(output).not.toContain('[Result truncated');
+    });
+
+    test('text blocks kept whole are masked too', () => {
+      const output = run({ tool_response: [{ type: 'text', text: `first ${token}` }, { type: 'text', text: 'second' }] });
+      expect(output).toBe('first [REDACTED:credential]\nsecond');
+    });
+
+    test('an exempt tool keeps a whole result as it came', () => {
+      process.env.ORK_MCP_REDACT_EXEMPT_TOOLS = 'mcp__tavily__tavily_search';
+      try {
+        expect(run({ tool_output: `key ${token} end` })).toBeUndefined();
+      } finally {
+        delete process.env.ORK_MCP_REDACT_EXEMPT_TOOLS;
+      }
+    });
+
+    test('a result with no credential is still left alone', () => {
+      expect(run({ tool_output: 'plain text, nothing to mask' })).toBeUndefined();
+    });
+
+    test('1 MiB with a credential in the middle is masked in under 500 ms', () => {
+      const half = 'lorem ipsum dolor sit amet. '.repeat(Math.ceil((1 << 19) / 28));
+      const original = `${half}${token} ${half}`;
+      let best = Infinity;
+      let output = '';
+      for (let i = 0; i < 3; i++) {
+        const t0 = performance.now();
+        output = run({ tool_output: original }) ?? '';
+        best = Math.min(best, performance.now() - t0);
+      }
+      expect(output).not.toContain(token);
+      expect(output).toContain('[REDACTED:credential]');
+      expect(best).toBeLessThan(500);
+    }, 30_000);
+  });
+
+  // ===========================================================================
   // Pattern ends, and time on long adversarial input
   // ===========================================================================
 
@@ -766,6 +858,8 @@ describe('posttool/mcp-output-transform', () => {
       ['eyJ with dots', 'eyJaaaaaaaaa.'],
       ['dotted words', 'a.'],
       ['mixed separators', 'a-b.c+'],
+      ['spaces after bearer', `bearer${' '.repeat(4096)}!`],
+      ['newlines after bearer', `bearer${'\n'.repeat(4096)}!`],
     ];
     const bestOf3 = (text: string) => {
       let best = Infinity;
