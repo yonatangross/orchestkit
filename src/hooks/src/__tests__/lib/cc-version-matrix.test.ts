@@ -19,15 +19,15 @@ import {
 
 describe('cc-version-matrix', () => {
   describe('MIN_CC_VERSION', () => {
-    test('is 2.1.345', () => {
-      // 2.1.344 was unpublished, so the window starts at 2.1.345.
+    test('is 2.1.350', () => {
+      // Latest 2.1.353 minus three patch numbers; 2.1.350 is published on npm.
       // Stamped from shared/cc-support.json by scripts/stamp-cc-support.mjs.
       // The literal is deliberate: a floor bump should be a reviewed edit here
       // rather than something that rides along silently with a stamp run.
       // Stamp-vs-SoT propagation is covered separately and dynamically by
       // tests/integration/test-cc-support-stamper.sh (which also enforces the
       // monotonic guard against lowering the floor).
-      expect(MIN_CC_VERSION).toBe('2.1.345');
+      expect(MIN_CC_VERSION).toBe('2.1.350');
     });
 
     test('is a valid semver-like string', () => {
