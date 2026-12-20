@@ -731,6 +731,62 @@ describe('posttool/mcp-output-transform', () => {
   });
 
   // ===========================================================================
+  // Pattern ends, and time on long adversarial input
+  // ===========================================================================
+
+  describe('pattern ends and time budget', () => {
+    beforeEach(() => {
+      delete process.env.CLAUDE_PLUGIN_OPTION_MCP_KEEP_SECRET_RESULTS;
+      delete process.env.ORK_HEADROOM_REVERSIBLE;
+    });
+
+    const github = `gh${'p'}_${'a1B2c3D4'.repeat(5)}`;
+    const cut = (text: string) =>
+      String(
+        mcpOutputTransform(createInput({ tool_output: `${'A'.repeat(1000)} ${text} ${'B'.repeat(2500)}`, session_id: '' }), testCtx)
+          .hookSpecificOutput?.updatedToolOutput,
+      );
+
+    test('a GitHub token followed by an underscore is detected and masked', () => {
+      expect(looksSecretBearing(`${github}_note`)).toBe(true);
+      expect(cut(`${github}_note`)).not.toContain(github.slice(-12));
+    });
+
+    test('a Slack token followed by an underscore is masked in full', () => {
+      const output = cut(`${FAKE_SLACK_BOT_TOKEN}_note`);
+      expect(output).not.toContain(FAKE_SLACK_BOT_TOKEN.slice(-10));
+      expect(output).toContain('[REDACTED:credential]');
+    });
+
+    // The whole hook, best of three runs, on shapes that made a pattern rescan
+    // the same text from every start position.
+    const fill = (unit: string, n: number) => unit.repeat(Math.ceil(n / unit.length)).slice(0, n);
+    const shapes: ReadonlyArray<readonly [string, string]> = [
+      ['eyJ repeated', 'eyJ'],
+      ['eyJ with dots', 'eyJaaaaaaaaa.'],
+      ['dotted words', 'a.'],
+      ['mixed separators', 'a-b.c+'],
+    ];
+    const bestOf3 = (text: string) => {
+      let best = Infinity;
+      for (let i = 0; i < 3; i++) {
+        const t0 = performance.now();
+        mcpOutputTransform(createInput({ tool_response: text, session_id: 's' }), testCtx);
+        best = Math.min(best, performance.now() - t0);
+      }
+      return best;
+    };
+
+    test.each(shapes)('%s: 50,000 characters in under 50 ms', (_label, unit) => {
+      expect(bestOf3(fill(unit, 50_000))).toBeLessThan(50);
+    });
+
+    test.each(shapes)('%s: 1 MiB in under 500 ms', (_label, unit) => {
+      expect(bestOf3(fill(unit, 1 << 20))).toBeLessThan(500);
+    }, 30_000);
+  });
+
+  // ===========================================================================
   // Key and value pairs, and credentials split across blocks (#5869)
   // ===========================================================================
 
