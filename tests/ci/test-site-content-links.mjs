@@ -16,7 +16,8 @@
  * ORK_SITE_CONTENT_DIR points the test at another content tree (used by the
  * self-check below and to show the arms red on an old tree).
  */
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -142,6 +143,7 @@ function missingSkillLinks(file, text) {
 export function appRouteUrls(appDocsDir) {
 	if (!existsSync(appDocsDir)) return [];
 	return walk(appDocsDir, "page.tsx")
+		.filter((f) => path.basename(f) === "page.tsx")
 		.map((f) => path.relative(appDocsDir, path.dirname(f)).split(path.sep).join("/"))
 		.filter((rel) => !/[[\]]/.test(rel))
 		.map((rel) => (rel ? `/docs/${rel}` : "/docs"));
@@ -229,6 +231,17 @@ const check = (ok, name) => {
 	check(findDead(DOCS, [path.join(DOCS, "sample.mdx")], appPage, []).length === 2, "arm: without the app route the same link is dead");
 	const routes = appRouteUrls(APP_DOCS);
 	check(routes.includes("/docs/commands") && !routes.some((r) => r.includes("[")), "arm: app routes list /docs/commands and skip dynamic segments");
+	const fake = mkdtempSync(path.join(tmpdir(), "ork-app-routes-"));
+	try {
+		mkdirSync(path.join(fake, "ghost"));
+		writeFileSync(path.join(fake, "ghost", "homepage.tsx"), "");
+		mkdirSync(path.join(fake, "real"));
+		writeFileSync(path.join(fake, "real", "page.tsx"), "");
+		const found = appRouteUrls(fake);
+		check(found.join() === "/docs/real", "arm: only a file named exactly page.tsx makes a route (homepage.tsx does not)");
+	} finally {
+		rmSync(fake, { recursive: true, force: true });
+	}
 }
 
 const dead = findDead(DOCS);
