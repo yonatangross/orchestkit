@@ -20,12 +20,12 @@ const spend = (command: string): string => {
 describe('the first reading spends the work of main (#5688)', () => {
   it('over every row of the shape corpus', () => {
     expect(Object.fromEntries(SHELL_SHAPES.map(({ name, command }) => [name, spend(command)]))).toEqual(pins.corpus);
-  });
+  }, 30_000);
 
   it('over commands on both sides of the work limit', () => {
     const spent = Object.fromEntries(NEAR_LIMIT_WORDS.map((words) => [words, spend(nearWorkLimit(words))]));
     expect(spent).toEqual(pins.nearLimit);
     // The set crosses the limit, or it would prove nothing.
     expect(new Set(Object.values(spent).map((line) => line.split(' ')[2]))).toEqual(new Set(['true', 'false']));
-  });
+  }, 30_000);
 });

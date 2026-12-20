@@ -29,6 +29,16 @@ beforeEach(() => {
 const input = (command: string): HookInput =>
   ({ tool_name: 'Bash', tool_input: { command }, cwd: repo, project_dir: repo, session_id: 's' }) as unknown as HookInput;
 
+/** Runs `body` and gives the CPU time it took in milliseconds. Wall time would measure the load of the machine too. */
+function cpuMs(body: () => void): number {
+  const started = process.cpuUsage();
+  body();
+  const { user, system } = process.cpuUsage(started);
+  return (user + system) / 1000;
+}
+/** For the long commands: a loaded machine under coverage may need more wall time than the default of 5 s. */
+const ROOM = 30_000;
+
 describe('shell shape corpus (#5688)', () => {
   it.each(SHELL_SHAPES.map((shape) => [shape.name, shape] as const))('%s', (_name, shape) => {
     vi.stubEnv('CLAUDE_CODE_ENTRYPOINT', 'cli');
@@ -45,12 +55,11 @@ describe('shell shape corpus (#5688)', () => {
   // The hook reads up to 512 KiB and has 10 s. Reading the values of one such script took 14.7 s at 867ab093.
   it.each(longScripts(500_000).map((long) => [long.name, long.command] as const))('stops a delete after 500 KB of %s in time', (_name, command) => {
     vi.stubEnv('CLAUDE_CODE_ENTRYPOINT', 'sdk-cli');
-    const started = process.cpuUsage();
-    const decision = guards(input(command)).hookSpecificOutput?.permissionDecision;
-    const { user, system } = process.cpuUsage(started);
+    let decision: string | undefined;
+    const spent = cpuMs(() => (decision = guards(input(command)).hookSpecificOutput?.permissionDecision));
     expect(decision).toBe('deny');
-    expect((user + system) / 1000).toBeLessThan(5000);
-  });
+    expect(spent).toBeLessThan(5000);
+  }, ROOM);
 
   it('denies near the work limit wherever the first reading still gets to the delete', () => {
     vi.stubEnv('CLAUDE_CODE_ENTRYPOINT', 'cli');
@@ -62,16 +71,16 @@ describe('shell shape corpus (#5688)', () => {
     } finally {
       LIMITS.deadline = deadline;
     }
-  });
+  }, ROOM);
 
   // Judged by main in 10.7 s, past the hook's 10 s timeout: each stage looked through all the stages after it.
   it('judges a pipeline of 16,000 stages in time, and holds it', () => {
     vi.stubEnv('CLAUDE_CODE_ENTRYPOINT', 'sdk-cli');
-    const started = performance.now();
-    const result = guards(input(`cat <<E${' | cat'.repeat(16_000)} | bash\necho ok\nE`));
-    expect(result.hookSpecificOutput?.permissionDecision).toBe('defer');
-    expect(performance.now() - started).toBeLessThan(5000);
-  });
+    let decision: string | undefined;
+    const spent = cpuMs(() => (decision = guards(input(`cat <<E${' | cat'.repeat(16_000)} | bash\necho ok\nE`)).hookSpecificOutput?.permissionDecision));
+    expect(decision).toBe('defer');
+    expect(spent).toBeLessThan(5000);
+  }, ROOM);
 
   // The extended reading costs more work. It has limits of its own, so it cannot use up those of the first one.
   it('denies a delete after 4,000 segments that have two readings', () => {
@@ -85,5 +94,5 @@ describe('shell shape corpus (#5688)', () => {
     } finally {
       LIMITS.deadline = deadline;
     }
-  });
+  }, ROOM);
 });

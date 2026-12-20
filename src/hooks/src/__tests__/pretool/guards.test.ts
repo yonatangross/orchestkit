@@ -230,16 +230,17 @@ describe('secret guard: text a shell runs (#5688)', () => {
   // Every part of a refused line shares one deadline, so the judgement ends well inside it (measured ~190 ms).
   it('judges a refused line with 5,000 -c segments well inside the hook timeout', () => {
     const parts = (make: (i: number) => string): string => `[[ $f == *.ts ]]; ${Array.from({ length: 5000 }, (_, i) => make(i)).join('; ')}`;
-    const started = performance.now();
+    const started = process.cpuUsage();
     // Nothing to stop here; on a loaded machine the 300 ms deadline may end it first, and then it asks.
     expect([undefined, 'ask']).toContain(judgeRuns(parts((i) => `bash -c '[[ $f == *.ts ]]; echo ${i}'`))?.decision);
     expect(judgeRuns(parts(() => "bash -c 'echo $GITHUB_TOKEN'"))?.decision).toBe('ask');
-    expect(performance.now() - started).toBeLessThan(5000);
+    const { user, system } = process.cpuUsage(started);
+    expect((user + system) / 1000).toBeLessThan(5000);
     // With a clock that is always late, the shared deadline stops it and it asks.
     let t = 0;
     const late = { ...LIMITS, deadline: 1, now: () => (t += 5) };
     expect(judgeRuns(parts((i) => `bash -c 'echo ${i}'`), late)?.decision).toBe('ask');
-  });
+  }, 30_000);
 
   // review of #5688: a quadratic walk ran out of budget, and the limit allowed the secret print after it.
   it('holds a secret print that follows a walk too costly to finish', () => {

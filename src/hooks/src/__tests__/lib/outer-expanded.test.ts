@@ -24,10 +24,11 @@ describe('outerExpanded', () => {
   });
 
   it('stays linear on a long run of unclosed references', () => {
-    const started = performance.now();
+    const started = process.cpuUsage();
     outerExpanded('${'.repeat(60_000));
-    expect(performance.now() - started).toBeLessThan(1000);
-  });
+    const { user, system } = process.cpuUsage(started);
+    expect((user + system) / 1000).toBeLessThan(1000);
+  }, 30_000);
 });
 
 describe('readings', () => {
