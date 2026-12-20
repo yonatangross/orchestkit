@@ -62,11 +62,12 @@ const snapshotName = (text: string): string | null =>
   GUARD_SNAPSHOT.find(([, source, flags]) => new RegExp(source, flags.replace('g', '')).test(text))?.[0] ?? null;
 
 describe('lib/secret-patterns', () => {
-  test('the guard reads exactly the entries it read before', () => {
+  test("the guard's list holds exactly the entries it held before", () => {
     expect(GUARD_SECRET_PATTERNS.map((p) => [p.name, p.re.source, p.re.flags])).toEqual(GUARD_SNAPSHOT.map((r) => [...r]));
   });
 
-  test('the guard decides every fixture the same way as before', () => {
+  // The real guard entry point is checked in __tests__/pretool/secret-guard-decisions.test.ts.
+  test("the guard's list matches every fixture the same way as before", () => {
     const texts = [
       ...Object.values(POSITIVE_SEEDS).flat(),
       ...NEGATIVE_CORPUS.map((e) => e.text),
@@ -76,7 +77,7 @@ describe('lib/secret-patterns', () => {
     for (const text of texts) expect(guardName(text)).toBe(snapshotName(text));
   });
 
-  test.each(MASK_ONLY_SHAPES)('the guard does not deny %s', (_label, text) => {
+  test.each(MASK_ONLY_SHAPES)("the guard's list does not match %s", (_label, text) => {
     expect(guardName(text)).toBeNull();
   });
 
@@ -106,6 +107,7 @@ describe('lib/secret-patterns', () => {
   test('the masker reads every entry except the MCP-only ones', () => {
     expect(MASKER_SECRET_PATTERNS.map((p) => p.name)).not.toContain('bearer-token');
     expect(MASKER_SECRET_PATTERNS.map((p) => p.name)).not.toContain('sk-key');
+    expect(MASKER_SECRET_PATTERNS.map((p) => p.name)).not.toContain('private-key-header');
     expect(SECRET_PATTERNS.filter((p) => p.mcpOnly && !p.maskOnly)).toEqual([]);
   });
 

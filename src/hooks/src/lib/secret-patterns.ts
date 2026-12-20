@@ -55,6 +55,10 @@ export const SECRET_PATTERNS: readonly SecretPattern[] = [
     re: /(?<![A-Za-z0-9_-])[A-Za-z0-9_-]+(?=\.)(?<=eyJ[A-Za-z0-9_-]{8,})\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}(?![A-Za-z0-9_-])/g,
     maskOnly: true,
   },
+  // A private key header on its own, as the MCP transform matched it before
+  // the lists were shared. Source code names this header, so the Bash and
+  // Read masker keeps reading only the header-plus-body entry above.
+  { name: 'private-key-header', re: /-{5}BEGIN (?:RSA |EC |OPENSSH |DSA |PGP )?PRIVATE KEY-{5}/g, maskOnly: true, mcpOnly: true },
   // The value must follow a space, a colon or an equals sign, and only spaces
   // and tabs may sit around the separator, so the pattern stays linear.
   {
