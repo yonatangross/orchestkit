@@ -12,7 +12,8 @@
  *  - every command the shell tree walk shows (lib/shell-runs.ts), which also follows text that a group,
  *    a subshell or `exec` hands to a shell: `(cat) <<EOF | bash`, `(bash) <<EOF`, `{ bash; } <<< '..'`.
  * Text from the command that a program other than cat or tee passes on to a shell (`{ sed s/X/Y/ <<EOF; } | bash`)
- * may be rewritten into anything, so the command is held. Where the tree reads the text, it says which text
+ * may be rewritten into anything, so the command is held. So is a shell that reads a file or the output of any
+ * program after a heredoc or here-string, which may have put the text there (`cat > f <<EOF`, then `bash < f`). Where the tree reads the text, it says which text
  * reaches which shell. Where it cannot, the scan guesses, failing closed: a heredoc reaches any later shell that
  * reads its stdin, and the text between backticks runs even inside single quotes.
  * A lookup (`command -v docker`) is not a run and gives no candidate. A shell with -n only reads its
@@ -256,25 +257,24 @@ function scan(command: string, depth: number, nested: boolean, out: Candidates):
 /**
  * Adds every command the shell tree walk shows. It only adds: the scan above keeps every candidate and every
  * hold it finds. A walk that stopped at its limits holds the command, since what it did not reach may run.
- * Text the tree cannot read adds nothing here; the scan above still splits it on separators.
+ * The scan above has read the command itself; nested text the tree cannot read is scanned here.
  */
 function walk(command: string, out: Candidates): void {
+  const refused = new Set<string>();
   walkRuns(command, {
-    run({ program, args, lookup, fed, output }) {
+    run({ program, args, lookup }) {
       if (!program || lookup) return;
       const text = plain([program, ...args].join(' '));
       out.found.push({ text, source: redact(text) });
-      // Text from the command that this program may rewrite on its way to a shell: what runs is not in the command.
-      if (fed && !PASSTHROUGH.has(program) && !SHELLS.has(program)) {
-        for (const next of output.into()) {
-          if (SHELLS.has(next)) {
-            out.opaque ??= redact(text);
-            break;
-          }
-        }
-      }
     },
-    unreadable: () => {},
+    unreadable(text) {
+      if (text === command || refused.has(text)) return;
+      refused.add(text);
+      scan(text, 1, true, out);
+    },
+    derived() {
+      out.opaque ??= redact(command.trim());
+    },
     limit: () => {
       out.opaque ??= redact(command.trim());
     },

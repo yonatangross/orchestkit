@@ -19,7 +19,7 @@ import type { HookContext, HookInput, HookResult } from '../types.js';
 import { outputAsk, outputDeny, outputSilentSuccess } from '../lib/common.js';
 import { NOOP_CTX } from '../lib/context.js';
 import { SECRET_PATTERNS } from '../lib/secret-patterns.js';
-import { LITERAL_DOLLAR, outerExpanded, programOf, readCommand, readsScriptFromStdin, shellProgram, type Segment } from '../lib/shell-words.js';
+import { LITERAL_DOLLAR, programOf, readCommand, readings, readsScriptFromStdin, shellProgram, type Segment } from '../lib/shell-words.js';
 import { LIMITS, SHELLS, syntaxOnly, walkRuns, type Limits, type Output, type Run } from '../lib/shell-runs.js';
 import { WRITE_SECRET_PATTERNS } from '../lib/write-secret-patterns.js';
 
@@ -71,7 +71,7 @@ function judgeCommand(command: string, depth = 0): string | null {
     // A shell fed text on stdin runs it (`sh <<EOF ... EOF`, `sh <<< "..."`), and what it prints is on
     // screen. The body is the one the reader parsed, so a near-miss terminator keeps its rest here.
     if (depth < 2 && SHELLS.has(program) && readsScriptFromStdin(args)) {
-      for (const text of [...seg.heredocBodies, ...seg.hereStrings.map(outerExpanded)]) {
+      for (const text of [...seg.heredocBodies, ...seg.hereStrings.flatMap(readings)]) {
         const found = judgeCommand(text, depth + 1);
         if (found) return found;
       }
@@ -162,7 +162,7 @@ function judgeRefused(text: string, limits: Limits, depth: number): string | nul
     const source = text.slice(seg.start, seg.end);
     const part = segments.length > 1 && source.trim() !== text.trim();
     // The script is read by a second shell after this one expanded it.
-    for (const script of part ? [source] : scriptsIn(seg.words).map(outerExpanded)) {
+    for (const script of part ? [source] : scriptsIn(seg.words).flatMap(readings)) {
       const found = judgeRuns(script, until(limits, end), depth + 1, part);
       if (found) return found.reason;
     }

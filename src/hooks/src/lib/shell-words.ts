@@ -8,8 +8,8 @@
 /** Stands in for a `$` that is single quoted or escaped, so it never expands. */
 export const LITERAL_DOLLAR = '\u0000';
 
-/** A parameter reference the outer shell expands: `$NAME`, `${...}` or `$1`. */
-const REFERENCE = /\$(?:[A-Za-z_]\w*|\{[^}\n]*\}|\d)/y;
+/** A parameter reference the outer shell expands: `$NAME`, `${...}` or `$1`. The braces stop at a `{`, so a run of unclosed `${` stays linear. */
+const REFERENCE = /\$(?:[A-Za-z_]\w*|\{[^{}\n]*\}|\d)/y;
 
 /**
  * The text a second shell reads after the first one expanded it: a `-c` or `eval` script, a here-string or
@@ -18,8 +18,9 @@ const REFERENCE = /\$(?:[A-Za-z_]\w*|\{[^}\n]*\}|\d)/y;
  * character, so no backslash or quote of the second shell keeps it literal: `bash -c "echo \\$T"` and
  * `bash -c "echo '$T'"` both print the value of T. Each live reference is rewritten so the second reader takes
  * it as live too: an odd run of backslashes before it loses one, and inside single quotes the quotes are closed
- * around `"$T"`. Literal dollars become `$`, which the second shell expands. Nesting inside `$(..)` is not
- * tracked: a quote there is read as if it were outside, so this is a backstop, as the readers are.
+ * around `"$T"`. Literal dollars become `$`, which the second shell expands. Comments, heredoc bodies and
+ * `$(..)` of the second shell are not tracked, so an apostrophe there misplaces the quotes: callers judge this
+ * reading as well as the plain one (`readings`), never instead of it.
  */
 export function outerExpanded(text: string): string {
   if (!text.includes('$')) return text.replaceAll(LITERAL_DOLLAR, '$');
@@ -70,6 +71,13 @@ export function outerExpanded(text: string): string {
     out += c === LITERAL_DOLLAR ? '$' : c;
   }
   return out;
+}
+
+/** The texts to judge for a script a second shell reads: as written, then as outerExpanded reads it when that differs. */
+export function readings(text: string): string[] {
+  const written = text.replaceAll(LITERAL_DOLLAR, '$');
+  const expanded = outerExpanded(text);
+  return expanded === written ? [written] : [written, expanded];
 }
 
 export interface Segment {

@@ -375,7 +375,8 @@ describe('walkRuns says where the output of a run goes (#5688)', () => {
     ["bash -c 'a > in' > out", ['bash ->  | out', 'a ->  | in,out']],
     ['x=$(a | b)', ['a -> b |  | captured', 'b ->  |  | captured', ' ->  | ']],
     ['c <(a) "`b`"', ['a ->  |  | captured', 'b ->  |  | captured', 'c ->  | ']],
-    ['a > >(b)', ['b ->  | ', 'a ->  | >(b)']],
+    // b reads what a prints, so it is reported after a.
+    ['a > >(b)', ['a ->  | >(b)', 'b ->  | ']],
     ['(a) | { b; } | c', ['a -> {,c | ', 'b -> c | ', 'c ->  | ']],
     ['command -v a; command a', ['?a ->  | ', 'a ->  | ']],
   ])('%j', (command, expected) => {

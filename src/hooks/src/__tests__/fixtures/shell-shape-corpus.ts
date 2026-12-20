@@ -58,4 +58,29 @@ export const SHELL_SHAPES: ShellShape[] = [
   { name: 'a destructive command in backticks inside single quotes', command: "git commit -m 'mention `rm -rf ~` here'", guards: 'allow' },
   // Control: backticks inside double quotes run.
   { name: 'backticks inside double quotes', command: 'git commit -m "mention `terraform apply` here"', defer: 'hold' },
+
+  // Text that reaches a shell by a route the walk cannot read is held, as it was before #5688.
+  { name: 'a rewrite piped into a brace group that holds the shell', command: "{ sed s/X/terraform/ <<'EOF'; } | { bash; }\nX apply\nEOF", defer: 'hold' },
+  { name: 'a rewrite piped into a subshell that holds the shell', command: "(sed s/X/terraform/ <<'EOF') | (bash)\nX apply\nEOF", defer: 'hold' },
+  { name: 'a heredoc written to a file a shell reads on stdin', command: "cat > f <<'EOF'\nterraform apply\nEOF\nbash < f", defer: 'hold' },
+  { name: 'a heredoc written to a file piped to a shell', command: "cat > f <<'EOF'\nterraform apply\nEOF\ncat f | bash", defer: 'hold' },
+  { name: 'a heredoc written to a file, rewritten into a shell', command: "cat > f <<'EOF'\nX apply\nEOF\nsed s/X/terraform/ f | bash", defer: 'hold' },
+  { name: 'exec on a file a heredoc wrote', command: "cat > f <<'EOF'\nterraform apply\nEOF\nexec < f\nbash", defer: 'hold' },
+  { name: 'a heredoc on another descriptor', command: "exec 3<<'EOF'\nterraform apply\nEOF\nbash <&3", defer: 'hold' },
+  { name: 'exec in a group, then a shell', command: "{ exec <<'EOF'; } ; bash\nterraform apply\nEOF", defer: 'hold' },
+  { name: 'exec in a condition, then a shell', command: "if exec <<'EOF'; then bash; fi\nterraform apply\nEOF", defer: 'hold' },
+  { name: 'a loop that echoes a file into a shell', command: 'cat > f <<\'EOF\'\nterraform apply\nEOF\nwhile read l; do echo "$l"; done < f | bash', defer: 'hold' },
+  { name: 'a group sent to stderr and back into a shell', command: "{ cat <<'EOF' >&2; } 2>&1 | bash\nterraform apply\nEOF", defer: 'hold' },
+  { name: 'a rewrite as the script of a process substitution', command: "bash <(sed s/X/terraform/ <<'EOF'\nX apply\nEOF\n)", defer: 'hold' },
+  { name: 'a heredoc tee copies into a shell', command: "tee >(bash) <<'EOF'\nterraform apply\nEOF", defer: 'hold' },
+  { name: 'a heredoc redirected into a process substitution', command: "cat <<'EOF' > >(bash)\nterraform apply\nEOF", defer: 'hold' },
+  { name: 'backticks in a nested script the tree refuses', command: "su -c '[[ $f == *.ts ]]; `terraform apply`'", defer: 'hold' },
+  { name: 'echo redirected into a process substitution', command: "echo 'rm -rf ~' > >(bash)", guards: 'deny' },
+  // An apostrophe in a comment or a nested heredoc does not hide the print after it.
+  { name: 'a comment with an apostrophe before a print in a script', command: 'bash -c "# it\'s\necho $GITHUB_TOKEN"', guards: 'deny' },
+  { name: 'a nested heredoc with an apostrophe before a print', command: "bash <<EOF\ncat > f <<X\nit's\nX\necho $GITHUB_TOKEN\nEOF", guards: 'deny' },
+  // Controls: the shell in these runs none of the text.
+  { name: 'a filter into a shell that runs a script file', command: "cat <<'EOF' | grep x | bash run.sh\nterraform apply\nEOF", defer: 'pass' },
+  { name: 'a filter into bash -n', command: 'echo a | grep a | bash -n', defer: 'pass' },
+  { name: 'a group with an assignment in a separate pipeline', command: "cat > n.txt <<'EOF'\nhello\nEOF\n{ X=1; echo ok; } | bash", defer: 'pass' },
 ];

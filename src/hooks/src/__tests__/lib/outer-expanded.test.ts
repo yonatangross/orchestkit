@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LITERAL_DOLLAR, outerExpanded } from '../../lib/shell-words.js';
+import { LITERAL_DOLLAR, outerExpanded, readings } from '../../lib/shell-words.js';
 
 const L = LITERAL_DOLLAR;
 
@@ -21,5 +21,18 @@ describe('outerExpanded', () => {
     ['a dollar that is no reference', 'echo $ x', 'echo $ x'],
   ])('%s', (_name, text, expected) => {
     expect(outerExpanded(text)).toBe(expected);
+  });
+
+  it('stays linear on a long run of unclosed references', () => {
+    const started = performance.now();
+    outerExpanded('${'.repeat(60_000));
+    expect(performance.now() - started).toBeLessThan(1000);
+  });
+});
+
+describe('readings', () => {
+  it('gives the text as written first, and the second reading only when it differs', () => {
+    expect(readings('echo $T')).toEqual(['echo $T']);
+    expect(readings("# it's\necho $T")).toEqual(["# it's\necho $T", `# it's\necho '"$T"'`]);
   });
 });
