@@ -44,7 +44,7 @@ need(/notify-on-completion/.test(sec), 'conduct: launch must subscribe via the l
 need(/`notify_when_idle` subscription/.test(sec), 'conduct: peer sessions subscribe with notify_when_idle');
 need(/`Monitor`/.test(sec) && /keyed on the run id/.test(sec), 'conduct: fallback is one Monitor watcher keyed on run id');
 need(/Never hand it, or a timer prompt, a list of lanes/.test(sec), 'conduct: forbids a hand-typed lane list');
-need(/in full, never a cut preview/.test(skill), 'conduct: finished lanes are read in full, not truncated');
+need(/Read each result in full, never a cut preview/.test(skill), 'conduct: finished lanes are read in full, not truncated');
 need(/fire only while your session is idle/.test(sec), 'conduct: states that cron and /loop fire only when idle');
 need(/Completion signal column/.test(sec), 'conduct: launch records the signal in the In flight row');
 need(/\*\*Completion is an event\.\*\*/.test(skill), 'conduct: rules list lacks "Completion is an event"');
@@ -90,21 +90,52 @@ need(/a lane you never read as `unknown`/.test(readSec), 'conduct: a lane never 
 need(/every status line that names or counts lanes/.test(readSec), 'conduct: the read rule must cover counts, handoffs and STATE.md');
 need(/running counts only lanes you read on the host this turn/.test(skill.split('## Reply format to the operator')[1] ?? ''), 'conduct reply format: running may count unread lanes');
 need(/carried over from an earlier turn is written as `last read at <time>`, never as running/.test(method), 'method.md: a carried-over status must be last read at, not running');
-need(/messages back to the last one you sent/.test(readSec), 'conduct: an earlier run between two reads can stay unread');
+// Every finished run is accounted for, and the read is the last thing before the status.
+const runs = readSec.split('\n').find((l) => l.startsWith('**Account for every finished run')) ?? '';
+need(/Before you report a lane finished or close it, read its run history on the host/.test(runs), 'conduct: run history not read before finished or close');
+need(/each finished run whose result you have not acted on, oldest first/.test(runs), 'conduct: an earlier result can hide behind a later run');
+need(/even when a later run is running or done/.test(runs), 'conduct: a later run may excuse an earlier result');
+need(/acted on only when you can see the action where it lands/.test(runs), 'conduct: acted on must be proved where the action lands');
+need(/once every finished run is acted on/.test(readSec), 'conduct: a lane can be closed with a result not acted on');
+need(/Make that read the last thing before you write the status: if other work came after it, read again/.test(readSec), 'conduct: a lane can finish between the read and the status');
+need(/Counts are what was seen at the read time/.test(readSec), 'conduct: counts are not tied to the read time');
+need(/every finished run you have not acted on, oldest first/.test(method) && /as the last thing before you say which lanes are running/.test(method), 'method.md: run history or last read missing');
 const reportFor = (status) => readSec.split('\n').filter((l) => l.startsWith('| '))
   .map((l) => l.split('|').map((c) => c.trim())).find((c) => new RegExp(`\\b${status}\\b`).test(c[1]));
-for (const s of ['queued', 'starting', 'running']) need(/^running/.test(reportFor(s)?.[2] ?? ''), `conduct table: ${s} must be reported as running`);
-for (const s of ['completed', 'idle']) need(reportFor(s)?.[2] === 'finished', `conduct table: ${s} must be reported as finished`);
+for (const s of ['queued', 'starting', 'running']) {
+  need(/^running, with the time you read it/.test(reportFor(s)?.[2] ?? ''), `conduct table: ${s} must be reported as running with the read time`);
+  need(/act on any earlier finished run/.test(reportFor(s)?.[3] ?? ''), `conduct table: ${s} must not hide an earlier result`);
+}
+for (const s of ['completed', 'idle']) {
+  need(reportFor(s)?.[2] === 'finished', `conduct table: ${s} must be reported as finished`);
+  need(/result of every run not acted on, verify it, then fold/.test(reportFor(s)?.[3] ?? ''), `conduct table: ${s} must be verified before it is acted on`);
+}
 for (const s of ['failed', 'cancelled', 'interrupted', 'timed out', 'crashed']) {
   need(reportFor(s)?.[2] === 'that word', `conduct table: ${s} must be reported as itself`);
   need(/recovery owner/.test(reportFor(s)?.[3] ?? ''), `conduct table: ${s} needs a recovery owner`);
 }
 need(reportFor('waiting')?.[2].startsWith('waiting'), 'conduct table: waiting must be reported as waiting');
 need(/^unknown, plus `last read at <time>`/.test(reportFor('read itself')?.[2] ?? ''), 'conduct table: a failed read must be reported as unknown');
+// Every action looks where it lands first. One bullet per action.
+need(/Before any action, look where it lands, and skip it if it is already there/.test(readSec), 'conduct: only sends are checked for having already happened');
+need(/If you cannot look, do not act/.test(readSec), 'conduct: an unreadable target must stop the action');
+const lands = readSec.split('\n').filter((l) => l.startsWith('- ')).join('\n');
+for (const [name, re] of [
+  ['fold or push', /Fold or push: the target branch on the remote already contains the commit/],
+  ['open a PR', /Open a PR: one exists for that branch at that head/],
+  ['merge', /Merge: the PR already shows as merged/],
+  ['review', /Start a review: a review thread or verdict exists for that sha/],
+  ['close', /Close: the lane already shows as closed/],
+  ['send or launch', /Send or launch: the four steps below/],
+]) need(re.test(lands), `conduct actions: no already-there check for ${name}`);
+need(/merge-base --is-ancestor <sha>/.test(read('src/skills/conduct/references/rolling-pr.md')), 'rolling-pr.md: a fold can be repeated');
 const steps = [...readSec.matchAll(/^(\d)\. (.*)$/gm)].map((m) => m[2]);
 const at = (re) => steps.findIndex((s) => re.test(s));
 need(/<run id>:<head sha>:<action>/.test(steps[at(/Build the key/)] ?? ''), 'conduct send: the key must come from run id, head sha and action');
 need(at(/Read the lane again/) !== -1 && at(/Read the lane again/) < at(/^Send with the key/), 'conduct send: the host must be read before the send');
+need(/message that carries the key, the action already happened/.test(steps[at(/Read the lane again/)] ?? ''), 'conduct send: an existing key must stop the send');
+need(/carry anything still open from the older run/.test(steps[at(/Read the lane again/)] ?? ''), 'conduct send: a newer run can drop the older result');
+need(/go back to step 2, then retry with the same key/.test(steps[at(/If the send fails/)] ?? ''), 'conduct send: a retry must read again and reuse the key');
 need(/run newer than the one you are acting on.*do not send/.test(steps[at(/Read the lane again/)] ?? ''), 'conduct send: a newer run must stop the send');
 need(/first line of the message/.test(steps[at(/^Send with the key/)] ?? ''), 'conduct send: a successor cannot find the key on the host');
 need(/host cannot be read, do not send/.test(steps[at(/If the send fails/)] ?? ''), 'conduct send: an unreadable host must stop the send');

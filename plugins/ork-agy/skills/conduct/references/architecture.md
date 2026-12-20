@@ -113,7 +113,7 @@ The job id rides along every step (brief name, branch, report, state line), so a
 
 ```
  BEAT (every completion notice or report; a timer only as heartbeat)
-   inbox ─▶ verify each ROLL ─▶ close finished lanes ─▶ owner for stuck ones
+   inbox ─▶ every finished run ─▶ close finished lanes ─▶ owner for stuck ones
      ▲                                                          │
      └──────────────── one line in STATE.md ◀───────────────────┘
 

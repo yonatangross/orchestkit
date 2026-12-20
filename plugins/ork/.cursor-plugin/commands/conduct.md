@@ -71,26 +71,34 @@ A finished lane should reach you through a notice, not by you remembering to loo
 
 The host is the only record of what a lane did. Keep no local list, cursor or ledger of handled runs: it can be lost, torn or stale, and you would have to check the host anyway.
 
-**On every turn, before you write that a lane is running, read that lane in the same turn.** List the lanes you launched from the host's own list (find them by job id in the title; `STATE.md` only helps you notice a missing one), then read each lane's latest status and its messages back to the last one you sent. Read them in full, never a cut preview. A lane you did not read this turn is not running, whatever it was before: write a status carried over from an earlier turn as `last read at <time>: <what it showed>`, and a lane you never read as `unknown`. This holds for every status line that names or counts lanes, in a reply, a handoff or `STATE.md`.
+**On every turn, before you write that a lane is running, read that lane in the same turn.** List the lanes you launched from the host's own list (find them by job id in the title; `STATE.md` only helps you notice a missing one), then read each lane's latest status. Make that read the last thing before you write the status: if other work came after it, read again. Counts are what was seen at the read time. A lane you did not read this turn is not running, whatever it was before: write a status carried over from an earlier turn as `last read at <time>: <what it showed>`, and a lane you never read as `unknown`. This holds for every status line that names or counts lanes, in a reply, a handoff or `STATE.md`.
+
+**Account for every finished run, not only the latest.** Before you report a lane finished or close it, read its run history on the host and take each finished run whose result you have not acted on, oldest first, even when a later run is running or done. Read each result in full, never a cut preview. A run counts as acted on only when you can see the action where it lands (list below). If you cannot tell, treat it as not acted on: reading a result twice is safe, acting on it twice is not.
 
 | The host shows | Report | Do |
 |---|---|---|
-| queued, starting or running | running, with the time you read it | nothing; no new message for a whole beat means stuck |
+| queued, starting or running | running, with the time you read it | nothing for this run, but act on any earlier finished run; no new message for a whole beat means stuck |
 | waiting on a question or approval | waiting, and on whom | answer it, or put it on the Waiting list |
-| completed, or idle after a run | finished | read the last message, verify, then fold, re-brief or close |
+| completed, or idle after a run | finished | read the result of every run not acted on, verify it, then fold, re-brief or close |
 | failed, cancelled, interrupted, timed out or crashed | that word | name a recovery owner; there may be no last message, so check the branch for work |
 | the read itself failed | unknown, plus `last read at <time>` if you have one | read again; never report it as running or as "no output" |
 
-**Before any send or launch, check that it has not already happened.** A crash can land after the host accepted it and before you noted it.
+**Before any action, look where it lands, and skip it if it is already there.** A crash can come after the action and before you close the lane. If you cannot look, do not act.
+
+- Fold or push: the target branch on the remote already contains the commit.
+- Open a PR: one exists for that branch at that head. Merge: the PR already shows as merged.
+- Start a review: a review thread or verdict exists for that sha.
+- Close: the lane already shows as closed.
+- Send or launch: the four steps below.
 
 1. Build the key from host facts: `<run id>:<head sha>:<action>`, or `<job-id>:<base sha>:launch` for a first launch. The same situation always gives the same key.
-2. Read the lane again. If it has a message that carries the key, the action already happened; if it has a run newer than the one you are acting on, the lane has moved on. Either way do not send: start again from what the lane shows now. For a launch, look for a lane with that job id.
+2. Read the lane again. If it has a message that carries the key, the action already happened; if it has a run newer than the one you are acting on, the lane has moved on. Either way do not send: start again from what the lane shows now, and carry anything still open from the older run into the next brief. For a launch, look for a lane with that job id.
 3. Send with the key as the host's request key when it has one (for example `clientRequestId`), and also on the first line of the message, so a successor can find it.
 4. If the send fails or times out, go back to step 2, then retry with the same key. If the host cannot be read, do not send.
 
 A request key alone is not enough. Hosts may scope it to one session, so after a restart or a handoff the same key can send twice; step 2 is what covers that. Nothing here stops two live conductors sending at the same moment, so a lane has one conductor: a successor sends nothing until the old one has stopped.
 
-Close or settle a lane on the host once its result is saved. A finished lane still open there is unhandled, whoever looks next.
+Close or settle a lane on the host once every finished run is acted on. A finished lane still open there is unhandled, whoever looks next.
 
 ### brief
 

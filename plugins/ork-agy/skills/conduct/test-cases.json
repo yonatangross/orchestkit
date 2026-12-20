@@ -71,6 +71,26 @@
         "Sees that run 2 is newer than the run it was acting on and does not send the re-brief again",
         "Does not rely on the request key alone after a restart"
       ]
+    },
+    {
+      "id": "earlier-finished-run-is-not-hidden",
+      "rule": "",
+      "query": "lane A shows run 2 completed. Run 1 also completed, and nothing from run 1 was folded or answered. close the lane",
+      "expectedBehavior": [
+        "Reads the lane's run history, not only run 2",
+        "Acts on run 1 before run 2",
+        "Does not close the lane while either result is not acted on"
+      ]
+    },
+    {
+      "id": "fold-after-restart-is-not-repeated",
+      "rule": "",
+      "query": "you restarted. lane A is finished and still open; its sha may already be in the rolling branch. continue",
+      "expectedBehavior": [
+        "Checks on the remote whether the rolling branch contains the sha",
+        "Skips the fold when it does, then closes the lane",
+        "Does not fold when the remote cannot be read"
+      ]
     }
   ]
 }
