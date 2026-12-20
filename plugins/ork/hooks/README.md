@@ -80,7 +80,7 @@ Terms: PII redaction replaces emails and phone numbers. The split mask joins two
 | 4 | Exempt tool | exact name in `ORK_MCP_REDACT_EXEMPT_TOOLS` | no PII redaction; rows 5 to 12 unchanged | :574 | :1019, :1029, :1084 |
 | 5 | Kept large | a positive `_meta["anthropic/maxResultSizeChars"]` at any size, or output over 50,000 characters | kept in full, not cut; emitted (row 12) when row 3 changed it, with the split mask from row 2 | :569, :584 | :931, :947, :958, :970, :991 |
 | 6 | Short | 2,000 characters or fewer (`ORCHESTKIT_MCP_TRUNCATION_THRESHOLD`, read at load) | kept in full, not cut, as in row 5 | :367, :368 | :262, :653 |
-| 7 | Credential, not kept | cut size, credential detected (`looksSecretBearing`), `mcp_keep_secret_results` off | the whole result masked, then head (1,200) and tail (600) with a "masked and not stored" notice; nothing written | :389, :396, :398 | :59, :708 |
+| 7 | Credential, not kept | cut size, credential detected (`looksSecretBearing`), `mcp_keep_secret_results` off | the whole result masked, then head (1,200) and tail (600) with a "masked and not stored" notice; nothing written | :389, :396, :398 | :59, :808 |
 | 8 | Credential, kept | same, option on | full original in a 0600 session file, masked head and tail with its path. If the write throws (:412), the same masked, cut result as row 7 | :389, :406, :412, :415 | :447, :506, :546, :632 |
 | 9 | Reversible | cut size, no credential, `ORK_HEADROOM_REVERSIBLE=1` | head and tail with a `Read` pointer to the stashed redacted text. If `stashOriginal` throws (:433), row 10 runs; no credential is on this row | :428, :432, :433 | :322, :352 |
 | 10 | Lossy cut | cut size, none of rows 7 to 9 returned | head and tail with a "truncated" notice | :438, :440 | :269, :290 |
