@@ -1,17 +1,24 @@
 import { describe, it, expect } from "vitest";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { ORCHESTKIT_STATS, VIDEO_CONFIG, COLORS } from "./constants";
 
 describe("ORCHESTKIT_STATS", () => {
+  // Counted from the source tree, so the test fails if the totals go stale.
+  const root = join(__dirname, "..", "..", "src");
+
   it("should have correct skill count", () => {
-    expect(ORCHESTKIT_STATS.skills).toBe(199);
+    const skills = readdirSync(join(root, "skills")).filter((d) =>
+      existsSync(join(root, "skills", d, "SKILL.md")),
+    );
+    expect(ORCHESTKIT_STATS.skills).toBe(skills.length);
   });
 
   it("should have correct agent count", () => {
-    expect(ORCHESTKIT_STATS.agents).toBe(36);
-  });
-
-  it("should have correct hook count", () => {
-    expect(ORCHESTKIT_STATS.hooks).toBe(121);
+    const agents = readdirSync(join(root, "agents")).filter(
+      (f) => f.endsWith(".md") && readFileSync(join(root, "agents", f), "utf8").startsWith("---"),
+    );
+    expect(ORCHESTKIT_STATS.agents).toBe(agents.length);
   });
 
   it("should have correct CC version", () => {

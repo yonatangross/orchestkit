@@ -1,3 +1,4 @@
+import { ORCHESTKIT_STATS } from "../constants";
 import React from "react";
 import {
   AbsoluteFill,
@@ -302,7 +303,7 @@ const CTAPhase: React.FC<{
             fontFamily: "Menlo, monospace",
           }}
         >
-          69 skills * 38 agents
+          {ORCHESTKIT_STATS.skills} skills * {ORCHESTKIT_STATS.agents} agents
         </div>
 
         {/* Swipe up hint */}

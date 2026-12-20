@@ -1,3 +1,4 @@
+import { ORCHESTKIT_STATS } from "../constants";
 import React from "react";
 import {
   AbsoluteFill,
@@ -270,7 +271,7 @@ const CTAOverlay: React.FC<{
             fontFamily: "Menlo, monospace",
           }}
         >
-          69 skills * 38 agents * {ccVersion}
+          {ORCHESTKIT_STATS.skills} skills * {ORCHESTKIT_STATS.agents} agents * {ccVersion}
         </div>
       </div>
     </AbsoluteFill>

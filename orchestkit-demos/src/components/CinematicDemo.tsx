@@ -1,3 +1,4 @@
+import { ORCHESTKIT_STATS } from "../constants";
 import React from "react";
 import {
   AbsoluteFill,
@@ -200,7 +201,7 @@ export const CinematicDemo: React.FC<CinematicDemoProps> = ({
         <CTAScene
           installCommand="/plugin install ork"
           primaryColor={primaryColor}
-          stats={{ skills: 169, agents: 35 }}
+          stats={{ skills: ORCHESTKIT_STATS.skills, agents: ORCHESTKIT_STATS.agents }}
           ccVersion={ccVersion}
         />
       </Sequence>

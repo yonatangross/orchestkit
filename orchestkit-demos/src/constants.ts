@@ -1,19 +1,21 @@
 // src/constants.ts
 // Centralized constants for OrchestKit demo videos
 
+import { TOTALS } from "../../docs/site/lib/generated/shared-data";
+
 /**
- * OrchestKit stats - single source of truth
- * Update these values when OrchestKit versions change
+ * OrchestKit stats. The counts come from the generated plugin totals
+ * (docs/site/lib/generated/shared-data.ts), so a demo cannot drift from them.
  */
 export const ORCHESTKIT_STATS = {
-  skills: 199,
-  agents: 36,
-  hooks: 121,
+  skills: TOTALS.skills,
+  agents: TOTALS.agents,
+  hooks: TOTALS.hooks,
   ccVersion: "CC 2.1.33+",
   // Uppercase aliases for backward compatibility
-  SKILLS: 199,
-  AGENTS: 36,
-  HOOKS: 121,
+  SKILLS: TOTALS.skills,
+  AGENTS: TOTALS.agents,
+  HOOKS: TOTALS.hooks,
 } as const;
 
 /**

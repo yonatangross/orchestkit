@@ -1,3 +1,4 @@
+import { ORCHESTKIT_STATS } from "../../constants";
 import React from "react";
 import { interpolate, spring } from "remotion";
 import { makeTransform, translateX, translateY } from "@remotion/animation-utils";
@@ -76,9 +77,9 @@ export const brainstormingConfig: SkillShowcaseConfig = {
     highlightWord: "seconds",
     buttonText: "/plugin install ork",
     stats: [
-      { value: "179", label: "Skills" },
-      { value: "35", label: "Agents" },
-      { value: "23", label: "Commands" },
+      { value: String(ORCHESTKIT_STATS.skills), label: "Skills" },
+      { value: String(ORCHESTKIT_STATS.agents), label: "Agents" },
+      { value: String(ORCHESTKIT_STATS.hooks), label: "Hooks" },
     ],
   },
 

@@ -17,14 +17,14 @@ clear
 # 0-3s: Hook overlay shows (terminal waits)
 sleep 3
 
-# Scene 1: /explore (3-7s)
-echo -e "${WHITE}$ ${CYAN}claude ${PURPLE}\"/explore how does auth work?\"${NC}"
+# Scene 1: /setup (3-7s)
+echo -e "${WHITE}$ ${CYAN}claude ${PURPLE}\"/setup\"${NC}"
 sleep 0.5
-echo -e "${DIM}Spawning explore agent...${NC}"
+echo -e "${DIM}Scanning the project...${NC}"
 sleep 0.3
-echo -e "${GREEN}✓${NC} Found 12 auth-related files"
-echo -e "${GREEN}✓${NC} Identified JWT middleware at ${BLUE}src/auth/jwt.ts${NC}"
-echo -e "${GREEN}✓${NC} OAuth flow in ${BLUE}src/auth/providers/${NC}"
+echo -e "${GREEN}✓${NC} Detected the stack"
+echo -e "${GREEN}✓${NC} Recommended skills for ${BLUE}src/${NC}"
+echo -e "${GREEN}✓${NC} Readiness score ready"
 sleep 2.2
 
 # Scene 2: /implement (7-11s)
@@ -79,9 +79,9 @@ sleep 2.3
 
 # Scene 6: Quick montage (23-27s)
 echo ""
-echo -e "${WHITE}$ ${CYAN}claude ${PURPLE}\"/brainstorming\"${NC} ${DIM}→ 5 approaches${NC}"
+echo -e "${WHITE}$ ${CYAN}claude ${PURPLE}\"/brainstorm\"${NC} ${DIM}→ 5 approaches${NC}"
 sleep 0.5
-echo -e "${WHITE}$ ${CYAN}claude ${PURPLE}\"/recall patterns\"${NC} ${DIM}→ 3 decisions${NC}"
+echo -e "${WHITE}$ ${CYAN}claude ${PURPLE}\"/verify\"${NC} ${DIM}→ tests green${NC}"
 sleep 0.5
 echo -e "${WHITE}$ ${CYAN}claude ${PURPLE}\"/doctor\"${NC} ${DIM}→ All healthy${NC}"
 sleep 2

@@ -8,7 +8,7 @@ clear
 sleep 0.3
 
 echo -e "${D}────────────────────────────────────────────────${N}"
-echo -e "${C}Claude Code${N} v2.1.16"
+echo -e "${C}Claude Code${N} v2.1.345"
 echo -e "${D}────────────────────────────────────────────────${N}"
 echo
 sleep 0.4
@@ -21,7 +21,7 @@ echo -e "${P}●${N} Fetching ${C}yonatangross/orchestkit${N}..."
 sleep 0.3
 echo -e "  ${D}→ Validating plugin.json${N}"
 sleep 0.2
-echo -e "  ${D}→ Checking engine: >=2.1.16${N}"
+echo -e "  ${D}→ Checking engine: >=2.1.345${N}"
 sleep 0.2
 echo -e "${G}✓${N} Plugin validated"
 echo
@@ -29,15 +29,15 @@ sleep 0.3
 
 echo -e "${P}●${N} Installing components..."
 sleep 0.2
-echo -e "  ${G}✓${N} ${C}168${N} skills"
-echo -e "  ${G}✓${N} ${C}35${N} agents"
-echo -e "  ${G}✓${N} ${C}148${N} hooks"
+echo -e "  ${G}✓${N} ${C}35${N} skills"
+echo -e "  ${G}✓${N} ${C}30${N} agents"
+echo -e "  ${G}✓${N} ${C}9${N} hooks"
 sleep 0.4
 echo
 
 echo -e "${D}────────────────────────────────────────────────${N}"
 echo -e "${G}${B}✓ OrchestKit installed${N}"
 echo
-echo -e "  Try: ${C}/verify${N}  ${C}/commit${N}  ${C}/explore${N}"
+echo -e "  Try: ${C}/verify${N}  ${C}/commit${N}  ${C}/setup${N}"
 echo -e "${D}────────────────────────────────────────────────${N}"
 sleep 1.5

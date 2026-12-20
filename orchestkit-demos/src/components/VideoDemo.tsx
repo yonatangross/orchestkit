@@ -1,3 +1,4 @@
+import { ORCHESTKIT_STATS } from "../constants";
 import React from "react";
 import {
   AbsoluteFill,
@@ -54,9 +55,9 @@ export const videoDemoSchema = z.object({
     label: z.string(),
     color: z.string().optional(),
   })).default([
-    { value: "169", label: "skills", color: "#8b5cf6" },
-    { value: "35", label: "agents", color: "#22c55e" },
-    { value: "148", label: "hooks", color: "#f59e0b" },
+    { value: String(ORCHESTKIT_STATS.skills), label: "skills", color: "#8b5cf6" },
+    { value: String(ORCHESTKIT_STATS.agents), label: "agents", color: "#22c55e" },
+    { value: String(ORCHESTKIT_STATS.hooks), label: "hooks", color: "#f59e0b" },
   ]),
   cta: z.string().default("/plugin install ork"),
   primaryColor: z.string().default("#8b5cf6"),

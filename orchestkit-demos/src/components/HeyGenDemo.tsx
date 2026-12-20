@@ -1,6 +1,7 @@
 // src/components/HeyGenDemo.tsx
 // Main demo composition combining HeyGen avatar with Remotion motion graphics
 
+import { ORCHESTKIT_STATS } from "../constants";
 import React from "react";
 import {
   AbsoluteFill,
@@ -115,17 +116,17 @@ const StatsOverlay: React.FC = () => {
       }}
     >
       <StatCounter
-        value={169}
+        value={ORCHESTKIT_STATS.skills}
         label="Skills"
         color="#8b5cf6"
       />
       <StatCounter
-        value={35}
+        value={ORCHESTKIT_STATS.agents}
         label="AI Agents"
         color="#06b6d4"
       />
       <StatCounter
-        value={144}
+        value={ORCHESTKIT_STATS.hooks}
         label="Automation Hooks"
         color="#10b981"
       />
