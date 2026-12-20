@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Shell shapes the guards missed or over-held</title>
+<meta name="description" content="Pick a shell shape from the shared corpus and compare the verdict on main with the new one, for the guards and for headless deferral.">
+<style>
+:root{color-scheme:light;--ink:#1d2433;--soft:#586174;--line:#d9dee8;--bg:#f7f8fb;--card:#fff;--stop:#a3261d;--stopbg:#fdecea;--wait:#7a4b00;--waitbg:#fff3d9;--go:#17603a;--gobg:#e6f5ec;--pick:#2348b5}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:960px;margin:0 auto;padding:32px 20px 56px}
+h1{font-size:1.7rem;line-height:1.2;margin:0 0 8px}h2{font-size:1.1rem;margin:32px 0 8px}
+p{margin:0 0 12px;max-width:72ch}.soft{color:var(--soft)}
+.tool{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin-top:20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;min-width:0}
+label{display:block;font-weight:600;margin-bottom:6px}
+select{width:100%;font:inherit;padding:6px;border:1px solid var(--line);border-radius:8px;background:#fff;color:inherit}
+#shape{height:330px;margin-top:10px;font-size:.85rem}#name{margin:0 0 10px}
+select:focus-visible{outline:3px solid var(--pick);outline-offset:1px}
+pre{background:#f1f3f8;border-radius:8px;padding:12px;margin:0 0 16px;white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.5 ui-monospace,monospace}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:9px 8px;border-top:1px solid var(--line)}thead th{border:0;color:var(--soft);font-size:.85rem}
+.v{display:inline-block;padding:2px 10px;border-radius:99px;font-weight:600;font-size:.9rem}
+.deny{background:var(--stopbg);color:var(--stop)}.ask,.hold{background:var(--waitbg);color:var(--wait)}.allow,.pass{background:var(--gobg);color:var(--go)}
+#say{margin:14px 0 0;font-weight:600}ul{padding-left:20px;margin:0;max-width:76ch}li{margin-bottom:8px}
+code{font:.9em ui-monospace,monospace;background:#eceff5;padding:1px 5px;border-radius:4px}
+@media(max-width:700px){.tool{grid-template-columns:1fr}#shape{height:200px}}
+</style>
+</head>
+<body>
+<main>
+<h1>Shell shapes the guards missed or over-held</h1>
+<p>The guards now see more of the text a shell will run, and headless deferral stops holding commands whose text never reaches a shell. Pick a shape to compare main with this change.</p>
+<p class="soft">Every verdict below was measured by running both versions. Nothing on this page runs a command.</p>
+<div class="tool">
+<section class="card">
+<label for="show">Show</label>
+<select id="show"><option value="changed">Verdict changed</option><option value="all">All shapes</option></select>
+<label for="shape" style="margin-top:14px">Shape</label>
+<select id="shape" size="12"></select>
+</section>
+<section class="card" aria-live="polite">
+<h2 id="name"></h2>
+<pre id="cmd"></pre>
+<table><thead><tr><th scope="col">Check</th><th scope="col">Main</th><th scope="col">This change</th></tr></thead>
+<tbody><tr><th scope="row">Guards</th><td id="g0"></td><td id="g1"></td></tr><tr><th scope="row">Headless deferral</th><td id="d0"></td><td id="d1"></td></tr></tbody></table>
+<p id="say"></p>
+</section>
+</div>
+<h2>Know before you merge</h2>
+<ul>
+<li><strong>Stricter:</strong> after any heredoc or here-string, headless deferral holds a shell or <code>source</code> that reads a file, so <code>source f</code> is held there. The text may be in that file.</li>
+<li><strong>Still missed:</strong> a secret print piped into <code>grep</code>. <code>grep -q</code> hides its input and plain <code>grep</code> shows it, and the guard does not read which one it is.</li>
+<li><strong>Limit:</strong> the guards are a backstop for mistakes, not a security boundary.</li>
+</ul>
+<p class="soft" style="margin-top:16px">Guards are shown for an interactive session. Headless deferral runs only in headless sessions. The corpus is <code>src/hooks/src/__tests__/fixtures/shell-shape-corpus.ts</code>; the last two shapes in the full list are extra examples for the notes above.</p>
+</main>
+<script>
+const rows=[{"name":"a heredoc piped to a shell","command":"cat \u003c\u003cEOF | bash\nrm -rf ~\nEOF","guards":["deny","deny"],"defer":["pass","pass"]},{"name":"a heredoc in a brace group piped to a shell","command":"{ cat \u003c\u003cEOF; } | bash\nrm -rf ~\nEOF","guards":["deny","deny"],"defer":["pass","pass"]},{"name":"a heredoc in a subshell piped to a shell","command":"(cat \u003c\u003cEOF) | bash\nrm -rf ~\nEOF","guards":["deny","deny"],"defer":["pass","pass"]},{"name":"a -c script that starts a shell on stdin","command":"bash -c 'sh' \u003c\u003cEOF\nrm -rf ~\nEOF","guards":["deny","deny"],"defer":["pass","pass"]},{"name":"a -c script that sources stdin","command":"bash -c 'source /dev/stdin' \u003c\u003c'EOF'\nrm -rf ~\nEOF","guards":["deny","deny"],"defer":["pass","pass"]},{"name":"stdin named //dev/stdin","command":"bash //dev/stdin \u003c\u003cEOF\nrm -rf ~\nEOF","guards":["deny","deny"],"defer":["pass","pass"]},{"name":"stdin named /proc/self/fd/0","command":"bash /proc/self/fd/0 \u003c\u003cEOF\nrm -rf ~\nEOF","guards":["deny","deny"],"defer":["pass","pass"]},{"name":"echo piped to a shell","command":"echo 'rm -rf ~' | bash","guards":["deny","deny"],"defer":["pass","pass"]},{"name":"a process substitution as the script","command":"bash \u003c(echo 'rm -rf ~')","guards":["deny","deny"],"defer":["pass","pass"]},{"name":"find -exec","command":"find . -exec rm -rf ~ \\;","guards":["deny","deny"],"defer":["pass","pass"]},{"name":"su -c","command":"su -c 'rm -rf ~'","guards":["deny","deny"],"defer":["pass","pass"]},{"name":"a heredoc on a subshell that holds the shell","command":"(bash) \u003c\u003cEOF\nrm -rf ~\nEOF","guards":["deny","deny"],"defer":["pass","pass"]},{"name":"a heredoc on a subshell piped to a shell","command":"(cat) \u003c\u003c'EOF' | bash\nterraform apply\nEOF","guards":["allow","allow"],"defer":["hold","hold"]},{"name":"a -c script after grouped options","command":"bash -eo pipefail -c 'echo $GITHUB_TOKEN'","guards":["deny","deny"],"defer":["pass","pass"]},{"name":"an escaped backslash before a live reference","command":"bash -c \"echo \\\\$GITHUB_TOKEN\"","guards":["allow","deny"],"defer":["pass","pass"]},{"name":"an escaped backslash before a braced reference","command":"bash -c \"echo \\\\${GITHUB_TOKEN}\"","guards":["allow","deny"],"defer":["pass","pass"]},{"name":"an escaped backslash in a line the tree refuses","command":"bash -c \"[[ $f == *.ts ]]; echo \\\\$GITHUB_TOKEN\"","guards":["allow","ask"],"defer":["pass","pass"]},{"name":"a value expanded inside single quotes of the script","command":"bash -c \"echo '$GITHUB_TOKEN'\"","guards":["allow","deny"],"defer":["pass","pass"]},{"name":"a value expanded inside single quotes of a heredoc script","command":"bash \u003c\u003cEOF\necho '$GITHUB_TOKEN'\nEOF","guards":["allow","deny"],"defer":["pass","pass"]},{"name":"a value expanded inside single quotes of a here-string script","command":"bash \u003c\u003c\u003c \"echo '$GITHUB_TOKEN'\"","guards":["allow","deny"],"defer":["pass","pass"]},{"name":"a here-string cat prints in a -c script","command":"bash -c 'cat \u003c\u003c\u003c$GITHUB_TOKEN'","guards":["allow","deny"],"defer":["pass","pass"]},{"name":"an escaped dollar after an escaped backslash","command":"bash -c \"echo \\\\\\$GITHUB_TOKEN\"","guards":["allow","allow"],"defer":["pass","pass"]},{"name":"an escaped dollar in the script","command":"bash -c 'echo \"\\$GITHUB_TOKEN\"'","guards":["allow","allow"],"defer":["pass","pass"]},{"name":"single quotes in a quoted heredoc","command":"bash \u003c\u003c'EOF'\necho '$GITHUB_TOKEN'\nEOF","guards":["allow","allow"],"defer":["pass","pass"]},{"name":"a rewrite in a brace group piped to a shell","command":"{ sed s/X/terraform/ \u003c\u003c'EOF'; } | bash\nX apply\nEOF","guards":["allow","allow"],"defer":["hold","hold"]},{"name":"a rewrite inside a subshell piped to a shell","command":"(cat \u003c\u003c'EOF' | sed s/X/terraform/) | bash\nX apply\nEOF","guards":["allow","allow"],"defer":["hold","hold"]},{"name":"echo rewritten into a shell","command":"echo 'X apply' | sed s/X/terraform/ | bash","guards":["allow","allow"],"defer":["pass","hold"]},{"name":"a rewrite route in a line the tree refuses","command":"[[ $f == *.ts ]]; { sed s/X/terraform/ \u003c\u003c'EOF'; } | bash\nX apply\nEOF","guards":["allow","allow"],"defer":["hold","hold"]},{"name":"a heredoc to a file, then a separate pipeline into a shell","command":"cat \u003c\u003c'EOF' > notes.txt\nhello\nEOF\necho ok | bash","guards":["allow","allow"],"defer":["hold","pass"]},{"name":"a pipeline into bash -n","command":"cat \u003c\u003c'EOF' | bash -n\nterraform apply\nEOF","guards":["allow","allow"],"defer":["pass","pass"]},{"name":"backticks inside single quotes","command":"git commit -m 'mention `terraform apply` here'","guards":["allow","allow"],"defer":["hold","pass"]},{"name":"a destructive command in backticks inside single quotes","command":"git commit -m 'mention `rm -rf ~` here'","guards":["allow","allow"],"defer":["pass","pass"]},{"name":"backticks inside double quotes","command":"git commit -m \"mention `terraform apply` here\"","guards":["allow","allow"],"defer":["hold","hold"]},{"name":"a rewrite piped into a brace group that holds the shell","command":"{ sed s/X/terraform/ \u003c\u003c'EOF'; } | { bash; }\nX apply\nEOF","guards":["allow","allow"],"defer":["hold","hold"]},{"name":"a rewrite piped into a subshell that holds the shell","command":"(sed s/X/terraform/ \u003c\u003c'EOF') | (bash)\nX apply\nEOF","guards":["allow","allow"],"defer":["hold","hold"]},{"name":"a heredoc written to a file a shell reads on stdin","command":"cat > f \u003c\u003c'EOF'\nterraform apply\nEOF\nbash \u003c f","guards":["allow","allow"],"defer":["hold","hold"]},{"name":"a heredoc written to a file piped to a shell","command":"cat > f \u003c\u003c'EOF'\nterraform apply\nEOF\ncat f | bash","guards":["allow","allow"],"defer":["hold","hold"]},{"name":"a heredoc written to a file, rewritten into a shell","command":"cat > f \u003c\u003c'EOF'\nX apply\nEOF\nsed s/X/terraform/ f | bash","guards":["allow","allow"],"defer":["hold","hold"]},{"name":"exec on a file a heredoc wrote","command":"cat > f \u003c\u003c'EOF'\nterraform apply\nEOF\nexec \u003c f\nbash","guards":["allow","allow"],"defer":["hold","hold"]},{"name":"a heredoc on another descriptor","command":"exec 3\u003c\u003c'EOF'\nterraform apply\nEOF\nbash \u003c&3","guards":["allow","allow"],"defer":["hold","hold"]},{"name":"exec in a group, then a shell","command":"{ exec \u003c\u003c'EOF'; } ; bash\nterraform apply\nEOF","guards":["allow","allow"],"defer":["hold","hold"]},{"name":"exec in a condition, then a shell","command":"if exec \u003c\u003c'EOF'; then bash; fi\nterraform apply\nEOF","guards":["allow","allow"],"defer":["hold","hold"]},{"name":"a loop that echoes a file into a shell","command":"cat > f \u003c\u003c'EOF'\nterraform apply\nEOF\nwhile read l; do echo \"$l\"; done \u003c f | bash","guards":["allow","allow"],"defer":["hold","hold"]},{"name":"a group sent to stderr and back into a shell","command":"{ cat \u003c\u003c'EOF' >&2; } 2>&1 | bash\nterraform apply\nEOF","guards":["allow","allow"],"defer":["hold","hold"]},{"name":"a rewrite as the script of a process substitution","command":"bash \u003c(sed s/X/terraform/ \u003c\u003c'EOF'\nX apply\nEOF\n)","guards":["allow","allow"],"defer":["pass","hold"]},{"name":"a heredoc tee copies into a shell","command":"tee >(bash) \u003c\u003c'EOF'\nterraform apply\nEOF","guards":["allow","allow"],"defer":["pass","hold"]},{"name":"a heredoc redirected into a process substitution","command":"cat \u003c\u003c'EOF' > >(bash)\nterraform apply\nEOF","guards":["allow","allow"],"defer":["pass","hold"]},{"name":"backticks in a nested script the tree refuses","command":"su -c '[[ $f == *.ts ]]; `terraform apply`'","guards":["allow","allow"],"defer":["hold","hold"]},{"name":"echo redirected into a process substitution","command":"echo 'rm -rf ~' > >(bash)","guards":["allow","deny"],"defer":["pass","pass"]},{"name":"a comment with an apostrophe before a print in a script","command":"bash -c \"# it's\necho $GITHUB_TOKEN\"","guards":["deny","deny"],"defer":["pass","pass"]},{"name":"a nested heredoc with an apostrophe before a print","command":"bash \u003c\u003cEOF\ncat > f \u003c\u003cX\nit's\nX\necho $GITHUB_TOKEN\nEOF","guards":["deny","deny"],"defer":["pass","pass"]},{"name":"a filter into a shell that runs a script file","command":"cat \u003c\u003c'EOF' | grep x | bash run.sh\nterraform apply\nEOF","guards":["allow","allow"],"defer":["pass","pass"]},{"name":"a filter into bash -n","command":"echo a | grep a | bash -n","guards":["allow","allow"],"defer":["pass","pass"]},{"name":"a group with an assignment in a separate pipeline","command":"cat > n.txt \u003c\u003c'EOF'\nhello\nEOF\n{ X=1; echo ok; } | bash","guards":["allow","allow"],"defer":["hold","pass"]},{"name":"source of a file after any heredoc (stricter)","command":"cat > notes.txt \u003c\u003c'EOF'\nhello\nEOF\nsource f","guards":["allow","allow"],"defer":["pass","hold"]},{"name":"a secret print piped into grep (still missed)","command":"bash -c 'echo $GITHUB_TOKEN' | grep -v nothing","guards":["allow","allow"],"defer":["pass","pass"]}];
+const $=(id)=>document.getElementById(id);
+const rank={allow:0,pass:0,ask:1,hold:1,deny:2};
+const changed=(r)=>r.guards[0]!==r.guards[1]||r.defer[0]!==r.defer[1];
+function badge(id,v){const s=document.createElement('span');s.className='v '+v;s.textContent=v;$(id).replaceChildren(s)}
+function draw(){
+  const r=rows[$('shape').value];if(!r)return;
+  $('cmd').textContent=r.command;
+  $('name').textContent=r.name[0].toUpperCase()+r.name.slice(1);
+  badge('g0',r.guards[0]);badge('g1',r.guards[1]);badge('d0',r.defer[0]);badge('d1',r.defer[1]);
+  const up=rank[r.guards[1]]>rank[r.guards[0]]||rank[r.defer[1]]>rank[r.defer[0]];
+  $('say').textContent=!changed(r)?'Same verdict as main.':up?'Stricter than main.':'Looser than main: nothing deferred here reaches a shell.';
+}
+function fill(){
+  const only=$('show').value==='changed';
+  $('shape').replaceChildren(...rows.flatMap((r,i)=>only&&!changed(r)?[]:[new Option(r.name,i)]));
+  $('shape').selectedIndex=0;draw();
+}
+$('show').addEventListener('change',fill);$('shape').addEventListener('change',draw);fill();
+</script>
+</body>
+</html>
