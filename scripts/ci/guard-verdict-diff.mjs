@@ -218,7 +218,7 @@ try {
 
 // A project inside the repo, so that a home outside every temp directory is outside the worktree too.
 for (const key of ['CLAUDE_HEADLESS', 'CLAUDE_NONINTERACTIVE', 'ORCHESTKIT_DEFER_TOOLS']) delete process.env[key];
-Object.assign(process.env, { CLAUDE_CODE_ENTRYPOINT: 'sdk-cli', CLAUDE_PROJECT_DIR: REPO, HOME: '/Users/guard-diff-home' });
+Object.assign(process.env, { CLAUDE_CODE_ENTRYPOINT: 'sdk-cli', CLAUDE_PROJECT_DIR: REPO, HOME: '/Users/me' });
 const decide = (guard, command) =>
   guard({ tool_name: 'Bash', tool_input: { command }, cwd: REPO, project_dir: REPO, session_id: 'diff' }).hookSpecificOutput?.permissionDecision ?? 'allow';
 const RANK = { allow: 0, ask: 1, defer: 2, deny: 3 };

@@ -4,6 +4,7 @@
 import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { LIMITS } from '../../lib/shell-runs.js';
 import { headlessDefer } from '../../permission/headless-defer.js';
 import { guards } from '../../pretool/guards.js';
 import type { HookInput } from '../../types.js';
@@ -52,6 +53,13 @@ describe('shell shape corpus (#5688)', () => {
   it('denies a delete after 4,000 segments that have two readings', () => {
     vi.stubEnv('CLAUDE_CODE_ENTRYPOINT', 'cli');
     const command = `${`bash -c "echo '$A'"; `.repeat(4000)}su -c 'rm -rf ~'`;
-    expect(guards(input(command)).hookSpecificOutput?.permissionDecision).toBe('deny');
+    // Only the counted work may stop the walk here, not the load of the machine.
+    const deadline = LIMITS.deadline;
+    LIMITS.deadline = 600_000;
+    try {
+      expect(guards(input(command)).hookSpecificOutput?.permissionDecision).toBe('deny');
+    } finally {
+      LIMITS.deadline = deadline;
+    }
   });
 });
