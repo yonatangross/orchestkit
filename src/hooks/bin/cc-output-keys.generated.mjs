@@ -90,6 +90,12 @@ export const HOOK_EVENT_NAME_REVIEWED_EXCEPTIONS = new Set([
  * envelope (EVENTS_WITH_HOOK_EVENT_NAME miss) or strips the key after the name
  * list is fixed. They live in ADDITIONAL_CONTEXT_SCHEMA_ACCEPTED (schema
  * accept only), not in the trace-and-observe reviewed list.
+ *
+ * SubagentStart was added on a live delivery run (CC 2.1.353, 2026-12-19):
+ * a hook's nonce reached the subagent and came back in the final result. It
+ * is in ADDITIONAL_CONTEXT_REVIEWED_EXCEPTIONS with that run as evidence.
+ * Context here reaches a subagent's prompt, so any emitter must not copy
+ * untrusted text (tool output, web content) into it.
  */
 export const EVENTS_WITH_ADDITIONAL_CONTEXT = new Set([
   'Notification',
@@ -101,6 +107,7 @@ export const EVENTS_WITH_ADDITIONAL_CONTEXT = new Set([
   'SessionStart',
   'Setup',
   'Stop',
+  'SubagentStart',
   'SubagentStop',
   'UserPromptExpansion',
   'UserPromptSubmit',
@@ -147,6 +154,8 @@ export const ADDITIONAL_CONTEXT_REVIEWED_EXCEPTIONS = new Set([
   'SessionStart',
   'PostToolUse',
   'PostToolUseFailure',
+  // Live delivery run, CC 2.1.353, 2026-12-19: see the spec's evidence block.
+  'SubagentStart',
 ]);
 
 /**
@@ -183,6 +192,24 @@ export const KEY_EVENTS = new Map([
   ['updatedMCPToolOutput', new Set(['PostToolUse'])],
   ['displayContent', new Set(['MessageDisplay'])],
   ['action', new Set(['Elicitation', 'ElicitationResult'])],
+]);
+
+/**
+ * (key, event) pairs KEY_EVENTS asserts although the declared source (binary
+ * prose or the Agent SDK's typed hookSpecificOutput variants) does not, kept
+ * because a live run settled them. Same role as
+ * HOOK_EVENT_NAME_REVIEWED_EXCEPTIONS: a check that arbitrates KEY_EVENTS
+ * must report these as reviewed, not as drift. Every pair here must also be
+ * in KEY_EVENTS. Do not add a pair on documentation absence or schema shape
+ * alone.
+ *
+ * updatedToolOutput on PostToolUseFailure: the SDK types omit it, but a live
+ * run (CC 2.1.353, 2026-12-19) showed Claude Code replacing the result of a
+ * failed Bash and a failed Read with the hook's value. See the spec's
+ * key_events_reviewed_exceptions.
+ */
+export const KEY_EVENTS_REVIEWED_EXCEPTIONS = new Map([
+  ['updatedToolOutput', new Set(['PostToolUseFailure'])],
 ]);
 
 /**

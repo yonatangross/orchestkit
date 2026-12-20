@@ -270,7 +270,7 @@ describe('never emits hookSpecificOutput without hookEventName', () => {
   // leave {hookEventName: X} — a named but content-free envelope (#4285
   // second-read LOW). The guard now drops it: the label alone carries no
   // decision for CC to act on.
-  it.each(['PermissionDenied', 'PermissionRequest', 'PostCompact', 'PreModelSwitch', 'SubagentStart'])(
+  it.each(['PermissionDenied', 'PermissionRequest', 'PostCompact', 'PreModelSwitch'])(
     'drops a name-only envelope left behind on %s (additionalContext was the only content)',
     (event) => {
       const result = {
@@ -285,6 +285,25 @@ describe('never emits hookSpecificOutput without hookEventName', () => {
       expect(out.continue).toBe(true);
     }
   );
+
+  // SubagentStart used to be in the list above. A live run on CC 2.1.353
+  // showed Claude Code delivering this context to the subagent, so the guard
+  // now keeps it (spec additionalContext.reviewed_exceptions).
+  it('keeps additionalContext on SubagentStart and repairs the missing name', () => {
+    const result = {
+      continue: true,
+      hookSpecificOutput: { additionalContext: 'subagent context' },
+    };
+    const out = sanitizeOutput(result, 'SubagentStart') as {
+      hookSpecificOutput?: { hookEventName?: string; additionalContext?: string };
+      continue?: boolean;
+    };
+    expect(out.hookSpecificOutput).toEqual({
+      hookEventName: 'SubagentStart',
+      additionalContext: 'subagent context',
+    });
+    expect(out.continue).toBe(true);
+  });
 
   it('drops a name-only envelope a hook emitted directly', () => {
     const result = {

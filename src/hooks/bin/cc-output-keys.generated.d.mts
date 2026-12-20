@@ -33,5 +33,8 @@ export declare const ADDITIONAL_CONTEXT_SCHEMA_ACCEPTED: Set<string>;
 /** Per-key event allow-lists beyond hookEventName / additionalContext. */
 export declare const KEY_EVENTS: Map<string, Set<string>>;
 
+/** (key, event) pairs in KEY_EVENTS kept on a live run, not the declared source. */
+export declare const KEY_EVENTS_REVIEWED_EXCEPTIONS: Map<string, Set<string>>;
+
 /** Keys the spec records as UNVERIFIED. The guard must never strip these. */
 export declare const UNVERIFIED_KEYS: Set<string>;

@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hook contract: two runtime results | OrchestKit</title>
+<style>
+  body { font: 1rem/1.55 system-ui, sans-serif; margin: auto; max-width: 46rem; padding: 2rem 5%; background: #10171c; color: #edf4f6; }
+  h1 { font-size: clamp(1.65rem, 5vw, 2.5rem); line-height: 1.2; margin: .3em 0; }
+  h2 { margin: 2rem 0 .5rem; font-size: 1.2rem; }
+  small { color: #b2c6cb; }
+  .row { display: flex; flex-wrap: wrap; gap: .5rem; }
+  button { font: inherit; background: #1a282f; color: #edf4f6; border: 1px solid #3c505b; border-radius: .5rem; padding: .45rem .8rem; cursor: pointer; }
+  button[aria-pressed="true"] { border-color: #96e8cf; color: #96e8cf; }
+  .card { background: #1a282f; border-radius: .75rem; padding: 1.25rem; margin-top: 1rem; }
+  pre { font: .9rem/1.5 ui-monospace, monospace; white-space: pre-wrap; margin: .5rem 0; }
+  .keep { color: #96e8cf; } .drop { color: #ffbc94; }
+</style>
+</head>
+<body>
+<main>
+<small>OrchestKit / Hook contract</small>
+<h1>Two hook contract entries, settled by live runs</h1>
+<p>The Agent SDK types and OrchestKit's hook output contract disagreed in four places. Live runs on Claude Code 2.1.353 settled two of them. Pick one to see the run and what the output guard now does.</p>
+<div class="row" id="pick"></div>
+<div class="card" id="out"></div>
+<h2>Still open</h2>
+<p>PreSkillShellCommand decision keys and the PostCompact hookEventName exception stay as they are: both runs were inconclusive.</p>
+</main>
+<script>
+const cases = {
+  'SubagentStart additionalContext': {
+    run: 'A SubagentStart hook returned a random nonce as additionalContext. The main session never saw it; a subagent asked to repeat it did, and the nonce came back in the final result.',
+    verdict: 'HONOURED: Claude Code delivers it to the subagent.',
+    before: ['drop', 'Guard stripped additionalContext, then dropped the name-only envelope.'],
+    after: ['keep', 'Guard keeps it. SubagentStart joins EVENTS_WITH_ADDITIONAL_CONTEXT as a trace-and-observe reviewed exception.'],
+    note: 'Same trust level as SessionStart context. No OrchestKit hook emits it yet; a future emitter must not copy untrusted text into it.'
+  },
+  'PostToolUseFailure updatedToolOutput': {
+    run: 'A PostToolUseFailure hook returned updatedToolOutput for a failed Bash and a failed Read. The model quoted the replacement as each tool result; the documented additionalContext control also arrived.',
+    verdict: 'HONOURED: Claude Code replaces a failed tool output, although the SDK types omit the key.',
+    before: ['keep', 'KEY_EVENTS listed it, citing the PostToolUse docs, which do not cover failures.'],
+    after: ['keep', 'Still listed, now with the run as evidence, and recorded in KEY_EVENTS_REVIEWED_EXCEPTIONS so an SDK-sourced check reports it as reviewed, not drift.'],
+    note: 'The guard does not read KEY_EVENTS, so hook output is unchanged by this entry.'
+  }
+};
+const pick = document.getElementById('pick'), out = document.getElementById('out');
+function show(name) {
+  const c = cases[name];
+  for (const b of pick.children) b.setAttribute('aria-pressed', String(b.textContent === name));
+  out.innerHTML = '';
+  const add = (tag, text, cls) => { const el = document.createElement(tag); el.textContent = text; if (cls) el.className = cls; out.append(el); };
+  add('p', c.run); add('p', c.verdict, 'keep');
+  add('pre', 'Before: ' + c.before[1], c.before[0]); add('pre', 'After:  ' + c.after[1], c.after[0]);
+  add('p', c.note);
+}
+for (const name of Object.keys(cases)) { const b = document.createElement('button'); b.textContent = name; b.onclick = () => show(name); pick.append(b); }
+show(Object.keys(cases)[0]);
+</script>
+</body>
+</html>
