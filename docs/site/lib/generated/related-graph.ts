@@ -218,7 +218,7 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "inbound": 0
     },
     "/docs/guides/ask-fallback": {
-      "title": "AskUserQuestion picker fallback (ORK_ASK_FALLBACK removed)",
+      "title": "AskUserQuestion picker fallback (removed)",
       "inbound": 1
     },
     "/docs/guides/cc-adoption": {
@@ -275,23 +275,23 @@ export const RELATED_GRAPH: RelatedGraphData = {
     },
     "/docs/hooks/spotlights/memory-validator": {
       "title": "Memory Validator",
-      "inbound": 0
+      "inbound": 1
     },
     "/docs/hooks/spotlights/pattern-consistency-enforcer": {
       "title": "Pattern Consistency Enforcer",
-      "inbound": 0
+      "inbound": 1
     },
     "/docs/hooks/spotlights/stop-pipeline": {
       "title": "Stop Pipeline",
-      "inbound": 0
+      "inbound": 1
     },
     "/docs/hooks/spotlights/unified-advisory-dispatcher": {
       "title": "Unified Advisory Dispatcher",
-      "inbound": 0
+      "inbound": 1
     },
     "/docs/hooks/spotlights/unified-dispatchers": {
       "title": "Unified Dispatchers",
-      "inbound": 0
+      "inbound": 1
     },
     "/docs/hooks/writing-hooks": {
       "title": "Create Your Own Hook",
@@ -1442,6 +1442,11 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "/docs/reference/agents/multimodal-specialist"
     ],
     "/docs/reference/hooks": [
+      "/docs/hooks/spotlights/memory-validator",
+      "/docs/hooks/spotlights/pattern-consistency-enforcer",
+      "/docs/hooks/spotlights/stop-pipeline",
+      "/docs/hooks/spotlights/unified-advisory-dispatcher",
+      "/docs/hooks/spotlights/unified-dispatchers",
       "/docs/reference/hooks/elicitation",
       "/docs/reference/hooks/post-tool-use",
       "/docs/reference/hooks/pre-compact",

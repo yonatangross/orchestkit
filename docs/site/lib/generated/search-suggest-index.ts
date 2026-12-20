@@ -677,7 +677,7 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
   },
   {
     "url": "/docs/guides/ask-fallback",
-    "title": "AskUserQuestion picker fallback (ORK_ASK_FALLBACK removed)",
+    "title": "AskUserQuestion picker fallback (removed)",
     "headings": [
       "What happened to ORKASKFALLBACK",
       "If the picker stalls"
@@ -1783,7 +1783,9 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
   {
     "url": "/docs/reference/hooks",
     "title": "OrchestKit Hooks Reference",
-    "headings": []
+    "headings": [
+      "Spotlights"
+    ]
   },
   {
     "url": "/docs/reference/hooks/post-tool-use",
