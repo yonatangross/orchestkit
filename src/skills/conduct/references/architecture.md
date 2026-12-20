@@ -113,7 +113,7 @@ The job id rides along every step (brief name, branch, report, state line), so a
 
 ```
  BEAT (every completion notice or report; a timer only as heartbeat)
-   inbox ─▶ verify each ROLL ─▶ close finished lanes ─▶ owner for stuck ones
+   inbox ─▶ every finished run ─▶ close finished lanes ─▶ owner for stuck ones
      ▲                                                          │
      └──────────────── one line in STATE.md ◀───────────────────┘
 
@@ -141,7 +141,7 @@ The job id rides along every step (brief name, branch, report, state line), so a
 | A wrong change passes CI | a bug in main | review by a different agent, two legs on security paths |
 | A verdict is read at the wrong head | unreviewed code merges | verdicts bind a 40-character sha |
 | Idle lanes pile up | a list of 30 threads, none clear | the beat closes finished and idle lanes |
-| A finished lane waits unread | a person points at work that was done an hour ago | completion is an event: subscribe at launch, one watcher over the host's run list, timer only as heartbeat |
+| A finished lane waits unread | a person points at work that was done an hour ago | read every lane on the host before reporting it as running; subscribe at launch, timer only as heartbeat |
 | A lane is denied a permission | it routes around the lock | NEED and stop, never a workaround |
 | A rule must never break | one bad turn costs real damage | put it in a permission or hook, not the prompt |
 

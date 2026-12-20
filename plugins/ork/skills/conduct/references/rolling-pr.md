@@ -21,7 +21,7 @@ A ROLL is `ROLL <branch> <sha>`. The conductor adds the branch to the day's queu
 
 ## How to fold
 
-- Each fold is a signed merge into the rolling branch. Fold one branch at a time.
+- Each fold is a signed merge into the rolling branch. Fold one branch at a time. First fetch and check that the rolling branch does not already contain the sha (`git merge-base --is-ancestor <sha> origin/<rolling-branch>`); if it does, skip the fold.
 - After each fold, run `git show --remerge-diff <merge>`. Zero lines means no conflict was resolved by hand. A non-empty result is a hand-resolved conflict: nobody reviewed that code, so it is named in the PR body and sent to review.
 - Keep the merge base visible. If main moves, merge main into the rolling branch as its own signed merge, never a rebase of published history.
 
