@@ -106,18 +106,13 @@ The SQLite coordination layer lives **outside `.claude/`**, at `~/.local/state/o
 | `events.jsonl` | coordination events written before 11.0 (goal_converged, chain_stale, …) |
 | `coordination-metrics.jsonl` | `sessions.db` write counters from before 11.0 (#1915) |
 
-**Row counts (history):** the DB file is a standard SQLite database. Query it only when it exists, and open it read-only: a plain `sqlite3 "$DB"` on a missing path creates an empty database. The counts are what was written before 11.0, not current activity:
+**Row counts (history):** run the skill's read-only script. It opens `sessions.db` as an immutable SQLite file, so it creates no `-wal`, `-shm` or journal file and changes nothing, and it prints one plain line for a missing or empty file, a missing `sqlite3`, or a missing table. The counts are what was written before 11.0, not current activity:
 
 ```bash
-DB="$HOME/.local/state/orchestkit/sessions.db"
-if [ -f "$DB" ] && command -v sqlite3 >/dev/null; then
-  RO="file:$DB?mode=ro"
-  sqlite3 -readonly "$RO" "SELECT COUNT(*) FROM sessions WHERE status='running'"   # marked running when the writers stopped
-  sqlite3 -readonly "$RO" "SELECT COUNT(*) FROM skill_invocation"                   # skill invocations before 11.0
-else
-  echo "no coordination history (no sessions.db, or no sqlite3)"
-fi
+bash "${CLAUDE_SKILL_DIR}/scripts/coordination-history.sh"   # optional argument: another sessions.db path
 ```
+
+Do not query `sessions.db` with your own `sqlite3` command: a plain open of a missing path creates an empty database, and a `mode=ro` open of a WAL-mode file can create `-wal` and `-shm` files or fail, depending on the SQLite build.
 
 **Write history:** `coordination-metrics.jsonl` holds append-only `{ts, metric, count}` lines from `lib/metrics-emitter.ts`, which 11.0 removed. It counted writes in memory and appended one line per metric per flush, so a line can stand for several writes; with `ORK_DISABLE_COORDINATION_METRICS=1` it wrote nothing. Sum the `count` field, not the lines, and read a missing or short file as "not recorded", not as "idle":
 
