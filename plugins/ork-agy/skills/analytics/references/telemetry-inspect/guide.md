@@ -17,10 +17,10 @@ One-shot health check for OrchestKit's telemetry pipeline. Reports writer activi
 
 1. **Writer activity** — for each registered telemetry file, recent write count (from mtime scan) and last-write delta
 2. **File health** — size (warn at 256 KB, critical at 1 MB), line count, mtime
-3. **Schema lock status** — which files have validators in `lib/telemetry-schemas.ts`
+3. **Schema lock status**: which files had validators in `lib/telemetry-schemas.ts`, which 11.0 removed (#5665). The 7 locked paths are listed in `references/telemetry-inventory.md`
 4. **Orphan detection** — files on disk under `.claude/{telemetry,logs,state,feedback}/` that aren't in the registry (possible stale writer or new file needing schema), plus inventory rows whose writer hook no longer exists in `src/hooks/src/` (dead writer → orphan)
 5. **Growth trend** — bytes per hour since session start (fire alert if > 100 KB/hr)
-6. **Coordination layer (M168)** — live counts from `sessions.db` (running sessions, held locks, pending worktree links, skill invocations) plus write throughput from `coordination-metrics.jsonl`
+6. **Coordination layer (M168), history only**: row counts left in `sessions.db` (sessions marked running, locks, worktree links, skill invocations) and the batched write counters in `coordination-metrics.jsonl`. Nothing has written either since 11.0
 7. **Runtime fired-census** — which hooks actually *fired*, from the per-invocation records `run-hook.mjs` writes to `~/.claude/analytics/hook-timing.jsonl`. Checks 1–4 answer "is the file being written?"; this answers "is the *writer* running at all?" — the upstream question. A hook can be wired and reachable (the closure gate proves that statically) and still never fire: #2886 shipped exactly that with 12 green tests.
 
 ## Usage
@@ -70,7 +70,7 @@ Summary
 
 ## Implementation plan (for an agent/LLM running this skill)
 
-1. **List known files** — read `lib/telemetry-schemas.ts`'s `SCHEMA_LOCKED` inventory for the 7 locked paths. Extend with the unlocked paths listed in the skill-local `references/telemetry-inventory.md`.
+1. **List known files**: take the 7 schema-locked paths and the unlocked paths from the skill-local `references/telemetry-inventory.md`. `lib/telemetry-schemas.ts`, which held the `SCHEMA_LOCKED` list, was removed in 11.0 (#5665).
 2. **Cross-check inventory writers against the registry closure** — never trust the inventory blindly:
    - Run `node src/hooks/scripts/validate-registry.mjs` (from the OrchestKit repo root; skip gracefully if not in the OrchestKit repo) and confirm it passes.
    - For every writer named in the inventory, verify the source file exists: `test -f src/hooks/src/<writer>.ts`.
@@ -106,20 +106,24 @@ The SQLite coordination layer lives **outside `.claude/`**, at `~/.local/state/o
 | `events.jsonl` | coordination events written before 11.0 (goal_converged, chain_stale, …) |
 | `coordination-metrics.jsonl` | `sessions.db` write counters from before 11.0 (#1915) |
 
-**Row counts (history):** the DB file is a standard SQLite database; read it with `sqlite3` (read-only SELECTs only). The counts are what was written before 11.0, not current activity:
+**Row counts (history):** the DB file is a standard SQLite database. Query it only when it exists, and open it read-only: a plain `sqlite3 "$DB"` on a missing path creates an empty database. The counts are what was written before 11.0, not current activity:
 
 ```bash
 DB="$HOME/.local/state/orchestkit/sessions.db"
-[ -f "$DB" ] || echo "no coordination history (the layer never ran here)"
-sqlite3 "$DB" "SELECT COUNT(*) FROM sessions WHERE status='running'"                  # marked running when the writers stopped
-sqlite3 "$DB" "SELECT COUNT(*) FROM skill_invocation"                                 # skill invocations before 11.0
+if [ -f "$DB" ] && command -v sqlite3 >/dev/null; then
+  RO="file:$DB?mode=ro"
+  sqlite3 -readonly "$RO" "SELECT COUNT(*) FROM sessions WHERE status='running'"   # marked running when the writers stopped
+  sqlite3 -readonly "$RO" "SELECT COUNT(*) FROM skill_invocation"                   # skill invocations before 11.0
+else
+  echo "no coordination history (no sessions.db, or no sqlite3)"
+fi
 ```
 
-**Write history:** `coordination-metrics.jsonl` holds append-only `{ts, metric, count}` lines that `lib/metrics-emitter.ts` wrote on every `sessions.db` write until 11.0 removed it. The `sessions_db_write` lines show how busy the layer was before then:
+**Write history:** `coordination-metrics.jsonl` holds append-only `{ts, metric, count}` lines from `lib/metrics-emitter.ts`, which 11.0 removed. It counted writes in memory and appended one line per metric per flush, so a line can stand for several writes; with `ORK_DISABLE_COORDINATION_METRICS=1` it wrote nothing. Sum the `count` field, not the lines, and read a missing or short file as "not recorded", not as "idle":
 
 ```bash
 M="$HOME/.local/state/orchestkit/coordination-metrics.jsonl"
-[ -f "$M" ] && tail -200 "$M" | grep -c '"sessions_db_write"'
+[ -f "$M" ] && jq -s '[.[] | select(.metric == "sessions_db_write") | .count] | add // 0' "$M"
 ```
 
 Degrade gracefully: if `sqlite3` is absent or the DB / metrics file doesn't exist, report **"no coordination history"**, and never error. Like the rest of this skill, these are **read-only** observations.
@@ -128,13 +132,14 @@ Degrade gracefully: if `sqlite3` is absent or the DB / metrics file doesn't exis
 
 When inspecting Claude Code's own OTel metrics (downstream of this skill — `claude_code.*` in your collector):
 
-- **CC 2.1.129+**: `claude_code.pull_request.count` now also counts PRs/MRs filed via MCP tools (e.g., GitHub MCP `create_pull_request`), not just shell commands run through the Bash tool. Dashboards built before 2.1.129 will see a step-function increase at the cutover, annotate, don't alert.- **CC 2.1.161+**: `OTEL_RESOURCE_ATTRIBUTES` values are now attached as labels on all metric datapoints, enabling dimensional slicing (team, repo, environment). Existing dashboards keep working; new dashboards should use label selectors to segment usage.
+- **CC 2.1.129+**: `claude_code.pull_request.count` now also counts PRs/MRs filed via MCP tools (e.g., GitHub MCP `create_pull_request`), not just shell commands run through the Bash tool. Dashboards built before 2.1.129 will see a step-function increase at the cutover, annotate, don't alert.
+- **CC 2.1.161+**: `OTEL_RESOURCE_ATTRIBUTES` values are now attached as labels on all metric datapoints, enabling dimensional slicing (team, repo, environment). Existing dashboards keep working; new dashboards should use label selectors to segment usage.
 - **CC 2.1.145+**: `claude_code.tool` OTEL spans carry `agent_id` + `parent_agent_id`, and background subagent spans nest under the dispatching Agent tool span. Build the trace tree by querying on `parent_agent_id` — enables per-skill fan-out timing and cost attribution for multi-agent skills (`brainstorm`, `explore`, `implement`); no schema change needed.
 - **CC 2.1.174+**: `/usage` exposes CC-native per-component attribution — cache misses, long context, subagents, and per-skill/agent/plugin/MCP cost breakdowns over 24h/7d (surfaced first in the VSCode Account & usage dialog). Treat it as a cross-check source in the health report: if ork telemetry shows a skill/agent active but CC attribution shows zero usage for it (or vice versa), flag the divergence as a possible missing writer or stale install rather than trusting either side alone.
-- **CC 2.1.202+**: telemetry from workflow-spawned agents (a `/workflows` run) carries `workflow.run_id` + `workflow.name` attributes, so a whole workflow run is reconstructable from OTel — group all agent events on `workflow.run_id` to rebuild one run's fan-out, and slice by `workflow.name`. See `../analytics/references/otel-fields.md` ("From 2.1.202") for the field table; filter `select(.["workflow.run_id"] != null)` first, since ordinary session events lack these attributes.
+- **CC 2.1.202+**: telemetry from workflow-spawned agents (a `/workflows` run) carries `workflow.run_id` + `workflow.name` attributes, so a whole workflow run is reconstructable from OTel: group all agent events on `workflow.run_id` to rebuild one run's fan-out, and slice by `workflow.name`. See `../otel-fields.md` ("From 2.1.202") for the field table; filter `select(.["workflow.run_id"] != null)` first, since ordinary session events lack these attributes.
 
 ## Related
 
-- `lib/telemetry-schemas.ts` — source of truth for schema-locked paths
+- `references/telemetry-inventory.md`: the list of telemetry files and their writers, including the schema-locked paths that `lib/telemetry-schemas.ts` held until 11.0 removed it
 - `analytics` — aggregates data across sessions (different use case)
 - M121 "Observability Consolidation" milestone
