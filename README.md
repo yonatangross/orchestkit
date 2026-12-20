@@ -5,7 +5,7 @@
 
 **<!--ork:skills-->35<!--/ork--> skills · <!--ork:agents-->30<!--/ork--> agents · <!--ork:hooks-->9<!--/ork--> hooks**
 
-[![Claude Code](https://img.shields.io/badge/Claude_Code-≥2.1.345-7C3AED?style=for-the-badge&logo=anthropic)](https://claude.ai/claude-code)
+[![Claude Code](https://img.shields.io/badge/Claude_Code-≥2.1.350-7C3AED?style=for-the-badge&logo=anthropic)](https://claude.ai/claude-code)
 [![License](https://img.shields.io/badge/License-MIT-yellow?style=for-the-badge)](./LICENSE)
 [![Guards](https://img.shields.io/endpoint?url=https%3A%2F%2Forchestkit.yonyon.ai%2Fscorecard%2Fbadge.json&style=for-the-badge)](https://orchestkit.yonyon.ai/docs/hooks/guard-scorecard)
 [![GitHub Stars](https://img.shields.io/github/stars/yonatangross/orchestkit?style=for-the-badge&logo=github)](https://github.com/yonatangross/orchestkit)
@@ -66,7 +66,7 @@ Measured 2026-09-08 on pi 0.85, Codex CLI and cursor-agent. Details, commands an
 
 | Host | Skills | Agents | Hooks | Install | Needs |
 |---|---|---|---|---|---|
-| Claude Code | 35 | 30 | 9 | plugin (CLI) | Claude Code 2.1.345 or newer |
+| Claude Code | 35 | 30 | 9 | plugin (CLI) | Claude Code 2.1.350 or newer |
 | Cursor | 35 | 30 | not yet (#4004) | plugin (Settings) |  |
 | Codex | 9 | 4 roles | not yet (#4004) | ork-codex pack |  |
 | Devin | 35 | 30 | 6 of 8 | plugin (git) |  |
@@ -565,7 +565,7 @@ Run `/ork:doctor` to diagnose.
 <details>
 <summary><strong>Claude Code version?</strong></summary>
 
-Requires **≥2.1.345** (supported floor; Opus 5 as the default Opus, Opus 5.5 from 2.1.280, `xhigh` effort, dynamic workflows, `sandbox.network.strictAllowlist`, native binary, hardened `Bash(rm:*)`/`Bash(find:*)` rules). Check with `claude --version`.
+Requires **≥2.1.350** (supported floor; Opus 5 as the default Opus, Opus 5.5 from 2.1.280, `xhigh` effort, dynamic workflows, `sandbox.network.strictAllowlist`, native binary, hardened `Bash(rm:*)`/`Bash(find:*)` rules). Check with `claude --version`.
 
 Raising this floor is a breaking change and ships as a major release. See [STABILITY.md](STABILITY.md) for the full contract, and `shared/cc-support.json` for the authoritative window.
 </details>
