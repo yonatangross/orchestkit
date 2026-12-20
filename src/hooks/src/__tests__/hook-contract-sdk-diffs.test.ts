@@ -27,7 +27,9 @@
  * cases below prove that by passing the keys through on both sides of the
  * KEY_EVENTS line. Difference 4 does reach the guard: PostCompact now fails
  * Rule 1 (event does not consume hookSpecificOutput) instead of the name-only
- * drop, and the emitted output is the same either way.
+ * drop. For a name-only envelope the emitted output is the same either way; an
+ * envelope that declares the PostCompact label now fails even when another
+ * event fired.
  */
 import { describe, it, expect } from 'vitest';
 import { sanitizeOutput } from '../../bin/output-guard.mjs';

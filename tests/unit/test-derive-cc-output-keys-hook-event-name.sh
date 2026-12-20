@@ -320,7 +320,10 @@ fi
 if ! grep -q 'hookEventName:R("PostCompact")' "$FIX/bin/claude" && grep -q 'hookEventName:R("CwdChanged")' "$FIX/bin/claude"; then
   ok "fixture builder omits R(PostCompact) for a reviewed exception"
 else
-  bad "fixture builder emits R(PostCompact) or emits nothing"; grep -c 'hookEventName:R(' "$FIX/bin/claude" || true
+  bad "fixture builder emits R(PostCompact) or emits nothing"
+  # Diagnostic count of emitted labels; grep -c exits 1 on zero matches, which is a
+  # valid answer here. bad above has already recorded the failure.
+  grep -c 'hookEventName:R(' "$FIX/bin/claude" || true  # silent: diagnostic count, zero is a valid answer
 fi
 cp "$GEN_SRC" "$GEN"
 

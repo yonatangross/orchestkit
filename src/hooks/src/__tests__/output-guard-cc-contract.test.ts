@@ -48,7 +48,7 @@ const SPEC = readFileSync(join(__dirname, '../../../../spec/cc-output-keys.spec.
 /** Plain `  - Name` entries of a top-level YAML list, comments skipped. */
 function specTopLevelList(key: string): string[] {
   const lines = SPEC.split('\n');
-  const start = lines.findIndex((l) => l === `${key}:`);
+  const start = lines.indexOf(`${key}:`);
   if (start < 0) throw new Error(`spec has no top-level ${key}:`);
   const out: string[] = [];
   for (const line of lines.slice(start + 1)) {
