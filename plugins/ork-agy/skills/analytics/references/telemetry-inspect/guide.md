@@ -106,13 +106,13 @@ The SQLite coordination layer lives **outside `.claude/`**, at `~/.local/state/o
 | `events.jsonl` | coordination events written before 11.0 (goal_converged, chain_stale, …) |
 | `coordination-metrics.jsonl` | `sessions.db` write counters from before 11.0 (#1915) |
 
-**Row counts (history):** run the skill's read-only script. It opens `sessions.db` as an immutable SQLite file, so it creates no `-wal`, `-shm` or journal file and changes nothing, and it prints one plain line for a missing or empty file, a missing `sqlite3`, or a missing table. The counts are what was written before 11.0, not current activity:
+**Row counts (history):** run the skill's script. It never opens `sessions.db` itself: it copies the file and its `-wal` into a private temporary directory, opens the copy (so rows still held in the WAL are counted), and deletes the directory, so nothing next to the original is created or changed. It prints one plain line for a missing or empty file, a missing `sqlite3`, a failed copy, or a missing table. The counts are what was written before 11.0, not current activity:
 
 ```bash
 bash "${CLAUDE_SKILL_DIR}/scripts/coordination-history.sh"   # optional argument: another sessions.db path
 ```
 
-Do not query `sessions.db` with your own `sqlite3` command: a plain open of a missing path creates an empty database, and a `mode=ro` open of a WAL-mode file can create `-wal` and `-shm` files or fail, depending on the SQLite build.
+Do not query `sessions.db` with your own `sqlite3` command: a plain open of a missing path creates an empty database, a `mode=ro` open of a WAL-mode file can create `-wal` and `-shm` files or fail depending on the SQLite build, and an `immutable=1` open skips committed rows that are still in the WAL.
 
 **Write history:** `coordination-metrics.jsonl` holds append-only `{ts, metric, count}` lines from `lib/metrics-emitter.ts`, which 11.0 removed. It counted writes in memory and appended one line per metric per flush, so a line can stand for several writes; with `ORK_DISABLE_COORDINATION_METRICS=1` it wrote nothing. Sum the `count` field, not the lines, and read a missing or short file as "not recorded", not as "idle":
 

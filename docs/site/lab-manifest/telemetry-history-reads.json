@@ -2,7 +2,7 @@
   "slug": "telemetry-history-reads",
   "source": "docs/fix--hq-telemetry-sink-1912/telemetry-history-reads.html",
   "title": "Reading OrchestKit's telemetry history after 11.0",
-  "description": "What the analytics skill's coordination-history script prints for each state of sessions.db, and why it opens the file as immutable.",
+  "description": "What the analytics skill's coordination-history script prints for each state of sessions.db, and why it reads a private copy instead of the file.",
   "tags": ["docs", "analytics", "telemetry"],
   "date": "2026-12-20"
 }

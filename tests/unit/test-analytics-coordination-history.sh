@@ -2,10 +2,11 @@
 # src/skills/analytics/scripts/coordination-history.sh reads the historical
 # sessions.db without side effects (#5881 review).
 #
-# For a missing file, a zero-byte file, a WAL-mode file with no tables and a
-# WAL-mode file with rows, it asserts the printed line, exit code 0, and that
-# the directory holds exactly the same files with the same bytes afterwards
-# (no -wal, -shm or journal file, and the database is not changed). It runs
+# For a missing file, a zero-byte file, a WAL-mode file with no tables, a
+# WAL-mode file with rows, and one whose committed rows are still only in the
+# WAL, it asserts the printed line, exit code 0, that the directory holds
+# exactly the same files with the same bytes afterwards, and that the script
+# left nothing in its temporary directory. It runs
 # with every distinct sqlite3 on PATH, so a machine with both the system and a
 # Homebrew build checks both, and once with no sqlite3 at all.
 #
@@ -43,10 +44,11 @@ check() {
     local before after out rc=0 path_env="$PATH"
     if [[ "$bin_dir" == "none" ]]; then path_env="/nonexistent"; elif [[ -n "$bin_dir" ]]; then path_env="$bin_dir:$PATH"; fi
     before="$(snapshot "$dir")"
-    out="$(PATH="$path_env" /bin/bash "$SUT" "$db" 2>&1)" || rc=$?
+    out="$(PATH="$path_env" TMPDIR="$SUT_TMP" /bin/bash "$SUT" "$db" 2>&1)" || rc=$?
     after="$(snapshot "$dir")"
     if [[ $rc -ne 0 ]]; then bad "$label: exit $rc"; return; fi
     if [[ "$before" != "$after" ]]; then bad "$label: files changed: [$before] -> [$after]"; return; fi
+    if [[ -n "$(find "$SUT_TMP" -mindepth 1 -print -quit)" ]]; then bad "$label: left files in its temporary directory"; return; fi
     local want
     for want in "$@"; do
         if [[ "$out" != *"$want"* ]]; then bad "$label: wanted '$want', got '$out'"; return; fi
@@ -71,6 +73,18 @@ cp "$WORK/wal-rows/"sessions.db* "$WORK/wal-sidecars/"
 rm -f "$WORK/wal-rows/sessions.db-wal" "$WORK/wal-rows/sessions.db-shm" \
     "$WORK/wal-empty/sessions.db-wal" "$WORK/wal-empty/sessions.db-shm"
 cp "$WORK/wal-rows/sessions.db" "$WORK/odd name?#%/sessions.db"
+# Committed rows that are only in the WAL: the files are copied while the
+# writer is still open, before any checkpoint folds the WAL into the database.
+mkdir -p "$WORK/maker" "$WORK/wal-uncheckpointed"
+"$MAKER" "$WORK/maker/w.db" "PRAGMA journal_mode=WAL;" "PRAGMA wal_autocheckpoint=0;" \
+    "CREATE TABLE sessions (status TEXT); INSERT INTO sessions VALUES ('running');" \
+    "CREATE TABLE skill_invocation (skill TEXT); INSERT INTO skill_invocation VALUES ('a');" \
+    ".shell cp $WORK/maker/w.db $WORK/wal-uncheckpointed/sessions.db" \
+    ".shell cp $WORK/maker/w.db-wal $WORK/wal-uncheckpointed/sessions.db-wal" \
+    ".shell cp $WORK/maker/w.db-shm $WORK/wal-uncheckpointed/sessions.db-shm" >/dev/null
+if [[ ! -s "$WORK/wal-uncheckpointed/sessions.db-wal" ]]; then echo "could not make the WAL fixture"; exit 1; fi
+SUT_TMP="$WORK/sut-tmp"
+mkdir -p "$SUT_TMP"
 
 # Every distinct sqlite3 on PATH, by resolved path.
 BINS=()
@@ -95,6 +109,8 @@ for bin in "${BINS[@]}"; do
         "sessions marked running when the writers stopped: 2" "skill invocations before 11.0: 4"
     check "WAL file with its -wal and -shm files present" "$bdir" "$WORK/wal-sidecars" "$WORK/wal-sidecars/sessions.db" \
         "skill invocations before 11.0: 4"
+    check "rows committed but still only in the WAL" "$bdir" "$WORK/wal-uncheckpointed" "$WORK/wal-uncheckpointed/sessions.db" \
+        "sessions marked running when the writers stopped: 1" "skill invocations before 11.0: 1"
     check "path with ? # % and a space" "$bdir" "$WORK/odd name?#%" "$WORK/odd name?#%/sessions.db" \
         "skill invocations before 11.0: 4"
 done
