@@ -543,7 +543,7 @@ describe('posttool/mcp-output-transform', () => {
       // token's absence is asserted here.
     });
 
-    test('a symlink planted at the stash path is refused and falls back to lossy', () => {
+    test('a symlink planted at the stash path is refused and the result is still masked', () => {
       const token = FAKE_AWS_TEMP_KEY_IDS.symlinkRefusal;
       const original = `${'E'.repeat(2500)} tok=${token}`;
       const sessionId = `mcp-sec-link-${Date.now()}`;
@@ -563,12 +563,44 @@ describe('posttool/mcp-output-transform', () => {
         );
         const output = result.hookSpecificOutput?.updatedToolOutput as string;
 
-        // Refused the planted path and degraded to the lossy notice; the
-        // symlink target was never written through.
-        expect(output).toContain('[Result truncated');
+        // Refused the planted path; the result is masked and cut as with the
+        // option off, and the symlink target was never written through.
+        expect(output).toContain('which was masked and not stored');
+        expect(output).not.toContain(token);
         expect(output).not.toContain(dir);
         expect(readFileSync(target, 'utf8')).toBe('do-not-touch');
       } finally {
+        rmSync(target, { force: true });
+      }
+    });
+
+    test('a failed write with the credential in the head, reversible mode on, still masks it', () => {
+      process.env.ORK_HEADROOM_REVERSIBLE = '1';
+      const token = FAKE_AWS_TEMP_KEY_IDS.symlinkRefusal;
+      const original = `tok=${token} ${'H'.repeat(2500)}`;
+      const sessionId = `mcp-sec-link-head-${Date.now()}`;
+      madeSessions.push(sessionId);
+
+      const dir = getSessionHeadroomDir(sessionId);
+      mkdirSync(dir, { recursive: true });
+      const target = join(tmpdir(), `mcp-sec-target-head-${Date.now()}.txt`);
+      writeFileSync(target, 'do-not-touch');
+      symlinkSync(target, join(dir, `${hashContent(original)}.txt`));
+
+      try {
+        const output = mcpOutputTransform(
+          createInput({ tool_output: original, session_id: sessionId }),
+          testCtx,
+        ).hookSpecificOutput?.updatedToolOutput as string;
+
+        expect(output).toContain('which was masked and not stored');
+        expect(output).not.toContain(token);
+        expect(output).toContain('[REDACTED:credential]');
+        // Not routed to the default-perms reversible stash either.
+        expect(output).not.toContain('Full output: Read');
+        expect(readFileSync(target, 'utf8')).toBe('do-not-touch');
+      } finally {
+        delete process.env.ORK_HEADROOM_REVERSIBLE;
         rmSync(target, { force: true });
       }
     });
@@ -597,7 +629,7 @@ describe('posttool/mcp-output-transform', () => {
       expect(statSync(file).mode & 0o777).toBe(0o600);
     });
 
-    test('empty session_id refuses the shared invalid bucket and degrades to lossy', () => {
+    test('empty session_id refuses the shared invalid bucket and the result is still masked', () => {
       const token = FAKE_AWS_TEMP_KEY_IDS.invalidSession;
       const original = `${'F'.repeat(2500)} tok=${token}`;
       // Count-based: the shared bucket may exist from unrelated runs, so
@@ -611,7 +643,8 @@ describe('posttool/mcp-output-transform', () => {
       );
       const output = result.hookSpecificOutput?.updatedToolOutput as string;
 
-      expect(output).toContain('[Result truncated');
+      expect(output).toContain('which was masked and not stored');
+      expect(output).not.toContain(token);
       expect(output).not.toContain('claude-session-invalid');
       const after = existsSync(invalidDir) ? readdirSync(invalidDir).length : -1;
       expect(after).toBe(before);
@@ -694,6 +727,72 @@ describe('posttool/mcp-output-transform', () => {
       } finally {
         delete process.env.ORK_HEADROOM_REVERSIBLE;
       }
+    });
+  });
+
+  // ===========================================================================
+  // Key and value pairs, and credentials split across blocks (#5869)
+  // ===========================================================================
+
+  describe('credential shapes the parameter list misses (#5869)', () => {
+    beforeEach(() => {
+      // The default: nothing is stored, the result is masked and cut.
+      delete process.env.CLAUDE_PLUGIN_OPTION_MCP_KEEP_SECRET_RESULTS;
+    });
+
+    // A value with no SECRET_PATTERNS prefix, so only the pair shape can catch it.
+    const value = `zq8${'Kp4Lm9'.repeat(6)}`;
+    const pad = 'P'.repeat(3000);
+    const run = (toolOutput: unknown) =>
+      String(
+        mcpOutputTransform(createInput({ tool_response: toolOutput, session_id: '' }), testCtx)
+          .hookSpecificOutput?.updatedToolOutput,
+      );
+
+    test.each([
+      ['Postman key/value', `{"key":"x-api-key","value":"${value}","type":"text"}`],
+      ['AWS Name/Value', `{"Name":"Authorization","Value":"${value}"}`],
+      ['value before name', `{"value":"${value}","name":"Cookie"}`],
+      ['JSON escaped inside a string', `{\\"key\\":\\"api_key\\",\\"value\\":\\"${value}\\"}`],
+    ])('masks the value of a %s pair', (_label, pair) => {
+      const output = run(`${pair}${pad}`);
+      expect(output).not.toContain(value);
+      expect(output).toContain('[REDACTED:credential]');
+      expect(output).toContain('it held a credential');
+    });
+
+    test('a pair whose name is not a credential is left alone', () => {
+      const pair = `{"key":"Content-Type","value":"${value}"}`;
+      expect(looksSecretBearing(pair)).toBe(false);
+      const output = run(`${pair}${pad}`);
+      expect(output).toContain(value);
+      expect(output).not.toContain('[REDACTED:credential]');
+    });
+
+    test('a name that only contains a credential word is not a credential', () => {
+      expect(looksSecretBearing(`{"name":"token_count","value":"${value}"}`)).toBe(false);
+    });
+
+    test('a credential split across two text blocks is masked on both sides', () => {
+      const token = FAKE_AWS_TEMP_KEY_IDS.middleStash;
+      const head = token.slice(0, 10);
+      const tail = token.slice(10);
+      const output = run([
+        { type: 'text', text: `${'x'.repeat(100)} ${head}` },
+        { type: 'text', text: `${tail} ${'y'.repeat(3000)}` },
+      ]);
+      expect(output).not.toContain(head);
+      expect(output).not.toContain(tail);
+      expect(output).toContain('[REDACTED:credential]');
+    });
+
+    test('text blocks that hold no credential are joined unchanged', () => {
+      const output = run([
+        { type: 'text', text: `${'x'.repeat(100)} ASIA` },
+        { type: 'text', text: `docs ${'y'.repeat(3000)}` },
+      ]);
+      expect(output).toContain('ASIA\ndocs');
+      expect(output).not.toContain('[REDACTED:credential]');
     });
   });
 
