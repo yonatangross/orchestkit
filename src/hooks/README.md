@@ -70,7 +70,7 @@ This table covers `src/hooks/src/posttool/mcp-output-transform.ts` only: each br
 
 Before the transform runs, the runner decides (`src/hooks/bin/run-hook.mjs`): with `mcp_output_redaction` off (the default) it exits before reading stdin; with a bundle that lacks `supportsMcpKeepSecretResults` and `mcp_keep_secret_results` off it replaces the result with the `[ork] MCP output withheld` notice; and a missing bundle or handler, an empty-input timeout, a read error or a disabled hook return the result unchanged. Input over 512 KiB is described in the limits above.
 
-Terms: PII redaction replaces emails and phone numbers. The split mask joins two adjacent text blocks and masks a `SECRET_PATTERNS` match that crosses the boundary within 512 characters on each side; it is computed in row 2, before any size check, and only for an array. Credential masking (`scrubSecrets`) applies `SECRET_PATTERNS`, `CREDENTIAL_PARAM_RE` and the key and value pair mask (a flat object whose `key` or `name` field names a credential; nested braces are not read); it runs only in rows 7 and 8.
+Terms: PII redaction replaces emails and phone numbers. The split mask joins two adjacent text blocks and masks a `SECRET_PATTERNS` match that crosses the boundary within 512 characters on each side; it is computed in row 2, before any size check, and only for an array. Credential masking (`scrubSecrets`) applies `SECRET_PATTERNS`, `CREDENTIAL_PARAM_RE` and the key and value pair mask (a flat object whose `key` or `name` field names a credential; nested braces are not read); rows 7 and 8 use it.
 
 | # | Path | When | What reaches Claude | Code | Test |
 |---|------|------|---------------------|------|------|
@@ -78,13 +78,13 @@ Terms: PII redaction replaces emails and phone numbers. The split mask joins two
 | 2 | Read the output | always | a string as it is; an object as its JSON; an array as its text blocks joined with a newline after the split mask, or its JSON when it has no text block (a throw there goes to the runner) | :474, :478 to :485, :490, :441 | :759, :777, :731, :744, :766 |
 | 3 | PII redaction | tool not exempt | emails and phones replaced, at any size | :553, :297 | :147, :846 |
 | 4 | Exempt tool | exact name in `ORK_MCP_REDACT_EXEMPT_TOOLS` | no PII redaction; rows 5 to 12 unchanged | :553 | :918, :928, :983 |
-| 5 | Kept large | a positive `_meta["anthropic/maxResultSizeChars"]` at any size, or output over 50,000 characters | not cut, no credential masking; emitted (row 12) only on a PII hit, and then with the split mask from row 2 | :548, :563 | :830, :846, :857, :869, :890 |
-| 6 | Short | 2,000 characters or fewer (`ORCHESTKIT_MCP_TRUNCATION_THRESHOLD`, read at load) | same as row 5 | :346, :347 | :262, :653 |
+| 5 | Kept large | a positive `_meta["anthropic/maxResultSizeChars"]` at any size, or output over 50,000 characters | kept in full, not cut; emitted (row 12) when row 3 changed it, with the split mask from row 2 | :548, :563 | :830, :846, :857, :869, :890 |
+| 6 | Short | 2,000 characters or fewer (`ORCHESTKIT_MCP_TRUNCATION_THRESHOLD`, read at load) | kept in full, not cut, as in row 5 | :346, :347 | :262, :653 |
 | 7 | Credential, not kept | cut size, credential detected (`looksSecretBearing`), `mcp_keep_secret_results` off | the whole result masked, then head (1,200) and tail (600) with a "masked and not stored" notice; nothing written | :368, :375, :377 | :59, :707 |
 | 8 | Credential, kept | same, option on | full original in a 0600 session file, masked head and tail with its path. If the write throws (:391), the same masked, cut result as row 7 | :368, :385, :391, :394 | :447, :506, :546, :632 |
 | 9 | Reversible | cut size, no credential, `ORK_HEADROOM_REVERSIBLE=1` | head and tail with a `Read` pointer to the stashed redacted text. If `stashOriginal` throws (:412), row 10 runs; no credential is on this row | :407, :411, :412 | :322, :352 |
 | 10 | Lossy cut | cut size, none of rows 7 to 9 returned | head and tail with a "truncated" notice | :417, :419 | :269, :290 |
-| 11 | No change | not cut and no PII hit | the result as it came; the split mask from row 2 is dropped | :577, :578 | :101, :653 |
+| 11 | No change | not cut and no PII hit | the result as it came | :577, :578 | :101, :653 |
 | 12 | Replace | cut, or a PII hit | the transformed text as `updatedToolOutput` | :602 | :800 |
 
 ## Node version
