@@ -19,11 +19,11 @@ metadata:
   complexity: "medium"
   tags: "issue, bug-fix, github, debugging, rca, prevention"
 triggers:
-  keywords: [fix, debug, "bug report", broken, "500 errors", investigate, resolve, regression, "track down", "figure out why", "issue #"]
+  keywords: [fix, "issue #", "/issues/", "github issue"]
   examples:
     - "fix issue #234"
-    - "there's a bug where users can't reset their passwords"
-    - "something's causing 500 errors on the /api/users endpoint"
+    - "can you look into issue #412 and fix it"
+    - "fix https://github.com/acme/shop/issues/58"
   anti-triggers: [implement, build, create, explore, review, brainstorm]
 paths: ["src/**/*.{ts,tsx,js,jsx}", "package.json", "CLAUDE.md"]
 ---
