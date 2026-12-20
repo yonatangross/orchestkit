@@ -1,0 +1,11 @@
+{
+  "slug": "conduct-replace-ended-lanes",
+  "source": "docs/fix--conduct-replace-ended-lanes/index.html",
+  "title": "Quiet is not finished",
+  "description": "Two checks before a conductor starts another agent: has the old lane really ended, and has this review leg already read this commit?",
+  "tags": [
+    "conduct",
+    "lanes"
+  ],
+  "date": "2026-12-20"
+}

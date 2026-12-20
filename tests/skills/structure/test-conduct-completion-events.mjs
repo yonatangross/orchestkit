@@ -122,9 +122,11 @@ need(/If you cannot look, do not act/.test(readSec), 'conduct: an unreadable tar
 const lands = readSec.split('\n').filter((l) => l.startsWith('- ')).join('\n');
 for (const [name, re] of [
   ['fold or push', /Fold or push: the target branch on the remote already contains the commit/],
-  ['open a PR', /Open a PR: one exists for that branch at that head/],
+  ['fold after a squash merge', /or a merged PR lists it \(a squash merge keeps no ancestry\)/],
+  ['open a PR', /Open a PR: one is already open for that branch; a push updates it/],
   ['merge', /Merge: the PR already shows as merged/],
-  ['review', /Start a review: a review thread or verdict exists for that sha/],
+  ['review', /Start a review: that review leg \(its reviewer name or provider\) is already running on that sha or has a verdict for it/],
+  ['second review leg', /Another leg's review does not count: each required leg runs once per sha/],
   ['close', /Close: the lane already shows as closed/],
   ['send or launch', /Send or launch: the four steps below/],
 ]) need(re.test(lands), `conduct actions: no already-there check for ${name}`);
@@ -140,7 +142,48 @@ need(/run newer than the one you are acting on.*do not send/.test(steps[at(/Read
 need(/first line of the message/.test(steps[at(/^Send with the key/)] ?? ''), 'conduct send: a successor cannot find the key on the host');
 need(/host cannot be read, do not send/.test(steps[at(/If the send fails/)] ?? ''), 'conduct send: an unreadable host must stop the send');
 need(/request key alone is not enough/.test(readSec) && /one session/.test(readSec), 'conduct send: key scope limit after a restart not stated');
-need(/a lane has one conductor/.test(readSec), 'conduct send: two live conductors not ruled out');
+need(/a lane has one conductor: a successor sends nothing until the old one has stopped/.test(readSec), 'conduct send: two live conductors not ruled out');
+const keyStep = steps[at(/Build the key/)] ?? '';
+for (const k of ['<job-id>:<base sha>:launch', '<job-id>:<head sha>:review:<leg>', '<run id>:<head sha>:replace']) need(keyStep.includes(k), `conduct send: no key ${k}`);
+need(/The same situation always gives the same key/.test(keyStep), 'conduct send: the key must be repeatable');
+need(/For a first launch, look for a lane with that job id; for a review leg or a replacement, look for a lane that carries that key/.test(steps[at(/Read the lane again/)] ?? ''), 'conduct send: a launch is not looked up first');
+need(/host's request key when it has one/.test(steps[at(/^Send with the key/)] ?? ''), 'conduct send: the host request key is not used');
+
+need(/what you rely on is the host read/.test(sec), 'conduct: a notice may be relied on alone');
+need(/A lane with no signal is a launch bug/.test(sec), 'conduct: a lane may launch with no completion signal');
+need(/Record it under Timers in `STATE\.md` so a successor re-arms it/.test(sec), 'conduct: a successor cannot find the watcher');
+need(/Keep one only as a safety net/.test(sec) && /never a lane list of its own/.test(sec), 'conduct: a timer may be the only signal or carry a lane list');
+need(/The host is the only record/.test(readSec), 'conduct: the host is not named as the only record');
+need(/Keep no local list, cursor or ledger of handled runs/.test(readSec), 'conduct: a local record of handled runs is allowed');
+need(/List the lanes you launched from the host's own list/.test(readSec) && /read each lane's latest status/.test(readSec), 'conduct: lanes are not listed from the host');
+need(/If you cannot tell, treat it as not acted on/.test(readSec), 'conduct: an unclear run may be skipped');
+
+// 3c. Replacing a lane, and who may write what. One answer in every file.
+need(/Replace a lane only after the host shows it ended\*\*, or after you stopped it and read that it stopped/.test(readSec), 'conduct: a running lane can be replaced');
+need(/quiet lane or an empty pane is not an ended lane/.test(readSec), 'conduct: a quiet lane may count as ended');
+need(/replacement starts from the branch as it is/.test(readSec) && /unpushed work is kept/.test(readSec), 'conduct: a replacement can drop the old work');
+const ref = (f) => read(`src/skills/conduct/references/${f}`);
+const [arch, rolling, legs, live, oneJob] = ['architecture.md', 'rolling-pr.md', 'review-legs.md', 'verify-live.md', 'one-job.md'].map(ref);
+need(/while the host shows it running, never start a second one/.test(method) && /<run id>:<head sha>:replace/.test(method) && !/start a new lane from the same brief/.test(method), 'method.md: a quiet lane can be replaced while it runs');
+need(/Each required leg runs once per sha/.test(legs) && /other leg's review does not count/.test(legs), 'review-legs.md: one leg can stand in for the other');
+need(/each leg once per sha/.test(skill.split('## The rules')[1] ?? ''), 'conduct rule 6: one leg can stand in for the other');
+for (const [name, text] of [['SKILL.md', skill], ['method.md', method], ['architecture.md', arch], ['rolling-pr.md', rolling]]) {
+  need(/opens? and updates? (the|one) rolling PR/i.test(text), `${name}: the conductor opening the rolling PR is not stated`);
+  need(/(operator|you) allowed that merge/.test(text), `${name}: the conductor's merge needs the operator's word`);
+}
+for (const [name, text] of [['SKILL.md', skill], ['method.md', method], ['rolling-pr.md', rolling]]) need(/lanes? never opens? (a PR, never merges|or merges? (a pull request|PRs))/i.test(text), `${name}: a lane may open or merge a PR`);
+need(/You write only in `<WORK>`, to lanes .* and to the rolling PR/.test(skill) && /You never edit code/.test(skill), 'conduct rule 1: what the conductor writes is not stated');
+need(/LIVE means the branch is still at that sha, not that the lane is running/.test(skill) && /LIVE means the branch is still at that sha, not that the lane is running/.test(method), 'conduct: a LIVE line may be read as a running lane');
+need(/If one is already there, keep it/.test(skill), 'conduct setup: STATE.md can be overwritten');
+need(!/reports already acted on/.test(arch), 'architecture.md: archived reports are called acted on');
+need(/a merged rolling PR lists that sha/.test(rolling) && /It is a plan, not proof/.test(rolling), 'rolling-pr.md: a fold can be repeated after a squash merge or from the queue');
+need(/the lane's status on the host, read this turn/.test(live), 'verify-live.md: no read for a running lane');
+need(/sends it to the same lane/.test(oneJob) && !/restarts the lane/.test(oneJob), 'one-job.md: an answer restarts the lane');
+need(/Never overwrite a report/.test(ref('templates/BRIEF.md')) && /Never overwrite one/.test(ref('templates/REPORT.md')), 'templates: a second report overwrites the first');
+need(/-review-<leg>-<first 8 of the sha>\.md/.test(ref('templates/REVIEW.md')), 'REVIEW template: two legs write the same file');
+for (const [name, text] of [['templates/REVIEW.md', ref('templates/REVIEW.md')], ['review-legs.md', legs]]) need(/never overwrites? (a|the) report[^.]*if that name exists in `inbox\/` or `inbox\/done\/`,\s+(it )?adds? `-2`/i.test(text), `${name}: a replacement reviewer overwrites the first one's findings`);
+const brief = ref('templates/BRIEF.md').split('## Report')[1] ?? '';
+need(/Finished and pushed: Status DONE, send `ROLL <branch> <sha>`\. Never send ROLL for anything else/.test(brief) && /Blocked: Status BLOCKED, send `BLOCKED`/.test(brief) && /Failed: Status FAILED, send `BLOCKED`/.test(brief), 'BRIEF template: a failed or blocked lane sends ROLL');
 need(!existsSync(join(ROOT, 'src/skills/conduct/scripts/run-ledger.mjs')), 'conduct: the local run ledger is back');
 need(!/runs\.jsonl|run-ledger|Handled runs/.test(skill + method + state), 'conduct: text still points at a local ledger');
 

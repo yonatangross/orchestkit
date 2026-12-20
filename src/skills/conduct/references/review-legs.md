@@ -19,6 +19,8 @@ A review leg is one independent reader of one head. The conductor chooses how ma
 
 The legs should look at different things. One reads the diff, CI and the repo's checks; the other runs the real code path on hostile inputs. Their value is the difference.
 
+Each required leg runs once per sha. Before starting one, check for a review by that leg (its reviewer name or provider) on that sha: skip it if it is running or has a verdict. The other leg's review does not count. If it ended with no verdict, replace it. The replacement never overwrites the report the first one left: if that name exists in `inbox/` or `inbox/done/`, it adds `-2`, `-3` and so on.
+
 ## Trailer lines
 
 A reviewer ends every review with three lines:
@@ -41,7 +43,7 @@ Each finding is MUST (blocks), SHOULD (fix or say why not) or NIT. A MUST names 
 
 ## On HOLD
 
-1. The findings go to the lane that wrote the change (or a new fix lane), as a brief.
+1. The findings go to the lane that wrote the change, as a brief, or to a new fix lane when the host shows that lane ended. Check first that they were not already sent.
 2. The lane fixes at the root, runs the tests, commits, and rolls a new sha.
 3. The new head gets a **delta review**: the changed files plus everything that touches them, on the new head. It does not inherit the old verdict.
 4. A HOLD on a rolling PR holds the whole PR until the new head is read.

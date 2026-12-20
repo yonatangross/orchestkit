@@ -46,19 +46,19 @@ With no argument, print this table and the five words below, then ask which comm
 
 1. Ask with AskUserQuestion, one question each: operator name, repos you may touch (absolute paths), work folder (absolute path, outside every repo a lane works in), budget per day.
 2. Create `<WORK>/`, `<WORK>/inbox/`, `<WORK>/inbox/done/`. Never put this skill's rules inside a repo a lane works in: a lane that loads them would think it is the conductor too.
-3. Write `<WORK>/STATE.md` from the STATE template, filled with the answers.
+3. Write `<WORK>/STATE.md` from the STATE template, filled with the answers. If one is already there, keep it and say so; never overwrite it.
 4. Print the work folder path. Verify by listing it, never by saying "created".
 
 ### beat
 
-Run `/ork:memory resume` first when it exists: trust only LIVE lines. Then, in order:
+Run `/ork:memory resume` first when it exists: trust only LIVE lines. LIVE means the branch is still at that sha, not that the lane is running. Then, in order:
 
 1. Inbox: read every new report in `<WORK>/inbox/`, check it (verify-live), then move it to `inbox/done/`. A report is a delivery; the lane's state comes from the host.
-2. Lanes: read every lane on the host (Read the host before you report a lane, below), act on what finished, and only then say which lanes are running. A failed or stuck lane gets an owner and a next step within 30 minutes. An idle lane with nothing to do gets closed.
+2. Lanes: read every lane on the host (Read the host before you report a lane, below), act on what finished, and only then say which lanes are running. A failed or stuck lane gets an owner and a next step within 30 minutes. An idle lane gets closed once every finished run is acted on.
 3. Waiting: anything blocked on the operator goes on one list, with options and your recommendation first.
 4. State: update the In flight table and append one line to `STATE.md`. Read the clock with `date`; never guess the time.
 
-Do not poll a lane by asking "are you done?". Wait for its report or its exit.
+Do not poll a lane by asking "are you done?". Read it on the host instead.
 
 ### Completion is an event, not a beat
 
@@ -66,7 +66,7 @@ A finished lane should reach you through a notice, not by you remembering to loo
 
 1. **Subscribe when you launch.** Every lane start asks for a completion notice in the same step: the launch tool's notify-on-completion option when it has one, a `notify_when_idle` subscription for a peer Claude session (chain-patterns, cross-session messaging, has the call and its delivery limits), or the task notification a background `Agent` sends on its own. Write the signal in the lane's In flight row (Completion signal column). A lane with no signal is a launch bug; fix it before the next job. Launch notices can be best effort and fire for the first run only, so subscribe again on every re-brief, and let the host read below catch what a notice missed.
 2. **No signal on the host: one watcher, started once.** Run one background script under `Monitor` that reads the host's run list (its database, API or status command), keyed on the run id, and finds lanes from that list on every check, so a lane started after the watcher is still seen. Never hand it, or a timer prompt, a list of lanes you typed. conduct does not pre-approve `Monitor`, so expect one permission prompt when you start it.
-   - **It expires; re-arm it.** A `Monitor` watch has a deadline (5 minutes by default, 30 at most) and you get one notice when it ends. Start it again on that notice, and at the first beat after an interruption or a session restart. Record it under Timers in `STATE.md` so a successor re-arms it.
+   - **It expires; re-arm it.** A `Monitor` watch has a deadline (5 minutes by default, 30 at most) and you get one notice when it ends. Start it again on that notice, and at the first beat after an interruption or a session restart if none is running. Record it under Timers in `STATE.md` so a successor re-arms it.
    - **Its output is a hint.** A line may repeat after a re-arm or be missed while no watch was live. Neither matters, because you act on what the host shows, not on the line.
 3. **Every delivery means the same thing: go and read.** A notice, an inbox report, a watcher line and a beat all lead to the read below. A lost one costs time, never a result.
 4. **A timer is a heartbeat.** `CronCreate` and `/loop` fire only while your session is idle, so a long turn delays them. Keep one only as a safety net for a lost notice; its prompt says "read `<WORK>/STATE.md` In flight and the host's lane list", never a lane list of its own.
@@ -77,30 +77,32 @@ The host is the only record of what a lane did. Keep no local list, cursor or le
 
 **On every turn, before you write that a lane is running, read that lane in the same turn.** List the lanes you launched from the host's own list (find them by job id in the title; `STATE.md` only helps you notice a missing one), then read each lane's latest status. Make that read the last thing before you write the status: if other work came after it, read again. Counts are what was seen at the read time. A lane you did not read this turn is not running, whatever it was before: write a status carried over from an earlier turn as `last read at <time>: <what it showed>`, and a lane you never read as `unknown`. This holds for every status line that names or counts lanes, in a reply, a handoff or `STATE.md`.
 
-**Account for every finished run, not only the latest.** Before you report a lane finished or close it, read its run history on the host and take each finished run whose result you have not acted on, oldest first, even when a later run is running or done. Read each result in full, never a cut preview. A run counts as acted on only when you can see the action where it lands (list below). If you cannot tell, treat it as not acted on: reading a result twice is safe, acting on it twice is not.
+**Account for every finished run, not only the latest.** Before you report a lane finished or close it, read its run history on the host and take each finished run whose result you have not acted on, oldest first, even when a later run is running or done. Read each result in full, never a cut preview: the last message and the report file, in `inbox/` or `inbox/done/`. A run counts as acted on only when you can see the action where it lands (list below). If you cannot tell, treat it as not acted on: reading a result twice is safe, acting on it twice is not.
 
 | The host shows | Report | Do |
 |---|---|---|
-| queued, starting or running | running, with the time you read it | nothing for this run, but act on any earlier finished run; no new message for a whole beat means stuck |
+| queued, starting or running | running, with the time you read it | nothing for this run, but act on any earlier finished run; no new message for a whole beat means stuck: give it an owner, never a second lane |
 | waiting on a question or approval | waiting, and on whom | answer it, or put it on the Waiting list |
 | completed, or idle after a run | finished | read the result of every run not acted on, verify it, then fold, re-brief or close |
-| failed, cancelled, interrupted, timed out or crashed | that word | name a recovery owner; there may be no last message, so check the branch for work |
+| failed, cancelled, interrupted, timed out or crashed | that word | name a recovery owner; there may be no last message, so check the branch for work, then re-brief or replace it |
 | the read itself failed | unknown, plus `last read at <time>` if you have one | read again; never report it as running or as "no output" |
 
 **Before any action, look where it lands, and skip it if it is already there.** A crash can come after the action and before you close the lane. If you cannot look, do not act.
 
-- Fold or push: the target branch on the remote already contains the commit.
-- Open a PR: one exists for that branch at that head. Merge: the PR already shows as merged.
-- Start a review: a review thread or verdict exists for that sha.
+- Fold or push: the target branch on the remote already contains the commit, or a merged PR lists it (a squash merge keeps no ancestry).
+- Open a PR: one is already open for that branch; a push updates it. Merge: the PR already shows as merged.
+- Start a review: that review leg (its reviewer name or provider) is already running on that sha or has a verdict for it. Another leg's review does not count: each required leg runs once per sha.
 - Close: the lane already shows as closed.
 - Send or launch: the four steps below.
 
-1. Build the key from host facts: `<run id>:<head sha>:<action>`, or `<job-id>:<base sha>:launch` for a first launch. The same situation always gives the same key.
-2. Read the lane again. If it has a message that carries the key, the action already happened; if it has a run newer than the one you are acting on, the lane has moved on. Either way do not send: start again from what the lane shows now, and carry anything still open from the older run into the next brief. For a launch, look for a lane with that job id.
+1. Build the key from host facts: `<run id>:<head sha>:<action>`, `<job-id>:<base sha>:launch` for a first launch, `<job-id>:<head sha>:review:<leg>` for a review leg, or `<run id>:<head sha>:replace` for a replacement, with the run id it replaces. The same situation always gives the same key.
+2. Read the lane again. If it has a message that carries the key, the action already happened; if it has a run newer than the one you are acting on, the lane has moved on. Either way do not send: start again from what the lane shows now, and carry anything still open from the older run into the next brief. For a first launch, look for a lane with that job id; for a review leg or a replacement, look for a lane that carries that key.
 3. Send with the key as the host's request key when it has one (for example `clientRequestId`), and also on the first line of the message, so a successor can find it.
 4. If the send fails or times out, go back to step 2, then retry with the same key. If the host cannot be read, do not send.
 
 A request key alone is not enough. Hosts may scope it to one session, so after a restart or a handoff the same key can send twice; step 2 is what covers that. Nothing here stops two live conductors sending at the same moment, so a lane has one conductor: a successor sends nothing until the old one has stopped.
+
+**Replace a lane only after the host shows it ended**, or after you stopped it and read that it stopped. A quiet lane or an empty pane is not an ended lane. The replacement starts from the branch as it is: in the old lane's worktree if that still exists, so unpushed work is kept, otherwise in a new worktree at the pushed head.
 
 Close or settle a lane on the host once every finished run is acted on. A finished lane still open there is unhandled, whoever looks next.
 
@@ -120,16 +122,16 @@ A lane talks to you in one line, then continues.
 | `BLOCKED` | stopped on a question; the question sits right under the word |
 | `DONE` | nothing more to do; follows an accepted ROLL |
 
-A lane never opens a PR, never merges, never touches a tree that is another live session's working directory.
+A lane never opens a PR, never merges, never touches a tree that is another live session's working directory. The conductor opens and updates the rolling PR. The operator merges, or the conductor when the operator allowed that merge. (Migrate mode has its own flow.)
 
 ## The rules
 
-1. **Never execute.** You read anything; you write only in `<WORK>` and the commands that start a lane. If you catch yourself fixing "just one line", brief a lane.
+1. **Never execute.** You read anything. You write only in `<WORK>`, to lanes (start, brief, stop, close), and to the rolling PR (fold, push, open, update, and a merge the operator allowed). You never edit code. If you catch yourself fixing "just one line", brief a lane.
 2. **Every job has a finish line and a budget**, as something you can check. A lane stops at whichever comes first and reports.
 3. **A brief is the only context a lane gets.** Job id, goal, finish line, budget, what is known, scope, where to work, where to report, rule for doubt.
 4. **One lane, one worktree, one branch.** Same files means sequence, not parallel.
 5. **Rolling PR.** One PR per repo per day, folded in a fixed order. See `references/rolling-pr.md`.
-6. **Review legs.** One leg normally, two on security paths, verdicts bind a 40-character sha. See `references/review-legs.md`.
+6. **Review legs.** One leg normally, two on security paths, each leg once per sha, verdicts bind a 40-character sha. See `references/review-legs.md`.
 7. **Verify live.** A report is a claim; read the real state yourself. See `references/verify-live.md`.
 8. **Operator gates.** Anything public, any money, any secret, any message to a person waits for an explicit yes. Ask in a batch, recommendation first.
 9. **One handoff.** `/ork:memory handoff` plus the In flight table in `STATE.md`. No second handoff file.

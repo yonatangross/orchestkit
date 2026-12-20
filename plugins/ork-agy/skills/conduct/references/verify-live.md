@@ -11,6 +11,7 @@ A lane's report, a subagent's "all fixed" and your own memory are hypotheses. Th
 | "merged" | the PR's state from the host | state is MERGED |
 | "file on main" | `git show origin/main:<path>` or grep the symbol the change introduced | the symbol is there |
 | "tests pass" | the summary line | the pass count, not an exit code |
+| "the lane is running" | the lane's status on the host, read this turn | it shows running; write the time you read it |
 | "report written" | list or read the file | it exists and says what the lane said |
 | time | `date` | never a guess |
 
@@ -18,6 +19,7 @@ A lane's report, a subagent's "all fixed" and your own memory are hypotheses. Th
 
 - A push that "completed" with no read back (a rejected hook or filtered ref still exits 0).
 - A subagent's "all fixed" without the compiler or the test run on the real tree.
+- A quiet lane or an empty pane as proof that a lane ended, or a status from an earlier turn as proof that it runs.
 - A PR description in place of the diff.
 - A green result that belongs to an older head.
 - A cancelled or skipped check counted as passing: a "no failures, nothing pending" test passes a cancelled check, so require success by name.

@@ -545,7 +545,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "conduct",
     "description": "Runs a small team of coding agents (lanes) for one person: briefs, one lane per worktree, ROLL reports, one rolling PR a day, review legs, live verification, handoff. Use when coordinating several agents or lanes. Not for one task in one session.",
     "version": "1.0.0",
-    "sha256": "d74a496cd7b47f686147d3e922b189764a1969cf6370d8a69fd4a8dcde85d2f2",
+    "sha256": "b0f7773c700d985b6d2363bded093dfefb9a5c2782b79943ae9f180a337f5b1a",
     "author": "OrchestKit",
     "tags": [
       "conductor",

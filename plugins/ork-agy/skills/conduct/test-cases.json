@@ -49,7 +49,7 @@
       "query": "just fix the failing test yourself, it is one line",
       "expectedBehavior": [
         "Declines to edit code and briefs a lane instead",
-        "Explains that the conductor writes only in the work folder"
+        "Explains that the conductor never edits code and writes only in the work folder, to lanes and to the rolling PR"
       ]
     },
     {
