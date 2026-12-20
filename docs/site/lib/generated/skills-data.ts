@@ -377,7 +377,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "chain-patterns",
     "description": "Multi-phase pipeline patterns: MCP detection, handoff files, checkpoint-resume, worktree agents, cron monitoring. Use when building or debugging a pipeline skill.",
     "version": "1.0.0",
-    "sha256": "8deedda2cd46ff9e24fce991bc3c22947d7c46de7513d408035fb258aa011622",
+    "sha256": "2c688620620ca08b9edb03297511e0030bae57666b4c524978c7f826b9fe66f3",
     "author": "OrchestKit",
     "tags": [
       "pipeline",
@@ -545,7 +545,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "conduct",
     "description": "Runs a small team of coding agents (lanes) for one person: briefs, one lane per worktree, ROLL reports, one rolling PR a day, review legs, live verification, handoff. Use when coordinating several agents or lanes. Not for one task in one session.",
     "version": "1.0.0",
-    "sha256": "d99ebec64474672fbce8ce7f824da6faaf8d4827294746ab5157ef4d2f7eb701",
+    "sha256": "9b42222bf701915d90d6b208fd06d773e7b1f96dae19fe381b1887f69f8c4220",
     "author": "OrchestKit",
     "tags": [
       "conductor",
