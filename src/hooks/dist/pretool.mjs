@@ -1,5 +1,5 @@
 // OrchestKit Hooks - pretool bundle
-// ork-build-id: b864396c5291ebca
+// ork-build-id: 84bdef30fb1b9916
 
 
 // src/lib/output.ts
@@ -475,6 +475,71 @@ function writeRulesFile(rulesDir, filename, content, hookName) {
 
 // src/lib/shell-words.ts
 var LITERAL_DOLLAR = "\0";
+var REFERENCE = /\$(?:[A-Za-z_]\w*|\{[^{}\n]*\}|\d)/y;
+var CHARGE_EVERY = 4096;
+function outerExpanded(text, charge = () => {
+}) {
+	const out = [];
+	let state = "plain";
+	let charged = 0;
+	for (let i = 0; i < text.length; i++) {
+		if (i - charged >= CHARGE_EVERY) {
+			charge(i - charged);
+			charged = i;
+		}
+		const c = text[i];
+		REFERENCE.lastIndex = i;
+		const reference = c === "$" ? REFERENCE.exec(text)?.[0] : void 0;
+		if (reference) {
+			if (state === "single") out.push(`'"${reference}"'`);
+			else if (state === "ansi") out.push(`'"${reference}"$'`);
+			else {
+				let slashes = 0;
+				while (text[i - 1 - slashes] === "\\") slashes++;
+				if (slashes % 2 === 1) out.pop();
+				out.push(reference);
+			}
+			i += reference.length - 1;
+			continue;
+		}
+		const next = text[i + 1];
+		if (state === "single") {
+			if (c === "'") state = "plain";
+		} else if (state === "ansi") {
+			if (c === "\\" && next !== void 0) {
+				out.push(c + next);
+				i++;
+				continue;
+			}
+			if (c === "'") state = "plain";
+		} else if (c === "\\") {
+			if (next !== "$" && next !== void 0) {
+				out.push(c + (next === LITERAL_DOLLAR ? "$" : next));
+				i++;
+				continue;
+			}
+		} else if (state === "double") {
+			if (c === '"') state = "plain";
+		} else if (c === "'") state = "single";
+		else if (c === '"') state = "double";
+		else if ((c === "$" || c === LITERAL_DOLLAR) && next === "'") {
+			out.push("$'");
+			i++;
+			state = "ansi";
+			continue;
+		}
+		out.push(c === LITERAL_DOLLAR ? "$" : c);
+	}
+	charge(text.length - charged);
+	return out.join("");
+}
+var asWritten = (text) => text.replaceAll(LITERAL_DOLLAR, "$");
+function readings(text, charge) {
+	const written = asWritten(text);
+	if (!text.includes("$")) return [written];
+	const expanded = outerExpanded(text, charge);
+	return expanded === written ? [written] : [written, expanded];
+}
 var newSegment = () => ({
 	words: [],
 	writes: [],
@@ -770,9 +835,9 @@ function checkBraceWord(text, bare) {
 		requireSyntax(!/[$<>]\(|`|\$\{(?![a-zA-Z_]\w*\})/.test(text));
 	}
 	if (!bare) return;
-	const plain5 = text.replace(/\$\{[a-zA-Z_]\w*\}/g, "@");
-	requireSyntax(/[{}]/.test(plain5) && !/['"`\\#()[\]]|\$(?![a-zA-Z_])/.test(plain5));
-	for (const [, body] of plain5.matchAll(/\{([^{}]*)\}/g)) {
+	const plain3 = text.replace(/\$\{[a-zA-Z_]\w*\}/g, "@");
+	requireSyntax(/[{}]/.test(plain3) && !/['"`\\#()[\]]|\$(?![a-zA-Z_])/.test(plain3));
+	for (const [, body] of plain3.matchAll(/\{([^{}]*)\}/g)) {
 		if (body.includes("..") && !body.includes(",")) {
 			requireSyntax(/^(?:[+-]?\d+\.\.[+-]?\d+|[a-z]\.\.[a-z]|[A-Z]\.\.[A-Z])(?:\.\.[+-]?\d+)?$/.test(body));
 		}
@@ -1020,7 +1085,7 @@ function readTree(source) {
 				return w;
 			}
 			const quotes = (text) => text.split("'").length - 1;
-			const plain5 = (w) => quotes(w.raw) === w.subs.reduce((sum, sub) => sum + quotes(sub.text), 0);
+			const plain3 = (w) => quotes(w.raw) === w.subs.reduce((sum, sub) => sum + quotes(sub.text), 0);
 			let level2 = 0;
 			do {
 				blank();
@@ -1033,7 +1098,7 @@ function readTree(source) {
 				const op = !unary && match(/(?:==?|!=|=~|[<>]|-(?:eq|ne|lt|le|gt|ge|nt|ot|ef))[ \t]+/y);
 				const right = op ? operand(/^[!=]/.test(op)) : void 0;
 				if (/^-[vR]/.test(unary) || op && /^-(?:eq|ne|lt|le|gt|ge)/.test(op)) {
-					requireSyntax(plain5(left) && (!right || plain5(right)));
+					requireSyntax(plain3(left) && (!right || plain3(right)));
 				}
 				while (at(")")) {
 					i++;
@@ -1247,6 +1312,7 @@ var ARG_COST = 64;
 var XARGS_VALUED = { short: "IJRSLnPdEsa", long: ["arg-file", "delimiter", "max-args", "max-chars", "max-procs", "process-slot-var"] };
 var SU_VALUED = { short: "cgGsuw", long: ["command", "session-command", "group", "supp-group", "shell", "user", "whitelist-environment"] };
 var UNKNOWN = "$_";
+var DERIVED = "\0derived";
 var SCREEN = { pipe: null, files: [], captured: false };
 var CAPTURED = { pipe: null, files: [], captured: true };
 function syntaxOnly(options) {
@@ -1254,26 +1320,38 @@ function syntaxOnly(options) {
 }
 var Stop = class extends Error {
 };
-var plain = (text) => text.replaceAll(LITERAL_DOLLAR, "$");
-var textOf = ({ text, feed }) => feed ?? [plain(text)];
+function meter(limits) {
+	const spent = { work: 0, runs: 0, complete: true };
+	const end = limits.now() + limits.deadline;
+	return {
+		spent,
+		charge(cost) {
+			spent.work += cost;
+			if (spent.work > limits.work || limits.now() > end) throw new Stop();
+		}
+	};
+}
+var canExtend = (command) => /[<>|$]/.test(command);
+var liveBody = (body) => body.replace(/\\([$`\\])/g, (_, c) => c === "$" ? LITERAL_DOLLAR : c);
 function isStdin(path2) {
 	const name = path2.replace(/\/(?:\.?\/)+/g, "/");
 	return name === "-" || name === "/dev/stdin" || /^(?:\/dev|\/proc\/(?:self|thread-self))\/fd\/0$/.test(name);
 }
 var toStdout = ({ fd, op }) => op[0] === ">" && (fd === void 0 || Number(fd) === 1) || op[0] === "&";
 var toStdin = ({ fd, op }) => op[0] === "<" && (fd === void 0 || Number(fd) === 0);
-function walkRuns(command, sink, limits = LIMITS) {
-	const spent = { work: 0, runs: 0, complete: true };
-	const end = limits.now() + limits.deadline;
-	const charge = (cost) => {
-		spent.work += cost;
-		if (spent.work > limits.work || limits.now() > end) throw new Stop();
-	};
+var isBareExec = (words) => words.includes("exec") && words.every((word) => /^(?:[A-Za-z_]\w*\+?=[\s\S]*|command|builtin|exec|--|-[cl]+)$/.test(word));
+var baseName = (path2) => path2.slice(path2.lastIndexOf("/") + 1);
+function walkRuns(command, sink, limits = LIMITS, extended = false) {
+	const { charge, spent } = meter(limits);
+	let hereSeen = false;
+	let execStdin = false;
+	const rereads = /* @__PURE__ */ new Map();
+	const written = /* @__PURE__ */ new Map();
 	function unquoted(word) {
 		if (!word.value.includes("$")) return word.value;
 		charge(word.raw.length);
 		const read = readCommand(word.raw);
-		const same = read?.length === 1 && read[0].words.length === 1 && plain(read[0].words[0]) === word.value;
+		const same = read?.length === 1 && read[0].words.length === 1 && asWritten(read[0].words[0]) === word.value;
 		return same ? read[0].words[0] : word.value;
 	}
 	function join8(feeds) {
@@ -1284,17 +1362,29 @@ function walkRuns(command, sink, limits = LIMITS) {
 		}
 		return out;
 	}
-	function expanded(arg) {
-		const texts = textOf(arg);
+	function scriptOf(text) {
+		if (!extended) return asWritten(text);
+		const [first, second] = readings(text, charge);
+		if (second !== void 0) rereads.set(first, second);
+		return first;
+	}
+	const unfollowed = (at) => extended && (hereSeen || at.stdin.length > 0) ? [DERIVED] : [];
+	function expanded({ text, feed }) {
+		const texts = (feed ?? [text]).filter((known) => known !== DERIVED);
 		if (texts.length === 0) return UNKNOWN;
-		for (const text of texts) charge(text.length + 1);
+		for (const text2 of texts) charge(text2.length + 1);
 		return texts.join("\n");
 	}
+	const unread = (args) => args.some(({ feed }) => feed?.includes(DERIVED)) ? [DERIVED] : [];
 	function script(text, at) {
 		if (at.depth > MAX_DEPTH) {
 			spent.complete = false;
 			sink.limit();
 			return [];
+		}
+		if (text === DERIVED) {
+			sink.derived?.();
+			return [DERIVED];
 		}
 		charge(text.length + 1);
 		const tree = readTree(text);
@@ -1302,9 +1392,18 @@ function walkRuns(command, sink, limits = LIMITS) {
 		charge(text.length);
 		const { pipe, files, captured } = at.output;
 		sink.unreadable(text, { into: () => later(pipe), files, captured });
-		return [];
+		return unfollowed(at);
 	}
-	const nested = (texts, at) => join8(texts.map((text) => script(text, { ...at, depth: at.depth + 1 })));
+	function nested(texts, at) {
+		const inner = { ...at, depth: at.depth + 1 };
+		return join8(
+			texts.map((text) => {
+				const out = script(text, inner);
+				const second = rereads.get(text);
+				return second === void 0 ? out : join8([out, subshell(() => script(second, inner))]);
+			})
+		);
+	}
 	function subshell(body) {
 		sink.enter();
 		const out = body();
@@ -1316,7 +1415,11 @@ function walkRuns(command, sink, limits = LIMITS) {
 		let stdin = at.stdin;
 		for (const { commands } of pipelines) {
 			const only = commands[0];
-			if (commands.length === 1 && only.words.length === 1 && only.words[0].value === "exec") stdin = input(only.redirects, stdin, at);
+			const bare = extended ? isBareExec(only.words.map((word) => word.value)) : only.words.length === 1 && only.words[0].value === "exec";
+			if (commands.length === 1 && bare) {
+				stdin = input(only.redirects, stdin, at);
+				if (stdin.length > 0) execStdin = true;
+			}
 			let feed = stdin;
 			for (const [i, item] of commands.entries()) {
 				const output = i + 1 < commands.length ? { ...at.output, pipe: { commands, next: i + 1, outer: at.output.pipe } } : at.output;
@@ -1336,9 +1439,13 @@ function walkRuns(command, sink, limits = LIMITS) {
 	function* later(pipe) {
 		for (let at = pipe; at; at = at.outer) for (let i = at.next; i < at.commands.length; i++) yield nameOf(at.commands[i]);
 	}
-	function substitutions(word, at) {
+	function writers(word, stdin, at) {
+		for (const sub of word.subs) if (sub.kind === ">(") subshell(() => list(sub.list, { ...at, stdin }));
+	}
+	function substitutions(word, at, writersLater = false) {
 		let whole;
 		for (const sub of word.subs) {
+			if (writersLater && sub.kind === ">(") continue;
 			const output = sub.kind === ">(" ? at.output : CAPTURED;
 			const out = subshell(() => list(sub.list, { ...at, output }));
 			const bare = sub.kind === "`" ? word.value.length > 1 && word.value.startsWith("`") && word.value.endsWith("`") : word.value === `${sub.kind}${sub.text})`;
@@ -1346,16 +1453,36 @@ function walkRuns(command, sink, limits = LIMITS) {
 		}
 		return whole;
 	}
+	function fromFile(path2) {
+		if (!extended) return [];
+		const known = written.get(baseName(path2)) ?? [];
+		return hereSeen ? join8([known, [DERIVED]]) : known;
+	}
+	function namedFile(path2) {
+		if (!extended) return [];
+		return written.get(baseName(path2)) ?? (hereSeen && /[$`*?[]/.test(path2) ? [DERIVED] : []);
+	}
+	function writeTo(path2, feed) {
+		if (extended && feed.length > 0) written.set(baseName(path2), join8([written.get(baseName(path2)) ?? [], feed]));
+	}
+	const mayHold = (text, seen) => extended && seen && /[$`]/.test(text) ? [DERIVED] : [];
 	function input(redirects, inherited, at) {
 		let stdin = inherited;
 		for (const redirect of redirects) {
 			const { op, target, here } = redirect;
+			const earlier = hereSeen;
+			if (here || op === "<<<") hereSeen = true;
 			if (here) for (const sub of here.subs) subshell(() => list(sub.list, { ...at, output: CAPTURED }));
-			const feed = here ? void 0 : substitutions(target, at);
+			const feed = here ? void 0 : substitutions(target, at, extended);
 			if (!toStdin(redirect)) continue;
-			if (here) stdin = [here.expands ? here.text.replace(/\\([$`\\])/g, "$1") : here.text];
-			else if (op === "<<<") stdin = feed ?? [plain(unquoted(target))];
-			else if (!isStdin(target.value) && target.value !== "0") stdin = feed ?? [];
+			if (here) stdin = here.expands ? [scriptOf(liveBody(here.text)), ...mayHold(here.text, earlier)] : [here.text];
+			else if (op === "<<<") {
+				if (feed) stdin = feed;
+				else {
+					const text = unquoted(target);
+					stdin = [scriptOf(text), ...mayHold(text, earlier)];
+				}
+			} else if (!isStdin(target.value) && target.value !== "0") stdin = feed ?? fromFile(target.value);
 		}
 		return stdin;
 	}
@@ -1363,14 +1490,19 @@ function walkRuns(command, sink, limits = LIMITS) {
 		const { words, redirects, definition, group } = item;
 		charge(words.length + 1);
 		if (definition) return subshell(() => one(definition.body, at));
-		const args = words.map((word) => ({ text: unquoted(word), feed: substitutions(word, at) }));
+		const args = words.map((word) => ({ text: unquoted(word), feed: substitutions(word, at, extended) }));
 		const stdin = input(redirects, at.stdin, at);
 		const files = redirects.filter(toStdout).map(({ target }) => unquoted(target));
 		if (files.length > 0) charge(files.length + at.output.files.length);
 		const inner = { ...at, stdin, output: files.length > 0 ? { ...at.output, files: [...files, ...at.output.files] } : at.output };
-		const out = group ? compound(group, inner) : program(args, files, inner);
+		const out = group ? compound(group, inner) : program(args, files, inner, extended ? hereTexts(redirects) : []);
 		if (group && files.length > 0) program([], files, at);
-		return files.length > 0 ? [] : out;
+		if (!extended) return files.length > 0 ? [] : out;
+		for (const file of files) writeTo(file, out);
+		for (const word of words) writers(word, stdin, at);
+		for (const redirect of redirects) if (!redirect.here) writers(redirect.target, toStdout(redirect) ? out : unfollowed(inner), at);
+		if (files.length === 0) return out;
+		return files.some((file) => /^\d+$|dev\/|\/fd\/|[$(]/.test(file)) ? unfollowed(inner) : [];
 	}
 	function compound(group, at) {
 		if (group.expression) substitutions(group.expression, at);
@@ -1384,7 +1516,17 @@ function walkRuns(command, sink, limits = LIMITS) {
 		}
 		return join8(out);
 	}
-	function program(words, writes, at) {
+	function hereTexts(redirects) {
+		const texts = [];
+		for (const redirect of redirects) {
+			if (!toStdin(redirect)) continue;
+			if (redirect.here?.expands) texts.push(liveBody(redirect.here.text));
+			else if (redirect.op === "<<<") texts.push(unquoted(redirect.target));
+		}
+		for (const text of texts) charge(text.length + 1);
+		return texts;
+	}
+	function program(words, writes, at, here = []) {
 		charge(words.length + 1);
 		const { program: name, args: texts } = programOf(words.map((word) => word.text));
 		const args = words.slice(words.length - texts.length);
@@ -1394,14 +1536,14 @@ function walkRuns(command, sink, limits = LIMITS) {
 		const command2 = skipped.indexOf("command");
 		const lookup = command2 >= 0 && skipped.slice(command2 + 1).some((text) => /^-[A-Za-z]*[vV][A-Za-z]*$/.test(text));
 		const { pipe, files, captured } = at.output;
-		sink.run({ program: name, args: texts, writes, output: { into: () => later(pipe), files, captured }, lookup }, charge);
+		sink.run({ program: name, args: texts, writes, output: { into: () => later(pipe), files, captured }, lookup, here }, charge);
 		if (SHELLS.has(name)) return shell(args, at);
 		switch (name) {
 			case "eval":
-				return nested([args.map(expanded).join(" ")], at);
+				return nested([scriptOf(args.map(expanded).join(" ")), ...unread(args)], at);
 			case "source":
 			case ".":
-				return args.length > 0 ? nested(isStdin(texts[0]) ? at.stdin : args[0].feed ?? [], at) : [];
+				return args.length > 0 ? nested(isStdin(texts[0]) ? at.stdin : args[0].feed ?? namedFile(texts[0]), at) : [];
 			case "su":
 			case "runuser":
 				return su(args, at);
@@ -1416,9 +1558,12 @@ function walkRuns(command, sink, limits = LIMITS) {
 			case "cat":
 				return cat(args, at);
 			case "tee":
+				for (const text of texts) if (!text.startsWith("-")) writeTo(text, at.stdin);
 				return at.stdin;
+			case "":
+				return extended ? at.stdin : [];
 			default:
-				return [];
+				return unfollowed(at);
 		}
 	}
 	function shell(args, at) {
@@ -1426,10 +1571,12 @@ function walkRuns(command, sink, limits = LIMITS) {
 		const { command: inline, scriptFile, operand } = shellProgram(texts);
 		if (syntaxOnly(texts.slice(0, operand < 0 ? void 0 : operand))) return [];
 		const arg = args[operand];
-		let scripts = at.stdin;
-		if (inline !== null) scripts = arg.feed ?? [plain(inline)];
-		else if (scriptFile && !isStdin(arg.text)) scripts = arg.feed ?? [];
-		return subshell(() => nested(scripts, inline === null ? { ...at, stdin: [] } : at));
+		let scripts = extended && at.stdin.length === 0 && execStdin ? [DERIVED] : at.stdin;
+		if (inline !== null) scripts = arg.feed ?? [scriptOf(inline)];
+		else if (scriptFile && !isStdin(arg.text)) scripts = arg.feed ?? namedFile(arg.text);
+		const run = () => nested(scripts, inline === null ? { ...at, stdin: [] } : at);
+		if (extended && inline === null && scriptFile) return subshell(() => join8([run(), unfollowed(at)]));
+		return subshell(run);
 	}
 	function splitOptions(args, valued, permute) {
 		const values = /* @__PURE__ */ new Map();
@@ -1460,13 +1607,14 @@ function walkRuns(command, sink, limits = LIMITS) {
 		if (direct.values.has("u") || direct.values.has("user")) return program(direct.rest, [], at);
 		const { values, rest } = splitOptions(args, SU_VALUED, true);
 		const inline = values.get("c") ?? values.get("command") ?? values.get("session-command");
-		if (inline) return subshell(() => nested(textOf(inline), at));
+		if (inline) return subshell(() => nested(inline.feed ?? [scriptOf(inline.text)], at));
 		return shell(rest.slice(rest[0]?.text === "-" ? 2 : 1), at);
 	}
 	function xargs(args, at) {
 		const { values, rest } = splitOptions(args, XARGS_VALUED, false);
 		const token = values.get("I") ?? values.get("J") ?? values.get("replace");
-		return child(rest, token?.text ?? "{}", { ...at, stdin: [] });
+		const out = child(rest, token?.text ?? "{}", { ...at, stdin: [] });
+		return extended ? join8([out, unfollowed(at)]) : out;
 	}
 	function find(args, at) {
 		const out = [];
@@ -1495,10 +1643,14 @@ function walkRuns(command, sink, limits = LIMITS) {
 		});
 		return program(filled, [], at);
 	}
+	function printed(text, args) {
+		const rest = mayHold(text, hereSeen);
+		return [scriptOf(text.replaceAll("\\n", "\n")), ...rest.length > 0 ? rest : unread(args)];
+	}
 	function echo(args) {
 		const from = args.findIndex((arg) => !/^-[neE]+$/.test(arg.text));
 		if (from < 0) return [];
-		return [args.slice(from).map(expanded).join(" ").replaceAll("\\n", "\n")];
+		return printed(args.slice(from).map(expanded).join(" "), args);
 	}
 	function printf(args) {
 		const [format, ...values] = (args[0]?.text === "--" ? args.slice(1) : args).map(expanded);
@@ -1512,11 +1664,11 @@ function walkRuns(command, sink, limits = LIMITS) {
 			lines.push(line);
 			if (next === before) break;
 		} while (next < values.length);
-		return [lines.join("").replaceAll("\\n", "\n")];
+		return printed(lines.join(""), args);
 	}
 	function cat(args, at) {
 		const files = args.filter((arg) => arg.text === "-" || !arg.text.startsWith("-"));
-		return files.length === 0 ? at.stdin : join8(files.map((file) => isStdin(file.text) ? at.stdin : file.feed ?? []));
+		return files.length === 0 ? at.stdin : join8(files.map((file) => isStdin(file.text) ? at.stdin : file.feed ?? fromFile(file.text)));
 	}
 	try {
 		script(command, { stdin: [], depth: 0, output: SCREEN });
@@ -1528,12 +1680,39 @@ function walkRuns(command, sink, limits = LIMITS) {
 	return spent;
 }
 
+// src/permission/defer-inert-text.ts
+var FILE = String.raw`(?:/tmp/)?[A-Za-z0-9_][\w.-]*(?:/[A-Za-z0-9_][\w.-]*)*`;
+var SCRIPT = "echo(?: [A-Za-z0-9_]+)+";
+var PIPELINE = `echo (?:${SCRIPT}|'${SCRIPT}') \\| (?:bash|sh)`;
+var HEREDOC = new RegExp(String.raw`^cat (?:> ?(?<f1>${FILE}) <<'(?<d1>[A-Z]+)'|<<'(?<d2>[A-Z]+)' > ?(?<f2>${FILE}))\n(?<rest>[\s\S]*)$`);
+var HERE_STRING = new RegExp(String.raw`^cat > ?(?<file>${FILE}) <<< ?'[^']*'\n(?<pipeline>${PIPELINE})$`);
+var ONLY_PIPELINE = new RegExp(`^${PIPELINE}$`);
+var COMMIT = /^git commit(?: -m '[^']*')+$/;
+var isShell = (file) => ["bash", "sh"].includes(file.slice(file.lastIndexOf("/") + 1).toLowerCase());
+function withoutInertText(command) {
+	if (/[\r\0]/.test(command)) return null;
+	const text = command.replace(/\n$/, "");
+	if (COMMIT.test(text)) return text.includes("`") ? "git commit" : null;
+	const string = HERE_STRING.exec(text)?.groups;
+	if (string) return isShell(string.file) ? null : `cat > ${string.file}
+${string.pipeline}`;
+	const heredoc = HEREDOC.exec(text)?.groups;
+	if (!heredoc) return null;
+	const lines = heredoc.rest.split("\n");
+	const end = lines.indexOf(heredoc.d1 ?? heredoc.d2);
+	const pipeline = end < 0 ? "" : lines.slice(end + 1).join("\n");
+	const file = heredoc.f1 ?? heredoc.f2;
+	return ONLY_PIPELINE.test(pipeline) && !isShell(file) ? `cat > ${file}
+${pipeline}` : null;
+}
+
 // src/permission/defer-candidates.ts
 var SHELLS2 = /* @__PURE__ */ new Set(["bash", "sh", "zsh", "dash", "ksh", "ash"]);
 var XARGS_VALUED2 = /* @__PURE__ */ new Set(["-I", "-n", "-P", "-L", "-d", "-E", "-s", "-a", "-J", "-S"]);
 var MAX_DEPTH2 = 5;
+var MAX_SEGMENTS = 5e3;
 var BARE_EXPANSION = /^(?:\$\{[^}]*\}|\$[A-Za-z_][A-Za-z0-9_]*|\$\([\s\S]*\))$/;
-var plain2 = (text) => text.replaceAll(LITERAL_DOLLAR, "$");
+var plain = (text) => text.replaceAll(LITERAL_DOLLAR, "$");
 function shellOptions(args) {
 	const { operand } = shellProgram(args);
 	return args.slice(0, operand < 0 ? void 0 : operand);
@@ -1541,7 +1720,7 @@ function shellOptions(args) {
 var runsStdinScript = (args) => readsScriptFromStdin(args) && !syntaxOnly(shellOptions(args));
 var ASSIGNMENT = /(^|[\s;&|(])([A-Za-z_][A-Za-z0-9_]*)=(?:'[^']*'|"(?:[^"\\]|\\[\s\S])*"|\$\((?:[^()]|\([^()]*\))*\)|\\[\s\S]|[^\s;&|()'"\\])*/g;
 var redact = (text) => text.replace(ASSIGNMENT, "$1$2=***");
-var liveBody = (body) => body.replaceAll("\\$", LITERAL_DOLLAR).replaceAll("\\`", "");
+var liveBody2 = (body) => body.replaceAll("\\$", LITERAL_DOLLAR).replaceAll("\\`", "");
 function substitutionBodies(word) {
 	const bodies = [];
 	let from = 0;
@@ -1592,37 +1771,39 @@ function scanXargs(args, depth, out) {
 	const child = xargsChild(args);
 	const { program, args: childArgs } = programOf(child);
 	const at = child.length - childArgs.length - 1;
-	if (at >= 0 && BARE_EXPANSION.test(child[at])) out.opaque ??= redact(plain2(child.join(" ")));
+	if (at >= 0 && BARE_EXPANSION.test(child[at])) out.opaque ??= redact(plain(child.join(" ")));
 	if (!program) return;
-	const text = plain2([program, ...childArgs].join(" "));
+	const text = plain([program, ...childArgs].join(" "));
 	out.found.push({ text, source: redact(text) });
 	if (SHELLS2.has(program)) {
 		const script = shellProgram(childArgs).command;
-		if (script !== null) scan(plain2(script), depth + 1, true, out);
+		if (script !== null) scan(plain(script), depth + 1, true, out);
 	} else if (program === "eval" && childArgs.length > 0) {
-		scan(plain2(childArgs.join(" ")), depth + 1, true, out);
+		scan(plain(childArgs.join(" ")), depth + 1, true, out);
 	} else if (program === "xargs") {
 		if (depth + 1 >= MAX_DEPTH2) out.opaque ??= redact(text);
 		else scanXargs(childArgs, depth + 1, out);
 	}
 }
-function laterStdinShell(segments, at) {
-	return segments.findIndex((s, k) => {
-		if (k <= at) return false;
-		const { program, args } = programOf(s.words);
-		return SHELLS2.has(program) && runsStdinScript(args) && s.heredocBodies.length === 0 && s.hereStrings.length === 0;
-	});
-}
 var PASSTHROUGH = /* @__PURE__ */ new Set(["cat", "tee"]);
 var isCarrier = (program) => PASSTHROUGH.has(program) || program === "}";
-function pipelineToShell(segments, at) {
-	let rewritten = !PASSTHROUGH.has(programOf(segments[at].words).program);
-	for (let k = at + 1; k < segments.length && segments[k - 1].piped; k++) {
+function reachOf(segments) {
+	const out = new Array(segments.length);
+	let laterShell = -1;
+	let nextReads = false;
+	for (let k = segments.length - 1; k >= 0; k--) {
 		const { program, args } = programOf(segments[k].words);
-		if (SHELLS2.has(program) && runsStdinScript(args)) return { shell: true, rewritten };
-		if (!PASSTHROUGH.has(program)) rewritten = true;
+		const passes = PASSTHROUGH.has(program);
+		const reads = SHELLS2.has(program) && runsStdinScript(args);
+		const after = segments[k].piped ? out[k + 1] : void 0;
+		const direct = after !== void 0 && nextReads;
+		const rewritten = !passes || !direct && after?.rewritten === true;
+		out[k] = { shell: direct || after?.shell === true, rewritten, laterShell, rewriters: isCarrier(program) ? 0 : 1 };
+		if (reads && segments[k].heredocBodies.length === 0 && segments[k].hereStrings.length === 0) laterShell = k;
+		nextReads = reads;
 	}
-	return { shell: false, rewritten };
+	for (let k = 1; k < out.length; k++) out[k].rewriters += out[k - 1].rewriters;
+	return out;
 }
 function scan(command, depth, nested, out) {
 	const whole = command.trim();
@@ -1640,21 +1821,26 @@ function scan(command, depth, nested, out) {
 		}
 		return;
 	}
+	if (segments.length > MAX_SEGMENTS) {
+		out.opaque ??= redact(whole);
+		return;
+	}
+	const reach = reachOf(segments);
 	for (const [at, segment] of segments.entries()) {
 		for (const word of [...segment.words, ...segment.writes, ...segment.hereStrings]) {
 			for (const body of substitutionBodies(word)) scan(body, depth + 1, true, out);
 		}
 		segment.heredocBodies.forEach((body, i) => {
 			if (!segment.heredocExpands[i]) return;
-			const live = liveBody(body);
+			const live = liveBody2(body);
 			for (const inner of [...substitutionBodies(live), ...backtickBodies(live)]) scan(inner, depth + 1, true, out);
 		});
 		const own = programOf(segment.words);
-		const piped = SHELLS2.has(own.program) && runsStdinScript(own.args) ? { shell: true, rewritten: false } : pipelineToShell(segments, at);
-		const shellAt = !piped.shell && (segment.hereStrings.length > 0 || segment.heredocBodies.length > 0) ? laterStdinShell(segments, at) : -1;
-		const route = shellAt >= 0 ? { shell: true, rewritten: segments.slice(at, shellAt).some((s) => !isCarrier(programOf(s.words).program)) } : piped;
+		const piped = SHELLS2.has(own.program) && runsStdinScript(own.args) ? { shell: true, rewritten: false } : reach[at];
+		const shellAt = !piped.shell && (segment.hereStrings.length > 0 || segment.heredocBodies.length > 0) ? reach[at].laterShell : -1;
+		const route = shellAt >= 0 ? { shell: true, rewritten: reach[shellAt - 1].rewriters > (at > 0 ? reach[at - 1].rewriters : 0) } : piped;
 		if (route.shell) {
-			for (const text of segment.hereStrings) scan(plain2(text), depth + 1, true, out);
+			for (const text of segment.hereStrings) scan(plain(text), depth + 1, true, out);
 			for (const text of segment.heredocBodies) scan(text, depth + 1, true, out);
 			if (route.rewritten && (segment.hereStrings.length > 0 || segment.heredocBodies.length > 0)) {
 				out.opaque ??= redact(command.slice(segment.start, segment.end).trim());
@@ -1665,26 +1851,33 @@ function scan(command, depth, nested, out) {
 		const source = redact(command.slice(segment.start, segment.end).trim());
 		const programAt = segment.words.length - args.length - 1;
 		if (isLookup(segment.words.slice(0, programAt))) continue;
-		out.found.push({ text: plain2([program, ...args].join(" ")), source });
+		out.found.push({ text: plain([program, ...args].join(" ")), source });
 		if (nested && BARE_EXPANSION.test(segment.words[programAt])) out.opaque ??= source;
 		if (SHELLS2.has(program)) {
 			const script = shellProgram(args).command;
-			if (script !== null && !syntaxOnly(shellOptions(args))) scan(plain2(script), depth + 1, true, out);
+			if (script !== null && !syntaxOnly(shellOptions(args))) scan(plain(script), depth + 1, true, out);
 		} else if (program === "eval" && args.length > 0) {
-			scan(plain2(args.join(" ")), depth + 1, true, out);
+			scan(plain(args.join(" ")), depth + 1, true, out);
 		} else if (program === "xargs") {
 			scanXargs(args, depth, out);
 		}
 	}
 }
-function walk(command, out) {
+function walk(command, out, extended) {
+	const refused = /* @__PURE__ */ new Set();
 	walkRuns(command, {
 		run({ program, args, lookup }) {
 			if (!program || lookup) return;
-			const text = plain2([program, ...args].join(" "));
+			const text = plain([program, ...args].join(" "));
 			out.found.push({ text, source: redact(text) });
 		},
-		unreadable: () => {
+		unreadable(text) {
+			if (!extended || text === command || refused.has(text)) return;
+			refused.add(text);
+			scan(text, 1, true, out);
+		},
+		derived() {
+			out.opaque ??= redact(command.trim());
 		},
 		limit: () => {
 			out.opaque ??= redact(command.trim());
@@ -1693,12 +1886,15 @@ function walk(command, out) {
 		},
 		leave: () => {
 		}
-	});
+	}, LIMITS, extended);
 }
 function commandCandidates(command) {
 	const out = { found: [], opaque: null };
-	scan(command, 0, false, out);
-	walk(command, out);
+	const rest = withoutInertText(command);
+	if (rest !== null) out.found.push({ text: command.trim(), source: redact(command.trim()) });
+	scan(rest ?? command, 0, false, out);
+	walk(command, out, false);
+	walk(command, out, true);
 	return out;
 }
 
@@ -1861,7 +2057,7 @@ function isDisposableOrInside(target, roots, probe = pathProbe()) {
 
 // src/pretool/destructive-guard.ts
 var PROD_ENV = /(?:^|\/)(?:\.env(?:\.[\w-]+)*\.(?:prod|production)(?:\.local)?|(?:prod|production)\.env)$/i;
-var plain3 = (text) => text.replaceAll(LITERAL_DOLLAR, "$");
+var plain2 = (text) => text.replaceAll(LITERAL_DOLLAR, "$");
 var deny = (what) => ({
 	decision: "deny",
 	reason: `${what}. It has no undo. If you mean it, run it yourself in a terminal.`
@@ -1973,7 +2169,7 @@ function judgeCommand(command, scope, depth = 0) {
 		asked ??= verdict;
 		const shell = programOf(seg.words);
 		if (depth < 2 && SHELLS.has(shell.program) && readsScriptFromStdin(shell.args)) {
-			for (const text of [...seg.heredocBodies, ...seg.hereStrings.map(plain3)]) {
+			for (const text of [...seg.heredocBodies, ...seg.hereStrings.map(plain2)]) {
 				const inner = judgeCommand(text, { ...scope }, depth + 1);
 				if (inner?.decision === "deny") return inner;
 				asked ??= inner;
@@ -1997,7 +2193,7 @@ function namedIn(text) {
 	return null;
 }
 var ARG_COST_OF_A_CALL = 64;
-function judgeRuns(command, scope) {
+function judgeRuns(command, scope, extended) {
 	let denied = null;
 	let asked = null;
 	const note = (verdict) => {
@@ -2026,7 +2222,7 @@ function judgeRuns(command, scope) {
 		leave() {
 			Object.assign(walked, outer.pop() ?? { cwd: null, lost: false });
 		}
-	});
+	}, LIMITS, extended);
 	return denied ?? asked;
 }
 function destructiveGuard(input, ctx = NOOP_CTX) {
@@ -2038,8 +2234,9 @@ function destructiveGuard(input, ctx = NOOP_CTX) {
 		const command = input.tool_input.command || "";
 		const probe = pathProbe();
 		verdict = judgeCommand(command, { cwd, roots, probe });
-		if (verdict?.decision !== "deny") {
-			const read = judgeRuns(command, { cwd, roots, probe });
+		for (const extended of canExtend(command) ? [false, true] : [false]) {
+			if (verdict?.decision === "deny") break;
+			const read = judgeRuns(command, { cwd, roots, probe }, extended);
 			if (read?.decision === "deny" || verdict === null) verdict = read;
 		}
 	} else if (input.tool_name === "Write" || input.tool_name === "Edit") {
@@ -2147,7 +2344,6 @@ var PEM_HEADER = /-{5}BEGIN\s{1,8}(?:(?:RSA|DSA|EC|OPENSSH|PGP)\s{1,8})?PRIVATE 
 var DOCS = /* @__PURE__ */ new Set([".md", ".txt", ".rst", ".adoc"]);
 var knownKey = (text) => WRITE_SECRET_PATTERNS.find((p) => p.regex.test(text))?.name ?? GUARD_SECRET_PATTERNS.find((p) => new RegExp(p.re.source, p.re.flags.replace("g", "")).test(text))?.name ?? null;
 var PRINTERS = /* @__PURE__ */ new Set(["cat", "tee", "base64", "xxd", "od", "hexdump", "rev", "tac"]);
-var plain4 = (text) => text.replaceAll(LITERAL_DOLLAR, "$");
 var SCREEN2 = /* @__PURE__ */ new Set(["/dev/stderr", "/dev/stdout", "/dev/tty", "/dev/fd/1", "/dev/fd/2"]);
 var SCREEN_FDS = /* @__PURE__ */ new Set(["1", "2"]);
 var hidden = (writes) => writes.some((w) => !SCREEN2.has(w));
@@ -2171,7 +2367,7 @@ function judgeCommand2(command, depth = 0) {
 		}
 		if (!segmentOnScreen(segments, at)) continue;
 		if (depth < 2 && SHELLS.has(program) && readsScriptFromStdin(args)) {
-			for (const text of [...seg.heredocBodies, ...seg.hereStrings.map(plain4)]) {
+			for (const text of [...seg.heredocBodies, ...seg.hereStrings.map(asWritten)]) {
 				const found = judgeCommand2(text, depth + 1);
 				if (found) return found;
 			}
@@ -2193,13 +2389,13 @@ function onScreen(writes, output) {
 	for (const next of output.into()) if (!PRINTERS.has(next)) return false;
 	return true;
 }
-function judgeRun2({ program, args, writes, output }) {
+function judgeRun2({ program, args, writes, output, here }) {
 	const prints = program === "echo" || program === "printf";
 	if (prints) {
 		const key = knownKey(args.join(" "));
 		if (key) return `A literal ${key} is being echoed`;
 	}
-	const printed = prints ? args.flatMap(variablesIn) : program === "printenv" ? args : [];
+	const printed = prints ? args.flatMap(variablesIn) : program === "printenv" ? args : PRINTERS.has(program) ? here.flatMap(variablesIn) : [];
 	const name = printed.find((v) => SECRET_VAR.test(v));
 	return name && onScreen(writes, output) ? printsSecret(name) : null;
 }
@@ -2217,22 +2413,32 @@ function scriptsIn(words) {
 	if (program === "su" || program === "runuser") return [args[at + 1] ?? ""];
 	return program === "find" || program === "xargs" ? scriptsIn(args.slice(at)) : [];
 }
-function judgeRefused(text, limits, depth) {
+function judgeRefused(text, limits, depth, extended) {
 	const segments = depth < MAX_NEST ? readCommand(text) : null;
 	if (!segments) return UNREAD;
 	const end = limits.now() + limits.deadline;
+	const { charge } = meter(limits);
 	for (const [at, seg] of segments.entries()) {
 		if (!segmentOnScreen(segments, at)) continue;
 		const source = text.slice(seg.start, seg.end);
 		const part = segments.length > 1 && source.trim() !== text.trim();
-		for (const script of part ? [source] : scriptsIn(seg.words).map(plain4)) {
-			const found = judgeRuns2(script, until(limits, end), depth + 1, part);
+		let scripts = part ? [source] : scriptsIn(seg.words).map(asWritten);
+		if (extended && !part) {
+			try {
+				scripts = scriptsIn(seg.words).flatMap((script) => readings(script, charge));
+			} catch (error) {
+				if (!(error instanceof Stop)) throw error;
+				return UNREAD;
+			}
+		}
+		for (const script of scripts) {
+			const found = judgeRuns2(script, until(limits, end), depth + 1, part, extended);
 			if (found) return found.reason;
 		}
 	}
 	return null;
 }
-function judgeRuns2(command, limits = LIMITS, depth = 0, judgedTop = true) {
+function judgeRuns2(command, limits = LIMITS, depth = 0, judgedTop = true, extended = false) {
 	const found = {};
 	const end = limits.now() + limits.deadline;
 	walkRuns(
@@ -2243,7 +2449,7 @@ function judgeRuns2(command, limits = LIMITS, depth = 0, judgedTop = true) {
 			},
 			unreadable(text, output) {
 				if (found.denied || !onScreen([], output)) return;
-				found.asked ??= (judgedTop && text === command ? null : judgeCommand2(text)) ?? judgeRefused(text, until(limits, end), depth);
+				found.asked ??= (judgedTop && text === command ? null : judgeCommand2(text)) ?? judgeRefused(text, until(limits, end), depth, extended);
 			},
 			limit: () => found.asked ??= UNREAD,
 			enter() {
@@ -2251,7 +2457,8 @@ function judgeRuns2(command, limits = LIMITS, depth = 0, judgedTop = true) {
 			leave() {
 			}
 		},
-		limits
+		limits,
+		extended
 	);
 	const { denied, asked } = found;
 	if (denied) return { decision: "deny", reason: denied };
@@ -2262,7 +2469,11 @@ function secretGuard(input, ctx = NOOP_CTX) {
 	if (tool === "Bash") {
 		const command = input.tool_input.command || "";
 		const found = judgeCommand2(command);
-		const verdict = found ? { decision: "deny", reason: found } : judgeRuns2(command);
+		let verdict = found ? { decision: "deny", reason: found } : judgeRuns2(command);
+		if (verdict?.decision !== "deny" && canExtend(command)) {
+			const more = judgeRuns2(command, LIMITS, 0, true, true);
+			if (more?.decision === "deny" || !verdict) verdict = more;
+		}
 		if (!verdict) return outputSilentSuccess();
 		ctx.log("secret-guard", `${verdict.decision}: ${verdict.reason}`);
 		const advice = `${verdict.reason}. Check it exists with \`test -n "$NAME"\` instead.`;
@@ -3892,7 +4103,7 @@ var SHELL_NAMES = /* @__PURE__ */ new Set(["bash", "sh", "zsh", "dash", "ksh"]);
 var CD_OPTIONS = /* @__PURE__ */ new Set(["-L", "-P", "-e", "-@", "--"]);
 var DECLARE_WORDS = /* @__PURE__ */ new Set(["export", "declare", "typeset", "readonly", "local"]);
 var DYNAMIC = "";
-function baseName(word) {
+function baseName2(word) {
 	return word.slice(word.lastIndexOf("/") + 1);
 }
 function isDynamicWord(word) {
@@ -4502,7 +4713,7 @@ function nestedScripts(text) {
 		let sawEval = false;
 		let sawNpm = false;
 		for (let k = 0; k < words.length; k++) {
-			const name = baseName(words[k]);
+			const name = baseName2(words[k]);
 			if (SHELL_NAMES.has(name)) {
 				const last = Math.min(words.length, k + 1 + SHELL_OPTIONS_MAX);
 				let flag = -1;
@@ -4599,15 +4810,15 @@ function npmCiCandidateDirs(command, cwd, home = process.env.HOME ?? "", realpat
 }
 function readingsOf(command) {
 	if (lastReadings?.command === command) return lastReadings.readings;
-	const readings = readAllWays(command);
-	lastReadings = { command, readings };
-	return readings;
+	const readings2 = readAllWays(command);
+	lastReadings = { command, readings: readings2 };
+	return readings2;
 }
 var lastReadings;
 var MAY_BE_DYNAMIC = /[$`{]/;
 function readAllWays(command) {
 	if (command.length > PARSE_MAX_CHARS) throw new ParseBudgetExceeded();
-	const readings = [];
+	const readings2 = [];
 	const stack = [command];
 	const queued = new Set(stack);
 	let scripts = 0;
@@ -4625,7 +4836,7 @@ function readAllWays(command) {
 		work += text.length;
 		if (work > PARSE_MAX_READ_WORK) throw new ParseBudgetExceeded();
 		const bodies = substitutionBodies2(text, quotesLiteral);
-		readings.push(
+		readings2.push(
 			blankSubstitutions(text, false, quotesLiteral),
 			blankSubstitutions(text, true, quotesLiteral),
 			text,
@@ -4642,11 +4853,11 @@ function readAllWays(command) {
 			for (const body of heredocs.bodies) enqueue(body, text);
 		}
 	}
-	return readings;
+	return readings2;
 }
 function npmCiMentionDirs(command, cwd, home = process.env.HOME ?? "", realpath, isDirectory) {
 	const words = shellWord(command).split(/[\s;&|()`]+/).filter(Boolean);
-	const npmAt = words.findIndex((w) => baseName(w) === "npm");
+	const npmAt = words.findIndex((w) => baseName2(w) === "npm");
 	const mentioned = npmAt !== -1 && words.slice(npmAt + 1).some((w) => CLEAN_INSTALL.has(w));
 	if (!mentioned && !MAY_BE_DYNAMIC.test(command)) return [];
 	const scans = readingsOf(command).map((text) => scan2(text, cwd, home, realpath, isDirectory));
@@ -5029,7 +5240,7 @@ function scan2(command, cwd, home, realpath, isDirectory) {
 				start++;
 				continue;
 			}
-			const wrapper = baseName(w);
+			const wrapper = baseName2(w);
 			if (!WRAPPERS.has(wrapper)) break;
 			start++;
 			const valueOptions = WRAPPER_VALUE_OPTIONS[wrapper] ?? /* @__PURE__ */ new Set();
@@ -5056,7 +5267,7 @@ function scan2(command, cwd, home, realpath, isDirectory) {
 			tokensBase.map((t) => t.replaceAll(IFS_SENT, ""))
 		] : [tokensBase];
 		for (const tokens of tokenStreams) {
-			const commandIsNpm = tokens.length > 0 && baseName(tokens[0]) === "npm";
+			const commandIsNpm = tokens.length > 0 && baseName2(tokens[0]) === "npm";
 			const commandIsDynamic = tokens.length > 0 && isDynamicWord(tokens[0]);
 			if (!commandIsNpm && !commandIsDynamic) continue;
 			let prefix = null;
@@ -5172,7 +5383,7 @@ function npmCiSymlinkGuard(input, ctx = NOOP_CTX, deps = DEFAULT_DEPS) {
 		return decide(command, cwd, ctx, deps);
 	} catch (err) {
 		const words = shellWord(command).split(/[\s;&|()$`"']+/).filter(Boolean);
-		const npmAt = words.findIndex((w) => baseName(w) === "npm");
+		const npmAt = words.findIndex((w) => baseName2(w) === "npm");
 		if (npmAt === -1 || !words.slice(npmAt + 1).some((w) => CLEAN_INSTALL.has(w))) return outputSilentSuccess();
 		ctx.log(HOOK_NAME3, `asked: command too complex to read (${err instanceof ParseBudgetExceeded ? "work budget" : String(err)})`);
 		return outputAsk(
