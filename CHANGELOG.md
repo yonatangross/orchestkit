@@ -5,6 +5,53 @@ All notable changes to the OrchestKit Claude Code Plugin will be documented in t
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [12.2.0](https://github.com/yonatangross/orchestkit/compare/v12.1.0...v12.2.0) (2026-12-21)
+
+
+### Features
+
+* **hooks:** settle PreSkillShellCommand and PostCompact hook contract ([#5894](https://github.com/yonatangross/orchestkit/issues/5894)) ([f0ace16](https://github.com/yonatangross/orchestkit/commit/f0ace1690d12b6993ec3712997b42c308733713c))
+
+
+### Bug Fixes
+
+* **codex:** build a skills-only directory package ([#5907](https://github.com/yonatangross/orchestkit/issues/5907)) ([ad6d085](https://github.com/yonatangross/orchestkit/commit/ad6d0856488a337ede8850d3aa0ad7eeaf94eaea))
+* **conduct:** make lane completion an event and reconcile every run ([#5874](https://github.com/yonatangross/orchestkit/issues/5874)) ([7976377](https://github.com/yonatangross/orchestkit/commit/797637774f387e1063a871e2ef6b4a6336ca28f9))
+* **conduct:** read every lane on the host before reporting it ([#5897](https://github.com/yonatangross/orchestkit/issues/5897)) ([278cb59](https://github.com/yonatangross/orchestkit/commit/278cb5964a7d9ea43888df2465ca0a773525b1d0))
+* **conduct:** replace only ended lanes and run every review leg ([#5899](https://github.com/yonatangross/orchestkit/issues/5899)) ([190d1bb](https://github.com/yonatangross/orchestkit/commit/190d1bb54211db6d9055fe898e2830ae52988638))
+* **cursor:** package the listing and preserve Claude mirror documents ([#5913](https://github.com/yonatangross/orchestkit/issues/5913)) ([9fedb4f](https://github.com/yonatangross/orchestkit/commit/9fedb4fb5be0aaa024832c9aefddb8a773cd8e48))
+* **docs-site:** readable MCP tool titles, public logos, Cursor install steps ([#5919](https://github.com/yonatangross/orchestkit/issues/5919)) ([c3d77c0](https://github.com/yonatangross/orchestkit/commit/c3d77c0dd7929753505932eedef9907f72b7d1ae))
+* **docs-site:** redirect retired URLs, trim long titles [deploy] ([#5901](https://github.com/yonatangross/orchestkit/issues/5901)) ([9978787](https://github.com/yonatangross/orchestkit/commit/99787870d1fa54435a584aa70c802257133ce80c))
+* **hooks:** close the shell shapes the guards miss or over-hold ([#5896](https://github.com/yonatangross/orchestkit/issues/5896)) ([8b35a2c](https://github.com/yonatangross/orchestkit/commit/8b35a2ced1ec9b6bcf986b806505d866d2d49823))
+* **skills:** pin commands that download and run packages ([#5908](https://github.com/yonatangross/orchestkit/issues/5908)) ([72f574e](https://github.com/yonatangross/orchestkit/commit/72f574e3c2d40c4581d2cfe233a65642d70d8644))
+* **skills:** refresh vendor guidance and model examples ([#5915](https://github.com/yonatangross/orchestkit/issues/5915)) ([b8f828d](https://github.com/yonatangross/orchestkit/commit/b8f828d4561f94c8b02f15e5387f9d97a8d7ffc8))
+
+
+### Miscellaneous
+
+* **cc:** bump support floor 2.1.345 → 2.1.350 ([#5867](https://github.com/yonatangross/orchestkit/issues/5867)) ([d57afdc](https://github.com/yonatangross/orchestkit/commit/d57afdcc79746fc46f6e0d9232fddb29cd324d11))
+* **deps:** Update dependency @biomejs/biome to ^2.6.10 ([#5902](https://github.com/yonatangross/orchestkit/issues/5902)) ([ad8b530](https://github.com/yonatangross/orchestkit/commit/ad8b530c0e2b98bd7f0628abe48d31ff46b2ad89))
+* **deps:** Update dependency @lottiefiles/react-lottie-player to ^3.6.0 ([#5910](https://github.com/yonatangross/orchestkit/issues/5910)) ([8825d75](https://github.com/yonatangross/orchestkit/commit/8825d75805c38e7c330f159d7821adb2473f2446))
+* **deps:** Update dependency @rive-app/react-canvas to ^4.42.0 ([#5911](https://github.com/yonatangross/orchestkit/issues/5911)) ([e35585d](https://github.com/yonatangross/orchestkit/commit/e35585d8e6244a479f3846874fdcf74ba8a5b05c))
+* **deps:** Update dependency @sanity/client to ^8.18.0 ([#5912](https://github.com/yonatangross/orchestkit/issues/5912)) ([3e2b94d](https://github.com/yonatangross/orchestkit/commit/3e2b94d245dce59ec091d2d2500cd6052512067c))
+* **deps:** Update dependency @types/node to ^24.19.4 ([#5914](https://github.com/yonatangross/orchestkit/issues/5914)) ([fa47977](https://github.com/yonatangross/orchestkit/commit/fa4797748e316cc63a9e1f05a51ddfa301dcea96))
+* **deps:** Update dependency @types/web to v0.0.368 ([#5903](https://github.com/yonatangross/orchestkit/issues/5903)) ([cdd0217](https://github.com/yonatangross/orchestkit/commit/cdd0217a872d48f367cf6d77734c0594a3dea067))
+* **deps:** Update dependency express to ^5.3.0 ([#5920](https://github.com/yonatangross/orchestkit/issues/5920)) ([de79236](https://github.com/yonatangross/orchestkit/commit/de7923644a2d942588a0778a8cb0a1a99344ff58))
+* **deps:** Update dependency prettier to v3.10.2 ([#5905](https://github.com/yonatangross/orchestkit/issues/5905)) ([f115edd](https://github.com/yonatangross/orchestkit/commit/f115eddb243de5ad31e977ba0f495b0e61a85a6c))
+* **deps:** Update docs-site minor and patch ([#5906](https://github.com/yonatangross/orchestkit/issues/5906)) ([d2366d1](https://github.com/yonatangross/orchestkit/commit/d2366d16808c5e881832cbdc9e42166b8a6cf7c9))
+* **deps:** Update remotion to v4.0.548 ([#5909](https://github.com/yonatangross/orchestkit/issues/5909)) ([acd460d](https://github.com/yonatangross/orchestkit/commit/acd460d0253c4ca9fc0d8f80b4dc8d0701c4e449))
+* **traffic:** traffic snapshot week of 2026-12-14 ([#5923](https://github.com/yonatangross/orchestkit/issues/5923)) [deploy] ([6eec598](https://github.com/yonatangross/orchestkit/commit/6eec598bfdca43de2a19e3557bbb863a739488b3))
+
+
+### Documentation
+
+* **cc:** correct notes the 2.1.350 floor made stale ([#5895](https://github.com/yonatangross/orchestkit/issues/5895)) ([321ced3](https://github.com/yonatangross/orchestkit/commit/321ced3067815ce7f43a073adad1c9a6ff277619))
+
+
+### CI/CD
+
+* Bump actions/setup-node ([#5918](https://github.com/yonatangross/orchestkit/issues/5918)) ([4938051](https://github.com/yonatangross/orchestkit/commit/4938051746f36074f5af01bbe8ff9cf49e850b1e))
+
 ## [12.1.0](https://github.com/yonatangross/orchestkit/compare/v12.0.0...v12.1.0) (2026-12-20)
 
 
