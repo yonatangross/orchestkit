@@ -27,6 +27,10 @@
       "Read",
       "Write"
     ],
+    "websiteURL": "https://orchestkit.dev",
+    "supportURL": "https://github.com/yonatangross/orchestkit/issues",
+    "privacyPolicyURL": "https://orchestkit.dev/privacy",
+    "termsOfServiceURL": "https://orchestkit.dev/terms",
     "defaultPrompt": "Use $ork-brainstorm to compare approaches before I implement a change.",
     "logo": "./assets/logo.png",
     "composerIcon": "./assets/logo.png"

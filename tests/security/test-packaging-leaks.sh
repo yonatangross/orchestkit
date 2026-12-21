@@ -144,7 +144,8 @@ FILES_WITH_EXT=$(echo "$TRACKED_LIST" | grep -E '\.[^/]+$' || true)
 UNEXPECTED=$(echo "$FILES_WITH_EXT" | grep -v -E "$ALLOWED_REGEX" | grep -v -E '/hooks/dist/[^/]+\.sql$' | grep -v -E '/\.cursor-plugin/rules/[^/]+\.mdc$' | sed '/^$/d' || true)
 # The Claude listing uses .claude-plugin/icon.png, the Claude
 # plugin directory listing icon, named by `icon` in plugin.json and copied from
-# design/plugin-icon/ by build-plugins.sh.
+# design/plugin-icon/ by build-plugins.sh. The one Codex logo is handled below.
+# Any other image in plugins/ still fails.
 UNEXPECTED=$(printf '%s\n' "$UNEXPECTED" | sed -E '/^plugins\/[^/]+\/\.claude-plugin\/icon\.png$/d; /^$/d')
 
 # Allow the Codex listing asset only when it matches the public brand file.

@@ -9,6 +9,14 @@ from zipfile import ZipFile, ZipInfo
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "src/codex/ork-codex"
 MANIFEST = ".codex-plugin/plugin.json"
+LEAVES = ("SKILL.md", "agents/openai.yaml")
+
+
+def check_skill_files(folder: Path) -> None:
+    """Stop when a skill holds a file the package would silently leave out."""
+    found = {p.relative_to(folder).as_posix() for p in folder.rglob("*") if not p.is_dir()}
+    if found != set(LEAVES):
+        raise SystemExit(f"{folder.name}: files differ from the package list: {sorted(found ^ set(LEAVES))}")
 
 
 def build(output: Path) -> None:
@@ -26,7 +34,8 @@ def build(output: Path) -> None:
     }
     catalog = json.loads((ROOT / "manifests/codex/ork-codex.json").read_text())
     for skill in catalog["skills"]:
-        for leaf in ("SKILL.md", "agents/openai.yaml"):
+        check_skill_files(SOURCE / "skills" / skill)
+        for leaf in LEAVES:
             path = f"skills/{skill}/{leaf}"
             files[path] = (SOURCE / path).read_bytes()
 
