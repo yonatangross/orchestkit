@@ -394,17 +394,9 @@ jobs:
 
       - name: Install Claude Code CLI
         run: |
-          # Pinned to the mod API version (2.1.300), not the supported floor
-          # used by plugin-validation.yml: hooks modules registered on newer
-          # events (session.start) only validate on newer CLIs, and users'
-          # installs auto-update, so the gate should match what runs in
-          # production. Disable install scripts for supply chain protection.
-          # plugin-validation.yml uses the same protection. Fetch the binary next.
-          npm_config_ignore_scripts=true npm install -g @anthropic-ai/claude-code@2.1.300 2>/dev/null || true
-          INSTALL_CJS="$(npm root -g)/@anthropic-ai/claude-code/install.cjs"
-          if [ -f "$INSTALL_CJS" ]; then
-            node "$INSTALL_CJS" 2>/dev/null || true
-          fi
+          CC_FLOOR=$(jq -er '.supported_floor' shared/cc-support.json)
+          npm install -g "@anthropic-ai/claude-code@${CC_FLOOR}" --ignore-scripts
+          node "$(npm root -g)/@anthropic-ai/claude-code/install.cjs"
           command -v claude >/dev/null || { echo "::error::claude CLI not available"; exit 1; }
 
       - name: Validate, typecheck and test every mod

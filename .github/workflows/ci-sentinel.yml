@@ -108,7 +108,8 @@ jobs:
           SENTINEL_CC_MIN="2.1.295"
           CC_FLOOR=$(jq -er '.supported_floor' shared/cc-support.json)
           CC_PIN=$(printf '%s\n%s\n' "$CC_FLOOR" "$SENTINEL_CC_MIN" | sort -V | tail -n 1)
-          npm install -g "@anthropic-ai/claude-code@${CC_PIN}"
+          npm install -g "@anthropic-ai/claude-code@${CC_PIN}" --ignore-scripts
+          node "$(npm root -g)/@anthropic-ai/claude-code/install.cjs"
           claude --version
 
       - name: Verify Claude auth (OAuth 401 canary)
