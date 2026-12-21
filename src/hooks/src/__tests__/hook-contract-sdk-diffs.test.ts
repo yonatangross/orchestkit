@@ -10,7 +10,7 @@
  *                           and updatedInput. Live run: deny blocks, allow adds
  *                           nothing, updatedInput is turned into a deny and never
  *                           applied. ork now lists the two decision keys and
- *                           leaves updatedInput out.
+ *                           leaves updatedInput out (a reviewed exclusion).
  *   3. PostToolUseFailure   ork's KEY_EVENTS lists updatedToolOutput; SDK types do
  *                           not. Live run: Claude Code replaced the failed tool's
  *                           result. Kept as a KEY_EVENTS reviewed exception.
@@ -31,6 +31,8 @@
  * envelope that declares the PostCompact label now fails even when another
  * event fired.
  */
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, it, expect } from 'vitest';
 import { sanitizeOutput } from '../../bin/output-guard.mjs';
 import {
@@ -41,6 +43,7 @@ import {
   HOOK_EVENT_NAME_REVIEWED_EXCEPTIONS,
   KEY_EVENTS,
   KEY_EVENTS_REVIEWED_EXCEPTIONS,
+  KEY_EVENTS_REVIEWED_EXCLUSIONS,
 } from '../../bin/cc-output-keys.generated.mjs';
 
 type Out = { continue?: boolean; decision?: string; reason?: string; hookSpecificOutput?: Record<string, unknown> };
@@ -115,6 +118,42 @@ describe('difference 2: PreSkillShellCommand decision keys', () => {
   it('guard leaves the documented top-level block untouched', () => {
     const out = sanitizeOutput({ continue: true, decision: 'block', reason: 'r' }, 'PreSkillShellCommand') as Out;
     expect(out).toEqual({ continue: true, decision: 'block', reason: 'r' });
+  });
+});
+
+describe('KEY_EVENTS reviewed exclusions', () => {
+  // The module is hand-mirrored from the spec; read the spec's list so a sync
+  // that lands on one side only fails here.
+  const spec = readFileSync(join(__dirname, '../../../../spec/cc-output-keys.spec.yml'), 'utf8');
+  const block = /\nkey_events_reviewed_exclusions:\n((?: .*\n|\n)*)/.exec(spec)?.[1] ?? '';
+  const entries = block
+    .split(/^ {2}- /m)
+    .slice(1)
+    .map((entry) => Object.fromEntries([...entry.matchAll(/^ *(\w+): "?(.*?)"?$/gm)].map((m) => [m[1], m[2]])));
+
+  it('updatedInput on PreSkillShellCommand is excluded', () => {
+    expect(KEY_EVENTS_REVIEWED_EXCLUSIONS.get('updatedInput')?.has('PreSkillShellCommand')).toBe(true);
+  });
+
+  it('the module lists exactly the pairs the spec lists', () => {
+    const fromModule = [...KEY_EVENTS_REVIEWED_EXCLUSIONS].flatMap(([key, events]) =>
+      [...events].map((event) => `${key} @ ${event}`),
+    );
+    expect(entries.length).toBeGreaterThan(0);
+    expect(fromModule.sort()).toEqual(entries.map((e) => `${e.key} @ ${e.event}`).sort());
+  });
+
+  it('every spec entry carries a reason and evidence', () => {
+    for (const e of entries) {
+      expect(e.reason, `${e.key} @ ${e.event} reason`).toBeTruthy();
+      expect(e.evidence, `${e.key} @ ${e.event} evidence`).toBeTruthy();
+    }
+  });
+
+  it('no excluded pair is also in KEY_EVENTS', () => {
+    for (const [key, events] of KEY_EVENTS_REVIEWED_EXCLUSIONS) {
+      for (const event of events) expect(KEY_EVENTS.get(key)?.has(event) ?? false, `${key} on ${event}`).toBe(false);
+    }
   });
 });
 

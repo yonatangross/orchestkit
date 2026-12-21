@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Where the CC contract probe reads its evidence now</title>
+<meta name="description" content="The hook check reads the Agent SDK type declarations and the price check reads the pricing page. See how each disagreement is classified.">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101a23;color:#edf5fa;font:1rem/1.6 system-ui,sans-serif}
+main{max-width:50rem;margin:auto;padding:clamp(1rem,5vw,4rem) 1.2rem}
+h1{font-size:clamp(1.9rem,5vw,3rem);line-height:1.1;letter-spacing:-.035em;margin:.5em 0}
+h2,header{font:700 .8rem ui-monospace,monospace;letter-spacing:.12em;text-transform:uppercase;color:#8cdace}
+h2{margin:2.4rem 0 1rem}
+details{border:1px solid #385365;background:#192936;border-radius:.7rem;margin:.6rem 0;padding:0 1.1rem}
+summary{cursor:pointer;padding:1rem 0;font-weight:650}
+summary::marker,a{color:#91deff}
+summary:focus-visible{outline:2px solid #91deff}
+code{font: .95em ui-monospace,monospace;color:#ffda99}
+summary code{float:right;line-height:1.65}
+p{color:#c7d6e1;margin:0 0 1rem}
+@media(max-width:32rem){summary code{float:none;display:block;margin-left:1rem}}
+</style>
+</head>
+<body>
+<main>
+<header>OrchestKit / 19 Dec 2026 / CC contract probe</header>
+<h1>Where does the probe read the contract now?</h1>
+<p>Claude Code now ships its CLI as Bun bytecode, so the binary no longer holds the hook schema or the price catalog as text. Open a check to see its new source, then open a difference to see how the probe classifies it.</p>
+<h2>Sources</h2>
+<details open>
+<summary>Hook output keys <code>sdk.d.ts</code></summary>
+<p>The probe reads the type declarations of the Agent SDK release whose <code>claudeCodeVersion</code> equals the CLI under test. It fetches only that tarball. A small closed grammar reads the hook types. Any form it does not know gives exit 2, and so does a different version, an oversized download or a failed fetch. It also checks what a hook callback may return: a new output field or an event type outside the output union gives exit 2.</p>
+</details>
+<details>
+<summary>Model prices <code>pricing.md</code></summary>
+<p>The probe reads the pricing page as markdown and maps each display name to a model id through a committed table. The page has no version. A renamed column, a changed price format, a model price in some other table row, a large-prompt price with no base price, or zero comparisons gives exit 2. So does a model in our price list with no row on the page, unless a reviewed list says the page does not price it. A model the table does not know, or one we map but do not price, gives exit 3.</p>
+</details>
+<h2>Differences the SDK shows</h2>
+<p>All four are settled by live runs, so the check passes today. A new difference still fails it.</p>
+<details open>
+<summary>PreSkillShellCommand updatedInput <code>reviewed exclusion</code></summary>
+<p>The SDK declares the key, but a live run showed Claude Code turning it into a deny and never applying the rewrite. Our contract leaves it out on purpose and records the pair in KEY_EVENTS_REVIEWED_EXCLUSIONS. The probe prints it as reviewed. Any other SDK pair for a key we track still gives exit 1. Keys we do not track are printed, not judged. And a pair that is both listed and excluded gives exit 3.</p>
+</details>
+<details>
+<summary>PostToolUseFailure updatedToolOutput <code>reviewed exception</code></summary>
+<p>The SDK types omit the key here, but a live run showed Claude Code applying it. The pair sits in KEY_EVENTS_REVIEWED_EXCEPTIONS, so the probe prints it as reviewed. If the SDK later declares it, the probe marks the exception stale.</p>
+</details>
+<details>
+<summary>PreSkillShellCommand decision keys <code>agrees</code></summary>
+<p>permissionDecision and permissionDecisionReason are now in the contract. A live run showed that deny blocks the command and allow adds nothing.</p>
+</details>
+<details>
+<summary>SubagentStart and PostCompact <code>agrees</code></summary>
+<p>SubagentStart now carries additionalContext. PostCompact left the contract, because Claude Code rejects its envelope and the SDK has no variant for it.</p>
+</details>
+</main>
+</body>
+</html>

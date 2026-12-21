@@ -10,13 +10,18 @@
 #      is read as "needs a new evidence source", not "fix the regex";
 #   3. not print that cause on a binary that has no bytecode banner;
 #   4. still read a source-form binary even when a bytecode banner is present,
-#      with DRIFT (1) and UNKNOWN-TIER (3) winning over the bytecode message;
+#      with DRIFT (1) and UNKNOWN-TIER (3) winning over the bytecode message
+#      once at least one model was compared;
 #   5. (pricing) say which part was missing when only the tier table is
 #      readable, and exit 2, not 0, when nothing in the vocab was compared.
 #
 # Every fixture below is synthetic text written for this test, shaped like the
 # observed layout; no bytes are copied from the CC binary.
 set -euo pipefail
+
+# The bytecode messages belong to the binary evidence source, which is no
+# longer the default for either script.
+export CC_PROBE_SOURCE=binary
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 DERIVE="$REPO_ROOT/scripts/derive-cc-output-keys.mjs"
@@ -169,7 +174,8 @@ fi
 # the first vocab row. Modes:
 #   match    tier equals the vocab row            -> exit 0
 #   drift    tier input is off by one             -> exit 1 (DRIFT)
-#   unknown  catalog row names an undefined tier  -> exit 3 (UNKNOWN-TIER)
+#   unknown  one row matches, one names an undefined tier -> exit 3 (UNKNOWN-TIER)
+#   onlyunknown  the only row names an undefined tier     -> exit 2, nothing compared
 #   partial  tier table only, no catalog rows     -> exit 2, says the table WAS read
 #   nomatch  catalog row id not in the vocab      -> exit 2, nothing compared
 write_pricing_fixture() {
@@ -177,14 +183,17 @@ write_pricing_fixture() {
   node -e '
     const v = require(process.argv[1]);
     const mode = process.argv[2];
-    const [id, p] = Object.entries(v.pricing)[0];
+    const [[id, p], [second]] = Object.entries(v.pricing);
     const input = mode === "drift" ? p.input_per_mtok + 1 : p.input_per_mtok;
     const t = `tier_fixture:{input:${input},output:${p.output_per_mtok},cache_write_5m:${p.cache_write_per_mtok},cache_write_1h:1,cache_read:${p.cache_read_per_mtok},web_search:0.01}`;
     const rowId = mode === "nomatch" ? "claude-fixture-not-in-vocab" : id;
-    const tier = mode === "unknown" ? "tier_not_defined" : "tier_fixture";
+    const tier = mode === "onlyunknown" ? "tier_not_defined" : "tier_fixture";
     let out = "// @bun @bytecode\n" + `pricing_tiers:{${t}}}\n`;
     if (mode !== "partial") {
       out += `{id:"${rowId}",provider_ids:{first_party:"${rowId}"},pricing:"${tier}"}\n`;
+    }
+    if (mode === "unknown") {
+      out += `{id:"${second}",provider_ids:{first_party:"${second}"},pricing:"tier_not_defined"}\n`;
     }
     process.stdout.write(out);
   ' "$VOCAB" "$mode" > "$path"
@@ -213,6 +222,13 @@ grep -q "$REASON" "$out" && bad "drift fixture printed the bytecode cause" || ok
 expect_pricing unknown 3 'UNKNOWN-TIER:' "banner + row naming an undefined tier: UNKNOWN-TIER (exit 3) wins"
 out="$LAST_OUT"
 grep -q "$REASON" "$out" && bad "unknown-tier fixture printed the bytecode cause" || ok "unknown-tier fixture: no bytecode cause"
+expect_pricing onlyunknown 2 'Refusing to report OK from zero' "only row names an undefined tier: nothing compared, exit 2 over UNKNOWN-TIER"
+home="$FIX/home-onlyunknown-report"
+mkdir -p "$home/.local/share/claude/versions"
+write_pricing_fixture onlyunknown "$home/.local/share/claude/versions/9.9.9"
+rc=0
+( cd "$REPO_ROOT" && HOME="$home" node "$PRICING" >"$FIX/p-onlyunknown-report.out" 2>&1 ) || rc=$?
+if [[ "$rc" -eq 2 ]]; then ok "the same in report mode: exit 2"; else bad "only undefined tier in report mode: exit $rc, want 2"; fi
 expect_pricing partial 2 'table was read (1 tier(s))' "banner + tier table, no catalog rows: exit 2, says the table was read"
 out="$LAST_OUT"
 partial_note='  The binary carries a Bun bytecode module ("// @bun @bytecode") and no source-form catalog rows.'
@@ -226,6 +242,27 @@ fi
 expect_pricing nomatch 2 'nothing was compared' "table + rows, no vocab model matched: exit 2, never OK"
 out="$LAST_OUT"
 grep -q '^OK:' "$out" && bad "nomatch fixture printed OK" || ok "nomatch fixture: no OK line"
+
+# Report mode is not a way round rule 1: blind is exit 2 there too.
+rc=0
+( cd "$REPO_ROOT" && HOME="$FIX/home-empty" CC_OUTPUT_KEYS_BINARY="$FIX/bytecode-only" \
+    node "$DERIVE" >"$FIX/report-blind.out" 2>&1 ) || rc=$?
+if [[ "$rc" -eq 2 ]] && grep -q "$REASON" "$FIX/report-blind.out"; then
+  ok "derive report mode on a bytecode-only binary exits 2"
+else
+  bad "derive report mode exited $rc (want 2)"
+fi
+
+# Report mode still compares: it prints the finding and does not fail on it.
+printf '%s\n' 'hookSpecificOutput fixture' '({hookEventName:R("PlantedEvent")})' > "$FIX/planted"
+rc=0
+( cd "$REPO_ROOT" && HOME="$FIX/home-empty" CC_OUTPUT_KEYS_BINARY="$FIX/planted" \
+    node "$DERIVE" >"$FIX/report-planted.out" 2>&1 ) || rc=$?
+if [[ "$rc" -eq 0 ]] && grep -q '^DRIFT \[EVENTS_WITH_HOOK_EVENT_NAME' "$FIX/report-planted.out" && grep -qx '  PlantedEvent' "$FIX/report-planted.out" && ! grep -q '^OK:' "$FIX/report-planted.out"; then
+  ok "derive report mode on a readable binary prints DRIFT and exits 0"
+else
+  bad "derive report mode on a planted event: exit $rc, want 0 with a DRIFT line"; sed 's/^/    /' "$FIX/report-planted.out"
+fi
 
 echo
 echo "cc-probe bytecode-only: $pass passed, $fail failed"

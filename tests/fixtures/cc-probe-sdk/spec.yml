@@ -1,0 +1,3 @@
+# Synthetic stand-in for spec/cc-output-keys.spec.yml. The derive script only
+# requires it to exist with non-comment content in check mode.
+fixture: cc-probe-sdk
