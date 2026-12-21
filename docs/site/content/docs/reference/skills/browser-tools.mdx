@@ -119,7 +119,7 @@ agent-browser get text body                    # Prefer targeted ref extraction
 
 # Network & State
 agent-browser network route "http://internal-api/*" --body '{}'  # Never mock internal APIs
-agent-browser cookies set token "$SECRET" --url https://prod.com # Never set prod cookies
+# Never set production cookies, even with a token from the environment.
 
 # Deprecated / removed
 agent-browser --full screenshot                # BREAKING: --full is now command-level

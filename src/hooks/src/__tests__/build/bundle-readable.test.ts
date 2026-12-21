@@ -37,6 +37,9 @@ describe('shipped hook bundles are readable and under 256 KiB', () => {
         expect(map.sources.filter(path => path.includes('/unbash/')), b).toEqual([]);
         expect(code.includes('unbash'), b).toBe(false);
         expect(size, `${b} is ${size} bytes`).toBeLessThan(LIMIT);
+        // Raw shell parser markers make a text bundle look binary to file readers.
+        const controls = [...code].filter(c => c < ' ' && !'\t\n\r'.includes(c));
+        expect(controls, b).toEqual([]);
         const lines = code.split('\n');
         const longest = Math.max(...lines.map((l) => l.length));
         // Minified esbuild output puts whole modules on one line; readable output does not.
