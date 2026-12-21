@@ -76,7 +76,7 @@ Always format BEFORE making logical changes:
 
 ```bash
 # Step 1: Format first (separate commit)
-npx prettier --write src/
+npx --no-install prettier --write src/
 git add -A
 git commit -m "style: Format files with prettier"
 

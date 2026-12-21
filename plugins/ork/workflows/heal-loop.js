@@ -21,7 +21,7 @@
 // and reverts any that rewrites an expected value; the prompt text alone is not the gate.
 //
 // Run it via the Workflow tool:
-//   Workflow({ scriptPath: "<this file>", args: { testCommand: "npx vitest run tests/unit/", tier: "unit" } })
+//   Workflow({ scriptPath: "<this file>", args: { testCommand: "npx --no-install vitest run tests/unit/", tier: "unit" } })
 //
 // Workflow runtime notes: no fs/process in the SCRIPT body; Date.now(), Math.random()
 // and argless new Date() are FORBIDDEN (they break resume). Spawned AGENTS run the

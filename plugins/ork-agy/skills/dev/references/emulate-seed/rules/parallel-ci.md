@@ -81,7 +81,7 @@ jobs:
       - name: Start emulate
         run: |
           PORT_OFFSET=$((4001 + ${{ matrix.shard }} * 100))
-          npx emulate --service github --port $PORT_OFFSET --seed .emulate/ci.yaml &
+          npx -y emulate@0.15.0 start --service github --port $PORT_OFFSET --seed .emulate/ci.yaml &
           echo "GITHUB_API_BASE=http://localhost:$PORT_OFFSET" >> $GITHUB_ENV
       - name: Wait for emulate
         run: sleep 2

@@ -22,10 +22,10 @@ mcp_config = Read(".mcp.json") or {"mcpServers": {}}
 # Also picks the stdio transport, which spawns one child process PER SESSION
 mcp_config["mcpServers"]["context7"] = {
     "command": "npx",
-    "args": ["-y", "@upstash/context7-mcp@latest"]
+    "args": ["-y", "@upstash/context7-mcp@4.0.2"]
 }
 Write(file_path=".mcp.json", content=json.dumps(mcp_config, indent=2))
-# If npx can't reach npm registry, this silently fails at runtime
+# If the launcher can't reach npm registry, this silently fails at runtime
 ```
 
 **Correct -- verify before configuring:**
@@ -54,7 +54,7 @@ local_check = Bash(command="which uvx 2>/dev/null && echo 'available' || echo 'm
 recommendations = []
 for server in recommended_mcps:
     if server["type"] == "http" and not hosted_reachable(server["url"]):
-        # The hosted endpoint never answered. npx stdio is the only sanctioned
+        # The hosted endpoint never answered. `npx` stdio is the only sanctioned
         # fallback, and only when npm itself is reachable. Anything else is
         # "skipped", never "ready".
         if server.get("stdio_fallback") and npm_available:
@@ -62,14 +62,14 @@ for server in recommended_mcps:
                 "server": server["name"],
                 "status": "ready",
                 "transport": "stdio",
-                "reason": f"hosted {server['url']} unreachable, falling back to npx stdio "
+                "reason": f"hosted {server['url']} unreachable, falling back to `npx` stdio "
                           f"(costs one child process per Claude Code session)"
             })
         else:
             recommendations.append({
                 "server": server["name"],
                 "status": "skipped",
-                "reason": f"hosted {server['url']} unreachable and no npx stdio fallback declared"
+                "reason": f"hosted {server['url']} unreachable and no `npx` stdio fallback declared"
             })
     elif server["type"] == "npx" and not npm_available:
         recommendations.append({
@@ -98,11 +98,11 @@ AskUserQuestion(questions=[{
 ```
 
 **Key rules:**
-- Prefer a hosted HTTP transport when upstream publishes one; fall back to npx stdio only
+- Prefer a hosted HTTP transport when upstream publishes one; fall back to `npx` stdio only
   when the hosted endpoint is unreachable. stdio costs one child process per Claude Code
   session, so the cost scales with how many sessions the user keeps open
 - The HTTPS probe must be READ by the decision, not merely run. A hosted server whose
-  endpoint failed the probe is `ready` only when a declared npx stdio fallback is usable;
+  endpoint failed the probe is `ready` only when a declared `npx` stdio fallback is usable;
   otherwise it is `skipped`. An unused probe result is the same bug as no probe at all
 - Run `npm ping` before configuring any npx-based MCP server
 - Check for required local binaries (uvx, docker) before configuring local MCP servers

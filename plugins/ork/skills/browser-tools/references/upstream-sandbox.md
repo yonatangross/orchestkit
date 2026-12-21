@@ -10,7 +10,7 @@ Run agent-browser + headless Chrome inside ephemeral Vercel Sandbox microVMs. A 
 ## Dependencies
 
 ```bash
-pnpm add @vercel/sandbox
+pnpm add @vercel/sandbox@5.4.1
 ```
 
 The sandbox VM needs system dependencies for Chromium plus agent-browser itself. Use sandbox snapshots (below) to pre-install everything for sub-second startup.
@@ -63,8 +63,8 @@ async function withBrowser<T>(
       "-c",
       `sudo dnf clean all 2>&1 && sudo dnf install -y --skip-broken ${CHROMIUM_SYSTEM_DEPS.join(" ")} 2>&1 && sudo ldconfig 2>&1`,
     ]);
-    await sandbox.runCommand("npm", ["install", "-g", "agent-browser"]);
-    await sandbox.runCommand("npx", ["agent-browser", "install"]);
+    await sandbox.runCommand("npm", ["install", "-g", "agent-browser@0.45.1"]);
+    await sandbox.runCommand("agent-browser", ["install"]);
   }
 
   try {
@@ -196,8 +196,8 @@ async function createSnapshot(): Promise<string> {
     "-c",
     `sudo dnf clean all 2>&1 && sudo dnf install -y --skip-broken ${CHROMIUM_SYSTEM_DEPS.join(" ")} 2>&1 && sudo ldconfig 2>&1`,
   ]);
-  await sandbox.runCommand("npm", ["install", "-g", "agent-browser"]);
-  await sandbox.runCommand("npx", ["agent-browser", "install"]);
+  await sandbox.runCommand("npm", ["install", "-g", "agent-browser@0.45.1"]);
+  await sandbox.runCommand("agent-browser", ["install"]);
 
   const snapshot = await sandbox.snapshot();
   return snapshot.snapshotId;
@@ -213,7 +213,7 @@ AGENT_BROWSER_SNAPSHOT_ID=snap_xxxxxxxxxxxx
 A helper script is available in the demo app:
 
 ```bash
-npx tsx examples/environments/scripts/create-snapshot.ts
+npx -y tsx@4.23.16 examples/environments/scripts/create-snapshot.ts
 ```
 
 Recommended for any production deployment using the Sandbox pattern.

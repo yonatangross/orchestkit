@@ -30,7 +30,7 @@ invocation_hooks:
 
 Analyze git changes, generate targeted test plans, and execute them via AI-driven browser automation.
 
-> **Note:** If `disableSkillShellExecution` is enabled, the agent-browser install check won't run. Verify it's installed: `npx agent-browser --version`.
+> **Note:** If `disableSkillShellExecution` is enabled, the agent-browser install check won't run. Verify it's installed: `agent-browser --version`.
 
 ```bash
 expect                              # Auto-detect changes, test affected pages
@@ -82,7 +82,7 @@ if '-y' in raw.split():
 
 ```python
 # Verify agent-browser is available (Rust-native, no Playwright)
-Bash("command -v agent-browser || npx agent-browser --version")
+Bash("agent-browser --version")
 # If missing: "Install agent-browser: npm i -g agent-browser"
 
 # Load agent-browser's version-matched workflow guide (ships with the CLI).

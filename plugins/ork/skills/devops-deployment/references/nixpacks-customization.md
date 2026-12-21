@@ -36,7 +36,7 @@ cmds = ["npm ci --production=false"]
 
 [phases.build]
 cmds = [
-  "npx prisma generate",
+  "npx --no-install prisma generate",
   "npm run build"
 ]
 dependsOn = ["install"]

@@ -11,9 +11,9 @@ tags: playwright, ai-agents, self-healing, test-generation, automation
 ## Initialize AI Agents
 
 ```bash
-npx playwright init-agents --loop=claude    # For Claude Code
-npx playwright init-agents --loop=vscode    # For VS Code (v1.105+)
-npx playwright init-agents --loop=opencode  # For OpenCode
+npx --no-install playwright init-agents --loop=claude    # For Claude Code
+npx --no-install playwright init-agents --loop=vscode    # For VS Code (v1.105+)
+npx --no-install playwright init-agents --loop=opencode  # For OpenCode
 ```
 
 ## Generated Structure
@@ -49,7 +49,7 @@ npx playwright init-agents --loop=opencode  # For OpenCode
   "mcpServers": {
     "playwright": {
       "command": "npx",
-      "args": ["-y", "@playwright/mcp@latest"]
+      "args": ["-y", "@playwright/mcp@0.0.88"]
     }
   }
 }
@@ -59,7 +59,7 @@ npx playwright init-agents --loop=opencode  # For OpenCode
 ```typescript
 // Missing tests/seed.spec.ts
 // AI agents have no example to understand app structure
-npx playwright init-agents --loop=claude
+npx --no-install playwright init-agents --loop=claude
 ```
 
 **Correct — Seed file teaches agents app patterns:**

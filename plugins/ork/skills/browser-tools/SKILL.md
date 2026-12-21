@@ -55,7 +55,7 @@ These topics belong to the vendor. Read them at the source; do not copy them bac
 
 ## Local Dev URLs
 
-Use **Portless** (`npm i -g portless`) for stable local dev URLs instead of guessing ports. When Portless is running, navigate to `myapp.localhost` instead of `localhost:3000`. Nothing in OrchestKit blocks local URLs. If the operator turned on the sandbox network allow list, the local host names must be in `allowedDomains`.
+Use **Portless** (see `rules/browser-portless-local-dev.md` for installation) for stable local dev URLs instead of guessing ports. When Portless is running, navigate to `myapp.localhost` instead of `localhost:3000`. Nothing in OrchestKit blocks local URLs. If the operator turned on the sandbox network allow list, the local host names must be in `allowedDomains`.
 
 ```bash
 # With Portless: stable, named URLs

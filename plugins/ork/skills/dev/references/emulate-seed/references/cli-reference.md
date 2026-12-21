@@ -10,22 +10,22 @@ Start emulate services.
 
 ```bash
 # Start all services with defaults
-npx emulate
+npx -y emulate@0.15.0 start
 
 # Specific services
-npx emulate --service github
-npx emulate --service github,vercel
-npx emulate --service github,vercel,google
+npx -y emulate@0.15.0 start --service github
+npx -y emulate@0.15.0 start --service github,vercel
+npx -y emulate@0.15.0 start --service github,vercel,google
 
 # With seed data
-npx emulate --seed ./emulate.config.yaml
-npx emulate --service github --seed .emulate/dev.yaml
+npx -y emulate@0.15.0 start --seed ./emulate.config.yaml
+npx -y emulate@0.15.0 start --service github --seed .emulate/dev.yaml
 
 # Custom port (overrides default for first service)
-npx emulate --service github --port 5001
+npx -y emulate@0.15.0 start --service github --port 5001
 
 # Combine flags
-npx emulate --service github,vercel --port 3000 --seed ./config.yaml
+npx -y emulate@0.15.0 start --service github,vercel --port 3000 --seed ./config.yaml
 ```
 
 ### `emulate init`
@@ -34,13 +34,13 @@ Generate a starter seed config.
 
 ```bash
 # Generate config for GitHub
-npx emulate init --service github
+npx -y emulate@0.15.0 init --service github
 
 # Generate config for all services
-npx emulate init
+npx -y emulate@0.15.0 init
 
 # Output to specific file
-npx emulate init --service github > .emulate/github.yaml
+npx -y emulate@0.15.0 init --service github > .emulate/github.yaml
 ```
 
 ### `emulate list`
@@ -48,7 +48,7 @@ npx emulate init --service github > .emulate/github.yaml
 List available services and their default ports.
 
 ```bash
-npx emulate list
+npx -y emulate@0.15.0 list
 # github   :4001
 # vercel   :4000
 # google   :4002
@@ -77,7 +77,7 @@ When no `--port` is specified:
 When `--port` is specified with multiple services, ports increment from the given base:
 
 ```bash
-npx emulate --service github,vercel --port 3000
+npx -y emulate@0.15.0 start --service github,vercel --port 3000
 # github -> :3000
 # vercel -> :3001
 ```

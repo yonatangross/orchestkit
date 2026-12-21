@@ -10,3 +10,4 @@ src/hooks/src/__tests__/helpers/home-guard-global-setup.ts | fails a vitest run 
 src/hooks/src/__tests__/home-guard.test.ts | proves the guard sees what it must and tolerates what it must
 src/hooks/vitest.setup.ts | points HOME at a temp dir for every hook test file
 src/hooks/vitest.config.ts | registers the global setup and the test include
+tests/ci/test-dist-package-pins.mjs | rejects floating package commands in Claude directory content

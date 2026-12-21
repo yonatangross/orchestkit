@@ -108,6 +108,8 @@ export function parseArgs(argv) {
 // never from the dist repo. tests/ci/test-release-dist-sync.mjs fails when a rule
 // matches a path that hooks.json or plugin.json names.
 export const DIST_EXCLUDE = [
+  { re: /^plugin\.json$/, why: 'Agent Plugins manifest. Claude Code uses .claude-plugin/plugin.json' },
+  { re: /^REMOVED\.md$/, why: 'generated migration history for marketplace users. No runtime entry reads it' },
   { re: /^\.cursor-plugin\//, why: "Cursor's manifest and rules; Cursor installs from orchestkit's plugins/ork (.cursor-plugin/marketplace.json)" },
   { re: /^\.claude-plugin\/(skill-indexes\/|agent-index\.md$)/, why: 'generated indexes for the eval suite; Claude Code reads neither' },
   { re: /^skills\/[^/]+\/(test-cases|metadata)\.json$/, why: 'eval fixtures and authoring metadata; no skill loads them' },

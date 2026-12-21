@@ -662,7 +662,7 @@ All scripts write to one directory. Set `ALEMBIC_RESCUE_DIR` when `$TMPDIR` is s
 
 ```bash
 export ALEMBIC_RESCUE_DIR="${ALEMBIC_RESCUE_DIR:-${TMPDIR:-/tmp}/alembic-rescue}"
-export ALEMBIC_CMD="alembic"   # or "uv run --quiet alembic", "poetry run alembic"
+export ALEMBIC_CMD="alembic"   # or "uv run --locked --quiet alembic", "poetry run alembic"
 export ALEMBIC_DIR="."         # directory holding alembic.ini and alembic/versions
 ```
 
@@ -721,7 +721,7 @@ A failure mode that compounds silently. Worth understanding before running the r
 
 Run regularly:
 ```bash
-uv run alembic check
+uv run --locked alembic check
 ```
 
 Anything reporting "Detected added table" = drift. Also useful:
@@ -1246,7 +1246,7 @@ cmds = ["npm ci --production=false"]
 
 [phases.build]
 cmds = [
-  "npx prisma generate",
+  "npx --no-install prisma generate",
   "npm run build"
 ]
 dependsOn = ["install"]
@@ -1482,10 +1482,10 @@ Complete reference for `railway.json` schema, the primary way to configure build
   "$schema": "https://railway.com/railway.schema.json",
   "build": {
     "builder": "NIXPACKS",
-    "buildCommand": "npm ci && npx prisma generate && npm run build"
+    "buildCommand": "npm ci && npx --no-install prisma generate && npm run build"
   },
   "deploy": {
-    "startCommand": "npx prisma migrate deploy && node dist/server.js",
+    "startCommand": "npx --no-install prisma migrate deploy && node dist/server.js",
     "healthcheckPath": "/api/health",
     "healthcheckTimeout": 60
   }

@@ -10,7 +10,7 @@ Located in `.claude/schemas/`:
 
 | Schema | Validates |
 |--------|-----------|
-| `plugin.schema.json` | `plugin.json` |
+| `config.schema.json` | Project configuration exported as JSON |
 | `skill files` | All `SKILL.md` files |
 | `context.schema.json` | Context protocol files |
 | `coordination.schema.json` | Work registry and decision log |
@@ -27,12 +27,12 @@ Located in `.claude/schemas/`:
 
 ```bash
 # Using ajv
-npx ajv validate \
-  -s .claude/schemas/skill files \
-  -d .claude/skills/doctor/SKILL.md
+npx -y ajv-cli@5.0.0 validate \
+  -s .claude/schemas/config.schema.json \
+  -d config.json
 
 # Using jq for basic structure check
-jq empty .claude/skills/doctor/SKILL.md
+jq empty config.json
 ```
 
 ## Common Schema Errors
@@ -96,10 +96,10 @@ jq empty .claude/skills/doctor/SKILL.md
 ## Batch Validation
 
 ```bash
-# Validate all SKILL.md files
-for category in skills/*/.claude/skills; do for f in "$category"/*/SKILL.md; do
-  npx ajv validate \
-    -s .claude/schemas/skill files \
+# Validate each exported JSON configuration
+for f in configs/*.json; do
+  npx -y ajv-cli@5.0.0 validate \
+    -s .claude/schemas/config.schema.json \
     -d "$f" || echo "INVALID: $f"
 done
 ```
@@ -110,9 +110,9 @@ Use schema as a template:
 
 ```bash
 # View required fields
-jq '.required' .claude/schemas/skill files
+jq '.required' .claude/schemas/config.schema.json
 
 # View property types
 jq '.properties | to_entries | map({key: .key, type: .value.type})' \
-  .claude/schemas/skill files
+  .claude/schemas/config.schema.json
 ```

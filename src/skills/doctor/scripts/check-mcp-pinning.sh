@@ -20,7 +20,7 @@ set -euo pipefail
 # Tier classification, copied from mcp-version-matrix.md (nothing checks the two agree)
 # =============================================================================
 # A package is HIGH-tier when upstream is pre-1.0 or beta-surface; @latest on
-# these can break agents silently on next `npx -y` fetch.
+# these can break agents silently on next `npx` fetch.
 HIGH_TIER_PACKAGES=(
     "@21st-dev/magic"
 )
@@ -95,8 +95,8 @@ for name, cfg in (data.get("mcpServers") or {}).items():
         continue
     args = cfg.get("args") or []
     cmd = cfg.get("command") or ""
-    # find first npm-style package token in args (handles `npx -y pkg@x` and
-    # `sh -c "... npx -y pkg@x"` variants)
+    # find first npm-style package token in args (handles `npx -y tavily-mcp@0.2.22` and
+    # `sh -c "... npx -y tavily-mcp@0.2.22"` variants)
     candidate = None
     for token in args:
         # normalize: split on whitespace inside shell -c strings too

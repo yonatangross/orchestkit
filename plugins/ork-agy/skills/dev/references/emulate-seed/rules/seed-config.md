@@ -90,6 +90,6 @@ const res = await fetch(`${GITHUB_API_BASE}/repos/org/repo`, {
 - Every token must map to a user defined in the same config's users section
 - Add `.emulate/` to `.gitignore` only if it contains environment-specific overrides
 - Commit shared base configs (e.g., `emulate.config.yaml`) to the repo for reproducibility
-- Use `npx emulate init --service github` to generate a starter config
+- Use `npx -y emulate@0.15.0 init --service github` to generate a starter config
 
 Reference: `references/cli-reference.md`

@@ -21,7 +21,7 @@ Why: there is no `aiAgents` key (or any equivalent) in Playwright `TestOptions`.
 invented config key type-errors at best and silently does nothing at worst, and the
 retired reference carried this correction explicitly because the plausible-looking
 config block is a recurring model invention. Agents are CLI-only:
-`npx playwright init-agents --loop=claude`.
+`npx --no-install playwright init-agents --loop=claude`.
 Distilled from the retired references/playwright-1.59-api.md; no traced incident.
 Upstream: https://playwright.dev/docs/test-agents
 

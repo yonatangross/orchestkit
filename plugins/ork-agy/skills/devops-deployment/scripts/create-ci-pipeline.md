@@ -109,7 +109,7 @@ jobs:
         with:
           python-version: ${{ env.PYTHON_VERSION }}
 
-      - run: pip install build
+      - run: pip install build==1.6.1
       - run: python -m build
 ```
 

@@ -86,8 +86,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
-      - run: npx playwright test
+      - run: npx --no-install playwright install --with-deps chromium
+      - run: npx --no-install playwright test
         env:
           GITHUB_API_BASE: http://localhost:4100
           CI: true

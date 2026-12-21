@@ -368,11 +368,12 @@ Use the Storybook MCP server (`@storybook/addon-mcp`) to give agents awareness o
 ### Prerequisites
 
 ```bash
-# Storybook 10.3+ with Vite builder (no webpack)
-npx storybook@latest upgrade
+# For Vite projects on Storybook 10 or 11.0.0 through 11.0.6,
+# review migrations before upgrading. Upgrade older projects one major at a time.
+npx -y storybook@11.0.7 upgrade
 
-# Install the addon (current: @storybook/addon-mcp@0.6.0, Apr 2026)
-npx storybook add @storybook/addon-mcp
+# Use the project CLI to add the matching addon after the upgrade
+npx --no-install storybook add @storybook/addon-mcp
 
 # Enable docs toolset (required for component discovery)
 # In .storybook/main.ts:
@@ -381,16 +382,13 @@ npx storybook add @storybook/addon-mcp
 # Storybook 10.3; it is now `componentsManifest` and default-on. Any
 # code still passing the `experimental` prefix will warn-then-ignore.
 
-# For Chromatic remote setups, use the standalone package instead of
-# the addon (same tool surface, no local Storybook required):
-#   npm i -D @storybook/mcp
-#   npx storybook-mcp --registry https://chromatic.storybook.cloud
+# For remote setups, use the MCP endpoint provided by your host.
 
 # Enable testing toolset (requires addon-vitest)
-# npx storybook add @storybook/addon-vitest
+# npx --no-install storybook add @storybook/addon-vitest
 
 # Register with Claude Code
-npx mcp-add --type http --url "http://localhost:6006/mcp" --scope project
+npx -y mcp-add@0.2.4 --name storybook --type http --url "http://localhost:6006/mcp" --scope project
 ```
 
 ### Detection Pattern

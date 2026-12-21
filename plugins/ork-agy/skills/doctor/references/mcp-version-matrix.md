@@ -24,13 +24,11 @@ Tracks OrchestKit's integrated MCP servers against upstream latest. Sourced from
 
 | MCP server | Package | Referenced by | Note |
 |---|---|---|---|
-| **notebooklm-mcp** | `notebooklm-mcp-cli` (PyPI, **0.6.1**, 2026-04-28) — installed via `uv tool install notebooklm-mcp-cli`; ships both `nlm` CLI and `notebooklm-mcp` MCP server. NOTE: the npm `notebooklm-mcp@1.2.1` (2025-12-27) is a separate, stale package — do NOT use it. | `src/skills/notebooklm/SKILL.md` | Configured user-level in `~/.claude.json`; `release-sync` assumes availability |
+| **notebooklm-mcp** | `notebooklm-mcp-cli` (PyPI, **0.21.0**, 2026-12-21) — installed via `uv tool install notebooklm-mcp-cli`; ships both `nlm` CLI and `notebooklm-mcp` MCP server. NOTE: the npm `notebooklm-mcp@1.2.1` (2025-12-27) is a separate, stale package — do NOT use it. | `src/skills/notebooklm/SKILL.md` | Configured user-level in `~/.claude.json`; `release-sync` assumes availability |
 
-## Status: One HIGH-Tier Server Pinned, Rest on `@latest`
+## Reading the audit
 
-Of 6 active remote MCPs, 1 is now version-pinned (`@21st-dev/magic@0.1.0`) and 5 still resolve to `@latest`. The pinning of the HIGH-tier server addresses the original audit's primary risk: a breaking pre-1.0 upstream change can no longer propagate silently on the next `npx -y` fetch.
-
-**Remaining MEDIUM-tier @latest entries** (`context7`, `tavily`, `fal`) are intentionally left on `@latest` — they're semver-disciplined upstream and benefit from automatic patch/minor uptake. The doctor check (`/ork:doctor` Category 12 sub-check) emits an informational note but does not warn, matching the tier policy.
+The matrix records the configuration at audit time. The old Magic backend has since retired. The setup example uses the compatibility proxy `@21st-dev/magic@0.2.3` with a current [21st API key](https://21st.dev/mcp). Use exact releases for other stdio launchers too. The doctor check warns on floating HIGH-tier dependencies and reports MEDIUM-tier ones as informational.
 
 ## Transport: hosted HTTP is the recommendation for context7
 
@@ -41,7 +39,7 @@ transport to recommend:
 "context7": { "type": "http", "url": "https://mcp.context7.com/mcp" }
 ```
 
-npx stdio remains supported and is the fallback for proxied or air-gapped networks, but
+`npx` stdio remains supported and is the fallback for proxied or air-gapped networks, but
 **it costs one child process per Claude Code session**, because the client spawns the
 server. On a machine running ten concurrent sessions that is ten `npx` children resolving
 and running the package, per project.
@@ -50,7 +48,7 @@ Two consequences for this matrix:
 
 - A hosted entry has **no npm version to pin**. `check-mcp-pinning.sh` finds no package
   token in it and classifies the server as `<unknown>`, which it skips. That is correct
-  behaviour, not a regression: version pinning is a property of the npx transport only.
+  behaviour, not a regression: version pinning is a property of the `npx` transport only.
 - The version column above still matters for the stdio fallback. `4.0.2` is the concrete
   pin to use when one is needed.
 
@@ -88,7 +86,7 @@ being exported. With it unset, the unexpanded literal is transmitted as the toke
 |---|---|---|
 | **LOW** | Stable API, calendar-versioned, low release velocity | `sequential-thinking` |
 | **MEDIUM** | Active upstream, semver, used in many skills | `context7`, `tavily`, `fal` |
-| **HIGH** | Pre-1.0 upstream, API may change without notice | `21st-dev-magic` (0.1.0, **now pinned**) |
+| **HIGH** | Pre-1.0 upstream, API may change without notice | `21st-dev-magic` (pinned at audit time) |
 
 ## Recommendations Status
 

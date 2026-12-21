@@ -239,7 +239,7 @@ async def test_openai_embedding_call():
 ## Example
 Task: "Add tests for the new feedback service"
 
-1. Run coverage: `pytest --cov=app/services/feedback --cov-report=term-missing` (prefix with the project's runner, such as `uv run`)
+1. Run coverage: `pytest --cov=app/services/feedback --cov-report=term-missing` (prefix with the project's runner, such as `uv run --locked`)
 2. Identify gaps: `create_feedback()` has 0% coverage
 3. Read the service code to understand behavior
 4. Generate tests:

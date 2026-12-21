@@ -111,7 +111,7 @@ portless gives the child:
 Two-stage wait:
 
 1. Poll `portless get <slug>` for up to 30s — returns the canonical URL (with the proxy's actual port) once portless registers the route.
-2. `npx wait-on <url>` for another 30s — confirms the dev server is responding through the proxy.
+2. Allow 120 seconds for the dev server to respond through the proxy (`wait-on --timeout 120000 <url>`). Set `ORK_DEV_WAIT_SECONDS` to a positive whole number of seconds to override this limit. Invalid values produce one warning and fall back to 120 seconds. Boot uses the project binary first, then wait-on on PATH. If neither exists, it runs `npx -y wait-on@9.5.1`. A failed check stops boot.
 
 Skipping stage 1 risks racing portless's registration; skipping stage 2 races the dev server's startup.
 

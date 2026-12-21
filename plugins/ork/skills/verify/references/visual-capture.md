@@ -49,10 +49,10 @@ Glob(pattern="**/index.html")
 | `"react-scripts":` | CRA | `npm start` | 3000 |
 | `"vue":` + no vite | Vue CLI | `npm run serve` | 8080 |
 | `"nuxt":` | Nuxt | `npm run dev` | 3000 |
-| `"@angular/core":` | Angular | `npx ng serve` | 4200 |
+| `"@angular/core":` | Angular | `npx --no-install ng serve` | 4200 |
 | `manage.py` exists | Django | `python manage.py runserver` | 8000 |
 | `main.py`/`app.py` + FastAPI | FastAPI | `uvicorn app:app` | 8000 |
-| `index.html` only | Static | `npx serve .` | 3000 |
+| `index.html` only | Static | `npx -y serve@14.2.8 .` | 3000 |
 | None of the above | **Skip visual capture** | N/A | N/A |
 
 ### Override via Config

@@ -128,17 +128,17 @@ Edit `.mcp.json` and set `"disabled": true` or `false` for each MCP:
     },
     "sequential-thinking": {
       "command": "npx",
-      "args": ["-y", "@modelcontextprotocol/server-sequential-thinking"],
+      "args": ["-y", "@modelcontextprotocol/server-sequential-thinking@2.2.2"],
       "disabled": false
     },
     "tavily": {
       "command": "sh",
-      "args": ["-c", "TAVILY_API_KEY=$(op read 'op://<vault>/<item>/<field>') exec npx -y tavily-mcp@latest"],
+      "args": ["-c", "TAVILY_API_KEY=$(op read 'op://<vault>/<item>/<field>') exec npx -y tavily-mcp@0.2.22"],
       "disabled": false
     },
     "21st-dev-magic": {
       "command": "npx",
-      "args": ["-y", "@21st-dev/magic@latest"],
+      "args": ["-y", "@21st-dev/magic@0.2.3"],
       "env": { "API_KEY": "${TWENTYFIRST_DEV_API_KEY}" },
       "disabled": false
     }
@@ -267,7 +267,7 @@ When `TAVILY_API_KEY` is set and the Tavily MCP is enabled, agents gain access t
 2. Store in 1Password: `op item create --category "API Credential" --title "Tavily API Key" "API Key=tvly-..."`
 3. Use `op read` in `.mcp.json` (see example config above) — the `sh -c` wrapper fetches the key from 1Password at MCP startup
 
-> **Note:** Claude Code's MCP `env` block only resolves `${ENV_VAR}` syntax, not `op://` references directly. Use the `sh -c "TAVILY_API_KEY=$(op read '...') exec npx ..."` wrapper pattern to read from 1Password at startup.
+> **Note:** Claude Code's MCP `env` block only resolves `${ENV_VAR}` syntax, not `op://` references directly. Use the `sh -c "TAVILY_API_KEY=$(op read '...') exec npx -y tavily-mcp@0.2.22"` wrapper pattern to read from 1Password at startup.
 
 > **Placeholders:** replace every `op://` segment above, not just `<vault>`: `<vault>` is your 1Password vault name (`Private` for individual accounts, your team/org vault name otherwise), `<item>` is the entry holding the key, and `<field>` is the field inside it (e.g. `op://<vault>/<item>/<field>`).
 
@@ -296,8 +296,8 @@ Agents fall back to WebFetch (Haiku-summarized) → agent-browser (full headless
 | tavily | 1Password: `op read 'op://<vault>/<item>/<field>'` (free: https://app.tavily.com) |
 | notebooklm-mcp | `uv tool install notebooklm-mcp-cli` + `nlm login` + `nlm setup add claude-code` |
 | stitch | API key from [stitch.withgoogle.com/settings](https://stitch.withgoogle.com/settings). Add via: `claude mcp add stitch --transport http https://stitch.googleapis.com/mcp --header "X-Goog-Api-Key: YOUR-KEY" -s user` |
-| 21st-dev-magic | API key from https://21st.dev (free tier available). Set `TWENTYFIRST_DEV_API_KEY` env var |
-| storybook-mcp | Storybook 10.3+ with `@storybook/addon-mcp`. Setup: `npx storybook add @storybook/addon-mcp && npx mcp-add --type http --url "http://localhost:6006/mcp" --scope project`. Requires Vite builder + running Storybook |
+| 21st-dev-magic | Use a current API key from https://21st.dev/mcp. Legacy Magic keys were reset. Set `TWENTYFIRST_DEV_API_KEY` env var |
+| storybook-mcp | Storybook 10.3+ with `@storybook/addon-mcp`. Setup: `npx --no-install storybook add @storybook/addon-mcp && npx -y mcp-add@0.2.4 --name storybook --type http --url "http://localhost:6006/mcp" --scope project`. Requires Vite builder + running Storybook |
 
 ## Plugin Integration
 

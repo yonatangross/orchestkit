@@ -24,7 +24,7 @@ All scripts write to one directory. Set `ALEMBIC_RESCUE_DIR` when `$TMPDIR` is s
 
 ```bash
 export ALEMBIC_RESCUE_DIR="${ALEMBIC_RESCUE_DIR:-${TMPDIR:-/tmp}/alembic-rescue}"
-export ALEMBIC_CMD="alembic"   # or "uv run --quiet alembic", "poetry run alembic"
+export ALEMBIC_CMD="alembic"   # or "uv run --locked --quiet alembic", "poetry run alembic"
 export ALEMBIC_DIR="."         # directory holding alembic.ini and alembic/versions
 ```
 

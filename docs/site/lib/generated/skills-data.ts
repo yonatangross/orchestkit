@@ -119,7 +119,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "assess",
     "description": "Rates code, designs or approaches 0-10 across quality dimensions with pros, cons and fixes. Use when evaluating or comparing options. Not for fixing or building (use implement or fix-issue), PR review (use review-pr) or running tests (use verify).",
     "version": "1.10.0",
-    "sha256": "b71f6844ec64856ae89d03d6100f597fb42d6852fdbe755c84340d4e944dfb8b",
+    "sha256": "bc5aeb6b5d3f9b1ae708797f5c981017bcf47a145a132c33fe062363aa285dfb",
     "author": "OrchestKit",
     "tags": [
       "assessment",
@@ -300,7 +300,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "browser-tools",
     "description": "Safety rules over the upstream agent-browser skill: scraping ethics, auth, request pacing, local URLs. Use for browser automation.",
     "version": "6.1.0",
-    "sha256": "0a05e6a73853d447d427206fe5bc110c8ccc724807e36e5228536f221b5a6993",
+    "sha256": "f9b63b56c99ebcbbea49069682101096c956372f10088db58decb224275ba9b6",
     "author": "OrchestKit",
     "tags": [
       "browser",
@@ -497,7 +497,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "component-search",
     "description": "Searches the 21st.dev registry for production React components, ranked with install steps. Use when looking for a UI component or an alternative to one.",
     "version": "1.1.0",
-    "sha256": "5111e2ecbda9b2e1f2d2e742ba3523ab146efff76141529e35ede6a930e47bae",
+    "sha256": "4a5c1690bc163724378fc47135e4500a80d8779ef00bd591014db3d42243a775",
     "author": "OrchestKit",
     "tags": [
       "components",
@@ -590,7 +590,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "cover",
     "description": "Writes tests that do not exist yet across unit, integration and end-to-end tiers, healing failures up to 3 times. Use when code lacks tests. Not for grading existing tests (use verify) or running a suite.",
     "version": "1.3.0",
-    "sha256": "9643b4f82527e798b7f667662abcce5c3f2d73d80ecd615ec15d59ddb99cedbf",
+    "sha256": "b997fc42d8e76cd30a1135d399c75a84575af97ae0e7ca97e5ee134f62a6adee",
     "author": "OrchestKit",
     "tags": [
       "testing",
@@ -713,7 +713,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "design-to-code",
     "description": "Turns a Claude Design export (zip or standalone HTML), a mockup or a screenshot into React components that reuse existing ones; ship mode adds tests and a PR. Use when a design should become code, or for Storybook MCP tools.",
     "version": "2.0.0",
-    "sha256": "231001e7b9177568ddc603ee04025fbe2c0dbc645f98b0b3eedb4c00ce872eb5",
+    "sha256": "01b0fb7b8b095d9a47622ce32180e2ce38d3bbe9dd91264637396cd5c933b043",
     "author": "OrchestKit",
     "tags": [
       "design-to-code",
@@ -793,7 +793,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "dev",
     "description": "One-command dev loop: portless HTTPS subdomain, emulate API mocks, dev server and an agent-browser session keyed to the git branch. Use when starting a branch, switching worktrees or resuming a project.",
     "version": "1.1.0",
-    "sha256": "4ee4c3f948e55a0c43574f0a7065b8f1100bc4f648882e0fce331641525f4fcf",
+    "sha256": "ded4eb80596835ad2586634af08a1ab02b2ade480eb11f0186c268fb52e52a3f",
     "author": "OrchestKit",
     "tags": [
       "dev-loop",
@@ -996,7 +996,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "expect",
     "description": "Diff-aware browser testing: maps the git diff to affected pages, plans and runs targeted checks via agent-browser. Use when testing UI changes before merge. Not for writing tests (use cover), grading a suite (use verify) or unit tests.",
     "version": "1.2.0",
-    "sha256": "8f48bdf737459973a8d74ce430a6dbeb9eafcaca472a95ac1d6eb3b44e93effb",
+    "sha256": "bfd1b0f6dae5949fdecf4e7ffda0c8e076cf166eaa589923f3a1a95c79ec7c9d",
     "author": "OrchestKit",
     "tags": [
       "testing",

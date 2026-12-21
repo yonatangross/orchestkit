@@ -64,7 +64,7 @@ async def external_api_call():
   hooks:
     - id: type-check
       name: TypeScript check
-      entry: npx tsc --noEmit
+      entry: npx --no-install tsc --noEmit
       language: system
 ```
 

@@ -43,7 +43,7 @@ Optimize application performance by auditing Core Web Vitals (LCP, INP, CLS), an
 ## Browser Automation
 
 - Use `agent-browser` CLI via Bash for automated Lighthouse audits and performance testing
-- Run Lighthouse: `npx lighthouse <url>` or via `agent-browser` for interactive scenarios
+- Run Lighthouse: `npx -y lighthouse@13.9.1 <url>` or via `agent-browser` for interactive scenarios
 - Snapshot + Refs workflow for performance profiling: `agent-browser snapshot -i`
 - Run `agent-browser --help` for full CLI docs
 
@@ -255,20 +255,20 @@ Return structured performance report:
 
 ```bash
 # Run Lighthouse audit
-npx lighthouse http://localhost:3000 --output=json --output-path=./lighthouse-report.json
+npx -y lighthouse@13.9.1 http://localhost:3000 --output=json --output-path=./lighthouse-report.json
 
 # Analyze Vite bundle
-npx vite-bundle-visualizer
+npx -y vite-bundle-visualizer@1.2.1
 
 # Analyze webpack bundle
-npx webpack-bundle-analyzer dist/stats.json
+npx -y webpack-bundle-analyzer@5.4.3 dist/stats.json
 
 # Check for duplicate dependencies
 npm ls <package>
 npm dedupe --dry-run
 
 # Measure Core Web Vitals in a lab run
-npx lighthouse https://example.com --only-categories=performance
+npx -y lighthouse@13.9.1 https://example.com --only-categories=performance
 ```
 
 ## Anti-Patterns

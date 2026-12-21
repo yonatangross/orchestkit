@@ -71,7 +71,7 @@ rule).
 | # | Load-bearing claim | Asserted by | Provenance | Evidence (cmd · exit · key line) |
 |---|--------------------|-------------|------------|----------------------------------|
 | 1 | Types check clean (web) | frontend-ui-developer | ✅ VERIFIED | `pnpm --filter web type-check` · exit 0 · 0 errors |
-| 2 | Unit suite green | test-generator | ✅ VERIFIED | `uv run pytest tests/unit -q` · exit 0 · 214 passed |
+| 2 | Unit suite green | test-generator | ✅ VERIFIED | `uv run --locked pytest tests/unit -q` · exit 0 · 214 passed |
 | 3 | No N+1 in order_service | backend-system-architect | 🟡 CLAIMED | agent asserted; not re-run → **caps verdict** |
 | 4 | Migration a2f1b already applied | memory (2026-07-01) | ⬜ UNCHECKED | Tier-2 premise; re-check at HEAD before relying |
 | 5 | Bundle within budget | — | ⚪ WAIVED | deferred, tracked #NNNN (non-blocking) |

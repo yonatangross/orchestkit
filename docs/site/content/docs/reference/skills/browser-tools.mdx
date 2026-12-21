@@ -50,7 +50,7 @@ These topics belong to the vendor. Read them at the source; do not copy them bac
 
 ## Local Dev URLs
 
-Use **Portless** (`npm i -g portless`) for stable local dev URLs instead of guessing ports. When Portless is running, navigate to `myapp.localhost` instead of `localhost:3000`. Nothing in OrchestKit blocks local URLs. If the operator turned on the sandbox network allow list, the local host names must be in `allowedDomains`.
+Use **Portless** (see `rules/browser-portless-local-dev.md` for installation) for stable local dev URLs instead of guessing ports. When Portless is running, navigate to `myapp.localhost` instead of `localhost:3000`. Nothing in OrchestKit blocks local URLs. If the operator turned on the sandbox network allow list, the local host names must be in `allowedDomains`.
 
 ```bash
 # With Portless: stable, named URLs
@@ -515,7 +515,7 @@ agent-browser network log                         # inspect API calls
 agent-browser screenshot /tmp/settings-broken.png # evidence for report
 
 # E2E testing with stable base URL
-PLAYWRIGHT_BASE_URL="https://app.localhost" npx playwright test
+PLAYWRIGHT_BASE_URL="https://app.localhost" npx --no-install playwright test
 ```
 
 ## Portless v0.5+ Features
@@ -836,7 +836,7 @@ Only the **Target URL** is required. Everything else has sensible defaults, use 
 
 If the user says something like "dogfood vercel.com", start immediately with defaults. Do not ask clarifying questions unless authentication is mentioned but credentials are missing.
 
-Always use `agent-browser` directly, never `npx agent-browser`. The direct binary uses the fast Rust client. `npx` routes through Node.js and is significantly slower.
+Always use `agent-browser` directly. The direct binary uses the fast Rust client. `npx` routes through Node.js and is significantly slower.
 
 ## Workflow
 
@@ -1284,7 +1284,7 @@ Run agent-browser + headless Chrome inside ephemeral Vercel Sandbox microVMs. A 
 ## Dependencies
 
 ```bash
-pnpm add @vercel/sandbox
+pnpm add @vercel/sandbox@5.4.1
 ```
 
 The sandbox VM needs system dependencies for Chromium plus agent-browser itself. Use sandbox snapshots (below) to pre-install everything for sub-second startup.
@@ -1337,8 +1337,8 @@ async function withBrowser<T>(
       "-c",
       `sudo dnf clean all 2>&1 && sudo dnf install -y --skip-broken ${CHROMIUM_SYSTEM_DEPS.join(" ")} 2>&1 && sudo ldconfig 2>&1`,
     ]);
-    await sandbox.runCommand("npm", ["install", "-g", "agent-browser"]);
-    await sandbox.runCommand("npx", ["agent-browser", "install"]);
+    await sandbox.runCommand("npm", ["install", "-g", "agent-browser@0.45.1"]);
+    await sandbox.runCommand("agent-browser", ["install"]);
   }
 
   try {
@@ -1470,8 +1470,8 @@ async function createSnapshot(): Promise<string> {
     "-c",
     `sudo dnf clean all 2>&1 && sudo dnf install -y --skip-broken ${CHROMIUM_SYSTEM_DEPS.join(" ")} 2>&1 && sudo ldconfig 2>&1`,
   ]);
-  await sandbox.runCommand("npm", ["install", "-g", "agent-browser"]);
-  await sandbox.runCommand("npx", ["agent-browser", "install"]);
+  await sandbox.runCommand("npm", ["install", "-g", "agent-browser@0.45.1"]);
+  await sandbox.runCommand("agent-browser", ["install"]);
 
   const snapshot = await sandbox.snapshot();
   return snapshot.snapshotId;
@@ -1487,7 +1487,7 @@ AGENT_BROWSER_SNAPSHOT_ID=snap_xxxxxxxxxxxx
 A helper script is available in the demo app:
 
 ```bash
-npx tsx examples/environments/scripts/create-snapshot.ts
+npx -y tsx@4.23.16 examples/environments/scripts/create-snapshot.ts
 ```
 
 Recommended for any production deployment using the Sandbox pattern.

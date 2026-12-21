@@ -14,7 +14,7 @@
 #
 # Stubs on PATH make every external dependency deterministic: portless modes
 # (ok / alias-fail / list-fail), curl always failing transport, tailscale down,
-# npx wait-on succeeding, agent-browser present.
+# installed wait-on succeeding, agent-browser present.
 
 set -euo pipefail
 
@@ -25,6 +25,7 @@ STATUS_SH="${PROJECT_ROOT}/src/skills/page-serve/scripts/status.sh"
 STOP_SH="${PROJECT_ROOT}/src/skills/page-serve/scripts/stop.sh"
 WT_SH="${PROJECT_ROOT}/src/skills/implement/scripts/worktree-setup.sh"
 BOOT_SH="${PROJECT_ROOT}/src/skills/dev/scripts/boot.sh"
+unset ORK_DEV_WAIT_SECONDS
 
 RED='\033[0;31m'
 GREEN='\033[0;32m'
@@ -107,12 +108,13 @@ exit 1
 EOF
 chmod +x "${STUB_DIR}/tailscale"
 
-cat > "${STUB_DIR}/npx" <<'EOF'
+cat > "${STUB_DIR}/wait-on" <<'EOF'
 #!/usr/bin/env bash
-# wait-on always succeeds instantly.
-exit 0
+[[ "$1" == "--timeout" && -n "$3" ]] || exit 1
+printf '%s\n' "$2" > "${CLAUDE_PROJECT_DIR}/used-path"
+exit "${STUB_WAIT_RC:-0}"
 EOF
-chmod +x "${STUB_DIR}/npx"
+chmod +x "${STUB_DIR}/wait-on"
 
 cat > "${STUB_DIR}/agent-browser" <<'EOF'
 #!/usr/bin/env bash
@@ -328,7 +330,7 @@ test_boot_live_no_value_defaults() {
     ts=$(jq -r '.share.tailscaleUrl // ""' "${sf}")
   fi
   kill_stub_pids
-  if [[ "${rc}" == "0" && "${mode}" == "funnel" && -n "${exp}" && -z "${ts}" ]]; then
+  if [[ "${rc}" == "0" && "${mode}" == "funnel" && -n "${exp}" && -z "${ts}" && "$(cat "${proj}/used-path")" == 120000 ]]; then
     log_pass "boot.sh: '--live' alone boots, defaults 4h, survives tailscale down"
   else
     log_fail "boot.sh --live (rc=${rc}, state=$([[ -f ${sf} ]] && echo written || echo missing), mode=${mode}, exp=${exp:-none}): ${out:0:300}"
@@ -338,7 +340,14 @@ test_boot_live_no_value_defaults() {
 # `--live 2` must still honor the explicit value (expiry about 2h out).
 test_boot_live_explicit_value() {
   local proj="${TMP_BASE}/c2-proj"
-  mkdir -p "${proj}"
+  mkdir -p "${proj}/node_modules/.bin"
+  # The project binary must win even with another wait-on on PATH.
+  cat > "${proj}/node_modules/.bin/wait-on" <<'EOF'
+#!/usr/bin/env bash
+[[ "$1" == "--timeout" && "$2" == 120000 && -n "$3" ]] || exit 1
+touch "${CLAUDE_PROJECT_DIR}/waited"
+EOF
+  chmod +x "${proj}/node_modules/.bin/wait-on"
   echo '{"name":"x"}' > "${proj}/package.json"
   : > "${PIDS_FILE}"
   local out rc=0
@@ -359,10 +368,58 @@ print(int(abs(exp - now - 7200)))
 PY
 )
   fi
-  if [[ "${rc}" == "0" && -f "${sf}" && "${diff}" -lt 300 ]]; then
+  if [[ "${rc}" == "0" && -f "${sf}" && -f "${proj}/waited" && "${diff}" -lt 300 ]]; then
     log_pass "boot.sh: '--live 2' boots with a 2h expiry"
   else
     log_fail "boot.sh --live 2 (rc=${rc}, exp=${exp:-none}, skew=${diff}s): ${out:0:300}"
+  fi
+}
+
+# A failed probe must stop boot, retain the requested deadline in the message,
+# and leave no running-stack state. The marker records the actual CLI argument.
+test_boot_wait_failure() {
+  local value="$1" seconds="$2" warnings="$3" proj="${TMP_BASE}/wait-$1"
+  local out rc=0 actual
+  mkdir -p "$proj"
+  echo '{"name":"x"}' > "$proj/package.json"
+  : > "$PIDS_FILE"
+  out=$(env -u CI -u GITHUB_ACTIONS PATH="$STUB_DIR:$PATH" STUB_PIDS="$PIDS_FILE" \
+        ORK_DEV_WAIT_SECONDS="$value" STUB_WAIT_RC=1 CLAUDE_PROJECT_DIR="$proj" \
+        bash "$BOOT_SH" 2>&1) || rc=$?
+  kill_stub_pids
+  actual=$(grep -c 'Invalid ORK_DEV_WAIT_SECONDS' <<<"$out" || true)
+  if [[ "$rc" == 1 && "$actual" == "$warnings" && "$out" == *"did not respond in ${seconds}s"* &&
+        ! -e "$proj/.claude/state/dev-stack.json" && "$(cat "$proj/used-path")" == "${seconds}000" ]]; then
+    log_pass "boot.sh: wait-on failure with '$value' uses ${seconds}s and warns $warnings time(s)"
+  else
+    log_fail "boot.sh: timeout '$value' (rc=$rc): $out"
+  fi
+}
+
+# Limit PATH to fixture tools so a globally installed wait-on cannot hide the fallback.
+test_boot_pinned_fallback() {
+  local proj="${TMP_BASE}/fallback" bin="${TMP_BASE}/fallback-bin" tool out rc=0
+  mkdir -p "$proj" "$bin"
+  echo '{"name":"x"}' > "$proj/package.json"
+  for tool in bash dirname mkdir jq git tr cut grep head seq sleep date mv touch; do
+    ln -s "$(command -v "$tool")" "$bin/$tool"
+  done
+  ln -s "$STUB_DIR/agent-browser" "$bin/agent-browser"
+  ln -s "$STUB_DIR/portless" "$bin/portless"
+  cat > "$bin/npx" <<'EOF'
+#!/usr/bin/env bash
+[[ "$*" == "-y wait-on@9.5.1 --timeout 120000 https://dev.localhost" ]] || exit 1
+touch "${CLAUDE_PROJECT_DIR}/used-npx"
+EOF
+  chmod +x "$bin/npx"
+  : > "$PIDS_FILE"
+  out=$(env -u CI -u GITHUB_ACTIONS PATH="$bin" STUB_PIDS="$PIDS_FILE" \
+        CLAUDE_PROJECT_DIR="$proj" bash "$BOOT_SH" 2>&1) || rc=$?
+  kill_stub_pids
+  if [[ "$rc" == 0 && -f "$proj/used-npx" && -f "$proj/.claude/state/dev-stack.json" ]]; then
+    log_pass "boot.sh: pinned npx fallback when wait-on is absent"
+  else
+    log_fail "boot.sh fallback (rc=$rc): ${out:0:400}"
   fi
 }
 
@@ -407,6 +464,11 @@ test_cleanup_dirty_confirmed_removes
 
 test_boot_live_no_value_defaults
 test_boot_live_explicit_value
+test_boot_wait_failure 008 8 0
+test_boot_wait_failure 0 120 1
+test_boot_wait_failure 1.5 120 1
+test_boot_wait_failure invalid 120 1
+test_boot_pinned_fallback
 test_boot_monorepo_list_failure
 
 echo ""

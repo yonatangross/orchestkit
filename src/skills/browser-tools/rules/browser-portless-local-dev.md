@@ -44,7 +44,7 @@ agent-browser network log                         # inspect API calls
 agent-browser screenshot /tmp/settings-broken.png # evidence for report
 
 # E2E testing with stable base URL
-PLAYWRIGHT_BASE_URL="https://app.localhost" npx playwright test
+PLAYWRIGHT_BASE_URL="https://app.localhost" npx --no-install playwright test
 ```
 
 ## Portless v0.5+ Features

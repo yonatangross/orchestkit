@@ -24,7 +24,7 @@ A failure mode that compounds silently. Worth understanding before running the r
 
 Run regularly:
 ```bash
-uv run alembic check
+uv run --locked alembic check
 ```
 
 Anything reporting "Detected added table" = drift. Also useful:

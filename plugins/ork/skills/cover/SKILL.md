@@ -27,7 +27,7 @@ Host-neutral workflow. Invoke by skill name (`cover`). Claude Code slash routing
 
 Generate comprehensive test suites for existing code with real-service integration testing and automated failure healing.
 
-> **Note:** If `disableSkillShellExecution` is enabled (CC 2.1.91), the precondition check for vitest/jest won't run. Verify a test runner is installed before proceeding: `npx vitest --version` or `npx jest --version`.
+> **Note:** If `disableSkillShellExecution` is enabled (CC 2.1.91), the precondition check for vitest/jest won't run. Verify a test runner is installed before proceeding: `npx --no-install vitest --version` or `npx --no-install jest --version`.
 
 ## Quick Start
 
@@ -206,7 +206,7 @@ Load real-service detection details: `Read("references/real-service-detection.md
 Run existing tests for a baseline, then pick targets by RISK. Coverage is information for the report, never a target.
 
 ```python
-# Baseline: npx vitest run --coverage --reporter=json | pytest --cov=<scope> --cov-report=json | go test -coverprofile=coverage.out ./...
+# Baseline: npx --no-install vitest run --coverage --reporter=json | pytest --cov=<scope> --cov-report=json | go test -coverprofile=coverage.out ./...
 # Rank uncovered code by risk and record WHY each target was chosen:
 # changed code, complex branches, error paths, security and money paths, past bugs
 # gap_map[tier] = [{"target": "src/billing/refund.ts:roundRefund", "why": "money path, fixed in #812"}]
@@ -284,9 +284,9 @@ Run all generated tests and collect results.
 
 ```python
 # Run test commands per tier (PARALLEL if independent):
-# Unit: npx vitest run tests/unit/ OR pytest tests/unit/
-# Integration: npx vitest run tests/integration/ OR pytest tests/integration/
-# E2E: npx playwright test
+# Unit: npx --no-install vitest run tests/unit/ OR pytest tests/unit/
+# Integration: npx --no-install vitest run tests/integration/ OR pytest tests/integration/
+# E2E: npx --no-install playwright test
 
 # Collect: pass count, fail count, error details, coverage delta
 ```

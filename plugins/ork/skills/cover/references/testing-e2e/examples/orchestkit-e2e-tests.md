@@ -575,29 +575,29 @@ test.describe('Accessibility', () => {
 
 ```bash
 # Install Playwright
-npm install -D @playwright/test
-npx playwright install
+npm install -D @playwright/test@1.66.1
+npx --no-install playwright install
 
 # Run all tests
-npx playwright test
+npx --no-install playwright test
 
 # Run specific suite
-npx playwright test tests/e2e/analysis-flow.spec.ts
+npx --no-install playwright test tests/e2e/analysis-flow.spec.ts
 
 # Run in UI mode (interactive)
-npx playwright test --ui
+npx --no-install playwright test --ui
 
 # Run in headed mode (see browser)
-npx playwright test --headed
+npx --no-install playwright test --headed
 
 # Run on specific browser
-npx playwright test --project=chromium
+npx --no-install playwright test --project=chromium
 
 # Debug mode
-npx playwright test --debug
+npx --no-install playwright test --debug
 
 # Generate test report
-npx playwright show-report
+npx --no-install playwright show-report
 ```
 
 ## CI Integration
@@ -643,7 +643,7 @@ jobs:
         run: npm ci
 
       - name: Install Playwright browsers
-        run: npx playwright install --with-deps
+        run: npx --no-install playwright install --with-deps
 
       - name: Start backend
         run: |
@@ -659,7 +659,7 @@ jobs:
           sleep 3
 
       - name: Run E2E tests
-        run: npx playwright test
+        run: npx --no-install playwright test
 
       - name: Upload test results
         if: always()

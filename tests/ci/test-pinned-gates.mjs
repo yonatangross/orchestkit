@@ -32,6 +32,7 @@ const FLOOR = [
   'src/hooks/src/__tests__/home-guard.test.ts',
   'src/hooks/vitest.setup.ts',
   'src/hooks/vitest.config.ts',
+  'tests/ci/test-dist-package-pins.mjs',
 ];
 
 const read = (dir, file) => (existsSync(path.join(dir, file)) ? readFileSync(path.join(dir, file), 'utf8') : '');

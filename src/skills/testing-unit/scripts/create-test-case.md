@@ -31,7 +31,7 @@ Locate the component file first, then create the corresponding test file.
  */
 
 !`grep -q "vitest" package.json 2>/dev/null && echo "import { describe, it, expect } from 'vitest';" || echo "import { describe, it, expect } from '@jest/globals';"`
-!`grep -q "@testing-library/react" package.json 2>/dev/null && echo "import { render, screen } from '@testing-library/react';" || echo "// Install: npm install @testing-library/react"`
+!`grep -q "@testing-library/react" package.json 2>/dev/null && echo "import { render, screen } from '@testing-library/react';" || echo "// Install: npm install @testing-library/react@16.3.3"`
 
 import { $ARGUMENTS } from './$ARGUMENTS';
 

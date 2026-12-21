@@ -100,8 +100,8 @@ for file in scope_files:
 
 | Stack | Command | Output |
 |-------|---------|--------|
-| Vitest | `npx vitest run --coverage --reporter=json` | `coverage/coverage-final.json` |
-| Jest | `npx jest --coverage --json` | `coverage/coverage-final.json` |
+| Vitest | `npx --no-install vitest run --coverage --reporter=json` | `coverage/coverage-final.json` |
+| Jest | `npx --no-install jest --coverage --json` | `coverage/coverage-final.json` |
 | pytest | `pytest --cov={scope} --cov-report=json` | `coverage.json` |
 | Go | `go test -coverprofile=coverage.out ./...` | `coverage.out` |
 | Playwright | Coverage via Istanbul instrumentation | `coverage/` dir |
