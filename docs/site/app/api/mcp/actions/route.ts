@@ -55,14 +55,14 @@ const TOOLS = [
 		name: "orchestkit_list_skills",
 		title: "List available skills",
 		description:
-			"Lists the OrchestKit skills a person can invoke, with names, descriptions and documentation URLs. Returns an array of skill objects.",
+			"Lists the OrchestKit skills a person can invoke. Returns a Markdown list with each skill's name, a one-sentence description and a documentation link.",
 		inputSchema: {
 			type: "object" as const,
 			properties: {
 				query: {
 					type: "string",
 					description:
-						"Optional filter. Keeps only skills whose name or description contains this text (case-insensitive). Omit it to list every skill.",
+						"Optional filter. Keeps only skills whose name or description contains this text (case-insensitive). Without it, every skill is listed.",
 				},
 			},
 			required: [] as string[],
@@ -121,14 +121,14 @@ const TOOLS = [
 		name: "orchestkit_install_plan",
 		title: "Plan an installation",
 		description:
-			"Generates an install plan for OrchestKit. Given an optional goal or skill names, returns the exact install and invocation commands as text. It executes nothing.",
+			"Writes an install plan for OrchestKit as Markdown, with the exact install command. With skill names it adds the command that invokes each one; with a goal it adds matching skills when there are any. It executes nothing.",
 		inputSchema: {
 			type: "object" as const,
 			properties: {
 				goal: {
 					type: "string",
 					description:
-						"Optional goal description. Used to suggest relevant skills if provided.",
+						"Optional goal in plain text. Matching skills are suggested when no skill names are given.",
 				},
 				skills: {
 					type: "array",

@@ -211,7 +211,7 @@ const TOOLS = [
 		name: "orchestkit_skill_get",
 		title: "View a skill",
 		description:
-			"Shows one OrchestKit skill as a card, for questions about a skill by name: what it does, which plugin ships it, and the Claude Code install line. Input: the skill name, e.g. 'brainstorm'. An unknown name returns a 'no such skill' card with the nearest names.",
+			"Shows one OrchestKit skill as a card, for questions about a skill by name: what it does, which plugin ships it, and the Claude Code install line. Input: the skill name, e.g. 'brainstorm'. An unknown name returns a 'no such skill' card, with the nearest names when there are any.",
 		inputSchema: {
 			type: "object",
 			properties: {
@@ -258,7 +258,7 @@ const TOOLS = [
 		name: "orchestkit_install",
 		title: "Show install instructions",
 		description:
-			"Shows how to install and set up OrchestKit as a picker: Claude Code, Cursor or Codex, with the exact command for the picked host and a copy button. Input: an optional host (claude, cursor or codex) to preselect.",
+			"Shows how to install and set up OrchestKit as a picker: Claude Code, Cursor or Codex, with the install command or repository URL for the picked host and a copy button. Input: an optional host (claude, cursor or codex) to preselect.",
 		inputSchema: {
 			type: "object",
 			properties: {
@@ -308,7 +308,7 @@ const TOOLS = [
 	{
 		name: "orchestkit_host_support",
 		title: "Compare supported hosts",
-		description: `Shows whether OrchestKit works in a given tool and what it gives on each agent host (${HOST_INSTALLS.map((h) => h.name).join(", ")}): what loads, whether hooks run, and the install command. Input: an optional host id to preselect.`,
+		description: `Shows whether OrchestKit works in a given tool and what it gives on each agent host (${HOST_INSTALLS.map((h) => h.name).join(", ")}): what loads, whether hooks run, and the install command or repository URL. Input: an optional host id to preselect.`,
 		inputSchema: {
 			type: "object",
 			properties: {
@@ -365,6 +365,9 @@ const TOOLS = [
 		},
 	},
 ] as const;
+
+// Telemetry counts these names only: a name a caller made up becomes "unknown".
+const TOOL_NAMES: ReadonlySet<string> = new Set(TOOLS.map((t) => t.name));
 
 function errText(value: string): ToolResult {
 	return { content: [{ type: "text", text: value }], isError: true };
@@ -484,7 +487,7 @@ function makePost(advertiseDeprecatedAliases: boolean) {
 			(pairs) =>
 				reportServerEvents(
 					request.headers,
-					mcpTelemetryEvents(pairs, {
+					mcpTelemetryEvents(pairs, TOOL_NAMES, {
 						ua_family: uaFamily(request.headers.get("user-agent")),
 						accept_family: acceptFamily(request.headers.get("accept") ?? ""),
 					}),

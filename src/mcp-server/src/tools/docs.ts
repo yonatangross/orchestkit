@@ -36,7 +36,7 @@ export function registerDocsTools(mcpServer: McpServer): void {
       tag: z
         .enum(['docs', 'skill', 'agent', 'hook', 'composition'])
         .optional()
-        .describe('Restrict results to one content type. Omit to search everything.'),
+        .describe('Restrict results to one content type. Without it, every type is searched.'),
       limit: z.number().int().min(1).max(100).optional().describe('Max results to return'),
     },
     async ({ query, tag, limit }) => {
