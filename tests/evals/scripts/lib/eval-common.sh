@@ -38,8 +38,8 @@ NC='\033[0m'
 CLEANUP_FILES=()
 CLEANUP_DIRS=()
 cleanup() {
-    rm -f "${CLEANUP_FILES[@]}" 2>/dev/null
-    rm -rf "${CLEANUP_DIRS[@]}" 2>/dev/null
+    if (( ${#CLEANUP_FILES[@]} )); then rm -f "${CLEANUP_FILES[@]}" 2>/dev/null; fi
+    if (( ${#CLEANUP_DIRS[@]} )); then rm -rf "${CLEANUP_DIRS[@]}" 2>/dev/null; fi
 }
 trap cleanup EXIT INT TERM
 
@@ -85,7 +85,7 @@ LEAN_FLAGS=()
 LEAN_CWD=""
 if [[ "$BARE_MODE" != "true" ]]; then
     LEAN_FLAGS=(--strict-mcp-config --disable-slash-commands --setting-sources "" --tools "")
-    LEAN_CWD=$(mktemp -d "${TMPDIR:-/tmp}/ork-lean.XXXXXX")
+    LEAN_CWD=$(mktemp -d "${TMPDIR:-/tmp}/ork-lean.XXXXXX") || exit 1
     CLEANUP_DIRS+=("$LEAN_CWD")
 fi
 

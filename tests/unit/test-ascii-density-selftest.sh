@@ -26,21 +26,14 @@ GATE="$SCRIPT_DIR/test-ascii-density.sh"
 
 pass=0
 fail=0
-FIXTURES=""
-
-cleanup() {
-  # shellcheck disable=SC2086
-  [ -n "$FIXTURES" ] && rm -rf $FIXTURES
-  return 0
-}
-trap cleanup EXIT
+FIXTURES=$(mktemp -d "${TMPDIR:-/tmp}/ork-density-selftest.XXXXXX") || exit 1
+trap 'rm -rf "$FIXTURES"' EXIT
 
 # Build a fixture repo: gate copy + baseline + one skill, all committed.
 # $1 = baseline rows to commit ("" for a fully empty baseline).
 fixture_repo() {
   local dir rows
-  dir=$(mktemp -d "${TMPDIR:-/tmp}/ork-density-selftest.XXXXXX")
-  FIXTURES="$FIXTURES $dir"
+  dir=$(mktemp -d "$FIXTURES/repo.XXXXXX") || return 1
   rows="$1"
   (
     cd "$dir" || exit 1
@@ -72,7 +65,7 @@ echo "  ASCII density ratchet self-tests (#4073)"
 echo "=========================================="
 
 # --- 1. planted low block, empty baseline -> exit 1 --------------------------
-dir=$(fixture_repo "")
+dir=$(fixture_repo "") || exit 1
 printf '\n```\n┌──────────────────────┐\n│       low block      │\n└──────────────────────┘\n```\n' \
   >> "$dir/src/skills/demo/SKILL.md"
 out=$(run_gate "$dir")
@@ -87,7 +80,7 @@ else
 fi
 
 # --- 2. raised allowance -> exit 1, "may only lower" refusal -----------------
-dir=$(fixture_repo "src/skills/demo/SKILL.md	1")
+dir=$(fixture_repo "src/skills/demo/SKILL.md	1") || exit 1
 printf '# ascii-density-baseline/1\n# threshold: 0.20\nsrc/skills/demo/SKILL.md\t2\n' \
   > "$dir/tests/unit/ascii-density-baseline.tsv"
 out=$(run_gate "$dir")

@@ -66,7 +66,7 @@ restore() {
     rsync -a "$SNAP_BACKUP_DIR/" shared/cc-snapshots/
   fi
   rm -rf "$SNAP_BACKUP_DIR"
-  rm -f $ORK_TMP/cc-triage-fixture-*.txt $ORK_TMP/cc-triage-out.txt $ORK_TMP/cc-triage-gaps.json
+  rm -rf "$ORK_TMP"
 }
 trap restore EXIT
 
@@ -597,7 +597,7 @@ cat > shared/cc-adoption-gaps.json <<'EOF'
   { "version": "2.1.999", "parse_failed": true, "failed_at": "2026-05-24T00:00:00.000Z", "features": [], "raw_bullets_count": 2 }
 ]
 EOF
-TEST_OUTPUT=$(mktemp $ORK_TMP/cc-triage-gho-XXXXXX)
+TEST_OUTPUT=$(mktemp "$ORK_TMP/cc-triage-gho-XXXXXX")
 # silent: known-noise (unset of an unset var is a no-op, not a real failure)
 unset CLAUDE_CODE_OAUTH_TOKEN || true
 GITHUB_OUTPUT="$TEST_OUTPUT" node scripts/cc-triage.mjs > $ORK_TMP/cc-triage-out.txt 2>&1
@@ -614,7 +614,7 @@ cat > shared/cc-adoption-gaps.json <<'EOF'
   { "version": "2.1.999", "parse_failed": false, "features": [], "raw_bullets_count": 2 }
 ]
 EOF
-TEST_OUTPUT=$(mktemp $ORK_TMP/cc-triage-gho-XXXXXX)
+TEST_OUTPUT=$(mktemp "$ORK_TMP/cc-triage-gho-XXXXXX")
 GITHUB_OUTPUT="$TEST_OUTPUT" node scripts/cc-triage.mjs > $ORK_TMP/cc-triage-out.txt 2>&1
 if ! grep -qF "parse_failed=true" "$TEST_OUTPUT"; then
   log_pass "#1985 signal: parse_failed NOT emitted when no sentinels exist"
@@ -923,7 +923,7 @@ else
   log_fail "#2267 self-heal" "parse_failed=$HEAL_PF featureless=$HEAL_FL failed_at=$HEAL_AT (expected absent/true/absent)"
 fi
 
-rm -f $ORK_TMP/cc-triage-fixture-featureless.txt
+rm -f "$ORK_TMP/cc-triage-fixture-featureless.txt"
 
 # ============================================================================
 # Test 17: #2267 follow-up — featureless reconciliation runs TOKEN-FREE.

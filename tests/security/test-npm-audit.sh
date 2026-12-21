@@ -136,7 +136,7 @@ audit_project() {
   echo "▶ $label ($dir)"
 
   local report errfile
-  errfile=$(mktemp "${TMPDIR:-/tmp}/ork.XXXXXX")
+  errfile=$(mktemp "${TMPDIR:-/tmp}/ork.XXXXXX") || return 2
   # npm audit exits 1 whenever findings exist, which is the normal case here, so
   # its exit code cannot distinguish "found CVEs" from "could not run". We decide
   # on the report instead. stderr is captured rather than discarded: an earlier
@@ -210,7 +210,7 @@ audit_project() {
 # anything else is ERROR, which is never a pass.
 canary_audit_fails_on_known_advisory() {
   local dir rc=0
-  dir="$(mktemp -d "${TMPDIR:-/tmp}/ork-audit-canary.XXXXXX")"
+  dir="$(mktemp -d "${TMPDIR:-/tmp}/ork-audit-canary.XXXXXX")" || return 2
   printf '{}\n' > "$dir/package.json"
   printf '{}\n' > "$dir/package-lock.json"
   jq -n '{vulnerabilities: {"canary-pkg": {name: "canary-pkg", severity: "moderate",
@@ -304,7 +304,7 @@ if [[ "$AUDIT_MODE" == "change" ]]; then
   exit "$change_gate_rc"
 fi
 
-AUDIT_LOG_DIR="$(mktemp -d "${TMPDIR:-/tmp}/ork-audit-projects.XXXXXX")"
+AUDIT_LOG_DIR="$(mktemp -d "${TMPDIR:-/tmp}/ork-audit-projects.XXXXXX")" || exit 1
 trap 'rm -rf "$AUDIT_LOG_DIR"' EXIT
 AUDIT_PIDS=()
 AUDIT_LOGS=()
@@ -315,7 +315,7 @@ start_audit() {
   local logfile
 
   AUDITED_DIRS+=("$dir")
-  logfile="$(mktemp "$AUDIT_LOG_DIR/audit.XXXXXX")"
+  logfile="$(mktemp "$AUDIT_LOG_DIR/audit.XXXXXX")" || exit 1
   (audit_project "$label" "$dir") >"$logfile" 2>&1 &
   AUDIT_PIDS+=("$!")
   AUDIT_LOGS+=("$logfile")

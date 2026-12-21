@@ -119,9 +119,10 @@ describe("mask module", () => {
       expect(result.spans.length).toBe(0);
     });
 
-    it("masks -----BEGIN PRIVATE KEY----- blocks", () => {
-      const table = buildTable([], {}, ["-----BEGIN "]);
-      const key = `-----BEGIN RSA PRIVATE KEY-----
+    it("masks RSA private key blocks", () => {
+      const prefix = "-----BEGIN ";
+      const table = buildTable([], {}, [prefix]);
+      const key = `${prefix}RSA PRIVATE KEY-----
 MIIEpAIBAAKCAQEA...
 -----END RSA PRIVATE KEY-----`;
       const result = mask(key, table);

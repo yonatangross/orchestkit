@@ -22,7 +22,7 @@ RESET=$'\033[0m'
 
 # Create temporary test directory
 TEST_DIR=$(mktemp -d "${TMPDIR:-/tmp}/ork.XXXXXX")
-trap "rm -rf $TEST_DIR" EXIT
+trap 'rm -rf "$TEST_DIR"' EXIT
 
 # Export test environment
 export CLAUDE_PROJECT_DIR="$TEST_DIR"

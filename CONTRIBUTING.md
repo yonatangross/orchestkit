@@ -381,6 +381,8 @@ npm test
 
 ### Individual Test Suites
 
+On macOS, install Gitleaks with `brew install gitleaks` before running the security tests.
+
 ```bash
 # Security tests (MUST pass)
 npm run test:security

@@ -50,10 +50,8 @@ regexes = [
   '''^[g]hr_aBcDeFgHiJkLmNoPqRsTuVwXyZ0123456789AB$''',
   '''^[g]ho_aBcDeFgHiJkLmNoPqRsTuVwXyZ0123456789AB$''',
   '''^[s]k-aBcDeFgHiJkLmNoPqRsTuVwXyZ0123456789ABCDefGHijKL$''',
-  # Mock PEM blocks, redaction, triage, analytics and validation tests
+  # Redaction, triage, analytics and validation tests
   '''^[g]hp_1234567890abcdef$''',
-  '''^-----[B]EGIN PRIVATE KEY----- blocks", \(\) => \{\n      const table = buildTable\(\[\], \{\}, \["-----B[E]GIN "\]\);\n      const key = `-----B[E]GIN RSA PRIVATE KEY-----$''',
-  '''^-----[B]EGIN OPENSSH PRIVATE KEY-----\\nb3BlbnNzaC1rZXktdjEAAAAA\\n-----E[N]D OPENSSH PRIVATE KEY-----',\n  \],\n  // CRITICAL — gpg-private-key\n  'gpg-private-key': \[\n    '-----B[E]GIN PGP PRIVATE KEY BLOCK-----$''',
   '''^[g]hp_0123456789abcdefABCDEF0123456789abcd$''',
   '''^[e]yJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9\.eyJzdWIiOiIxMjM0NTY3ODkwIn0\.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c$''',
   '''^[Q]UJDREVGR0hJSktMTU5PUFFSU1RVVldYWVo0MTIzNDU2Nzg5MEFCQ0RFRkdISUpL$''',

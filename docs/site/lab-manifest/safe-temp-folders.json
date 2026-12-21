@@ -1,0 +1,8 @@
+{
+  "slug": "safe-temp-folders",
+  "source": "docs/fix--safe-temp-folders/index.html",
+  "title": "Where would cleanup run?",
+  "description": "Toggle temporary folder creation to see how Bash chooses a cleanup target when allocation fails.",
+  "tags": ["shell", "testing"],
+  "date": "2026-12-22"
+}

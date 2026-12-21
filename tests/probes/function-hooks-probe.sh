@@ -35,13 +35,13 @@
 set -uo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-REPO="$(cd "$HERE/../.." && pwd)"
+REPO="$(cd "$HERE/../.." && pwd)" || exit 1
 LESSON_MOD="$REPO/mods/lesson-cards"
 LIST_MOD="$HERE/tool-list-mod"
 REMOVED_TOOL="Read"   # keep in sync with tool-list-mod/hooks/register.ts
 CLAUDE_BIN="${CLAUDE_BIN:-claude}"
 
-WORK="$(mktemp -d "${TMPDIR:-/tmp}/fn-hook-probe.XXXXXX")"
+WORK="$(mktemp -d "${TMPDIR:-/tmp}/fn-hook-probe.XXXXXX")" || exit 1
 cleanup() {
   rm -rf "$WORK"
   # Stray markers from the mod's fallback paths, if env.get was unavailable.

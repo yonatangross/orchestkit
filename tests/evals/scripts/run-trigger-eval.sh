@@ -329,7 +329,7 @@ eval_skill() {
 
     # --- Parallel prompt execution ---
     # Launch all prompts concurrently (up to MAX_PARALLEL), collect results via temp files.
-    local result_dir; result_dir=$(mktemp -d "${TMPDIR:-/tmp}/ork.XXXXXX")
+    local result_dir; result_dir=$(mktemp -d "${TMPDIR:-/tmp}/ork.XXXXXX") || exit 1
     CLEANUP_DIRS+=("$result_dir")
     local pids=()
     local running=0

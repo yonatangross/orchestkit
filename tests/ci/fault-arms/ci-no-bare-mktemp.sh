@@ -10,16 +10,15 @@ control_rc=$?
 # fault: a git repo whose INDEX is empty. `git ls-files tests bin scripts .github`
 # returns nothing, so zero files are scanned and the gate reports PASS.
 # A real offender is planted on disk to prove the scan is what went blind.
-rm -rf "$FIX"; mkdir -p "$FIX/tests/ci" "$FIX/bin"
+mkdir -p "$FIX/tests/ci" "$FIX/bin"
 cp "$REPO/tests/ci/test-no-bare-mktemp.sh" "$FIX/tests/ci/"
 printf '#!/bin/bash\nd=$(mkte''mp -d)\necho "$d"\n' > "$FIX/bin/offender.sh"
 git -C "$FIX" init -q
 bash "$FIX/tests/ci/test-no-bare-mktemp.sh" >&2
 fault_rc=$?
 
-# fault2: same offender, but COMMITTED under a directory outside the four
-# scanned names (src/). Surface is non-empty yet the offender is invisible.
-rm -rf "$FIX/f2"; mkdir -p "$FIX/f2/tests/ci" "$FIX/f2/src"
+# fault2: a nonempty index still below the minimum CI surface.
+mkdir -p "$FIX/f2/tests/ci" "$FIX/f2/src"
 cp "$REPO/tests/ci/test-no-bare-mktemp.sh" "$FIX/f2/tests/ci/"
 printf '#!/bin/bash\nd=$(mkte''mp -d)\necho "$d"\n' > "$FIX/f2/src/offender.sh"
 git -C "$FIX/f2" init -q
@@ -27,4 +26,26 @@ git -C "$FIX/f2" add -A >/dev/null 2>&1
 bash "$FIX/f2/tests/ci/test-no-bare-mktemp.sh" >&2
 fault2_rc=$?
 
-printf 'RESULT gate=%s control=%s fault=%s fault2=%s\n' "ci-no-bare-mktemp" "$control_rc" "$fault_rc" "$fault2_rc"
+# Clear the minimum count with an indexed, clean control. Only scan the
+# offending text. Never execute it.
+mkdir -p "$FIX/f2/bin"
+touch "$FIX/f2/bin"/padding{1..50}
+probe="$FIX/f2/bin/probe.sh"
+printf '%s\n' 'dir=$(mktemp -d "${TMPDIR:-/tmp}/ork.XXXXXX")' 'dir=$(cd "$dir" && pwd -P)' > "$probe"
+git -C "$FIX/f2" add bin
+gate() { bash "$FIX/f2/tests/ci/test-no-bare-mktemp.sh" >&2; }
+# The original src offender is now in scope.
+gate
+fault3_rc=$?
+: > "$FIX/f2/src/offender.sh"
+gate
+split_rc=$?
+printf '%s\n' 'dir="$(cd "$(mkte''mp -d "${TMPDIR:-/tmp}/ork.XXXXXX")" && pwd -P)"' > "$probe"
+gate
+fault4_rc=$?
+printf '%s\n' 'local dir=$(mkte''mp -d "${TMPDIR:-/tmp}/ork.XXXXXX")' > "$probe"
+gate
+fault5_rc=$?
+
+printf 'RESULT gate=ci-no-bare-mktemp control=%s fault=%s fault2=%s fault3=%s split_control=%s fault4=%s fault5=%s\n' \
+  "$control_rc" "$fault_rc" "$fault2_rc" "$fault3_rc" "$split_rc" "$fault4_rc" "$fault5_rc"

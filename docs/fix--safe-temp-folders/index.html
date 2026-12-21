@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Where would cleanup run?</title>
+<style>
+body{margin:8vh auto;padding:0 1.2rem;max-width:42rem;background:#faf9f4;color:#152c32;font:1.1rem/1.55 system-ui}
+h1{font-size:clamp(2rem,6vw,3.2rem);line-height:1.08;letter-spacing:-.045em}
+small{font:bold .85rem monospace;color:#176355;letter-spacing:.09em}
+fieldset{margin:2rem 0;border:1px solid #9daaa9;border-radius:.6rem}
+label{display:inline-block;padding:.5rem;cursor:pointer}
+dl{display:grid;grid-template-columns:auto 1fr;gap:1rem;padding:1.4rem;background:#eeede7;border-radius:.6rem}
+dd{margin:0;font-weight:600}dt{font-family:monospace}
+#old{color:#922f14}#safe{color:#146051}
+</style>
+</head>
+<body>
+<main>
+<small>ORCHESTKIT / SHELL TESTS</small>
+<h1>Where would cleanup run?</h1>
+<p>In Bash, <code>cd ""</code> can succeed without changing folders. See what happens if a test tries to resolve a path before checking that it created one.</p>
+<fieldset><legend>Temporary folder creation</legend>
+<label><input type="radio" name="result" value="fail" checked> Failed</label>
+<label><input type="radio" name="result" value="ok"> Succeeded</label>
+</fieldset>
+<dl aria-live="polite">
+<dt>Nested</dt><dd id="old">The checkout becomes the cleanup target.</dd>
+<dt>Separate</dt><dd id="safe">The test stops before registering cleanup.</dd>
+</dl>
+<p>Simulation only. This page never touches the filesystem.</p>
+</main>
+<script>
+const oldResult = document.querySelector('#old');
+const safeResult = document.querySelector('#safe');
+const failure = [oldResult.textContent, safeResult.textContent];
+document.querySelector('fieldset').addEventListener('change', event => {
+  const success = event.target.value === 'ok';
+  [oldResult, safeResult].forEach((row, i) => {
+    row.textContent = success ? 'Only the new temporary folder is removed.' : failure[i];
+  });
+});
+</script>
+</body>
+</html>

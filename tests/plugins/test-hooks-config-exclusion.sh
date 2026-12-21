@@ -125,7 +125,7 @@ else
             fi
 
             # Dry-run the actual rsync with the actual excludes into a temp dir.
-            TMP="$(mktemp -d "${TMPDIR:-/tmp}/ork.XXXXXX")"
+            TMP="$(mktemp -d "${TMPDIR:-/tmp}/ork.XXXXXX")" || exit 1
             trap 'rm -rf "$TMP"' EXIT
             printf '%s\n' "$EXCLUDES" > "$TMP/excludes"
             RSYNC_ARGS=()

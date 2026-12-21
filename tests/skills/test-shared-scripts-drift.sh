@@ -35,8 +35,8 @@ fi
 # Negative case: introduce drift in a copy, --check must catch it; restore + verify
 CONSUMER="$PROJECT_ROOT/src/skills/assess/scripts/render-spec.mjs"
 if [[ -f "$CONSUMER" ]]; then
-  BACKUP="$(mktemp "${TMPDIR:-/tmp}/ork.XXXXXX")"
-  cp "$CONSUMER" "$BACKUP"
+  BACKUP="$(mktemp "${TMPDIR:-/tmp}/ork.XXXXXX")" || exit 1
+  cp "$CONSUMER" "$BACKUP" || exit 1
   trap 'cp "$BACKUP" "$CONSUMER"; rm -f "$BACKUP"' EXIT
   echo "// drift injected by test" >> "$CONSUMER"
   if ! bash "$PROJECT_ROOT/scripts/sync-shared-scripts.sh" --check >/dev/null 2>&1; then

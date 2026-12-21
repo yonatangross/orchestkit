@@ -291,7 +291,7 @@ prepare_scaffold() {
         return 0
     fi
 
-    local scaffold_dir; scaffold_dir=$(mktemp -d "${TMPDIR:-/tmp}/ork.XXXXXX")
+    local scaffold_dir; scaffold_dir=$(mktemp -d "${TMPDIR:-/tmp}/ork.XXXXXX") || exit 1
     CLEANUP_DIRS+=("$scaffold_dir")
 
     case "$scaffold_type" in

@@ -66,7 +66,7 @@ fi
 CLAIMED_SKILLS=$(mktemp "${TMPDIR:-/tmp}/ork.XXXXXX")
 HAS_ALL_PLUGIN=false
 ALL_PLUGIN_NAME=""
-trap "rm -f $CLAIMED_SKILLS" EXIT
+trap 'rm -f "$CLAIMED_SKILLS"' EXIT
 
 for manifest in "$MANIFESTS_DIR"/*.json; do
     [[ -f "$manifest" ]] || continue

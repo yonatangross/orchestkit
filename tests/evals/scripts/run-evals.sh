@@ -160,7 +160,7 @@ run_test() {
 
     # Create isolated workspace (tracked for cleanup)
     local workspace
-    workspace="$(mktemp -d "${TMPDIR:-/tmp}/ork.XXXXXX")"
+    workspace="$(mktemp -d "${TMPDIR:-/tmp}/ork.XXXXXX")" || exit 1
     TEMP_WORKSPACES+=("$workspace")
     local output_dir="$workspace/output"
     mkdir -p "$output_dir"
