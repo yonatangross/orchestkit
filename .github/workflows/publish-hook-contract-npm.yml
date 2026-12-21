@@ -68,7 +68,7 @@ jobs:
           ref: ${{ github.event_name == 'workflow_dispatch' && format('refs/tags/{0}', inputs.tag) || github.ref }}
           persist-credentials: false
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.0.0  # zizmor: ignore[cache-poisoning] no dependency cache restored
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.0.0  # zizmor: ignore[cache-poisoning] no dependency cache restored
         with:
           node-version: "20"
 
@@ -136,7 +136,7 @@ jobs:
           ref: ${{ github.event_name == 'workflow_dispatch' && format('refs/tags/{0}', inputs.tag) || github.ref }}
           persist-credentials: false
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.0.0  # zizmor: ignore[cache-poisoning] no dependency cache restored
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.0.0  # zizmor: ignore[cache-poisoning] no dependency cache restored
         with:
           node-version: "20"
 
@@ -188,7 +188,7 @@ jobs:
           ref: ${{ github.event_name == 'workflow_dispatch' && format('refs/tags/{0}', inputs.tag) || github.ref }}
           persist-credentials: false
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.0.0  # zizmor: ignore[cache-poisoning] no dependency cache restored
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.0.0  # zizmor: ignore[cache-poisoning] no dependency cache restored
         with:
           node-version: "20"
 
@@ -211,7 +211,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.0.0  # zizmor: ignore[cache-poisoning] no dependency cache restored
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.0.0  # zizmor: ignore[cache-poisoning] no dependency cache restored
         with:
           node-version: "20"
 
@@ -252,7 +252,7 @@ jobs:
     permissions:
       id-token: write   # OIDC trusted publishing — no NPM_TOKEN secret
     steps:
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.0.0  # zizmor: ignore[cache-poisoning] no dependency cache restored
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.0.0  # zizmor: ignore[cache-poisoning] no dependency cache restored
         with:
           node-version: "20"
           registry-url: "https://registry.npmjs.org"
