@@ -517,7 +517,7 @@ def expand(env: Env, spec_path: str) -> Path:
     return env.home / spec_path[2:] if spec_path.startswith("~/") else Path(spec_path)
 
 
-# What pnpm itself writes into <store>/v<number>. `links` may only be an empty folder.
+# Recognized directories in <store>/v<number>. Check their contents below.
 PNPM_STORE_ENTRIES = {"files", "index", "tmp", "projects", "links", "dir-clone-cache"}
 
 
@@ -525,20 +525,32 @@ def pnpm_store_guard(store: Path) -> str:
     """Global tools, and projects on the global virtual store, are symlinks into the
     store (pnpm.io/global-packages). storeDir and virtualStoreDir can put those links
     under any name inside it, so clear only a layout known to hold plain cache files."""
-    keep = "global tools or projects may link into it; run `pnpm store prune`"
+    unknown = "unrecognized pnpm store layout, leaving the store intact"
     try:
         for version in store.iterdir():
             if version.is_symlink() or not re.fullmatch(r"v\d+", version.name):
-                return keep
+                return unknown
             for entry in version.iterdir():
                 database = entry.name.startswith("index.db") and entry.is_file()
-                if entry.is_symlink() or not (database or entry.name in PNPM_STORE_ENTRIES):
-                    return keep
-            links = version / "links"
-            if links.exists() and any(links.iterdir()):
-                return keep
+                if entry.is_symlink():
+                    return "symlink in pnpm store, leaving the store intact"
+                if database:
+                    continue
+                if entry.name.startswith(("file+", "https+++", "http+++")):
+                    return "pnpm tarball cache found, leaving the store intact"
+                if entry.name not in PNPM_STORE_ENTRIES or not entry.is_dir():
+                    return unknown
+                if entry.name == "links" and any(entry.iterdir()):
+                    return "global tools or projects may link into this store, run `pnpm store prune`"
+                if entry.name == "tmp" and any(entry.iterdir()):
+                    return "pnpm tmp is not empty, leaving the store intact"
+                if entry.name == "files":
+                    for bucket in entry.iterdir():
+                        if (not re.fullmatch(r"[0-9a-fA-F]{2}", bucket.name)
+                                or bucket.is_symlink() or not bucket.is_dir()):
+                            return "unexpected entry in pnpm files, leaving the store intact"
     except OSError:
-        return "cannot check what links into this pnpm store"
+        return "cannot read the pnpm store layout, leaving the store intact"
     return ""
 
 

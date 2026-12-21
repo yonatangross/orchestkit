@@ -1200,9 +1200,10 @@ def test_pnpm_store_without_links_is_still_cleared(tmp_path):
     env = make_env(tmp_path)
     store = env.home / "Library/pnpm/store"
     data = write(store / "v10/files/00/abc")
-    for name in ("index/00/abc.json", "projects/abc", "tmp/x", "index.db", "index.db-wal"):
+    for name in ("index/00/abc.json", "projects/abc", "index.db", "index.db-wal"):
         write(store / "v10" / name)
     (store / "v11/links").mkdir(parents=True)
+    (store / "v10/tmp").mkdir()
     write(env.home / "Library/pnpm/global/5/node_modules/tool/package.json")
     _, item = pnpm_item(env)
     assert item.tier == "regenerable"
@@ -1258,3 +1259,41 @@ def test_pnpm_store_symlink(tmp_path):
     assert any(i.id == "pnpm-store:link" and i.tier == "keep" for i in inv.items)
     dc.apply_inventory(env, inv, [], ["regenerable"])
     assert cli.exists()
+
+
+@pytest.mark.parametrize(("name", "reason"), [
+    ("files/vs", "files"),
+    ("files/a", "files"),
+    ("files/abc", "files"),
+    ("files/gg", "files"),
+    ("tmp/vs", "tmp"),
+    ("file+local.tgz", "tarball"),
+    ("https+++example.org+pkg.tgz", "tarball"),
+    ("custom", "unrecognized"),
+])
+def test_pnpm_store_preserves_unexpected_content(tmp_path, name, reason):
+    env = make_env(tmp_path)
+    store = env.home / "Library/pnpm/store"
+    data = write(store / "v11/files/aF/abc")
+    _, item = pnpm_item(env)
+    assert item.tier == "regenerable"
+    tool = write(store / "v11" / name / "tool/index.js")
+    assert not dc.do_action(env, item)[0]
+    _, kept = pnpm_item(env)
+    assert kept.tier == "keep" and kept.action is None
+    assert reason in kept.reason
+    assert data.exists() and tool.exists()
+
+
+@pytest.mark.parametrize("kind", ["file", "symlink"])
+def test_pnpm_bucket_must_be_a_directory(tmp_path, kind):
+    env = make_env(tmp_path)
+    store = env.home / "Library/pnpm/store"
+    bucket = store / "v11/files/ab"
+    if kind == "file":
+        write(bucket)
+    else:
+        bucket.parent.mkdir(parents=True)
+        bucket.symlink_to(env.home)
+        write(store / "v11/index.db")
+    assert pnpm_item(env)[1].tier == "keep"
