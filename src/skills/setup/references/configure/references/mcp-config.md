@@ -16,7 +16,7 @@ Commands work without them - MCPs just add extra capabilities.
 | **notebooklm-mcp** | Google NotebookLM RAG | Cloud (Google) | External knowledge base, research synthesis, studio content |
 | **fal** | AI inference (1000+ models: FLUX.2, Kling, LTX, TTS) | Cloud (fal.ai) | multimodal-specialist, demo-producer, design-to-code |
 
-> **Subagent Model Note:** Opus 5.6 and Sonnet 5.6 always use adaptive thinking. Haiku 4.5 supports extended thinking only with an explicit `budget_tokens`, so its subagents gain the most from sequential-thinking. Enable it for the subagent mix.
+> **Subagent Model Note:** Sequential-thinking MCP is redundant on models with native adaptive thinking: Opus and Sonnet from 4.6 through 5.6. Opus 5.6 and Sonnet 5.6 always use it. Haiku 4.5 supports extended thinking only with an explicit `budget_tokens`, so its subagents gain the most from sequential-thinking. Enable it for the subagent mix, not the parent model.
 
 ## Recommended MCPs by Project Type
 
