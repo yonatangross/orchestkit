@@ -102,7 +102,6 @@ export const PERSON = {
 } as const;
 
 export const ORG = {
-  legalName: "OrchestKit",
   // The canonical support channel — there is no hosted contact desk; issues are
   // triaged on GitHub. Used for schema.org contactPoint (contactType + url).
   supportUrl: `${SITE.github}/issues`,

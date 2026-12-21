@@ -67,7 +67,7 @@ silently, so a version bump is never a reason to rewrite a tool name.
 Free is 1,000 requests against public repositories, with no key. Context7 Pro is $10 per
 seat per month for 5,000 requests per seat plus private repo parsing, then $10 per
 additional 1,000. Keys have the form `ctx7sk-...` and are supplied as
-`Authorization: Bearer ${CONTEXT7_API_KEY}` on the hosted transport or `--api-key` on
+a bearer authorization header on the hosted transport or `--api-key` on
 stdio. Never write a literal key into a tracked file.
 
 **Auth caveat.** `tools/list` returns HTTP 200 for every auth state (no header, garbage bearer,

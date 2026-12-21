@@ -15,8 +15,8 @@ Use trace, profiler, and record commands for debugging and bug reports, but alwa
 # Recording a login flow — captures credentials in video/trace
 agent-browser trace start
 agent-browser open https://app.example.com/login
-agent-browser fill @e1 "$EMAIL"
-agent-browser fill @e2 "$PASSWORD"
+agent-browser fill @e1 "tester@example.com"
+agent-browser fill @e2 "<test password>"
 agent-browser click @e3
 agent-browser trace stop /tmp/trace.json
 # /tmp/trace.json now contains your credentials in cleartext
@@ -81,7 +81,7 @@ HAR files capture full request/response bodies including auth tokens, cookies, a
 ```bash
 agent-browser network har start
 agent-browser open https://app.example.com/login
-agent-browser fill @e1 "$EMAIL" && agent-browser fill @e2 "$PASSWORD"
+agent-browser fill @e1 "tester@example.com" && agent-browser fill @e2 "<test password>"
 agent-browser network har stop /tmp/full-capture.har
 git add /tmp/full-capture.har  # Contains credentials in cleartext!
 ```

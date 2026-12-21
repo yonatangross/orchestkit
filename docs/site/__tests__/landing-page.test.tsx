@@ -103,7 +103,6 @@ vi.mock("..//lib/constants", () => ({
   },
   PERSON: { name: "Yonatan Gross", url: "https://github.com/yonatangross" },
   ORG: {
-    legalName: "OrchestKit",
     supportUrl: "https://github.com/yonatangross/orchestkit/issues",
     country: "IL",
   },

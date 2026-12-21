@@ -1,5 +1,5 @@
 <!-- SYNCED from vercel-labs/agent-browser (skills/vercel-sandbox/SKILL.md) -->
-<!-- Hash: 7e1b39b7ebb57b9e416722e740a6a21c461d114f1b58aecab40fa1f9e4498e71 -->
+<!-- Hash: 36ac89f9c0dbda222822a16e6e199039fe58c799985472e38f477eae1692ad38 -->
 <!-- Re-sync: bash scripts/sync-vercel-skills.sh -->
 
 
@@ -29,34 +29,17 @@ const CHROMIUM_SYSTEM_DEPS = [
   "gtk3", "dbus-libs",
 ];
 
-function getSandboxCredentials() {
-  if (
-    process.env.VERCEL_TOKEN &&
-    process.env.VERCEL_TEAM_ID &&
-    process.env.VERCEL_PROJECT_ID
-  ) {
-    return {
-      token: process.env.VERCEL_TOKEN,
-      teamId: process.env.VERCEL_TEAM_ID,
-      projectId: process.env.VERCEL_PROJECT_ID,
-    };
-  }
-  return {};
-}
-
 async function withBrowser<T>(
   fn: (sandbox: InstanceType<typeof Sandbox>) => Promise<T>,
 ): Promise<T> {
   const snapshotId = process.env.AGENT_BROWSER_SNAPSHOT_ID;
-  const credentials = getSandboxCredentials();
 
   const sandbox = snapshotId
     ? await Sandbox.create({
-        ...credentials,
         source: { type: "snapshot", snapshotId },
         timeout: 120_000,
       })
-    : await Sandbox.create({ ...credentials, runtime: "node24", timeout: 120_000 });
+    : await Sandbox.create({ runtime: "node24", timeout: 120_000 });
 
   if (!snapshotId) {
     await sandbox.runCommand("sh", [
@@ -220,15 +203,14 @@ Recommended for any production deployment using the Sandbox pattern.
 
 ## Authentication
 
-On Vercel deployments, the Sandbox SDK authenticates automatically via OIDC. For local development or explicit control, set:
+On Vercel deployments, the Sandbox SDK authenticates automatically via OIDC. For [local development](https://vercel.com/docs/sandbox/concepts/authentication), run these commands from your project directory:
 
 ```bash
-VERCEL_TOKEN=<personal-access-token>
-VERCEL_TEAM_ID=<team-id>
-VERCEL_PROJECT_ID=<project-id>
+vercel link
+vercel env pull
 ```
 
-These are spread into `Sandbox.create()` calls. When absent, the SDK falls back to `VERCEL_OIDC_TOKEN` (automatic on Vercel).
+Keep the generated .env.local out of version control. Run vercel env pull again when the development credentials expire.
 
 ## Scheduled Workflows (Cron)
 
@@ -259,9 +241,6 @@ export async function GET() {
 | Variable | Required | Description |
 |---|---|---|
 | `AGENT_BROWSER_SNAPSHOT_ID` | No (but recommended) | Pre-built sandbox snapshot ID for sub-second startup (see above) |
-| `VERCEL_TOKEN` | No | Vercel personal access token (for local dev; OIDC is automatic on Vercel) |
-| `VERCEL_TEAM_ID` | No | Vercel team ID (for local dev) |
-| `VERCEL_PROJECT_ID` | No | Vercel project ID (for local dev) |
 
 ## Framework Examples
 

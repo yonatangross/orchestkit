@@ -87,6 +87,29 @@ if [[ -f "$MANIFEST_FILE" ]]; then
 fi
 
 declare -A NEW_HASHES
+# Validate the entire batch before publishing any guide. A rewrite failure
+# discards the pending files and leaves the previous manifest and guides intact.
+pending=()
+publishing=()
+cleanup_sync() {
+  local relative
+  # Renaming the prepared manifest commits the batch. Until then restore
+  # replaced guides and remove any that did not exist before this sync.
+  if [[ -f "$stage/manifest.json" ]]; then
+    for relative in "${publishing[@]}"; do
+      if [[ -f "$stage/previous/$relative" ]]; then
+        mv "$stage/previous/$relative" "$SKILLS_DIR/$relative"
+      else
+        rm -f "$SKILLS_DIR/$relative"
+      fi
+    done
+  fi
+  rm -rf "$stage"
+}
+if ! $CHECK_ONLY && ! $DRY_RUN; then
+  stage=$(mktemp -d "$VENDOR_DIR/.sync.XXXXXXXX")
+  trap cleanup_sync EXIT
+fi
 
 while IFS= read -r entry; do
   IFS='|' read -r repo skill_path target_skill ref_filename <<< "$entry"
@@ -152,6 +175,14 @@ while IFS= read -r entry; do
     done
   fi
 
+  # Keep test credentials local to the examples. Abort on upstream drift
+  # before storing a hash or publishing the unreviewed body.
+  case "$hash_key" in
+    browser-tools/upstream-sandbox.md|dev/references/emulate-seed/upstream-github.md|dev/references/emulate-seed/upstream-google.md|dev/references/emulate-seed/upstream-vercel.md)
+      body=$(printf '%s' "$body" | node "$SCRIPT_DIR/rewrite-vercel-examples.mjs" "$ref_filename")
+      ;;
+  esac
+
   # Content hash (SHA256 of body only, ignoring sync header)
   new_hash=$(echo "$body" | shasum -a 256 | cut -d' ' -f1)
   NEW_HASHES["$hash_key"]="$new_hash"
@@ -177,10 +208,11 @@ while IFS= read -r entry; do
     continue
   fi
 
-  mkdir -p "$target_dir"
+  pending+=("$target_skill/references/$ref_filename")
+  mkdir -p "$stage/$target_skill/references"
 
   # Write with sync header (no timestamp — only content hash triggers diffs)
-  cat > "$target_file" << EOF
+  cat > "$stage/$target_skill/references/$ref_filename" << EOF
 <!-- SYNCED from $repo ($skill_path/SKILL.md) -->
 <!-- Hash: $new_hash -->
 <!-- Re-sync: bash scripts/sync-vercel-skills.sh -->
@@ -188,7 +220,6 @@ while IFS= read -r entry; do
 $body
 EOF
 
-  echo -e "${GREEN}  SYNCED${NC}: $hash_key"
   SYNCED=$((SYNCED + 1))
 
 done < <(printf '%s\n' "$REFS")
@@ -235,8 +266,19 @@ if ! $CHECK_ONLY && ! $DRY_RUN; then
       stats: { synced: $SYNCED, unchanged: $UNCHANGED, skipped: $SKIPPED, failed: $FAILED, total: $TOTAL },
       content_hashes: Object.fromEntries(Object.entries(hashes).sort(([a],[b]) => a.localeCompare(b)))
     };
-    require('fs').writeFileSync('$MANIFEST_FILE', JSON.stringify(manifest, null, 2) + '\n');
+    require('fs').writeFileSync('$stage/manifest.json', JSON.stringify(manifest, null, 2) + '\n');
   "
+  for relative in "${pending[@]}"; do
+    mkdir -p "$SKILLS_DIR/${relative%/*}"
+    if [[ -f "$SKILLS_DIR/$relative" ]]; then
+      mkdir -p "$stage/previous/${relative%/*}"
+      cp -p "$SKILLS_DIR/$relative" "$stage/previous/$relative"
+    fi
+    publishing+=("$relative")
+    mv "$stage/$relative" "$SKILLS_DIR/$relative"
+    echo -e "${GREEN}  SYNCED${NC}: $relative"
+  done
+  mv "$stage/manifest.json" "$MANIFEST_FILE"
   echo -e "${GREEN}  Manifest: $MANIFEST_FILE${NC}"
 fi
 

@@ -1,4 +1,4 @@
-# Skill pre-approval under managed `allowManagedPermissionRulesOnly` (CC 2.1.282, 2.1.284)
+# Managed skill pre-approval
 
 ## What changed, and for whom
 

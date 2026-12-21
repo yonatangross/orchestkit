@@ -497,7 +497,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "component-search",
     "description": "Searches the 21st.dev registry for production React components, ranked with install steps. Use when looking for a UI component or an alternative to one.",
     "version": "1.1.0",
-    "sha256": "4a5c1690bc163724378fc47135e4500a80d8779ef00bd591014db3d42243a775",
+    "sha256": "43866bc400c2c2ac3ea9e264d4a76875a2eede1668cc109d292f0df87481cb42",
     "author": "OrchestKit",
     "tags": [
       "components",

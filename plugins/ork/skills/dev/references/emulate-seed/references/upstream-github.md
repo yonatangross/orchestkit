@@ -1,5 +1,5 @@
 <!-- SYNCED from vercel-labs/emulate (skills/github/SKILL.md) -->
-<!-- Hash: 1ef2cf7eadb47a76d3a5ff88d47572b73e0d27d51c4f57117575d310e41c7226 -->
+<!-- Hash: b16b40faae0395bc97dae11dc13d0dba3afba17ed4414fc6c042c0d0364616d0 -->
 <!-- Re-sync: bash scripts/sync-vercel-skills.sh -->
 
 
@@ -128,7 +128,7 @@ import GitHub from '@auth/core/providers/github'
 
 GitHub({
   clientId: process.env.GITHUB_CLIENT_ID,
-  clientSecret: process.env.GITHUB_CLIENT_SECRET,
+  clientSecret: 'secret_abc123', // Emulator only
   authorization: {
     url: `${process.env.GITHUB_EMULATOR_URL}/login/oauth/authorize`,
   },
@@ -193,7 +193,7 @@ All list endpoints support `page` and `per_page` query params with `Link` header
 
 ```bash
 curl "http://localhost:4001/repos/octocat/hello-world/issues?page=1&per_page=10" \
-  -H "Authorization: Bearer $TOKEN"
+  -H "Authorization: Bearer test_token_admin"
 ```
 
 ## API Endpoints
@@ -202,11 +202,11 @@ curl "http://localhost:4001/repos/octocat/hello-world/issues?page=1&per_page=10"
 
 ```bash
 # Authenticated user
-curl http://localhost:4001/user -H "Authorization: Bearer $TOKEN"
+curl http://localhost:4001/user -H "Authorization: Bearer test_token_admin"
 
 # Update profile
 curl -X PATCH http://localhost:4001/user \
-  -H "Authorization: Bearer $TOKEN" \
+  -H "Authorization: Bearer test_token_admin" \
   -H "Content-Type: application/json" \
   -d '{"bio": "Hello!"}'
 
@@ -226,7 +226,7 @@ curl http://localhost:4001/users/octocat/following
 curl http://localhost:4001/users/octocat/hovercard
 
 # User emails
-curl http://localhost:4001/user/emails -H "Authorization: Bearer $TOKEN"
+curl http://localhost:4001/user/emails -H "Authorization: Bearer test_token_admin"
 ```
 
 ### Repositories
@@ -240,25 +240,25 @@ curl http://localhost:4001/repositories/1
 
 # Create user repo
 curl -X POST http://localhost:4001/user/repos \
-  -H "Authorization: Bearer $TOKEN" \
+  -H "Authorization: Bearer test_token_admin" \
   -H "Content-Type: application/json" \
   -d '{"name": "new-repo", "private": false}'
 
 # Create org repo
 curl -X POST http://localhost:4001/orgs/my-org/repos \
-  -H "Authorization: Bearer $TOKEN" \
+  -H "Authorization: Bearer test_token_admin" \
   -H "Content-Type: application/json" \
   -d '{"name": "org-project"}'
 
 # Update repo
 curl -X PATCH http://localhost:4001/repos/octocat/hello-world \
-  -H "Authorization: Bearer $TOKEN" \
+  -H "Authorization: Bearer test_token_admin" \
   -H "Content-Type: application/json" \
   -d '{"description": "Updated description"}'
 
 # Delete repo (cascades issues, PRs, etc.)
 curl -X DELETE http://localhost:4001/repos/octocat/hello-world \
-  -H "Authorization: Bearer $TOKEN"
+  -H "Authorization: Bearer test_token_admin"
 
 # Topics, languages, contributors, forks, collaborators, tags, transfer
 ```
@@ -274,7 +274,7 @@ curl http://localhost:4001/octocat/hello-world/raw/main/README.md
 
 # Create or update a file and commit the change
 curl -X PUT http://localhost:4001/repos/octocat/hello-world/contents/notes.txt \
-  -H "Authorization: Bearer $TOKEN" \
+  -H "Authorization: Bearer test_token_admin" \
   -H "Content-Type: application/json" \
   -d '{"message": "Update notes", "content": "aGVsbG8K"}'
 
@@ -292,7 +292,7 @@ curl "http://localhost:4001/repos/octocat/hello-world/issues?state=open&labels=b
 
 # Create issue
 curl -X POST http://localhost:4001/repos/octocat/hello-world/issues \
-  -H "Authorization: Bearer $TOKEN" \
+  -H "Authorization: Bearer test_token_admin" \
   -H "Content-Type: application/json" \
   -d '{"title": "Bug report", "body": "Details here", "labels": ["bug"]}'
 
@@ -307,13 +307,13 @@ curl "http://localhost:4001/repos/octocat/hello-world/pulls?state=open"
 
 # Create PR
 curl -X POST http://localhost:4001/repos/octocat/hello-world/pulls \
-  -H "Authorization: Bearer $TOKEN" \
+  -H "Authorization: Bearer test_token_admin" \
   -H "Content-Type: application/json" \
   -d '{"title": "Feature", "head": "feature-branch", "base": "main"}'
 
 # Merge PR (enforces branch protection)
 curl -X PUT http://localhost:4001/repos/octocat/hello-world/pulls/1/merge \
-  -H "Authorization: Bearer $TOKEN" \
+  -H "Authorization: Bearer test_token_admin" \
   -H "Content-Type: application/json" \
   -d '{"merge_method": "squash"}'
 
@@ -326,7 +326,7 @@ curl -X PUT http://localhost:4001/repos/octocat/hello-world/pulls/1/merge \
 # Issue comments: full CRUD
 curl http://localhost:4001/repos/octocat/hello-world/issues/1/comments
 curl -X POST http://localhost:4001/repos/octocat/hello-world/issues/1/comments \
-  -H "Authorization: Bearer $TOKEN" \
+  -H "Authorization: Bearer test_token_admin" \
   -H "Content-Type: application/json" \
   -d '{"body": "Looks good!"}'
 
@@ -351,7 +351,7 @@ curl http://localhost:4001/repos/octocat/hello-world/comments
 # List / create / get / update / submit / dismiss reviews
 curl http://localhost:4001/repos/octocat/hello-world/pulls/1/reviews
 curl -X POST http://localhost:4001/repos/octocat/hello-world/pulls/1/reviews \
-  -H "Authorization: Bearer $TOKEN" \
+  -H "Authorization: Bearer test_token_admin" \
   -H "Content-Type: application/json" \
   -d '{"event": "APPROVE", "body": "LGTM"}'
 ```
@@ -368,7 +368,7 @@ curl http://localhost:4001/repos/octocat/hello-world/branches
 
 # Branch protection CRUD (status checks, PR reviews, enforce admins)
 curl -X PUT http://localhost:4001/repos/octocat/hello-world/branches/main/protection \
-  -H "Authorization: Bearer $TOKEN" \
+  -H "Authorization: Bearer test_token_admin" \
   -H "Content-Type: application/json" \
   -d '{"required_status_checks": {"strict": true, "contexts": ["ci"]}}'
 
@@ -380,10 +380,10 @@ curl -X PUT http://localhost:4001/repos/octocat/hello-world/branches/main/protec
 ```bash
 # List all orgs / user's orgs / get org / update org
 curl http://localhost:4001/organizations
-curl http://localhost:4001/user/orgs -H "Authorization: Bearer $TOKEN"
+curl http://localhost:4001/user/orgs -H "Authorization: Bearer test_token_admin"
 curl http://localhost:4001/orgs/my-org
 curl -X PATCH http://localhost:4001/orgs/my-org \
-  -H "Authorization: Bearer $TOKEN" \
+  -H "Authorization: Bearer test_token_admin" \
   -H "Content-Type: application/json" \
   -d '{"description": "Updated org"}'
 
@@ -391,33 +391,33 @@ curl -X PATCH http://localhost:4001/orgs/my-org \
 curl http://localhost:4001/orgs/my-org/members
 curl http://localhost:4001/orgs/my-org/members/octocat
 curl -X DELETE http://localhost:4001/orgs/my-org/members/octocat \
-  -H "Authorization: Bearer $TOKEN"
+  -H "Authorization: Bearer test_token_admin"
 
 # Org memberships: get, set (invite/update role)
-curl http://localhost:4001/orgs/my-org/memberships/octocat -H "Authorization: Bearer $TOKEN"
+curl http://localhost:4001/orgs/my-org/memberships/octocat -H "Authorization: Bearer test_token_admin"
 curl -X PUT http://localhost:4001/orgs/my-org/memberships/octocat \
-  -H "Authorization: Bearer $TOKEN" \
+  -H "Authorization: Bearer test_token_admin" \
   -H "Content-Type: application/json" \
   -d '{"role": "admin"}'
 
 # Teams: CRUD
 curl http://localhost:4001/orgs/my-org/teams
 curl -X POST http://localhost:4001/orgs/my-org/teams \
-  -H "Authorization: Bearer $TOKEN" \
+  -H "Authorization: Bearer test_token_admin" \
   -H "Content-Type: application/json" \
   -d '{"name": "engineering", "privacy": "closed"}'
 
 # Team members and memberships
 curl http://localhost:4001/orgs/my-org/teams/engineering/members
 curl -X PUT http://localhost:4001/orgs/my-org/teams/engineering/memberships/octocat \
-  -H "Authorization: Bearer $TOKEN" \
+  -H "Authorization: Bearer test_token_admin" \
   -H "Content-Type: application/json" \
   -d '{"role": "maintainer"}'
 
 # Team repos: list, add, remove
 curl http://localhost:4001/orgs/my-org/teams/engineering/repos
 curl -X PUT http://localhost:4001/orgs/my-org/teams/engineering/repos/my-org/org-repo \
-  -H "Authorization: Bearer $TOKEN"
+  -H "Authorization: Bearer test_token_admin"
 
 # Legacy team endpoints by ID
 curl http://localhost:4001/teams/1
@@ -458,7 +458,7 @@ App webhook delivery: when events occur, the emulator POSTs `event_callback` pay
 ```bash
 # Create release
 curl -X POST http://localhost:4001/repos/octocat/hello-world/releases \
-  -H "Authorization: Bearer $TOKEN" \
+  -H "Authorization: Bearer test_token_admin" \
   -H "Content-Type: application/json" \
   -d '{"tag_name": "v1.0.0", "name": "v1.0.0"}'
 
@@ -467,7 +467,7 @@ curl -X POST http://localhost:4001/repos/octocat/hello-world/releases \
 # Release assets: list, upload
 curl http://localhost:4001/repos/octocat/hello-world/releases/1/assets
 curl -X POST http://localhost:4001/repos/octocat/hello-world/releases/1/assets \
-  -H "Authorization: Bearer $TOKEN" \
+  -H "Authorization: Bearer test_token_admin" \
   -H "Content-Type: application/octet-stream" \
   -H "name: binary.zip" \
   --data-binary @binary.zip
@@ -478,7 +478,7 @@ curl -X POST http://localhost:4001/repos/octocat/hello-world/releases/1/assets \
 ```bash
 # Create webhook (real HTTP delivery on state changes)
 curl -X POST http://localhost:4001/repos/octocat/hello-world/hooks \
-  -H "Authorization: Bearer $TOKEN" \
+  -H "Authorization: Bearer test_token_admin" \
   -H "Content-Type: application/json" \
   -d '{"config": {"url": "http://localhost:8080/webhook"}, "events": ["push", "pull_request"]}'
 
@@ -513,7 +513,7 @@ curl "http://localhost:4001/search/issues?q=repo:octocat/hello-world+is:open"
 ```bash
 # Create check run
 curl -X POST http://localhost:4001/repos/octocat/hello-world/check-runs \
-  -H "Authorization: Bearer $TOKEN" \
+  -H "Authorization: Bearer test_token_admin" \
   -H "Content-Type: application/json" \
   -d '{"name": "CI", "head_sha": "abc123", "status": "completed", "conclusion": "success"}'
 
@@ -535,15 +535,15 @@ curl -X POST http://localhost:4001/login/oauth/access_token \
   -d '{"client_id": "Iv1.abc123", "client_secret": "secret_abc123", "code": "<code>"}'
 
 # User emails
-curl http://localhost:4001/user/emails -H "Authorization: Bearer $TOKEN"
+curl http://localhost:4001/user/emails -H "Authorization: Bearer test_token_admin"
 
 # OAuth app management (settings)
-curl http://localhost:4001/settings/applications -H "Authorization: Bearer $TOKEN"
-curl http://localhost:4001/settings/connections/applications/Iv1.abc123 -H "Authorization: Bearer $TOKEN"
+curl http://localhost:4001/settings/applications -H "Authorization: Bearer test_token_admin"
+curl http://localhost:4001/settings/connections/applications/Iv1.abc123 -H "Authorization: Bearer test_token_admin"
 
 # Revoke OAuth app
 curl -X POST http://localhost:4001/settings/connections/applications/Iv1.abc123/revoke \
-  -H "Authorization: Bearer $TOKEN"
+  -H "Authorization: Bearer test_token_admin"
 ```
 
 ### Misc
@@ -562,24 +562,23 @@ curl http://localhost:4001/zen
 ### Create Repo, Issue, and PR
 
 ```bash
-TOKEN="test_token_admin"
 BASE="http://localhost:4001"
 
 # Create repo
 curl -X POST $BASE/user/repos \
-  -H "Authorization: Bearer $TOKEN" \
+  -H "Authorization: Bearer test_token_admin" \
   -H "Content-Type: application/json" \
   -d '{"name": "my-project"}'
 
 # Create issue
 curl -X POST $BASE/repos/admin/my-project/issues \
-  -H "Authorization: Bearer $TOKEN" \
+  -H "Authorization: Bearer test_token_admin" \
   -H "Content-Type: application/json" \
   -d '{"title": "First issue"}'
 
 # Create PR
 curl -X POST $BASE/repos/admin/my-project/pulls \
-  -H "Authorization: Bearer $TOKEN" \
+  -H "Authorization: Bearer test_token_admin" \
   -H "Content-Type: application/json" \
   -d '{"title": "First PR", "head": "feature", "base": "main"}'
 ```

@@ -148,13 +148,12 @@ git add *.har                                  # NEVER commit HAR captures
 
 ## Browser: Auth Security
 
-Never hardcode credentials or log auth tokens. Use environment variables for secrets, store session state files with restrictive permissions, and clean up auth artifacts after use.
+Never hardcode credentials or log auth tokens. Sign in interactively, store session state files with restrictive permissions, and clean up auth artifacts after use.
 
 **Incorrect:**
 ```bash
 # Hardcoding credentials in scripts
-PASSWORD="hardcoded-password"
-agent-browser fill @e2 "$PASSWORD"
+agent-browser fill @e2 "hardcoded-password"
 
 # Logging auth tokens or session data to stdout
 agent-browser eval "document.cookie"
@@ -169,17 +168,9 @@ agent-browser state save /tmp/auth-state.json
 
 **Correct:**
 ```bash
-# Use environment variables for all credentials
-agent-browser open https://app.example.com/login
-agent-browser wait --load networkidle
-agent-browser snapshot -i
-
-# Fill credentials from env vars (never hardcoded)
-agent-browser fill @e1 "$APP_EMAIL"
-agent-browser fill @e2 "$APP_PASSWORD"
-agent-browser click @e3
-
-agent-browser wait --url "**/dashboard"
+# Sign in manually with a test account before saving state.
+AGENT_BROWSER_HEADED=1 agent-browser open https://app.example.com/login
+agent-browser wait --url "**/dashboard" --timeout 120000
 ```
 
 ```bash
@@ -198,7 +189,7 @@ trap 'rm -f "$STATE_FILE"' EXIT
 # For 2FA/MFA, use headed mode; handle session expiry gracefully
 AGENT_BROWSER_HEADED=1 agent-browser open https://secure-site.com/login
 echo "Please complete authentication manually..."
-agent-browser wait --url "**/authenticated"
+agent-browser wait --url "**/authenticated" --timeout 120000
 agent-browser state save "$STATE_FILE"
 chmod 600 "$STATE_FILE"
 
@@ -209,7 +200,7 @@ CURRENT_URL=$(agent-browser get url)
 
 ```bash
 # Cookie-based session setup (v0.13) — faster than login flows
-agent-browser cookies set session_id "$SESSION_TOKEN" \
+agent-browser cookies set session_id "<test session id>" \
   --url https://app.example.com \
   --httpOnly --secure
 agent-browser open https://app.example.com/dashboard
@@ -223,7 +214,7 @@ CURRENT_URL=$(agent-browser get url)
 ```bash
 # Token management via storage
 agent-browser storage local "authToken"              # Read current token
-agent-browser storage local set "authToken" "$TOKEN" # Inject token
+agent-browser storage local set "authToken" "<test token>" # Inject token
 agent-browser storage session                        # Check session data
 agent-browser storage local clear                    # Cleanup after test
 ```
@@ -250,7 +241,7 @@ agent-browser auth login my-app --no-navigate
 ```
 
 **Key rules:**
-- Never hardcode passwords, API keys, or tokens in scripts, always use environment variables
+- Never hardcode passwords, API keys, or tokens in scripts, use an interactive login or the auth vault
 - Never log, echo, or print auth tokens, cookies, or session data to stdout/stderr
 - Set `chmod 600` on all saved state files immediately after creation
 - Store state files in a secure directory (`$HOME/.config/`) rather than world-readable `/tmp/`
@@ -287,8 +278,8 @@ Use trace, profiler, and record commands for debugging and bug reports, but alwa
 # Recording a login flow — captures credentials in video/trace
 agent-browser trace start
 agent-browser open https://app.example.com/login
-agent-browser fill @e1 "$EMAIL"
-agent-browser fill @e2 "$PASSWORD"
+agent-browser fill @e1 "tester@example.com"
+agent-browser fill @e2 "<test password>"
 agent-browser click @e3
 agent-browser trace stop /tmp/trace.json
 # /tmp/trace.json now contains your credentials in cleartext
@@ -353,7 +344,7 @@ HAR files capture full request/response bodies including auth tokens, cookies, a
 ```bash
 agent-browser network har start
 agent-browser open https://app.example.com/login
-agent-browser fill @e1 "$EMAIL" && agent-browser fill @e2 "$PASSWORD"
+agent-browser fill @e1 "tester@example.com" && agent-browser fill @e2 "<test password>"
 agent-browser network har stop /tmp/full-capture.har
 git add /tmp/full-capture.har  # Contains credentials in cleartext!
 ```
@@ -1303,34 +1294,17 @@ const CHROMIUM_SYSTEM_DEPS = [
   "gtk3", "dbus-libs",
 ];
 
-function getSandboxCredentials() {
-  if (
-    process.env.VERCEL_TOKEN &&
-    process.env.VERCEL_TEAM_ID &&
-    process.env.VERCEL_PROJECT_ID
-  ) {
-    return {
-      token: process.env.VERCEL_TOKEN,
-      teamId: process.env.VERCEL_TEAM_ID,
-      projectId: process.env.VERCEL_PROJECT_ID,
-    };
-  }
-  return {};
-}
-
 async function withBrowser<T>(
   fn: (sandbox: InstanceType<typeof Sandbox>) => Promise<T>,
 ): Promise<T> {
   const snapshotId = process.env.AGENT_BROWSER_SNAPSHOT_ID;
-  const credentials = getSandboxCredentials();
 
   const sandbox = snapshotId
     ? await Sandbox.create({
-        ...credentials,
         source: { type: "snapshot", snapshotId },
         timeout: 120_000,
       })
-    : await Sandbox.create({ ...credentials, runtime: "node24", timeout: 120_000 });
+    : await Sandbox.create({ runtime: "node24", timeout: 120_000 });
 
   if (!snapshotId) {
     await sandbox.runCommand("sh", [
@@ -1494,15 +1468,14 @@ Recommended for any production deployment using the Sandbox pattern.
 
 ## Authentication
 
-On Vercel deployments, the Sandbox SDK authenticates automatically via OIDC. For local development or explicit control, set:
+On Vercel deployments, the Sandbox SDK authenticates automatically via OIDC. For [local development](https://vercel.com/docs/sandbox/concepts/authentication), run these commands from your project directory:
 
 ```bash
-VERCEL_TOKEN=<personal-access-token>
-VERCEL_TEAM_ID=<team-id>
-VERCEL_PROJECT_ID=<project-id>
+vercel link
+vercel env pull
 ```
 
-These are spread into `Sandbox.create()` calls. When absent, the SDK falls back to `VERCEL_OIDC_TOKEN` (automatic on Vercel).
+Keep the generated .env.local out of version control. Run vercel env pull again when the development credentials expire.
 
 ## Scheduled Workflows (Cron)
 
@@ -1533,9 +1506,6 @@ export async function GET() {
 | Variable | Required | Description |
 |---|---|---|
 | `AGENT_BROWSER_SNAPSHOT_ID` | No (but recommended) | Pre-built sandbox snapshot ID for sub-second startup (see above) |
-| `VERCEL_TOKEN` | No | Vercel personal access token (for local dev; OIDC is automatic on Vercel) |
-| `VERCEL_TEAM_ID` | No | Vercel team ID (for local dev) |
-| `VERCEL_PROJECT_ID` | No | Vercel project ID (for local dev) |
 
 ## Framework Examples
 

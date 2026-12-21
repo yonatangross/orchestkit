@@ -11,7 +11,7 @@ Comprehensive patterns for building reliable distributed systems. Each category 
 | [Resilience](#resilience) | 3 | CRITICAL | Circuit breakers, retry with backoff, bulkhead isolation |
 | [Idempotency](#idempotency) | 1 | HIGH | Idempotency keys; dedup and database-backed storage via upstream docs |
 | [Rate Limiting](#rate-limiting) | 2 | HIGH | Token bucket, sliding window; SlowAPI integration via upstream docs |
-| [Edge Computing](#edge-computing) | 2 | HIGH | Edge workers, V8 isolates, CDN caching, geo-routing |
+| [Edge Computing](#edge-computing) | 2 | HIGH | Edge workers, V8 isolates, CDN caching |
 | [Event-Driven](#event-driven) | 2 | HIGH | Event sourcing, CQRS, transactional outbox, sagas |
 
 **Total: 11 rules across 6 categories.** Removed topics point at first-party sources in [Upstream coverage](#upstream-coverage-do-not-restate); ork-specific scars live in `references/ork-delta.md`.
@@ -90,7 +90,7 @@ Edge runtime patterns for Cloudflare Workers, Vercel Edge, and Deno Deploy.
 
 | Rule | File | Key Pattern |
 |------|------|-------------|
-| Edge Workers | `rules/edge-workers.md` | V8 isolate constraints, Web APIs, geo-routing, auth at edge |
+| Edge Workers | `rules/edge-workers.md` | V8 isolate constraints, Web APIs, auth at edge |
 | Edge Caching | `rules/edge-caching.md` | Cache-aside at edge, CDN headers, KV storage, stale-while-revalidate |
 
 ## Event-Driven

@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Safer credentials in the examples</title>
+<style>
+:root{font:17px/1.55 system-ui,sans-serif;color:#172b32;background:#f8faf8}
+main{max-width:760px;margin:auto;padding:5vw 4vw}h1{font-size:clamp(1.8rem,5vw,2.6rem);line-height:1.1;letter-spacing:-.03em}h2{margin-top:2.2rem;font-size:1.25rem}
+pre{background:#e1efe9;padding:.9rem 1rem;overflow-x:auto;border-radius:6px;font-size:.92rem}p{max-width:68ch}a{color:#06694e}
+</style>
+<main>
+<h1>Safer credentials in the examples</h1>
+<p>An example gets copied. If it reads a real token from your environment, the copy sends that token too. The examples in OrchestKit now use test values, placeholders or a manual sign in.</p>
+<h2>A call to the local GitHub emulator</h2>
+<p>Before, the command took whatever <code>TOKEN</code> held in your shell.</p>
+<pre>curl -H "Authorization: Bearer $TOKEN" http://localhost:4001/user</pre>
+<p>Now it carries the emulator's own test value.</p>
+<pre>curl -H "Authorization: Bearer test_token_admin" http://localhost:4001/user</pre>
+<h2>Signing in to a site under test</h2>
+<p>Before, a script typed a password from the environment. Now you sign in yourself with a test account. The command waits up to two minutes for the dashboard to open.</p>
+<pre>AGENT_BROWSER_HEADED=1 agent-browser open https://app.example.com/login
+agent-browser wait --url "**/dashboard" --timeout 120000</pre>
+<h2>Guides copied from other projects</h2>
+<p>Four guides come from Vercel's repositories. The sync script changes their credential lines as it copies them. If the original text changes, the sync stops until a person has looked at it.</p>
+<a href="https://github.com/yonatangross/orchestkit/blob/main/scripts/rewrite-vercel-examples.mjs">Read the rewrite step</a>
+</main>
+</html>

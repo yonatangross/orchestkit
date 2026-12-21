@@ -23,46 +23,16 @@ The `--bare` flag's `--help` text promises:
 
 regardless of whether the API key is supplied via env var, `--settings.apiKey`, or `--settings.apiKeyHelper`.
 
-## Don't do this
+## Configure a file-backed helper
 
-```yaml
-# WRONG — will silently fail every claude invocation
-- env:
-    ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-  run: |
-    claude -p --bare --max-turns 4 --output-format json "..."
-```
+On an ephemeral CI runner, have the runner's secret manager mount the test
+key as an owner-only file at `~/.claude/.api-key` (mode 600). Remove the
+file at job end. The helper runs without the parent step's environment.
 
-## Do this
-
-```yaml
-# RIGHT — FILE-BACKED apiKeyHelper + plain `claude -p`
-#
-# Critical: the helper script does NOT inherit $ANTHROPIC_API_KEY from
-# the parent step's env. CC strips env before spawning the helper.
-# Verified locally 2026-05-18 (CC 2.1.143): "apiKeyHelper failed: did
-# not return a value". The helper must read from a file the workflow
-# writes.
-- name: Configure Claude apiKeyHelper
-  env:
-    ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-  run: |
-    mkdir -p ~/.claude
-    umask 077
-    printf '%s' "$ANTHROPIC_API_KEY" > ~/.claude/.api-key
-    chmod 600 ~/.claude/.api-key
-    printf '#!/bin/sh\ncat %s/.claude/.api-key\n' "$HOME" \
-      > ~/.claude/api-key-helper.sh
-    chmod +x ~/.claude/api-key-helper.sh
-    printf '{"apiKeyHelper":"%s/.claude/api-key-helper.sh"}\n' "$HOME" \
-      > ~/.claude/settings.json
-
-- name: Analyze
-  run: |
-    claude -p --max-turns 4 --output-format json --no-session-persistence "..."
-```
-
-Cost: ~10k tokens/call instead of `--bare`'s advertised ~4k. Worth it — the alternative is a silently failing workflow. The runner is ephemeral; the `.api-key` file is wiped at job end.
+In the runner's Claude settings, set `apiKeyHelper` to the absolute path
+of an executable script that reads that file. Keep the key out of the
+script, settings and logs. Run plain `claude -p` and check the smoke test
+below before starting the job.
 
 ## What does NOT work (don't try these)
 
@@ -72,13 +42,13 @@ Cost: ~10k tokens/call instead of `--bare`'s advertised ~4k. Worth it — the al
 | `claude --bare` + `--settings {"apiKey":"..."}` | "Not logged in" — same |
 | `claude --bare` + `--settings {"apiKeyHelper":"..."}` | "Not logged in" — same |
 | `claude -p` + `--settings {"apiKey":"..."}` | "Not logged in" — `apiKey` in settings is silently ignored |
-| `claude -p` + helper that echoes `$ANTHROPIC_API_KEY` | "apiKeyHelper failed: did not return a value" — env stripped before helper invocation |
+| `claude -p` + helper that expects the parent API key variable | "apiKeyHelper failed: did not return a value" — env stripped before helper invocation |
 
-The ONLY working combo: plain `claude -p` + `apiKeyHelper` that reads from a file the workflow writes.
+In the tested setup, plain `claude -p` worked with an `apiKeyHelper` that reads the mounted key file.
 
 ## Verify auth before burning budget
 
-Always include a one-call smoke test after the apiKeyHelper write step. Disable `set -e` around the smoke since `claude -p` exits 1 on auth failure and would silently kill the step under errexit:
+After mounting the key and configuring the helper, run this smoke test. Temporarily disable `set -e` so the script can report an authentication failure before exiting.
 
 ```bash
 set +e
@@ -101,40 +71,14 @@ The smoke test runs once per workflow invocation and catches auth breaks at the 
 
 ## When upstream fixes it
 
-The fix would let `--bare` honor `ANTHROPIC_API_KEY` per the help text. When that lands, revert this rule's "do this" block to use `--bare` (saves ~60% of token cost per invocation). Anchor the revert PR on the upstream issue closure.
+When the upstream issue closes, repeat the smoke test in a fresh home directory with `--bare` and without the helper. Update the file-backed helper instructions only after confirming that authentication succeeds.
 
 ## Reproducer
 
-All three fail. All from the same fresh-HOME state to rule out cached OAuth state:
-
-```bash
-TMPH=$(mktemp -d)
-KEY="sk-ant-..."
-
-# Path 1: ANTHROPIC_API_KEY env var
-HOME=$TMPH ANTHROPIC_API_KEY=$KEY claude -p --bare \
-  --max-turns 1 --output-format json "hi"
-
-# Path 2: apiKey via --settings
-echo "{\"apiKey\":\"$KEY\"}" > $TMPH/s.json
-HOME=$TMPH claude -p --bare --settings $TMPH/s.json \
-  --max-turns 1 --output-format json "hi"
-
-# Path 3: apiKeyHelper via --settings
-echo "{\"apiKeyHelper\":\"echo $KEY\"}" > $TMPH/s.json
-HOME=$TMPH claude -p --bare --settings $TMPH/s.json \
-  --max-turns 1 --output-format json "hi"
-```
-
-All three: `{"is_error":true,"result":"Not logged in · Please run /login"}`.
-
-Same env var **without** `--bare` (and with apiKeyHelper written to `~/.claude/settings.json`) works:
-
-```bash
-HOME=$TMPH ANTHROPIC_API_KEY=$KEY claude -p \
-  --max-turns 1 --output-format json "hi"
-# → {"is_error":false, "result":"Hi there, friend."}
-```
+Use a fresh home directory without cached OAuth state. With `--bare`, the
+three cases above (environment, inline key and helper) returned “Not logged
+in”. Repeat the smoke test with the file-backed helper and omit `--bare`
+to check the working path.
 
 ## Sibling gotcha: permission mode + error capture (#1862)
 

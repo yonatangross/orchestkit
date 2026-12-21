@@ -39,7 +39,7 @@ SlowAPI integration and tiered-limit tutorials moved upstream (see SKILL.md, "Up
 
 Edge runtime patterns for Cloudflare Workers, Vercel Edge, and Deno Deploy.
 
-- `edge-workers.md` -- V8 isolate constraints, Web APIs, geo-routing, auth at edge
+- `edge-workers.md` -- V8 isolate constraints, Web APIs, auth at edge
 - `edge-caching.md` -- Cache-aside at edge, CDN headers, KV storage, stale-while-revalidate
 
 ## 6. Event-Driven (events) -- HIGH -- 2 rules

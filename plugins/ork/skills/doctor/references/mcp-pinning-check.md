@@ -1,4 +1,4 @@
-# MCP Pinning Check (Category 12 sub-check)
+# MCP Pinning Check
 
 Warns when `.mcp.json` resolves HIGH-tier MCP servers to `@latest`. HIGH-tier
 upstream packages are pre-1.0 or beta-surface — a breaking change can land on

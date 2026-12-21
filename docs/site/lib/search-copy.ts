@@ -54,6 +54,11 @@ export function docsSearchTitle(
 	seoTitle?: string,
 ): string {
 	if (seoTitle) return seoTitle;
+	// These standalone headings already describe the check (#5904).
+	if (slug.length === 5 && slug.slice(0, 4).join("/") === "reference/skills/doctor/references" &&
+		["skill-preapproval", "mcp-pinning-check"].includes(slug[4])) {
+		title = title.replace(/^Doctor: /, "");
+	}
 	const kind = kindOf(slug);
 	// A file page under a split skill (<name>/references/<file>) has a title of
 	// its own; appending its path only repeated it and ran past the limit.

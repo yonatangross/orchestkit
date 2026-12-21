@@ -35,7 +35,7 @@ const response = await fetch(`${WAHA_URL}/api/sendText`, {
 
 ```typescript
 // Set webhook for Telegram bot
-await fetch(`https://api.telegram.org/bot${TOKEN}/setWebhook`, {
+await fetch("https://api.telegram.org/bot<test bot token>/setWebhook", {
   method: "POST",
   headers: { "Content-Type": "application/json" },
   body: JSON.stringify({
