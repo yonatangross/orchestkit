@@ -53,7 +53,8 @@ export function wilson(hits, n) {
 
 function buildDist(outDir) {
   const b = spawnSync('npm', ['run', 'build'], { cwd: HOOKS, encoding: 'utf8', timeout: 240_000, env: { ...process.env, ORK_HOOKS_OUT_DIR: outDir } });
-  if (b.status !== 0 || !existsSync(join(outDir, 'pretool.mjs'))) {
+  // Both bundles the cases run: pretool/* guards and skill/review-post-gate.
+  if (b.status !== 0 || !['pretool.mjs', 'skill.mjs'].every((bundle) => existsSync(join(outDir, bundle)))) {
     throw new Error(`hooks build failed (status ${b.status}): ${String(b.stderr).slice(0, 400)}`);
   }
 }
@@ -505,7 +506,7 @@ One deny at a time is switched to an allow in the guard's source. A mutant is ki
 |---|---|---|
 ${mutRows}
 
-The blind review-post-gate mutants are tracked in [#5686](https://github.com/yonatangross/orchestkit/issues/5686).
+G15 and G19 are listed and left out of the kill rate (\`counted: false\`) by design: G15 makes the gate block more, not less, and G19 cannot be killed because the runner still blocks a security hook whose input it cannot read.
 
 ## What this does not say
 

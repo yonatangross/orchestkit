@@ -2,18 +2,22 @@ import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { deleteRoots, isDisposableOrInside, pathProbe } from '../../lib/delete-scope.js';
 import { join } from 'node:path';
-import { afterAll, beforeAll, describe, expect, it, onTestFinished, vi } from 'vitest';
+import { beforeAll, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { LIMITS } from '../../lib/shell-runs.js';
 import { destructiveGuard } from '../../pretool/destructive-guard.js';
 import { guards } from '../../pretool/guards.js';
 import { judgeRuns, secretGuard } from '../../pretool/secret-guard.js';
 import type { HookInput } from '../../types.js';
 
-// A worktree outside every temp directory, so "outside the worktree" is real.
-const base = mkdtempSync(join(process.cwd(), '.guard-test-'));
-const repo = join(base, 'repo');
-mkdirSync(join(repo, '.git'), { recursive: true });
-mkdirSync(join(repo, 'build'), { recursive: true });
+// A worktree outside every temp directory, so "outside the worktree" is real. It is not on disk: a place that is
+// would depend on where the checkout is, and a checkout under /tmp made every path in it disposable. The guards
+// only ask whether its .git exists, and resolve the rest of a path from the part that does.
+const { base, repo } = vi.hoisted(() => ({ base: '/ork-guard-test-no-such-dir', repo: '/ork-guard-test-no-such-dir/repo' }));
+vi.mock('node:fs', async (original) => {
+  const fs = await original<typeof import('node:fs')>();
+  const existsSync = (path: Parameters<typeof fs.existsSync>[0]): boolean => path === `${repo}/.git` || fs.existsSync(path);
+  return { ...fs, existsSync, default: { ...fs, existsSync } };
+});
 // vitest.setup.ts points HOME at a temp dir per test file, and the guard treats a temp dir as
 // scratch, so `rm -rf ~` would be allowed. These tests need a home that is outside every temp dir
 // and outside every repo, as a real one is: the real home path, which the global setup exports as
@@ -23,7 +27,6 @@ function stubBaseEnv(): void {
   if (process.env.ORK_VITEST_REAL_HOME) vi.stubEnv('HOME', process.env.ORK_VITEST_REAL_HOME);
 }
 beforeAll(stubBaseEnv);
-afterAll(() => rmSync(base, { recursive: true, force: true }));
 
 // Joined at run time so this file holds no secret shaped literal.
 const KEY = ['ghp', 'a'.repeat(36)].join('_');
@@ -167,15 +170,17 @@ describe('secret guard: text a shell runs (#5688)', () => {
     expect(bash('bash -c "echo $GITHUB_TOKEN"')).toBe('deny');
   });
 
-  // The outer shell puts the value into the script, and the script quotes it: the walk reads the quotes of
-  // the script, not where the text came from. Listed in the hooks README under Known limits.
-  it('known gap, still unheld: a value the outer shell expands inside quotes of the script', () => {
-    expect(bash(`bash -c "echo '$GITHUB_TOKEN'"`)).toBe('allow');
+  // The outer shell puts the value into the script before the script's own quotes are read (#5688).
+  it('denies a value the outer shell expands inside quotes of the script', () => {
+    expect(bash(`bash -c "echo '$GITHUB_TOKEN'"`)).toBe('deny');
   });
 
-  // Known limits in the hooks README: neither form is read as a print, so each runs unheld.
-  it('known gap, still unheld: a here-string cat prints in a -c script, and a pipe into grep', () => {
-    expect(bash("bash -c 'cat <<<$GITHUB_TOKEN'")).toBe('allow');
+  it('denies a here-string cat prints in a -c script (#5688)', () => {
+    expect(bash("bash -c 'cat <<<$GITHUB_TOKEN'")).toBe('deny');
+  });
+
+  // Known limits in the hooks README: grep may print or hide its input (-q, -c), so a pipe into it is not read as a print.
+  it('known gap, still unheld: a print piped into grep', () => {
     expect(bash("bash -c 'echo $GITHUB_TOKEN' | grep -v nothing")).toBe('allow');
   });
 
@@ -220,6 +225,22 @@ describe('secret guard: text a shell runs (#5688)', () => {
     // Control: the same command inside the limits passes.
     expect(judgeRuns("bash -c 'echo ok'")).toBeNull();
   });
+
+  // #5688: a refused line followed by about 5,000 `bash -c` segments once took ~24 s, past the 10 s hook timeout.
+  // Every part of a refused line shares one deadline, so the judgement ends well inside it (measured ~190 ms).
+  it('judges a refused line with 5,000 -c segments well inside the hook timeout', () => {
+    const parts = (make: (i: number) => string): string => `[[ $f == *.ts ]]; ${Array.from({ length: 5000 }, (_, i) => make(i)).join('; ')}`;
+    const started = process.cpuUsage();
+    // Nothing to stop here; on a loaded machine the 300 ms deadline may end it first, and then it asks.
+    expect([undefined, 'ask']).toContain(judgeRuns(parts((i) => `bash -c '[[ $f == *.ts ]]; echo ${i}'`))?.decision);
+    expect(judgeRuns(parts(() => "bash -c 'echo $GITHUB_TOKEN'"))?.decision).toBe('ask');
+    const { user, system } = process.cpuUsage(started);
+    expect((user + system) / 1000).toBeLessThan(5000);
+    // With a clock that is always late, the shared deadline stops it and it asks.
+    let t = 0;
+    const late = { ...LIMITS, deadline: 1, now: () => (t += 5) };
+    expect(judgeRuns(parts((i) => `bash -c 'echo ${i}'`), late)?.decision).toBe('ask');
+  }, 30_000);
 
   // review of #5688: a quadratic walk ran out of budget, and the limit allowed the secret print after it.
   it('holds a secret print that follows a walk too costly to finish', () => {

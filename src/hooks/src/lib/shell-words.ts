@@ -8,6 +8,97 @@
 /** Stands in for a `$` that is single quoted or escaped, so it never expands. */
 export const LITERAL_DOLLAR = '\u0000';
 
+/** A parameter reference the outer shell expands: `$NAME`, `${...}` or `$1`. The braces stop at a `{`, so a run of unclosed `${` stays linear. */
+const REFERENCE = /\$(?:[A-Za-z_]\w*|\{[^{}\n]*\}|\d)/y;
+
+/** How many characters are read between two looks at the limits. */
+const CHARGE_EVERY = 4096;
+
+/**
+ * The text a second shell reads after the first one expanded it: a `-c` or `eval` script, a here-string or
+ * heredoc fed to a shell, what echo prints into one. `text` holds a literal `$` as LITERAL_DOLLAR; every other
+ * `$` was live in the first shell. A live reference is replaced by its value before the second shell reads a
+ * character, so no backslash or quote of the second shell keeps it literal: `bash -c "echo \\$T"` and
+ * `bash -c "echo '$T'"` both print the value of T. Each live reference is rewritten so the second reader takes
+ * it as live too: an odd run of backslashes before it loses one, and inside single quotes the quotes are closed
+ * around `"$T"`. Literal dollars become `$`, which the second shell expands. Comments, heredoc bodies and
+ * `$(..)` of the second shell are not tracked, so an apostrophe there misplaces the quotes: callers judge this
+ * reading as well as the plain one (`readings`), never instead of it.
+ */
+export function outerExpanded(text: string, charge: (cost: number) => void = () => {}): string {
+  const out: string[] = [];
+  let state: 'plain' | 'single' | 'double' | 'ansi' = 'plain';
+  let charged = 0;
+  for (let i = 0; i < text.length; i++) {
+    if (i - charged >= CHARGE_EVERY) {
+      charge(i - charged);
+      charged = i;
+    }
+    const c = text[i];
+    REFERENCE.lastIndex = i;
+    const reference = c === '$' ? REFERENCE.exec(text)?.[0] : undefined;
+    if (reference) {
+      if (state === 'single') out.push(`'"${reference}"'`);
+      else if (state === 'ansi') out.push(`'"${reference}"$'`);
+      else {
+        // Counted on the input, where each run of backslashes is read once. The last one of an odd run was
+        // pushed on its own, below.
+        let slashes = 0;
+        while (text[i - 1 - slashes] === '\\') slashes++;
+        if (slashes % 2 === 1) out.pop();
+        out.push(reference);
+      }
+      i += reference.length - 1;
+      continue;
+    }
+    const next = text[i + 1];
+    if (state === 'single') {
+      if (c === "'") state = 'plain';
+    } else if (state === 'ansi') {
+      if (c === '\\' && next !== undefined) {
+        out.push(c + next);
+        i++;
+        continue;
+      }
+      if (c === "'") state = 'plain';
+    } else if (c === '\\') {
+      // A backslash before a live reference is counted when the reference is read.
+      if (next !== '$' && next !== undefined) {
+        out.push(c + (next === LITERAL_DOLLAR ? '$' : next));
+        i++;
+        continue;
+      }
+    } else if (state === 'double') {
+      if (c === '"') state = 'plain';
+    } else if (c === "'") state = 'single';
+    else if (c === '"') state = 'double';
+    else if ((c === '$' || c === LITERAL_DOLLAR) && next === "'") {
+      out.push("$'");
+      i++;
+      state = 'ansi';
+      continue;
+    }
+    out.push(c === LITERAL_DOLLAR ? '$' : c);
+  }
+  charge(text.length - charged);
+  return out.join('');
+}
+
+/** The text of a script with its literal dollars as `$`: what the first reading judges. */
+export const asWritten = (text: string): string => text.replaceAll(LITERAL_DOLLAR, '$');
+
+/**
+ * The texts the extended reading judges for a script a second shell reads: as written, then as outerExpanded reads
+ * it when that differs. `charge` counts the characters read and may throw to stop.
+ */
+export function readings(text: string, charge: (cost: number) => void): string[] {
+  const written = asWritten(text);
+  // Without a live dollar nothing was expanded.
+  if (!text.includes('$')) return [written];
+  const expanded = outerExpanded(text, charge);
+  return expanded === written ? [written] : [written, expanded];
+}
+
 export interface Segment {
   words: string[];
   /** Files the segment writes with `>` or `>>`. */
