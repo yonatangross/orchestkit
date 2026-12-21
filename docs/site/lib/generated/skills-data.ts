@@ -896,7 +896,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "disk-cleanup",
     "description": "Frees the disk that agents and worktrees leave behind: caches, merged worktrees, Docker build cache, old logs. Dry run first, --apply after you confirm. Use when the disk is nearly full. Never deletes branches.",
     "version": "1.0.0",
-    "sha256": "ac8ad8eb7c8f498545d54d2d3515fdcdbc3b96b31dd7a305cd8804ddfd622fb0",
+    "sha256": "73b32190ad6ff91ed33e344327bd17e3e535503da0ca5f8f6f22876bbf2722ea",
     "author": "OrchestKit",
     "tags": [
       "disk",

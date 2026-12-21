@@ -196,6 +196,20 @@ for name in promote-lights lesson-cards ork-extras ork-core; do
 done
 assert_exit "only four warnings" 4 "$(printf '%s\n' "$out" | wc -l | xargs)"
 cmp "$D/before" "$D/installed_plugins.json"
+# The CLI refuses to uninstall another scope than the one it is told (default: user).
+cat > "$D/installed_plugins.json" <<'JSON'
+{"plugins":{"promote-lights@orchestkit":[
+  {"scope":"user"},
+  {"scope":"project","projectPath":"/work/my app"},
+  {"scope":"local","projectPath":"/work/b"},
+  {"scope":"local","projectPath":"/work/b"},
+  {"scope":"managed"}
+]}}
+JSON
+out="$(python3 "$CHECK" --plugins-dir "$D" --retired 2>&1)" && rc=$? || rc=$?
+U="claude plugin uninstall promote-lights@orchestkit"
+assert_contains "one command per scope" "To uninstall, run: $U; run in '/work/my app': $U --scope project; run in /work/b: $U --scope local; ask your administrator" "$out"
+assert_exit "still one line" 1 "$(printf '%s\n' "$out" | wc -l | xargs)"
 printf '{"plugins":{"ork@orchestkit":[{}]}}' > "$D/installed_plugins.json"
 out="$(python3 "$CHECK" --plugins-dir "$D" --retired 2>&1)" && rc=$? || rc=$?
 assert_exit "active only" 0 "$rc"

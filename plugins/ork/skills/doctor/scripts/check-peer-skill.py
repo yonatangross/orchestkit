@@ -31,6 +31,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import shlex
 import sys
 from pathlib import Path
 
@@ -220,6 +221,19 @@ LEGACY_PLUGINS = [
 RETIRED = {**dict.fromkeys(LEGACY_PLUGINS, "ork"), "lesson-cards": "none", "promote-lights": "none"}
 
 
+def uninstall_hint(ref: str, record: dict) -> str:
+    """The CLI defaults to user scope and refuses an install made in another one."""
+    command = f"claude plugin uninstall {ref}"
+    scope = record.get("scope")
+    if scope == "managed":
+        return "ask your administrator: managed settings installed it"
+    if scope not in ("project", "local"):
+        return f"run: {command}"
+    project = record.get("projectPath")
+    where = shlex.quote(project) if isinstance(project, str) and project else "the project folder"
+    return f"run in {where}: {command} --scope {scope}"
+
+
 def check_retired(plugins_dir: Path) -> int:
     try:
         plugins = load(plugins_dir / "installed_plugins.json").get("plugins", {})
@@ -235,10 +249,11 @@ def check_retired(plugins_dir: Path) -> int:
         records = plugins.get(ref, [])
         if isinstance(records, dict):
             records = [records]
-        if isinstance(records, list) and any(isinstance(r, dict) for r in records):
+        records = [r for r in records if isinstance(r, dict)] if isinstance(records, list) else []
+        if records:
+            how = "; ".join(dict.fromkeys(uninstall_hint(ref, r) for r in records))
             print(
-                f"{ref} no longer receives updates. Replacement: {replacement}. "
-                f"To uninstall, run: claude plugin uninstall {ref}"
+                f"{ref} no longer receives updates. Replacement: {replacement}. To uninstall, {how}"
             )
             warned = True
     return int(warned)

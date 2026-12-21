@@ -1163,38 +1163,66 @@ def test_test_file_does_not_spell_the_private_floor_dir():
     assert FLOOR_DIR not in Path(__file__).read_text()
 
 
+def pnpm_item(env):
+    inv = dc.Inventory()
+    dc.scan_catalog(env, inv)
+    return inv, next(i for i in inv.items if i.id == "pnpm-store")
+
+
 @pytest.mark.parametrize(("platform", "root"), [
     ("darwin", "Library/pnpm"),
     ("linux", ".local/share/pnpm"),
 ])
-def test_pnpm_globals_survive_without_pnpm(tmp_path, platform, root, monkeypatch):
-    monkeypatch.delenv("PNPM_HOME", raising=False)
-    monkeypatch.delenv("XDG_DATA_HOME", raising=False)
+# globalDir can be set in several config files, so the global folder may be anywhere.
+@pytest.mark.parametrize("global_dir", [None, "elsewhere/pnpm-global"])
+def test_pnpm_globals_survive(tmp_path, platform, root, global_dir):
     env = make_env(tmp_path, platform=platform)
-    base = env.home / root
-    cli = write(base / "store/v11/links/tool/index.js")
-    inv = dc.Inventory()
-    dc.scan_catalog(env, inv)
-    item = next(i for i in inv.items if i.id == "pnpm-store")
+    store = env.home / root / "store"
+    write(store / "v11/files/00/abc")
+    _, item = pnpm_item(env)
     assert item.tier == "regenerable"
 
-    link = base / "global/v11/node_modules/tool"
+    cli = write(store / "v11/links/tool/index.js")
+    link = env.home / (global_dir or f"{root}/global") / "v11/node_modules/tool"
     link.parent.mkdir(parents=True)
     link.symlink_to(cli.parent)
-    # A package can appear after the estimate.
+    # A tool can be installed between the scan and the apply.
     assert not dc.do_action(env, item)[0]
-    inv = dc.Inventory()
-    dc.scan_catalog(env, inv)
-    kept = next(i for i in inv.items if i.id == "pnpm-store")
-    assert kept.tier == "keep" and "global" in kept.reason and kept.action is None
-    assert "KEEP  pnpm store  pnpm global" in dc.render(env, inv)
+    inv, kept = pnpm_item(env)
+    assert kept.tier == "keep" and kept.action is None and "pnpm store prune" in kept.reason
     dc.apply_inventory(env, inv, ["pnpm-store"], ["regenerable"])
     assert (link / "index.js").read_bytes() == b"x" * 50_000
     assert not env.runner.calls
 
-    link.unlink()
-    assert dc.do_action(env, item)[0]
-    assert not cli.exists()
+
+def test_pnpm_store_without_links_is_still_cleared(tmp_path):
+    """Older pnpm copies or hard-links files, so nothing breaks without the store."""
+    env = make_env(tmp_path)
+    store = env.home / "Library/pnpm/store"
+    data = write(store / "v10/files/00/abc")
+    (store / "v11/links").mkdir(parents=True)
+    write(env.home / "Library/pnpm/global/5/node_modules/tool/package.json")
+    _, item = pnpm_item(env)
+    assert item.tier == "regenerable"
+    assert dc.do_action(env, item)[0] and not data.exists()
+
+
+@pytest.mark.parametrize("broken", ["unreadable", "symlink"])
+def test_pnpm_links_that_cannot_be_checked_keep_the_store(tmp_path, broken):
+    env = make_env(tmp_path)
+    store = env.home / "Library/pnpm/store"
+    write(store / "v11/files/00/abc")
+    links = store / "v11/links"
+    if broken == "symlink":
+        links.symlink_to(env.home / "gone")
+    else:
+        links.mkdir()
+        links.chmod(0)
+    try:
+        assert pnpm_item(env)[1].tier == "keep"
+    finally:
+        if broken == "unreadable":
+            links.chmod(0o700)
 
 
 def test_pnpm_store_symlink(tmp_path):
@@ -1208,17 +1236,3 @@ def test_pnpm_store_symlink(tmp_path):
     assert any(i.id == "pnpm-store:link" and i.tier == "keep" for i in inv.items)
     dc.apply_inventory(env, inv, [], ["regenerable"])
     assert cli.exists()
-
-
-@pytest.mark.parametrize("variable", ["PNPM_HOME", "XDG_DATA_HOME"])
-def test_pnpm_custom_global_root(tmp_path, variable, monkeypatch):
-    env = make_env(tmp_path)
-    root = env.home / "custom"
-    monkeypatch.setenv(variable, str(root))
-    if variable == "XDG_DATA_HOME":
-        root /= "pnpm"
-    write(root / "global/5/node_modules/tool/package.json")
-    write(env.home / "Library/pnpm/store/data")
-    inv = dc.Inventory()
-    dc.scan_catalog(env, inv)
-    assert "KEEP  pnpm store  pnpm global" in dc.render(env, inv)

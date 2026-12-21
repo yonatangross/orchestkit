@@ -517,32 +517,17 @@ def expand(env: Env, spec_path: str) -> Path:
     return env.home / spec_path[2:] if spec_path.startswith("~/") else Path(spec_path)
 
 
-def pnpm_global_guard(env: Env) -> str:
-    """Global CLIs can link into store/v11/links even when pnpm is unavailable."""
-    roots = {env.home / "Library/pnpm", env.home / ".local/share/pnpm"}
-    if os.environ.get("PNPM_HOME"):
-        roots.add(Path(os.environ["PNPM_HOME"]))
-    if os.environ.get("XDG_DATA_HOME"):
-        roots.add(Path(os.environ["XDG_DATA_HOME"]) / "pnpm")
-    for root in roots:
-        directory = root / "global"
-        try:
-            directory.lstat()
-        except FileNotFoundError:
-            continue
-        except OSError:
-            return "cannot check pnpm global packages"
-        # Empty version and node_modules directories are harmless. Never follow
-        # links or assume an unreadable directory is empty.
-        pending = [directory]
-        try:
-            while pending:
-                path = pending.pop()
-                if path.is_symlink() or not path.is_dir() or in_lanes(path, env.lanes):
-                    return "pnpm global packages may link into this store"
-                pending.extend(path.iterdir())
-        except OSError:
-            return "cannot check pnpm global packages"
+def pnpm_links_guard(store: Path) -> str:
+    """Global tools, and projects on the global virtual store, are symlinks into
+    <store>/v*/links (pnpm.io/global-packages). Look there and not for the global
+    folder: globalDir, PNPM_HOME and pnpm's config files can all move that one."""
+    try:
+        for version in store.iterdir():
+            links = version / "links"
+            if os.path.lexists(links) and (links.is_symlink() or any(links.iterdir())):
+                return "global tools or projects link into it; run `pnpm store prune`"
+    except OSError:
+        return "cannot check what links into this pnpm store"
     return ""
 
 
@@ -560,8 +545,8 @@ def deletable(env: Env, path: Path) -> str:
         return "too shallow to empty"
     if not inside(path, env.home):
         return "outside home"
-    if path in (env.home / "Library/pnpm/store", env.home / ".local/share/pnpm/store"):
-        return pnpm_global_guard(env)
+    if path.parts[-2:] == ("pnpm", "store"):
+        return pnpm_links_guard(path)
     return ""
 
 

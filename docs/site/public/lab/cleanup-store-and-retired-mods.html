@@ -11,7 +11,7 @@ code{background:#e1efe9;padding:.15rem .3rem}a{color:#06694e}
 </style>
 <main>
 <h1>Keeping global tools working</h1>
-<p>Run <code>/ork:disk-cleanup</code> for a dry run. A global CLI can point directly into the pnpm store. If cleanup finds global packages, it marks the store <strong>KEEP</strong> and excludes it from reclaimable space.</p>
+<p>Run <code>/ork:disk-cleanup</code> for a dry run. A global CLI can point directly into the pnpm store. While global tools or projects link into it, cleanup marks the store <strong>KEEP</strong> and excludes it from reclaimable space.</p>
 <h2>When a plugin stops updating</h2>
 <p>Run <code>/ork:doctor</code> to find installed plugins that left the marketplace. Doctor prints an uninstall command for you to review. It leaves the installed copy alone.</p>
 <table>
