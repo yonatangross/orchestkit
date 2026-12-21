@@ -48,3 +48,10 @@ def test_haiku_above_the_threshold_bills_the_whole_request_on_the_higher_card(
 
 def test_a_model_with_one_card_ignores_prompt_length(token_budget: ModuleType) -> None:
     assert cost(token_budget, "claude-sonnet-4-6", 150_000, 0) == pytest.approx(0.45)
+
+
+@pytest.mark.parametrize("family,rate", [("opus", 4), ("sonnet", 2)])
+@pytest.mark.parametrize("version", ["5-5", "5-6"])
+def test_current_and_previous_prices(token_budget: ModuleType, family: str, rate: int, version: str) -> None:
+    model = f"claude-{family}-{version}"
+    assert cost(token_budget, model, 100_000, 10_000) == pytest.approx(rate * 0.15)

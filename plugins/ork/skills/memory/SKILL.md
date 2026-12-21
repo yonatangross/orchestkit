@@ -25,7 +25,7 @@ paths:
 
 Five verbs: `remember` (store, "Verb: remember" below), `search` (read, the subcommands below), `dream` (consolidate, `Read("references/verb-dream.md")`), `handoff` and `resume` (the session handoff, `Read("references/verb-handoff.md")`). Formerly a separate dream skill; it is now `/ork:memory dream`.
 
-> **Cross-session read strategy (Opus 5.5 / CC 2.1.111+):** Opus 5.5 reads filesystem memory reliably across sessions. When loading context at session start, prefer the layered read order:
+> **Cross-session read strategy:** When loading context at session start, prefer the layered read order:
 > 1. `~/.claude/projects/<slug>/memory/MEMORY.md` (durable index — load first, always)
 > 2. `.claude/chain/state.json` + most recent `NN-*.json` handoff (session continuation)
 >

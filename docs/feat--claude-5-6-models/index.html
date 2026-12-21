@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Which Claude model will my agent use?</title>
+<style>
+:root{font:17px/1.55 system-ui,sans-serif;color:#172b32;background:#f8faf8}
+main{max-width:710px;margin:auto;padding:5vw 4vw}h1{font-size:clamp(2rem,5vw,2.8rem);line-height:1.08;letter-spacing:-.035em}
+th,td{padding:.65rem .3rem;text-align:left;border-bottom:1px solid #c8d5d6}table{border-collapse:collapse;width:100%}
+a,small{color:#06694e}small{font-weight:700;letter-spacing:.06em}select{font:inherit;padding:.4em;max-width:100%}
+label{display:block;font-weight:600}code{overflow-wrap:anywhere}output{display:block;padding:1em;background:#e1efe9;margin-top:1em}
+</style>
+<main>
+<small>CLAUDE CODE / 21 DEC 2026</small>
+<h1>Which Claude model will my agent use?</h1>
+<label for="version">Claude Code version and access</label>
+<select id="version">
+<option value="6">2.1.354 on most plans and providers</option>
+<option value="5">2.1.350 through 2.1.353</option>
+<option value="5">2.1.354 on Enterprise before approval</option>
+<option value="6">2.1.354 on Enterprise after approval</option>
+</select>
+<output for="version" id="models">opus → claude-opus-5-6 · sonnet → claude-sonnet-5-6</output>
+<p>OrchestKit agents keep their explicit effort. On Enterprise, the default stays on Opus 5.5 even when an admin enables the new aliases. A full model ID in settings stays pinned.</p>
+<h2>Same prices for 5.5 and 5.6</h2>
+<table>
+<caption>USD per million tokens</caption>
+<tr><th>Model</th><th>Input</th><th>5 min write</th><th>Read</th><th>Output</th></tr>
+<tr><th>Opus</th><td>$4</td><td>$5</td><td>$0.20</td><td>$20</td></tr>
+<tr><th>Sonnet</th><td>$2</td><td>$2.50</td><td>$0.10</td><td>$10</td></tr>
+</table>
+<p>See the <a href="https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md#21354">Claude Code changelog</a>, <a href="https://platform.claude.com/docs/en/build-with-claude/effort">effort defaults</a> and <a href="https://platform.claude.com/docs/en/about-claude/pricing">API pricing</a>.</p>
+</main>
+<script>
+const version = document.querySelector('#version');
+function showModels() {
+  const n = version.value;
+  document.querySelector('#models').textContent =
+    'opus → claude-opus-5-' + n + ' (medium) · sonnet → claude-sonnet-5-' + n +
+    (n === '6' ? ' (medium)' : ' (high)') + ' with default effort';
+}
+version.addEventListener('change', showModels);
+showModels();
+</script>
+</html>

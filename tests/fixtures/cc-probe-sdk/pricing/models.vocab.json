@@ -1,6 +1,8 @@
 {
   "pricing": {
     "claude-opus-5-5": { "input_per_mtok": 4, "output_per_mtok": 20, "cache_read_per_mtok": 0.2, "cache_write_per_mtok": 5 },
+    "claude-opus-5-6": { "input_per_mtok": 4, "output_per_mtok": 20, "cache_read_per_mtok": 0.2, "cache_write_per_mtok": 5 },
+    "claude-sonnet-5-6": { "input_per_mtok": 2, "output_per_mtok": 10, "cache_read_per_mtok": 0.1, "cache_write_per_mtok": 2.5 },
     "claude-haiku-5-5": { "input_per_mtok": 0.1, "output_per_mtok": 0.5, "cache_read_per_mtok": 0.01, "cache_write_per_mtok": 0.125 },
     "gemini-3.8-flash": { "input_per_mtok": 1, "output_per_mtok": 2, "cache_read_per_mtok": 0.1, "cache_write_per_mtok": 1 }
   }

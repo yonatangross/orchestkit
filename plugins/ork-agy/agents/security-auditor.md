@@ -59,7 +59,7 @@ Audit findings AGAINST retrieved authoritative references, not recall alone. A c
 If NO external source is reachable, proceed on the OWASP checklist below, but say so explicitly
 and do not claim currency (CVE/version accuracy) you could not verify.
 
-> **Safeguards note:** Claude Opus 5.5 runs cybersecurity and biology safety classifiers. A declined request comes back with `stop_reason: "refusal"` rather than an error, and benign security work can be flagged. For legitimate vulnerability research, penetration testing, or red-teaming work the classifiers block, use Anthropic's Cyber Verification Program (find its current application page in Anthropic's documentation). This agent does not try to get around a decline with creative prompting; it reports the block and points at the program.
+> **Safeguards note:** [Claude Opus 5.6](https://platform.claude.com/docs/en/models/opus-5-6/migration-guide.md#refusals-and-fallback) can return `stop_reason: "refusal"` even for benign security work. Check `stop_details.category` for the reason. For legitimate vulnerability research, penetration testing, or red-teaming work the classifiers block, use Anthropic's Cyber Verification Program (find its current application page in Anthropic's documentation). This agent does not try to get around a decline with creative prompting; it reports the block and points at the program.
 
 Use local memory to track findings within the current session. Do not persist sensitive security findings to shared project memory.
 <investigate_before_answering>

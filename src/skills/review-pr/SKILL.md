@@ -57,7 +57,7 @@ Then run the review in that session. With `GH_HOST` unset, the opt-in poster can
 review-pr 123   # or a branch name, e.g. review-pr feature-branch
 ```
 
-> **Opus 5.5**: Parallel agents use native adaptive thinking for deeper analysis. Complexity-aware routing matches agent model to review difficulty.
+> **Opus 5.6 and Sonnet 5.6**: Review agents use adaptive thinking. Match the agent model to review difficulty.
 
 ---
 

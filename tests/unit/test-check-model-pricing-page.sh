@@ -77,7 +77,7 @@ arm() {
 echo "check-model-pricing-tiers.mjs, pricing page source"
 
 rc=0; run "$FIXTURES/page.md" "$FIX/control.out" || rc=$?
-expect "control: page matches the vocab" 0 "$FIX/control.out" '^OK: .*\(2 compared\)' "$rc"
+expect "control: page matches the vocab" 0 "$FIX/control.out" '^OK: .*\(4 compared\)' "$rc"
 expect "control: later Haiku 5.5 row skipped, first row compared" 0 "$FIX/control.out" \
   'skipped later row for Claude Haiku 5.5' "$rc"
 expect "control: a vocab model absent from the page is reported, not judged" 0 "$FIX/control.out" \
@@ -128,7 +128,7 @@ arm "a duplicated model row outside the prompt tiers: CANNOT-OBSERVE" 2 'appears
 | Claude Mythos 5 ("
 arm "prompt tiers with different thresholds: CANNOT-OBSERVE" 2 'appears twice' \
   "(for prompts over 100,000 tokens)" "(for prompts over 200,000 tokens)"
-sed '/^| Claude Opus 5.5 |/q' "$FIXTURES/page.md" > "$FIX/cut.md"
+sed '/^| Claude Sonnet 5.6 |/q' "$FIXTURES/page.md" > "$FIX/cut.md"
 rc=0; run "$FIX/cut.md" "$FIX/cut.out" || rc=$?
 expect "a page cut after its first price row: CANNOT-OBSERVE" 2 "$FIX/cut.out" \
   'has no row for 1 model.*claude-haiku-5-5' "$rc"
