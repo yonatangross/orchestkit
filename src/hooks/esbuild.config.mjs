@@ -53,7 +53,7 @@ const commonBuildOptions = {
   target: 'node20',
   // Readable bundles (directory readiness): the plugin directory holds minified code for a
   // human reviewer ("Commit readable source instead of compiled, packed, or minified code",
-  // pre-submission checklist). Unminified and indented with tabs (indentWithTabs),
+  // pre-submission checklist). Unminified and indented with tabs (formatBundle),
   // the largest bundle, pretool.mjs, is about 167 KiB (the review gate has its own skill.mjs
   // since 2026-12-16), under the checklist's 256 KiB per-file line;
   // src/__tests__/build/bundle-readable.test.ts fails if a bundle is minified or
@@ -78,15 +78,21 @@ const commonBuildOptions = {
  * esbuild indents with two spaces and has no option for it. One tab per level keeps the
  * same readable code and saves about 14 KB in pretool.mjs. Both versions must minify to the
  * same text, so a changed string (a template literal with an indented line) fails the build.
- * Source map columns in the indentation shift; lines do not.
+ * esbuild also emits the shell parser's single-character markers as raw control
+ * bytes. Escape those literals before comparison and stamping so text readers
+ * can inspect the bundle. Source map columns may shift, lines do not.
  */
-async function indentWithTabs(file) {
+async function formatBundle(file) {
   const spaces = readFileSync(file, 'utf8');
-  const tabs = spaces.replace(/^(?: {2})+/gm, (indent) => '\t'.repeat(indent.length / 2));
-  const [before, after] = await Promise.all([spaces, tabs].map((code) => transform(code, { minify: true, format: 'esm' })));
-  if (before.code !== after.code) throw new Error(`indenting ${file} with tabs changes the program`);
-  writeFileSync(file, tabs);
-  return Buffer.byteLength(tabs);
+  const formatted = spaces
+    .replace(/^(?: {2})+/gm, (indent) => '\t'.repeat(indent.length / 2))
+    .replace(/"([\x01-\x05])"/g, (_, marker) => '"\\x0' + marker.charCodeAt(0) + '"');
+  // Identifier minification picks names by character frequency, which escapes change.
+  const [before, after] = await Promise.all([spaces, formatted].map((code) =>
+    transform(code, { minifySyntax: true, minifyWhitespace: true, format: 'esm' })));
+  if (before.code !== after.code) throw new Error(`formatting ${file} changes the program`);
+  writeFileSync(file, formatted);
+  return Buffer.byteLength(formatted);
 }
 
 /** Banner line 2 of every bundle until stampBuildId fills it in. Same length as an id. */
@@ -160,7 +166,7 @@ async function buildSplitBundles() {
     // bundle we just asked for.
     const outputFile = Object.entries(result.metafile.outputs)
       .find(([key]) => key.endsWith('.mjs'))[1];
-    const size = await indentWithTabs(outfile);
+    const size = await formatBundle(outfile);
     stats.bundles[name] = {
       size,
       sizeKB: (size / 1024).toFixed(2),

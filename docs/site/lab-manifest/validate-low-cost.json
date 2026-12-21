@@ -1,0 +1,8 @@
+{
+  "slug": "validate-low-cost",
+  "source": "docs/fix--validate-low-cost/index.html",
+  "title": "What runs in Cursor and Claude Code",
+  "description": "Check which features run in Cursor and see how the build keeps the Claude Code command guard readable.",
+  "tags": ["plugins", "cursor", "hooks"],
+  "date": "2026-12-21"
+}

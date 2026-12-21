@@ -300,7 +300,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "browser-tools",
     "description": "Safety rules over the upstream agent-browser skill: scraping ethics, auth, request pacing, local URLs. Use for browser automation.",
     "version": "6.1.0",
-    "sha256": "f9b63b56c99ebcbbea49069682101096c956372f10088db58decb224275ba9b6",
+    "sha256": "2f36bf0b4b61e59d456a5e0c9e86dbb2ada01e0d56b80c6b3bbd6a653610f097",
     "author": "OrchestKit",
     "tags": [
       "browser",

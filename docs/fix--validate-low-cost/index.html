@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>What runs in Cursor and Claude Code</title>
+<style>
+:root{font:17px/1.55 system-ui,sans-serif;color:#172b32;background:#f8faf8}
+main{max-width:700px;margin:auto;padding:5vw 4vw}h1{font-size:clamp(1.8rem,5vw,2.6rem);line-height:1.1;letter-spacing:-.03em}
+th,td{padding:.7rem;text-align:left;border-bottom:1px solid #c8d5d6}table{border-collapse:collapse;width:100%}
+code{background:#e1efe9;padding:.15rem .3rem}a{color:#06694e}
+</style>
+<main>
+<h1>What runs in Cursor and Claude Code</h1>
+<p>Cursor users can choose a command, ask for a skill by name or use a specialist agent. The plugin also supplies rules.</p>
+<table>
+<tr><th>OrchestKit feature</th><th>Cursor</th><th>Claude Code</th></tr>
+<tr><td>Skills and agents</td><td>Yes</td><td>Yes</td></tr>
+<tr><td>Hooks that check commands and mask secrets</td><td>No</td><td>Yes</td></tr>
+<tr><td>Automatic session handoff</td><td>No</td><td>Yes, by default</td></tr>
+</table>
+<h2>Reading the command guard</h2>
+<p>The guard uses invisible characters to mark parts of shell commands while it parses them. The build now writes each marker as a visible escape such as <code>\x01</code>. JavaScript reads the same value at runtime.</p>
+<p>The build compares both versions after minification and stops if they differ. The shipped code stays unminified.</p>
+<a href="https://github.com/yonatangross/orchestkit/blob/main/src/hooks/esbuild.config.mjs">Read the build script</a>
+</main>
+</html>

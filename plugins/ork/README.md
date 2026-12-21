@@ -21,7 +21,7 @@ No extra configuration or MCP server is required.
 
 ## What runs in Cursor
 
-The plugin includes commands and rules. Its Claude Code hooks do not run in Cursor.
+The plugin includes commands, rules, skills and agents. Its Claude Code hooks do not run in Cursor.
 They cannot block commands, mask secrets or write a session handoff here.
 
 [MIT licence](LICENSE) · [Documentation](https://orchestkit.dev/docs/compatibility) · [Source and issues](https://github.com/yonatangross/orchestkit)
