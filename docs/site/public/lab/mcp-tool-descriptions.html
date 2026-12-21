@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tool descriptions that state facts</title><!-- ork-lab-head:start --><meta property="og:type" content="website"><meta property="og:site_name" content="OrchestKit"><meta property="og:title" content="Tool descriptions that state facts"><meta property="og:description" content="Compare what the OrchestKit docs server told an assistant about its tools with what it says now: what each tool does, its input and its result, without orders."><meta property="og:url" content="https://orchestkit.dev/lab/mcp-tool-descriptions.html"><meta property="og:image" content="https://orchestkit.dev/opengraph-image"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Tool descriptions that state facts"><meta name="twitter:description" content="Compare what the OrchestKit docs server told an assistant about its tools with what it says now: what each tool does, its input and its result, without orders."><meta name="twitter:image" content="https://orchestkit.dev/opengraph-image"><!-- ork-lab-head:end -->
+<style>
+:root{color-scheme:light;font:16px/1.55 system-ui,sans-serif;color:#172b32;background:#f8faf8}
+main{max-width:760px;margin:auto;padding:5vw 4vw}h1{font-size:clamp(1.8rem,5vw,2.8rem);line-height:1.1;letter-spacing:-.03em}
+label{font-weight:600}select{font:inherit;padding:.5rem;max-width:100%}h2{font-size:1rem;margin:1.4rem 0 .3rem}
+blockquote{margin:0;padding:1rem 1.2rem;background:#fff;border-left:4px solid #207161}blockquote.old{border-color:#d99340}
+mark{background:#fbe3bf}
+</style>
+<main>
+<h1>Tool descriptions that state facts</h1>
+<p>The docs server describes its tools to an AI assistant. Each description now says what the tool does, its input and its result. It gives no order and names no other tool.</p>
+<label for="tool">Tool</label> <select id="tool"><option value="search">Search the docs</option><option value="get">Read a documentation page</option><option value="skill">View a skill</option></select>
+<h2>Before</h2><blockquote class="old" id="before"></blockquote>
+<h2>Now</h2><blockquote id="now"></blockquote>
+<h2>What the server records about a search</h2>
+<p>The length of the question and the number of results. The text of the question never enters the record, also when nothing matched.</p>
+</main>
+<script>
+const text = {
+  search: ['Search the OrchestKit documentation. [Use this first] to find the right page for a question. Input: a query string. Returns a ranked list of pages with titles and URLs.',
+    'Finds the OrchestKit documentation pages that match a question or a search term. Input: the question or term as plain text. Returns a ranked list of pages, each with its title, URL and a short text snippet.'],
+  get: ["Fetch one OrchestKit documentation page as Markdown. [Use after orchestkit_docs_search] to read a page in full. Input: the page path (e.g. '/docs/getting-started/installation') or the result URL [from orchestkit_docs_search]. Returns the page Markdown.",
+    "Returns the full text of one OrchestKit documentation page as Markdown. Input: the page path, e.g. '/docs/getting-started/installation', or the page's full URL on orchestkit.dev."],
+  skill: ["Show one OrchestKit skill as a card: what it does, which plugin ships it, and the Claude Code install line. [Use when a person asks] about a skill by name. Input: the skill name, e.g. 'brainstorm'.",
+    "Shows one OrchestKit skill as a card, for questions about a skill by name: what it does, which plugin ships it, and the Claude Code install line. Input: the skill name, e.g. 'brainstorm'."],
+};
+const select = document.getElementById('tool');
+function show() {
+  const [before, now] = text[select.value];
+  const old = document.getElementById('before');
+  old.replaceChildren(...before.split(/(\[[^\]]+\])/).map(part => {
+    if (!part.startsWith('[')) return document.createTextNode(part);
+    const mark = document.createElement('mark');
+    mark.textContent = part.slice(1, -1);
+    return mark;
+  }));
+  document.getElementById('now').textContent = now;
+}
+select.addEventListener('change', show);
+show();
+</script>
+</html>
+<!-- ork-lab-chrome:start --><footer id="ork-lab-chrome" style="position:relative;z-index:2147483000;clear:both;box-sizing:border-box;width:100%;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 24px;margin:48px 0 0;padding:16px 24px;border:0;border-top:1px solid rgba(148,163,184,.25);background:#0d1017;color:#cbd5e1;font:14px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;text-align:left"><a href="/" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0;color:#f8fafc;font-weight:700">OrchestKit</a><nav aria-label="OrchestKit site" style="display:flex;flex-wrap:wrap;gap:8px 20px;margin:0;padding:0"><a href="/docs" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">Read the docs</a><a href="/docs/getting-started/installation" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">Install</a><a href="/docs/showcase/lab" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">More playgrounds</a><a href="https://github.com/yonatangross/orchestkit" rel="noopener" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">GitHub</a></nav></footer><script>(function(){var f=document.getElementById("ork-lab-chrome"),framed;try{framed=window.self!==window.top}catch(e){framed=true}if(framed){if(f)f.remove();return}var h=location.hostname;if(h==="localhost"||h==="127.0.0.1")return;function dc(s){return s.replace(/(?:%[0-9A-Fa-f]{2})+/g,function(r){try{return decodeURIComponent(r)}catch(e){return r.replace(/%([0-7][0-9A-Fa-f])/g,function(m,h){return String.fromCharCode(parseInt(h,16))})}})}function bad(s){var i,r,j;for(i=s.indexOf("%");i>=0;i=s.indexOf("%",i+1)){if(!/^%[0-9A-Fa-f]{2}$/.test(s.slice(i,i+3)))return true}r=s.match(/(?:%[0-9A-Fa-f]{2})+/g)||[];for(j=0;j<r.length;j++){try{decodeURIComponent(r[j])}catch(e){return true}}return false}function cs(s){if(!/[@%\uFF20\uFE6B]/.test(s))return[s,0];if(s.indexOf("%")>=0&&bad(s))return[":bad",1];var d=s,i,n;for(i=0;i<5;i++){n=dc(d);if(n===d)break;d=n}if(dc(d)!==d)return[":bad",1];d=d.replace(/[\uFF20\uFE6B]/g,"@");var m=d.search(/[?#]/),h=m>=0?d.slice(0,m):d,a=h.lastIndexOf("@");if(a<=0&&m<0)return[s,0];return[(a>0?h.slice(a+1):h).replace(/\//g,"%2F"),m>=0?1:0]}function ap(p){if(!/[@%\uFF20\uFE6B]/.test(p))return p;var a=p.split("/"),o=[],i,r;for(i=0;i<a.length;i++){r=cs(a[i]);o.push(r[0]);if(r[1])break}return o.join("/")}function ar(r){try{var u=new URL(r);if(u.origin!=="null")return u.origin+ap(u.pathname)}catch(e){}return ap(r.split(/[?#]/)[0])}try{var b=JSON.stringify({project_id:"orchestkit",events:[{name:"page_view",path:ap(location.pathname),referrer:ar(document.referrer||""),timestamp:new Date().toISOString()}]});fetch("/api/analytics",{method:"POST",headers:{"Content-Type":"application/json"},body:b,keepalive:true,referrerPolicy:"no-referrer",credentials:"omit"}).catch(function(){return null});}catch(e){return null}})();</script><!-- ork-lab-chrome:end -->

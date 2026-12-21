@@ -55,7 +55,7 @@ const TOOLS = [
 		name: "orchestkit_list_skills",
 		title: "List available skills",
 		description:
-			"List all user-invocable OrchestKit skills with names, descriptions, and documentation URLs. Use this to discover available skills. Returns an array of skill objects.",
+			"Lists the OrchestKit skills a person can invoke, with names, descriptions and documentation URLs. Returns an array of skill objects.",
 		inputSchema: {
 			type: "object" as const,
 			properties: {
@@ -121,7 +121,7 @@ const TOOLS = [
 		name: "orchestkit_install_plan",
 		title: "Plan an installation",
 		description:
-			"Generate an install plan for OrchestKit. Given an optional goal or skill names, returns the exact install and invocation commands. This tool PLANS ONLY; it executes nothing.",
+			"Generates an install plan for OrchestKit. Given an optional goal or skill names, returns the exact install and invocation commands as text. It executes nothing.",
 		inputSchema: {
 			type: "object" as const,
 			properties: {
@@ -233,7 +233,7 @@ const TOOLS = [
 		name: "orchestkit_doctor_check",
 		title: "Check a configuration",
 		description:
-			"Validate a PASTED JSON object against basic OrchestKit configuration shapes. Use this to check a hooks block, plugin marketplace entry, skill metadata, or agent metadata BEFORE applying it. This tool does not parse YAML and READS ONLY the input; it touches no files.",
+			"Checks a pasted JSON object against basic OrchestKit configuration shapes: a hooks block, a plugin marketplace entry, skill metadata or agent metadata. It does not parse YAML, reads only the input and touches no files.",
 		inputSchema: {
 			type: "object" as const,
 			properties: {
@@ -450,7 +450,7 @@ async function dispatch(req: RpcRequest): Promise<object | null> {
 					version: SITE.version,
 				},
 				instructions:
-					"Plan OrchestKit installations without executing. Use orchestkit_list_skills to discover skills, orchestkit_install_plan to generate commands, and orchestkit_doctor_check to run basic checks on JSON object config fragments. All tools are read-only.",
+					"Plans OrchestKit installations without executing anything. orchestkit_list_skills lists the skills, orchestkit_install_plan returns install commands as text, and orchestkit_doctor_check runs basic checks on a pasted JSON config fragment. All tools are read-only.",
 			});
 		case "ping":
 			return rpcResult(req.id, {});

@@ -60,7 +60,7 @@ describe("mcpTelemetryEvents", () => {
 		expect(events[0].properties.query).toBeUndefined();
 	});
 
-	it("sends the raw (truncated) query ONLY on a zero-result call", () => {
+	it("keeps the question out of the event when nothing matched, too", () => {
 		const events = mcpTelemetryEvents([
 			{
 				request: {
@@ -74,7 +74,8 @@ describe("mcpTelemetryEvents", () => {
 			},
 		]);
 		expect(events[0].properties.result_count).toBe(0);
-		expect(events[0].properties.query).toBe("kubernetes operator");
+		expect(events[0].properties.query_len).toBe(23);
+		expect(JSON.stringify(events)).not.toContain("kubernetes");
 	});
 
 	it("flags a tool-level failure (isError) as an error", () => {

@@ -99,8 +99,10 @@ const UI_RESOURCES = [
 	},
 ];
 
-// Tool descriptions are prompts: each says when to use it, what to pass, and what
-// comes back. Names are prefix-namespaced so an agent can select the right one.
+// A tool description states what the tool does and what it is for, its input and
+// what comes back. It gives no order and names no other tool: the Claude directory
+// asks the publisher to confirm that (__tests__/mcp-tool-descriptions.test.ts).
+// Names are prefix-namespaced so an agent can select the right one.
 //
 // `listed: false` = deprecated alias: the tool stays callable on tools/call so
 // existing clients keep working, but it is left out of tools/list. The listing
@@ -114,7 +116,7 @@ const TOOLS = [
 		name: "orchestkit_docs_search",
 		title: "Search the docs",
 		description:
-			"Search the OrchestKit documentation. Use this first to find the right page for a question. Input: a query string. Returns a ranked list of pages with titles and URLs.",
+			"Finds the OrchestKit documentation pages that match a question or a search term. Input: the question or term as plain text. Returns a ranked list of pages, each with its title, URL and a short text snippet.",
 		inputSchema: {
 			type: "object",
 			properties: {
@@ -164,14 +166,14 @@ const TOOLS = [
 		name: "orchestkit_docs_get",
 		title: "Read a documentation page",
 		description:
-			"Fetch one OrchestKit documentation page as Markdown. Use after orchestkit_docs_search to read a page in full. Input: the page path (e.g. '/docs/getting-started/installation') or the result URL from orchestkit_docs_search. Returns the page Markdown.",
+			"Returns the full text of one OrchestKit documentation page as Markdown. Input: the page path, e.g. '/docs/getting-started/installation', or the page's full URL on orchestkit.dev.",
 		inputSchema: {
 			type: "object",
 			properties: {
 				path: {
 					type: "string",
 					description:
-						"Page path, e.g. /docs/getting-started/installation, or a search result URL on the same site",
+						"Page path, e.g. /docs/getting-started/installation, or the page's full URL on the same site",
 				},
 			},
 			required: ["path"],
@@ -209,7 +211,7 @@ const TOOLS = [
 		name: "orchestkit_skill_get",
 		title: "View a skill",
 		description:
-			"Show one OrchestKit skill as a card: what it does, which plugin ships it, and the Claude Code install line. Use when a person asks about a skill by name. Input: the skill name, e.g. 'brainstorm'. An unknown name returns a 'no such skill' card with the nearest names.",
+			"Shows one OrchestKit skill as a card, for questions about a skill by name: what it does, which plugin ships it, and the Claude Code install line. Input: the skill name, e.g. 'brainstorm'. An unknown name returns a 'no such skill' card with the nearest names.",
 		inputSchema: {
 			type: "object",
 			properties: {
@@ -256,7 +258,7 @@ const TOOLS = [
 		name: "orchestkit_install",
 		title: "Show install instructions",
 		description:
-			"Show how to install OrchestKit as a picker: Claude Code, Cursor or Codex, with the exact command for the picked host and a copy button. Use when a person asks how to install or set it up. Input: an optional host (claude, cursor or codex) to preselect.",
+			"Shows how to install and set up OrchestKit as a picker: Claude Code, Cursor or Codex, with the exact command for the picked host and a copy button. Input: an optional host (claude, cursor or codex) to preselect.",
 		inputSchema: {
 			type: "object",
 			properties: {
@@ -306,7 +308,7 @@ const TOOLS = [
 	{
 		name: "orchestkit_host_support",
 		title: "Compare supported hosts",
-		description: `Show what OrchestKit gives on each agent host (${HOST_INSTALLS.map((h) => h.name).join(", ")}): what loads, whether hooks run, and the install command. Use when a person asks whether OrchestKit works in their tool. Input: an optional host id to preselect.`,
+		description: `Shows whether OrchestKit works in a given tool and what it gives on each agent host (${HOST_INSTALLS.map((h) => h.name).join(", ")}): what loads, whether hooks run, and the install command. Input: an optional host id to preselect.`,
 		inputSchema: {
 			type: "object",
 			properties: {
@@ -375,10 +377,10 @@ function rpcResult(id: RpcRequest["id"], result: unknown) {
 // Pre-deprecation initialize instructions, kept for the pinned /api/v1/mcp
 // surface where the install aliases are still advertised in tools/list.
 const INSTRUCTIONS_V1 =
-	"Read-only access to the OrchestKit documentation. Call orchestkit_docs_search with a question to get ranked page URLs, then orchestkit_docs_get with one page path to read that page as Markdown. Call orchestkit_skill_get for a skill card, or orchestkit_install for an install picker (Claude Code, Cursor, Codex). Call orchestkit_host_support for what each agent host gets and its install command. No tool changes anything.";
+	"Read-only access to the OrchestKit documentation. orchestkit_docs_search takes a question and returns ranked page URLs. orchestkit_docs_get takes one page path and returns that page as Markdown. orchestkit_skill_get returns a skill card, orchestkit_install an install picker (Claude Code, Cursor, Codex), and orchestkit_host_support what each agent host gets and its install command. No tool changes anything.";
 
 const INSTRUCTIONS =
-	"Read-only access to the OrchestKit documentation. Call orchestkit_docs_search with a question to get ranked page URLs, then orchestkit_docs_get with one page path to read that page as Markdown. Call orchestkit_skill_get with a skill name for a skill card with its install line; install and per-host details are docs pages orchestkit_docs_get can fetch (/docs/getting-started/installation, /docs/getting-started/hosts). orchestkit_install and orchestkit_host_support remain callable as deprecated aliases; they are no longer advertised in tools/list. No tool changes anything.";
+	"Read-only access to the OrchestKit documentation. orchestkit_docs_search takes a question and returns ranked page URLs. orchestkit_docs_get takes one page path and returns that page as Markdown. orchestkit_skill_get takes a skill name and returns a skill card with its install line. Install and per-host details are docs pages (/docs/getting-started/installation, /docs/getting-started/hosts). orchestkit_install and orchestkit_host_support remain callable as deprecated aliases; they are no longer advertised in tools/list. No tool changes anything.";
 
 // advertiseDeprecatedAliases is true only on the pinned /api/v1/mcp route
 // (app/api/v1/mcp): the API policy freezes v1 behavior, so that surface still

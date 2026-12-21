@@ -13,7 +13,6 @@
 // as a POST to the same path.
 
 import type { ServerEvent, ServerEventProps } from "@/lib/analytics-server";
-import { truncateQuery } from "@/lib/search-relevance";
 
 const MCP_PATH = "/api/mcp";
 const MAX_NAME = 64;
@@ -85,18 +84,12 @@ export function mcpTelemetryEvents(
 			properties.tool = asString(params?.name, MAX_NAME) ?? "unknown";
 			const args = asRecord(params?.arguments);
 			const query = typeof args?.query === "string" ? args.query : null;
+			// The length only. The text of a question never enters an event.
 			if (query !== null) properties.query_len = query.length;
 
 			const results = asRecord(result?.structuredContent)?.results;
 			if (Array.isArray(results)) {
 				properties.result_count = results.length;
-				// Raw text only on a zero-result call — the same rule the browser
-				// beacon follows. A query that matched nothing IS the content-gap
-				// backlog; every other call carries only its length.
-				if (results.length === 0 && query) {
-					const truncated = truncateQuery(query);
-					if (truncated) properties.query = truncated;
-				}
 			}
 		}
 

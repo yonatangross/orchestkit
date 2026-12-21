@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tool descriptions that state facts</title>
+<style>
+:root{color-scheme:light;font:16px/1.55 system-ui,sans-serif;color:#172b32;background:#f8faf8}
+main{max-width:760px;margin:auto;padding:5vw 4vw}h1{font-size:clamp(1.8rem,5vw,2.8rem);line-height:1.1;letter-spacing:-.03em}
+label{font-weight:600}select{font:inherit;padding:.5rem;max-width:100%}h2{font-size:1rem;margin:1.4rem 0 .3rem}
+blockquote{margin:0;padding:1rem 1.2rem;background:#fff;border-left:4px solid #207161}blockquote.old{border-color:#d99340}
+mark{background:#fbe3bf}
+</style>
+<main>
+<h1>Tool descriptions that state facts</h1>
+<p>The docs server describes its tools to an AI assistant. Each description now says what the tool does, its input and its result. It gives no order and names no other tool.</p>
+<label for="tool">Tool</label> <select id="tool"><option value="search">Search the docs</option><option value="get">Read a documentation page</option><option value="skill">View a skill</option></select>
+<h2>Before</h2><blockquote class="old" id="before"></blockquote>
+<h2>Now</h2><blockquote id="now"></blockquote>
+<h2>What the server records about a search</h2>
+<p>The length of the question and the number of results. The text of the question never enters the record, also when nothing matched.</p>
+</main>
+<script>
+const text = {
+  search: ['Search the OrchestKit documentation. [Use this first] to find the right page for a question. Input: a query string. Returns a ranked list of pages with titles and URLs.',
+    'Finds the OrchestKit documentation pages that match a question or a search term. Input: the question or term as plain text. Returns a ranked list of pages, each with its title, URL and a short text snippet.'],
+  get: ["Fetch one OrchestKit documentation page as Markdown. [Use after orchestkit_docs_search] to read a page in full. Input: the page path (e.g. '/docs/getting-started/installation') or the result URL [from orchestkit_docs_search]. Returns the page Markdown.",
+    "Returns the full text of one OrchestKit documentation page as Markdown. Input: the page path, e.g. '/docs/getting-started/installation', or the page's full URL on orchestkit.dev."],
+  skill: ["Show one OrchestKit skill as a card: what it does, which plugin ships it, and the Claude Code install line. [Use when a person asks] about a skill by name. Input: the skill name, e.g. 'brainstorm'.",
+    "Shows one OrchestKit skill as a card, for questions about a skill by name: what it does, which plugin ships it, and the Claude Code install line. Input: the skill name, e.g. 'brainstorm'."],
+};
+const select = document.getElementById('tool');
+function show() {
+  const [before, now] = text[select.value];
+  const old = document.getElementById('before');
+  old.replaceChildren(...before.split(/(\[[^\]]+\])/).map(part => {
+    if (!part.startsWith('[')) return document.createTextNode(part);
+    const mark = document.createElement('mark');
+    mark.textContent = part.slice(1, -1);
+    return mark;
+  }));
+  document.getElementById('now').textContent = now;
+}
+select.addEventListener('change', show);
+show();
+</script>
+</html>

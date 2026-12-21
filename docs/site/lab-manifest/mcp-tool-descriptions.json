@@ -1,0 +1,8 @@
+{
+  "slug": "mcp-tool-descriptions",
+  "source": "docs/fix--mcp-tool-descriptions/index.html",
+  "title": "Tool descriptions that state facts",
+  "description": "Compare what the OrchestKit docs server told an assistant about its tools with what it says now: what each tool does, its input and its result, without orders.",
+  "tags": ["mcp", "docs", "listing"],
+  "date": "2026-12-21"
+}
