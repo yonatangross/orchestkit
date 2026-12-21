@@ -135,7 +135,7 @@ count_skill_files() {
 # Prints the number, or nothing when it cannot be read.
 expected_skill_count() {
     local root="$1"
-    jq -r '(.description // "") | capture("^(?<n>[0-9]+) skills") | .n' \
+    jq -r '(.description // "") | capture("(?<n>[0-9]+) skills") | .n' \
         "$root/manifests/ork.json" 2>/dev/null
 }
 
