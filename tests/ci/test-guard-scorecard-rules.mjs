@@ -20,6 +20,7 @@ import {
   suiteVerdict,
   summarize,
 } from "../../scripts/ci/guard-scorecard.mjs";
+import { egressMutants, GATE_MUTANTS } from "../../scripts/ci/guard-scorecard-mutants.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 
@@ -260,6 +261,28 @@ check("checkProblems: a shrunk case set fails, and a mutant kill drop fails only
   const fell = (measuredThisRun) => card({ guards: { egress: { deny: { n: 10, hit: 10 }, allow: { n: 5, falsePositives: 0, pauses: 0 }, mutants: { killed: 4, measuredThisRun } } } });
   assert.match(checkProblems(fell(true), prev).join(), /mutant kill rate fell 5 to 4/);
   assert.deepEqual(checkProblems(fell(false), prev), []);
+});
+
+// ---------------------------------------------------------------- mutants still fit the guard source
+
+// The mutants run only after a merge. A guard refactor that moves an edited line must fail here, on the PR.
+check("every mutant edit occurs exactly once in the guard source, and no guard lost a mutant", () => {
+  const hooks = join(ROOT, "src/hooks");
+  const lists = { egress: egressMutants(hooks), "review-post-gate": GATE_MUTANTS };
+  const card = JSON.parse(readFileSync(join(ROOT, "docs/site/public/scorecard/scorecard.json"), "utf8"));
+  for (const [guard, list] of Object.entries(lists)) {
+    const drifted = list
+      .map((m) => [m.id, readFileSync(join(hooks, m.file), "utf8").split(m.find).length - 1])
+      .filter(([, count]) => count !== 1);
+    assert.deepEqual(drifted, [], `${guard}: [id, occurrences] of edits that no longer fit; update guard-scorecard-mutants.mjs`);
+    const counted = list.filter((m) => m.counted !== false).length;
+    assert.ok(counted >= card.guards[guard].mutants.n, `${guard}: ${counted} counted mutants, the committed card has ${card.guards[guard].mutants.n}`);
+  }
+  const source = readFileSync(join(hooks, lists.egress[0].file), "utf8");
+  const start = source.indexOf("const DENY_REGEX");
+  const labels = source.slice(start, source.indexOf("];", start)).match(/^\s+label: /gm).length;
+  const rules = lists.egress.filter((m) => m.what.startsWith("deny rule ")).length;
+  assert.equal(rules, labels, "every deny rule of the egress guard has a mutant");
 });
 
 console.log(failed === 0 ? "\nAll guard scorecard rule checks passed" : `\n${failed} guard scorecard rule check(s) FAILED`);
