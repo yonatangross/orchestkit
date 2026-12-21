@@ -25,7 +25,7 @@ export interface Limits {
   deadline: number;
   now: () => number;
   /** The combined guard must distinguish a timeout from a work or depth limit. */
-  onTimeout?: () => never;
+  onTimeout?: () => void;
 }
 // Prefer this thread. The runner is a dedicated process on older Node versions.
 // Both clocks count microseconds of user and kernel CPU, excluding descheduling.

@@ -110,7 +110,10 @@ function skillShellResult(result) {
   if (!decision && result?.continue === true && result.suppressOutput === true) {
     return { continue: true, suppressOutput: true };
   }
-  const reason = decision?.permissionDecision === 'deny' && decision.permissionDecisionReason
+  // Keep the fixed time limit message. Other approval reasons can quote command text.
+  const keepReason = decision?.permissionDecision === 'deny' ||
+    (hooks.WALK_TIMEOUT_REASON && decision?.permissionDecisionReason === hooks.WALK_TIMEOUT_REASON);
+  const reason = keepReason && decision?.permissionDecisionReason
     ? decision.permissionDecisionReason
     : decision?.permissionDecision === 'ask' || decision?.permissionDecision === 'defer'
       ? 'This skill command needs human approval, which is unavailable while loading a skill. Review it separately before running it.'

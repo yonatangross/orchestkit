@@ -9,7 +9,7 @@
 
 import { Script } from 'node:vm';
 import type { HookContext, HookInput, HookResult } from '../types.js';
-import { outputDeny, outputSilentSuccess } from '../lib/common.js';
+import { outputAsk, outputDefer, outputDeny, outputSilentSuccess } from '../lib/common.js';
 import { LIMITS, type Limits } from '../lib/shell-runs.js';
 import { readCommand } from '../lib/shell-words.js';
 import { NOOP_CTX } from '../lib/context.js';
@@ -35,6 +35,7 @@ export const GUARDS: ReadonlyArray<{ name: string; fn: Guard; bashOnly: boolean 
 // The wall watchdog interrupts synchronous JS, a regexp or a blocking wait when
 // no CPU checkpoint can run. Leave two seconds for the host to receive the reply.
 const check = new Script('judge()');
+export const WALK_TIMEOUT_REASON = `A shell walk reached its ${LIMITS.deadline} ms CPU limit. Review the command before running it.`;
 const TIMEOUT = new Error('guard time budget');
 const timedOut = () => outputDeny('The security checks reached their time budget. The command was blocked. Please retry.');
 
@@ -43,8 +44,9 @@ export function guards(input: HookInput, ctx: HookContext = NOOP_CTX, budgetMs =
   const wallEnd = performance.now() + wallMs;
   try {
     const end = LIMITS.now() + budgetMs;
-    // Every walk (including nested reads) and every guard boundary checks the
-    // same CPU deadline. A shorter walk timeout must not become a request for approval.
+    // A local timeout still raises Stop inside the walker. Keep judging the
+    // other readings and guards so a later denial or deferral still wins.
+    let walkTimedOut = false;
     const limits: Limits = {
       ...LIMITS,
       now() {
@@ -52,11 +54,14 @@ export function guards(input: HookInput, ctx: HookContext = NOOP_CTX, budgetMs =
         if (cpu >= end) throw TIMEOUT;
         return cpu;
       },
-      onTimeout() { throw TIMEOUT; },
+      onTimeout() { walkTimedOut = true; },
     };
     const result: HookResult = check.runInNewContext({ judge: () => judge(input, ctx, limits) }, { timeout: Math.floor(wallMs) });
     limits.now(); // include the final parse and the return from a native call
-    if (performance.now() < wallEnd) return result;
+    if (performance.now() >= wallEnd) return timedOut();
+    const decision = result.hookSpecificOutput?.permissionDecision;
+    if (!walkTimedOut || decision === 'deny') return result;
+    return decision === 'defer' ? outputDefer(WALK_TIMEOUT_REASON) : outputAsk(WALK_TIMEOUT_REASON);
   } catch (error) {
     if (error !== TIMEOUT && (error as NodeJS.ErrnoException)?.code !== 'ERR_SCRIPT_EXECUTION_TIMEOUT') {
       return outputDeny('The security checks could not run. The command was blocked.');

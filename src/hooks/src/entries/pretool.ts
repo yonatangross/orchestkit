@@ -39,4 +39,5 @@ export function listHooks(): string[] {
   return Object.keys(hooks);
 }
 
+export { WALK_TIMEOUT_REASON } from '../pretool/guards.js';
 export { buildContext } from '../lib/context.js';

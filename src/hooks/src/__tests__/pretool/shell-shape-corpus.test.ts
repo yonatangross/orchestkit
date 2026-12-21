@@ -52,16 +52,34 @@ describe('one budget for the guard chain (#5898)', () => {
     }
   });
 
-  it('names a walk timeout instead of asking for approval', () => {
+  it.each([['cli', 'ask'], ['sdk-cli', 'defer']])('keeps the %s decision at the walk limit', (entrypoint, decision) => {
+    vi.stubEnv('CLAUDE_CODE_ENTRYPOINT', entrypoint);
     let elapsed = 0;
-    const clock = vi.spyOn(LIMITS, 'now').mockImplementation(() => (elapsed += 301));
+    const clock = vi.spyOn(LIMITS, 'now').mockImplementation(() => (elapsed += LIMITS.deadline + 1));
     try {
       const result = guards(input('git status'), undefined, 100_000);
-      expect(result.hookSpecificOutput?.permissionDecision).toBe('deny');
-      expect(result.hookSpecificOutput?.permissionDecisionReason).toMatch(/time budget/);
-      expect(result.hookSpecificOutput?.permissionDecisionReason).not.toMatch(/approval|split/i);
+      expect(result.hookSpecificOutput?.permissionDecision).toBe(decision);
+      expect(result.hookSpecificOutput?.permissionDecisionReason).toContain('300 ms CPU');
+      // A stopped walk must not prevent another guard from denying the call.
+      expect(guards(input('rm -rf /'), undefined, 100_000).hookSpecificOutput?.permissionDecision).toBe('deny');
     } finally {
       clock.mockRestore();
+    }
+  });
+
+  it('starts each CPU budget at entry on the current thread', () => {
+    if (!process.threadCpuUsage) return;
+    const thread = vi.spyOn(process, 'threadCpuUsage').mockReturnValue({ user: 4_000_000, system: 1_000_000 });
+    const other = vi.spyOn(process, 'cpuUsage').mockImplementation(() => ({ user: 90_000_000, system: 0 }));
+    try {
+      expect(LIMITS.now()).toBe(5000);
+      expect(guards(input('git status')).hookSpecificOutput).toBeUndefined();
+      thread.mockReturnValue({ user: 14_000_000, system: 2_000_000 });
+      expect(guards(input('git status')).hookSpecificOutput).toBeUndefined();
+      expect(other).not.toHaveBeenCalled();
+    } finally {
+      other.mockRestore();
+      thread.mockRestore();
     }
   });
 
@@ -88,7 +106,8 @@ describe('one budget for the guard chain (#5898)', () => {
     const slow = vi.spyOn(GUARDS[0], 'fn').mockImplementation(() => {
       // Bound the controls independently in case the interrupt breaks.
       if (kind === 'wait') Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 500);
-      if (kind === 'regexp') /^(a+)+$/.test(`${'a'.repeat(26)}!`);
+      // One greedy scan per starting offset. Bounded even without the interrupt.
+      if (kind === 'regexp') /a*b/.test('a'.repeat(20_000));
       if (kind === 'loop') {
         const end = performance.now() + 500;
         while (performance.now() < end) { /* no event loop turn */ }
@@ -112,9 +131,20 @@ describe('one budget for the guard chain (#5898)', () => {
     vi.stubEnv('CLAUDE_CODE_ENTRYPOINT', 'cli');
     const { command } = guardBudgetCases().find(c => c.name === 'padded segments')!;
     expect(command).toHaveLength(496_017);
-    expect(guards(input(command)).hookSpecificOutput).toBeUndefined();
-    const changed = command.replace(/terraform apply$/, 'echo x > .env.prod');
-    expect(guards(input(changed)).hookSpecificOutput?.permissionDecision).toBe('ask');
+    // Isolate complete parsing from runner speed, including under coverage.
+    const clock = vi.spyOn(LIMITS, 'now').mockReturnValue(0);
+    try {
+      expect(guards(input(command)).hookSpecificOutput).toBeUndefined();
+      const changed = command.replace(/terraform apply$/, 'echo x > .env.prod');
+      expect(guards(input(changed)).hookSpecificOutput?.permissionDecision).toBe('ask');
+      let elapsed = 0;
+      clock.mockImplementation(() => (elapsed += LIMITS.deadline + 1));
+      const stopped = guards(input(command), undefined, 100_000).hookSpecificOutput;
+      expect(stopped?.permissionDecision).toBe('ask');
+      expect(stopped?.permissionDecisionReason).toContain('300 ms CPU');
+    } finally {
+      clock.mockRestore();
+    }
   }, ROOM);
 
   it.each(guardBudgetCases().map(({ name, command }) => [name, command] as const))('finishes near the input cap with %s', (_name, command) => {
