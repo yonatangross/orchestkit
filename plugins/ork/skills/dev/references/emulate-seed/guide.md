@@ -74,16 +74,16 @@ Multi-emulator deps default to all reasonable providers; the user prunes the YAM
 
 ```bash
 # Install (packages published under @emulators/* scope)
-npm install --save-dev emulate
+npm install --save-dev emulate@0.15.0
 
 # Start all services
-npx emulate
+npx -y emulate@0.15.0 start
 
 # Start specific services with seed data
-npx emulate --service github,stripe --seed ./emulate.config.yaml
+npx -y emulate@0.15.0 start --service github,stripe --seed ./emulate.config.yaml
 
 # Generate a starter config
-npx emulate init --service github
+npx -y emulate@0.15.0 init --service github
 ```
 
 ## Services (0.10.0 — 14 emulators)
@@ -290,7 +290,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: Start emulate
-        run: npx emulate --service github --seed .emulate/ci.yaml &
+        run: npx -y emulate@0.15.0 start --service github --seed .emulate/ci.yaml &
       - name: Wait for emulate
         run: sleep 2
       - name: Run tests

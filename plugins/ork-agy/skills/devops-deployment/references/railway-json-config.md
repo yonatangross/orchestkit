@@ -58,10 +58,10 @@ Complete reference for `railway.json` schema — the primary way to configure bu
   "$schema": "https://railway.com/railway.schema.json",
   "build": {
     "builder": "NIXPACKS",
-    "buildCommand": "npm ci && npx prisma generate && npm run build"
+    "buildCommand": "npm ci && npx --no-install prisma generate && npm run build"
   },
   "deploy": {
-    "startCommand": "npx prisma migrate deploy && node dist/server.js",
+    "startCommand": "npx --no-install prisma migrate deploy && node dist/server.js",
     "healthcheckPath": "/api/health",
     "healthcheckTimeout": 60
   }
@@ -75,7 +75,7 @@ Complete reference for `railway.json` schema — the primary way to configure bu
   "$schema": "https://railway.com/railway.schema.json",
   "build": {
     "builder": "NIXPACKS",
-    "buildCommand": "pip install -r requirements.txt"
+    "buildCommand": "pip install --require-hashes -r requirements.txt"
   },
   "deploy": {
     "startCommand": "uvicorn main:app --host 0.0.0.0 --port $PORT",

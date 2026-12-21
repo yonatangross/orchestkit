@@ -587,7 +587,7 @@ The [Verification Manifest](/docs/reference/skills/verify/references#verificatio
 actually re-run the claim, or relay someone else's assertion?* It does not close the
 second seam, and the second seam is the one that ships bugs:
 
-> `✅ VERIFIED · uv run pytest tests/unit -q · exit 0 · 214 passed`
+> `✅ VERIFIED · uv run --locked pytest tests/unit -q · exit 0 · 214 passed`
 
 That row is honest. The lead ran it, read the output, cited the key line. And it can
 still be worthless, because **a suite passing does not mean the suite exercised the
@@ -1413,7 +1413,7 @@ rule).
 | # | Load-bearing claim | Asserted by | Provenance | Evidence (cmd · exit · key line) |
 |---|--------------------|-------------|------------|----------------------------------|
 | 1 | Types check clean (web) | frontend-ui-developer | ✅ VERIFIED | `pnpm --filter web type-check` · exit 0 · 0 errors |
-| 2 | Unit suite green | test-generator | ✅ VERIFIED | `uv run pytest tests/unit -q` · exit 0 · 214 passed |
+| 2 | Unit suite green | test-generator | ✅ VERIFIED | `uv run --locked pytest tests/unit -q` · exit 0 · 214 passed |
 | 3 | No N+1 in order_service | backend-system-architect | 🟡 CLAIMED | agent asserted; not re-run → **caps verdict** |
 | 4 | Migration a2f1b already applied | memory (2026-07-01) | ⬜ UNCHECKED | Tier-2 premise; re-check at HEAD before relying |
 | 5 | Bundle within budget | — | ⚪ WAIVED | deferred, tracked #NNNN (non-blocking) |
@@ -1934,10 +1934,10 @@ Glob(pattern="**/index.html")
 | `"react-scripts":` | CRA | `npm start` | 3000 |
 | `"vue":` + no vite | Vue CLI | `npm run serve` | 8080 |
 | `"nuxt":` | Nuxt | `npm run dev` | 3000 |
-| `"@angular/core":` | Angular | `npx ng serve` | 4200 |
+| `"@angular/core":` | Angular | `npx --no-install ng serve` | 4200 |
 | `manage.py` exists | Django | `python manage.py runserver` | 8000 |
 | `main.py`/`app.py` + FastAPI | FastAPI | `uvicorn app:app` | 8000 |
-| `index.html` only | Static | `npx serve .` | 3000 |
+| `index.html` only | Static | `npx -y serve@14.2.8 .` | 3000 |
 | None of the above | **Skip visual capture** | N/A | N/A |
 
 ### Override via Config

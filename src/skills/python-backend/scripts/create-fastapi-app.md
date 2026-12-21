@@ -296,7 +296,7 @@ if __name__ == "__main__":
 ## Next Steps
 
 1. Save this as `app.py` or `main.py` in your project
-2. Install dependencies: `pip install fastapi uvicorn structlog`
-!`grep -q "sqlalchemy" pyproject.toml requirements.txt 2>/dev/null && echo "3. Database is configured - ensure PostgreSQL is running" || echo "3. Add SQLAlchemy if you need database: pip install sqlalchemy asyncpg"`
-!`grep -q "redis" pyproject.toml requirements.txt 2>/dev/null && echo "4. Redis is configured - ensure Redis is running" || echo "4. Add Redis if you need caching: pip install redis"`
+2. Install dependencies: `pip install fastapi==0.168.3 uvicorn==0.58.0 structlog==26.1.0`
+!`grep -q "sqlalchemy" pyproject.toml requirements.txt 2>/dev/null && echo "3. Database is configured - ensure PostgreSQL is running" || echo "3. Add SQLAlchemy if you need database: pip install sqlalchemy==2.1.10 asyncpg==0.32.0"`
+!`grep -q "redis" pyproject.toml requirements.txt 2>/dev/null && echo "4. Redis is configured - ensure Redis is running" || echo "4. Add Redis if you need caching: pip install redis==8.2.1"`
 5. Run: `uvicorn app:app --reload`

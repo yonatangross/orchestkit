@@ -11,7 +11,7 @@ Fully stateful Vercel REST API emulation with Vercel-style JSON responses and cu
 
 ```bash
 # Vercel only
-npx emulate --service vercel
+npx -y emulate@0.15.0 start --service vercel
 
 # Default port
 # http://localhost:4000

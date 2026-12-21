@@ -14,7 +14,7 @@
 #
 # Stubs on PATH make every external dependency deterministic: portless modes
 # (ok / alias-fail / list-fail), curl always failing transport, tailscale down,
-# npx wait-on succeeding, agent-browser present.
+# installed wait-on succeeding, agent-browser present.
 
 set -euo pipefail
 
@@ -107,12 +107,11 @@ exit 1
 EOF
 chmod +x "${STUB_DIR}/tailscale"
 
-cat > "${STUB_DIR}/npx" <<'EOF'
+cat > "${STUB_DIR}/wait-on" <<'EOF'
 #!/usr/bin/env bash
-# wait-on always succeeds instantly.
-exit 0
+[[ "$1" == "--timeout" && "$2" == 30000 && -n "$3" ]]
 EOF
-chmod +x "${STUB_DIR}/npx"
+chmod +x "${STUB_DIR}/wait-on"
 
 cat > "${STUB_DIR}/agent-browser" <<'EOF'
 #!/usr/bin/env bash
@@ -338,7 +337,14 @@ test_boot_live_no_value_defaults() {
 # `--live 2` must still honor the explicit value (expiry about 2h out).
 test_boot_live_explicit_value() {
   local proj="${TMP_BASE}/c2-proj"
-  mkdir -p "${proj}"
+  mkdir -p "${proj}/node_modules/.bin"
+  # The project binary must win even with another wait-on on PATH.
+  cat > "${proj}/node_modules/.bin/wait-on" <<'EOF'
+#!/usr/bin/env bash
+[[ "$1" == "--timeout" && "$2" == 30000 && -n "$3" ]] || exit 1
+touch "${CLAUDE_PROJECT_DIR}/waited"
+EOF
+  chmod +x "${proj}/node_modules/.bin/wait-on"
   echo '{"name":"x"}' > "${proj}/package.json"
   : > "${PIDS_FILE}"
   local out rc=0
@@ -359,7 +365,7 @@ print(int(abs(exp - now - 7200)))
 PY
 )
   fi
-  if [[ "${rc}" == "0" && -f "${sf}" && "${diff}" -lt 300 ]]; then
+  if [[ "${rc}" == "0" && -f "${sf}" && -f "${proj}/waited" && "${diff}" -lt 300 ]]; then
     log_pass "boot.sh: '--live 2' boots with a 2h expiry"
   else
     log_fail "boot.sh --live 2 (rc=${rc}, exp=${exp:-none}, skew=${diff}s): ${out:0:300}"

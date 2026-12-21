@@ -201,7 +201,7 @@ python3 "${CLAUDE_PLUGIN_ROOT}/skills/doctor/scripts/check-peer-skill.py" --plug
 
 # portless: stable named localhost URLs for local dev
 #   which portless 2>/dev/null && portless list 2>/dev/null
-#   If missing: RECOMMEND "npm i -g portless" for stable local dev URLs
+#   If missing: RECOMMEND "npm i -g portless@0.19.0" for stable local dev URLs
 #   If installed but not running: WARN "portless is installed but no services registered"
 
 # tailscale (M127 #1561): only relevant if user has used /ork:dev --share / --funnel / --live.

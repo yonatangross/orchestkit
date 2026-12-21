@@ -9,8 +9,8 @@ Install and configure Playwright with autonomous test agents for Claude Code.
 ## Step 1: Install Playwright
 
 ```bash
-npm install --save-dev @playwright/test
-npx playwright install  # Install browsers (Chromium, Firefox, WebKit)
+npm install --save-dev @playwright/test@1.66.1
+npx --no-install playwright install  # Install browsers (Chromium, Firefox, WebKit)
 ```
 
 ## Step 2: Add Playwright MCP Server (CC 2.1.6)
@@ -22,7 +22,7 @@ Create or update `.mcp.json` in your project root:
   "mcpServers": {
     "playwright": {
       "command": "npx",
-      "args": ["-y", "@playwright/mcp@latest"]
+      "args": ["-y", "@playwright/mcp@0.0.88"]
     }
   }
 }
@@ -36,7 +36,7 @@ Restart your Claude Code session to pick up the MCP configuration.
 
 ```bash
 # Initialize the three agents (planner, generator, healer)
-npx playwright init-agents --loop=claude
+npx --no-install playwright init-agents --loop=claude
 # OR for VS Code: --loop=vscode
 # OR for OpenCode: --loop=opencode
 ```
@@ -118,10 +118,10 @@ export default defineConfig({
 ## Running Tests
 
 ```bash
-npx playwright test                 # Run all tests
-npx playwright test --ui            # UI mode
-npx playwright test --debug         # Debug mode
-npx playwright test --headed        # See browser
+npx --no-install playwright test                 # Run all tests
+npx --no-install playwright test --ui            # UI mode
+npx --no-install playwright test --debug         # Debug mode
+npx --no-install playwright test --headed        # See browser
 ```
 
 ## Browser Automation

@@ -85,7 +85,7 @@ done
 # wrong answer in a script that goes on to apply DDL.
 set +e
 # ALEMBIC_CMD names how alembic is invoked here (default: plain alembic).
-# Examples: ALEMBIC_CMD="uv run --quiet alembic", ALEMBIC_CMD="poetry run alembic".
+# Examples: ALEMBIC_CMD="uv run --locked --quiet alembic", ALEMBIC_CMD="poetry run alembic".
 read -r -a ALEMBIC_ARR <<< "${ALEMBIC_CMD:-alembic}"
 HISTORY=$("${ALEMBIC_ARR[@]}" history 2>&1)
 HISTORY_RC=$?

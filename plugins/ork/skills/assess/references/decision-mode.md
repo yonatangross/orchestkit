@@ -2,7 +2,7 @@
 
 `assess decision` builds a decision playground: a scored, side-by-side page for comparing options, plus the files you paste into a decision log, an issue and an index. Run it after `brainstorm` (which produces scored options) or start from a blank scaffold.
 
-The CLI is `python3 "${CLAUDE_SKILL_DIR}/scripts/decision/decision.py" <subcommand>`. It needs python3 with `jsonschema` installed (`pip install jsonschema`).
+The CLI is `python3 "${CLAUDE_SKILL_DIR}/scripts/decision/decision.py" <subcommand>`. It needs python3 with `jsonschema` installed (`pip install jsonschema==4.26.0`).
 
 ## Subcommands
 

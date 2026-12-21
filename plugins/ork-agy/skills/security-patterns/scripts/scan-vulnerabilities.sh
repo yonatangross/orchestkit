@@ -163,7 +163,7 @@ run_pip_audit() {
 
     if ! command -v pip-audit >/dev/null 2>&1; then
         echo ""
-        echo "Note: pip-audit not installed. Install with: pip install pip-audit" >&2
+        echo "Note: pip-audit not installed. Install with: pip install pip-audit==2.10.1" >&2
         return
     fi
 
@@ -204,7 +204,7 @@ run_bandit() {
 
     if ! command -v bandit >/dev/null 2>&1; then
         echo ""
-        echo "Note: bandit not installed. Install with: pip install bandit" >&2
+        echo "Note: bandit not installed. Install with: pip install bandit==1.9.4" >&2
         return
     fi
 

@@ -32,11 +32,11 @@ jobs:
           PORT: 3000
 
       - name: Wait for server
-        run: npx wait-on http://localhost:3000 --timeout 30000
+        run: npx -y wait-on@9.5.1 http://localhost:3000 --timeout 30000
 
       - name: Install Claude Code + OrchestKit
         run: |
-          npm install -g @anthropic-ai/claude-code@latest
+          npm install -g @anthropic-ai/claude-code@2.1.353
           claude plugin install orchestkit/ork
 
       - name: Run expect

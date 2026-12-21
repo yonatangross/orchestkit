@@ -10,7 +10,7 @@ Local drop-in replacement services for CI and no-network sandboxes. Fully statef
 ## Quick Start
 
 ```bash
-npx emulate
+npx -y emulate@0.15.0 start
 ```
 
 All services start with sensible defaults:
@@ -36,25 +36,25 @@ All services start with sensible defaults:
 
 ```bash
 # Start all services (zero-config)
-npx emulate
+npx -y emulate@0.15.0 start
 
 # Start specific services
-npx emulate --service vercel,github
+npx -y emulate@0.15.0 start --service vercel,github
 
 # Custom base port (auto-increments per service)
-npx emulate --port 3000
+npx -y emulate@0.15.0 start --port 3000
 
 # Use a seed config file
-npx emulate --seed config.yaml
+npx -y emulate@0.15.0 start --seed config.yaml
 
 # Generate a starter config
-npx emulate init
+npx -y emulate@0.15.0 init
 
 # Generate config for a specific service
-npx emulate init --service vercel
+npx -y emulate@0.15.0 init --service vercel
 
 # List available services
-npx emulate list
+npx -y emulate@0.15.0 list
 ```
 
 ### Options
@@ -74,7 +74,7 @@ The advertised base URL (used in OAuth redirects, webhook URLs, etc.) can be ove
 ## Programmatic API
 
 ```bash
-npm install emulate
+npm install emulate@0.15.0
 ```
 
 Each call to `createEmulator` starts a single service:
@@ -139,7 +139,7 @@ Configuration is optional. The CLI auto-detects config files in this order:
 3. `service-emulator.config.yaml` / `.yml`
 4. `service-emulator.config.json`
 
-Or pass `--seed <file>` explicitly. Run `npx emulate init` to generate a starter file.
+Or pass `--seed <file>` explicitly. Run `npx -y emulate@0.15.0 init` to generate a starter file.
 
 ### Config Structure
 
@@ -297,7 +297,7 @@ Each service also has a fallback user. If no token is provided, requests authent
 [portless](https://github.com/vercel-labs/portless) gives emulators trusted HTTPS URLs with auto-generated certs. Use the `--portless` flag to auto-register each service as a portless alias:
 
 ```bash
-npx emulate start --portless
+npx -y emulate@0.15.0 start --portless
 # github  https://github.emulate.localhost
 # google  https://google.emulate.localhost
 # ...
@@ -316,9 +316,9 @@ portless github.emulate emulate start --service github
 For a custom base URL without portless (any reverse proxy):
 
 ```bash
-npx emulate start --base-url "https://{service}.myproxy.test"
+npx -y emulate@0.15.0 start --base-url "https://{service}.myproxy.test"
 # or
-EMULATE_BASE_URL="https://{service}.myproxy.test" npx emulate start
+EMULATE_BASE_URL="https://{service}.myproxy.test" npx -y emulate@0.15.0 start
 ```
 
 The `PORTLESS_URL` env var is automatically set by the `portless` CLI wrapper when running a command through it (e.g. `portless github.emulate emulate start`), typically to a value like `https://{service}.emulate.localhost`. It supports `{service}` interpolation, just like `--base-url` and `EMULATE_BASE_URL`. When no explicit `baseUrl` is provided, it is used as a fallback.

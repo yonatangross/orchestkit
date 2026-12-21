@@ -21,10 +21,10 @@ Choose the right emulate service based on which APIs your code interacts with. U
 
 ```bash
 # Start GitHub + Vercel together
-npx emulate --service github,vercel --seed ./emulate.config.yaml
+npx -y emulate@0.15.0 start --service github,vercel --seed ./emulate.config.yaml
 
 # Custom ports
-npx emulate --service github --port 5001
+npx -y emulate@0.15.0 start --service github --port 5001
 ```
 
 **Incorrect — writing manual GitHub API mocks when emulate covers it:**

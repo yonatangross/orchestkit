@@ -16,7 +16,7 @@ published?". A package can be fully CVE-clean and still malicious.
 **Incorrect — install resolves fresh every time:**
 ```bash
 npm install          # may pick up a newer transitive release
-pip install -r requirements.txt   # unpinned transitives
+# Installing an unhashed requirements.txt leaves transitives unverified
 ```
 
 **Correct — install exactly what was reviewed:**

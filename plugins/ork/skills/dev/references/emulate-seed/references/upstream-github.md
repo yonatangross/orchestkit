@@ -11,7 +11,7 @@ Fully stateful GitHub REST API emulation. Creates, updates, and deletes persist 
 
 ```bash
 # GitHub only
-npx emulate --service github
+npx -y emulate@0.15.0 start --service github
 
 # Default port
 # http://localhost:4001

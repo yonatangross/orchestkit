@@ -4,7 +4,7 @@ The [Verification Manifest](verification-manifest.md) closes one seam: *did the 
 actually re-run the claim, or relay someone else's assertion?* It does not close the
 second seam, and the second seam is the one that ships bugs:
 
-> `✅ VERIFIED · uv run pytest tests/unit -q · exit 0 · 214 passed`
+> `✅ VERIFIED · uv run --locked pytest tests/unit -q · exit 0 · 214 passed`
 
 That row is honest. The lead ran it, read the output, cited the key line. And it can
 still be worthless, because **a suite passing does not mean the suite exercised the

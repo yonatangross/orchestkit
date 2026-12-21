@@ -71,7 +71,7 @@ list subdomains via `portless list` or `dev status`.
 3. emulate --seed <yaml>        (sidecar, optional — only if emulate.config.yaml exists)
 4. portless <slug> <pkg-mgr> run dev   (FUSED — wrapper owns dev server's lifecycle)
 5. portless get <slug>          (poll up to 30s for the route to register)
-6. wait-on <baseUrl>            (poll up to 30s for the dev server through the proxy)
+6. wait-on --timeout 30000 <baseUrl>  (single projects only)
 7. AGENT_BROWSER_SESSION=<slug> agent-browser open <baseUrl>   (warm + register session)
 8. atomic state write           (.claude/state/dev-stack.json via jq + temp + mv)
 9. print summary
@@ -131,7 +131,8 @@ $ dev
 [1] slug       feat-m125-lane-b
 
 # OR with a missing prereq:
-✗ portless not found.   Install: npm i -g portless
+✗ wait-on not found.    Install: npm install -D wait-on@9.5.1 (single projects only)
+✗ portless not found.   Install: npm i -g portless@0.19.0
 
 Skipping boot — install missing tools and re-run.
 ```
@@ -350,7 +351,7 @@ Reference: `main()` in `src/skills/dev/scripts/boot.sh`, `status.sh --quiet`
 
 ## Lab-Stack Prerequisites
 
-Boot must verify all four binaries (`portless`, `emulate`, `agent-browser`, plus a runnable `dev` script) are present BEFORE touching any of them. If any are missing, exit 0 with install hints, never spin up a partial stack.
+Check prerequisites before starting services. Portless, agent-browser and jq must be on PATH. A single project also needs wait-on in its dev dependencies or on PATH. Check for emulate when the project has an emulator config.
 
 **Incorrect:**
 ```bash
@@ -365,17 +366,17 @@ agent-browser session start --name dev
 ```bash
 # All-or-nothing prereq sweep first
 require() { command -v "$1" >/dev/null 2>&1 || { echo "✗ $1 missing"; return 1; }; }
-require portless && require emulate && require agent-browser || {
+require portless && require agent-browser && require jq || {
   echo "Skipping boot — install missing tools and re-run."
-  exit 0
+  exit 1
 }
 # Then proceed with full stack
 ```
 
 **Key rules:**
-- Check ALL four prerequisites before starting ANY of them
-- Exit code 0 (not 1) when missing prereqs, this is a graceful skip, not an error
-- Print explicit `Install: npm i -g <pkg>` hints alongside missing binary
+- Check the prerequisites for the selected mode before starting services
+- Exit with code 1 if a prerequisite is missing
+- Show the exact install command for each missing binary. Single projects also need wait-on in dev dependencies or on PATH.
 - Honor `CI=1` env var: skip boot entirely (CI doesn't need a dev server)
 - Don't auto-install, let the user decide
 
@@ -555,7 +556,7 @@ portless gives the child:
 Two-stage wait:
 
 1. Poll `portless get <slug>` for up to 30s, returns the canonical URL (with the proxy's actual port) once portless registers the route.
-2. `npx wait-on <url>` for another 30s, confirms the dev server is responding through the proxy.
+2. Run `wait-on --timeout 30000 <url>` to check the proxy. Single projects need wait-on in their dev dependencies or on PATH. Boot checks for it before starting services.
 
 Skipping stage 1 risks racing portless's registration; skipping stage 2 races the dev server's startup.
 

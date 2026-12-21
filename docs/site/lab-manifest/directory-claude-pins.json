@@ -1,0 +1,8 @@
+{
+  "slug": "directory-claude-pins",
+  "source": "docs/fix--directory-claude-pins/index.html",
+  "title": "Claude directory package pins",
+  "description": "Compare the commands and file count in two builds of the Claude directory mirror. See which tools run locally and why the mirror still needs review.",
+  "tags": ["plugins", "packaging", "ci"],
+  "date": "2026-12-21"
+}

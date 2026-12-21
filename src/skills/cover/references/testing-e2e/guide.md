@@ -123,7 +123,7 @@ Playwright 1.66.0+ AI agent framework for test planning, generation, and self-he
 | AI Agents | `rules/e2e-ai-agents.md` | Planner, Generator, Healer workflow |
 
 ```bash
-npx playwright init-agents --loop=claude    # For Claude Code
+npx --no-install playwright init-agents --loop=claude    # For Claude Code
 ```
 
 **Token-efficient CLI mode** (1.58+): Playwright ships a SKILL-focused CLI mode that produces compact, agent-friendly output — use this when running Playwright from AI agents to minimize token consumption.
@@ -133,7 +133,7 @@ Workflow: Planner (explores app, creates specs) -> Generator (reads spec, tests 
 **New in Playwright 1.59 (Apr 2026) — relevant for AI agents:**
 
 - `page.screencast({ start, stop, showActions })` — unified video + real-time JPEG frame streaming. Lets a Healer agent read frames mid-run for visual assertion without writing video files.
-- `browser.bind()` / `npx playwright-cli attach` — attach to a running browser from an MCP client mid-test; useful for Healer to inspect a hung or failing CI run.
+- `browser.bind()` / `npx -y @playwright/cli@0.1.27 attach` — attach to a running browser from an MCP client mid-test; useful for Healer to inspect a hung or failing CI run.
 - `locator.normalize()` — rewrites a brittle locator to best-practice equivalents. Pair with Healer to auto-upgrade `getByTestId` → `getByRole` where possible.
 
 ## Accessibility (Playwright)

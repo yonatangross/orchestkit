@@ -11,7 +11,7 @@ Before 2.1.118, a hook that needed MCP context had two options, both bad:
 | Old approach | Cost | Failure mode |
 |---|---|---|
 | Spawn a subagent via `Agent()` from inside the hook | 30–60s + ~150K tokens | Hook timeouts, context budget blown |
-| Shell out to `npx -y <mcp-server>` and parse stdout | 2–5s + brittle parser | npm cache misses, MCP version drift, ad-hoc auth |
+| Shell out to a local MCP server and parse stdout | 2–5s + brittle parser | npm cache misses, MCP version drift, ad-hoc auth |
 
 Both forced hooks into either expensive (subagent) or fragile (shell) territory for what should be a simple tool call.
 
@@ -93,7 +93,7 @@ Use case: kick off a structured plan for any task description over 200 chars.
 | Path | Cold | Warm | Cost (tokens) |
 |---|---|---|---|
 | Subagent spawn | 30–60s | 30–60s | ~150K |
-| Shell `npx -y` | 2–5s | 0.3–1s | ~0 |
+| Shell `npx` | 2–5s | 0.3–1s | ~0 |
 | `type: "mcp_tool"` | 0.1–0.3s | 0.05–0.1s | ~0 (within MCP server limits) |
 
 The new type is functionally a free dispatch — same overhead as the model invoking the tool itself.

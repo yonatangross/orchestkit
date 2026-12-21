@@ -655,6 +655,8 @@ for (const value of [[], [''], ['  '], ['--no-move-main']]) {
 await check('--out-dir writes the dist tree locally, applies DIST_EXCLUDE, and needs no token', async () => {
   const src = makeSource({
     extra: {
+      'plugins/ork/plugin.json': '{}\n',
+      'plugins/ork/REMOVED.md': 'release history\n',
       'plugins/ork/.cursor-plugin/plugin.json': '{}\n',
       'plugins/ork/.claude-plugin/skill-indexes/a.md': 'index\n',
       'plugins/ork/.claude-plugin/agent-index.md': 'index\n',

@@ -23,9 +23,9 @@ jobs:
       - run: npm ci
       - run: npm run test:a11y
       - run: npm run build
-      - run: npx playwright install --with-deps chromium
-      - run: npm start & npx wait-on http://localhost:3000
-      - run: npx playwright test e2e/accessibility
+      - run: npx --no-install playwright install --with-deps chromium
+      - run: npm start & npx -y wait-on@9.5.1 http://localhost:3000
+      - run: npx --no-install playwright test e2e/accessibility
 ```
 
 ## Anti-Patterns (FORBIDDEN)
@@ -67,7 +67,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: npm run test:a11y  # Exits with code 1 on violations
-      - run: npx playwright test e2e/accessibility  # Blocks merge
+      - run: npx --no-install playwright test e2e/accessibility  # Blocks merge
 ```
 
 ---

@@ -95,7 +95,7 @@ export default defineConfig({
   "mcpServers": {
     "my-app": {
       "command": "npx",
-      "args": ["tsx", "server.ts", "--stdio"]
+      "args": ["-y", "tsx@4.23.16", "server.ts", "--stdio"]
     }
   }
 }
@@ -108,7 +108,7 @@ export default defineConfig({
   "mcpServers": {
     "my-app": {
       "command": "npx",
-      "args": ["tsx", "/path/to/server.ts", "--stdio"]
+      "args": ["-y", "tsx@4.23.16", "/path/to/server.ts", "--stdio"]
     }
   }
 }
@@ -118,13 +118,13 @@ export default defineConfig({
 
 ```bash
 # Server
-npm install @json-render/mcp @json-render/core @modelcontextprotocol/sdk
+npm install @json-render/mcp@0.24.0 @json-render/core@0.24.0 @modelcontextprotocol/sdk@1.32.3
 
 # Client (iframe)
-npm install @json-render/react @json-render/shadcn react react-dom
+npm install @json-render/react@0.24.0 @json-render/shadcn@0.24.0 react@19.3.1 react-dom@19.3.1
 
 # Build tools
-npm install -D vite @vitejs/plugin-react vite-plugin-singlefile
+npm install -D vite@8.4.4 @vitejs/plugin-react@6.3.1 vite-plugin-singlefile@2.3.4
 ```
 
 <!-- /SYNCED — OrchestKit-local notes below survive the next sync -->

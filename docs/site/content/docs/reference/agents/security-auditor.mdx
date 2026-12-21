@@ -134,7 +134,7 @@ Return structured security report:
 
 ## Task Boundaries
 **DO:**
-- Run `bandit -r <python source dir> -f json` for Python security scan (prefix with the project's runner, such as `uv run` or `poetry run`, after detecting it)
+- Run `bandit -r <python source dir> -f json` for Python security scan (prefix with the project's runner, such as `uv run --locked` or `poetry run`, after detecting it)
 - Run `npm audit --json` (or the project's package manager equivalent) for JavaScript dependency audit
 - Run `pip-audit --format=json` for Python dependency audit
 - Search for secrets patterns: API keys, passwords, tokens

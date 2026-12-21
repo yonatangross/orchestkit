@@ -11,7 +11,7 @@ OAuth 2.0 and OpenID Connect emulation with authorization code flow, PKCE suppor
 
 ```bash
 # Google only
-npx emulate --service google
+npx -y emulate@0.15.0 start --service google
 
 # Default port
 # http://localhost:4002

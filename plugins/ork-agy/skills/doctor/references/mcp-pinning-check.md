@@ -2,7 +2,7 @@
 
 Warns when `.mcp.json` resolves HIGH-tier MCP servers to `@latest`. HIGH-tier
 upstream packages are pre-1.0 or beta-surface — a breaking change can land on
-any `npx -y` fetch with no signal.
+any `npx` fetch with no signal.
 
 **Closes:** #1462. Split from #1446 (MCP audit).
 
@@ -19,13 +19,13 @@ any `npx -y` fetch with no signal.
 ## Detection
 
 The check parses `.mcp.json` and for each non-disabled entry extracts the npm
-package + version specifier from `args` (handles both `npx -y pkg@x` and
-`sh -c "... npx -y pkg@x"` shapes). Local servers (e.g., `node ./server.mjs`)
+package + version specifier from `args` (handles both `npx -y tavily-mcp@0.2.22` and
+`sh -c "... npx -y tavily-mcp@0.2.22"` shapes). Local servers (e.g., `node ./server.mjs`)
 are skipped.
 
 Hosted HTTP entries (`{"type": "http", "url": "..."}`) carry no `args` and no npm
 package, so they classify as `<unknown>` and are skipped too. That is correct:
-version pinning is a property of the npx transport only, and upstream versions a
+version pinning is a property of the `npx` transport only, and upstream versions a
 hosted endpoint server-side. A context7 entry that stops appearing in this check
 after moving to `https://mcp.context7.com/mcp` has not regressed.
 

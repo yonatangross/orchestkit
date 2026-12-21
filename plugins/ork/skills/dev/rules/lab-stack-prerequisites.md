@@ -7,7 +7,7 @@ tags: [prerequisites, boot, all-or-nothing]
 
 ## Lab-Stack Prerequisites
 
-Boot must verify all four binaries (`portless`, `emulate`, `agent-browser`, plus a runnable `dev` script) are present BEFORE touching any of them. If any are missing, exit 0 with install hints — never spin up a partial stack.
+Check prerequisites before starting services. Portless, agent-browser and jq must be on PATH. A single project also needs wait-on in its dev dependencies or on PATH. Check for emulate when the project has an emulator config.
 
 **Incorrect:**
 ```bash
@@ -22,17 +22,17 @@ agent-browser session start --name dev
 ```bash
 # All-or-nothing prereq sweep first
 require() { command -v "$1" >/dev/null 2>&1 || { echo "✗ $1 missing"; return 1; }; }
-require portless && require emulate && require agent-browser || {
+require portless && require agent-browser && require jq || {
   echo "Skipping boot — install missing tools and re-run."
-  exit 0
+  exit 1
 }
 # Then proceed with full stack
 ```
 
 **Key rules:**
-- Check ALL four prerequisites before starting ANY of them
-- Exit code 0 (not 1) when missing prereqs — this is a graceful skip, not an error
-- Print explicit `Install: npm i -g <pkg>` hints alongside missing binary
+- Check the prerequisites for the selected mode before starting services
+- Exit with code 1 if a prerequisite is missing
+- Show the exact install command for each missing binary. Single projects also need wait-on in dev dependencies or on PATH.
 - Honor `CI=1` env var: skip boot entirely (CI doesn't need a dev server)
 - Don't auto-install — let the user decide
 

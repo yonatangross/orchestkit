@@ -14,8 +14,8 @@ Comprehensive checklist for planning, implementing, and maintaining E2E tests wi
 - [ ] Estimate test execution time and CI impact
 
 ### Environment Setup
-- [ ] Install Playwright (`npm install -D @playwright/test`)
-- [ ] Install browser binaries (`npx playwright install`)
+- [ ] Install Playwright (`npm install -D @playwright/test@1.66.1`)
+- [ ] Install browser binaries (`npx --no-install playwright install`)
 - [ ] Create `playwright.config.ts` with base URL and timeouts
 - [ ] Configure test directory structure (`tests/e2e/`)
 - [ ] Set up Page Object pattern structure

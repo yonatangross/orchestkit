@@ -245,7 +245,7 @@ STYLE_MAP = {
 # "Based on extracted design DNA, recommended style: Luma"
 # "Pick and install: https://ui.shadcn.com/create  (select 'Luma' style)"
 # Apply to existing project (CLI v4 apply command, Apr 2026):
-# "$ npx shadcn@latest apply luma"
+# "$ npx -y shadcn@4.24.1 apply luma"
 ```
 
 **Skip condition:** If the user only needs raw tokens (not a shadcn project), skip this step.

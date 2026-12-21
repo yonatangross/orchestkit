@@ -112,7 +112,7 @@ list subdomains via `portless list` or `dev status`.
 3. emulate --seed <yaml>        (sidecar, optional — only if emulate.config.yaml exists)
 4. portless <slug> <pkg-mgr> run dev   (FUSED — wrapper owns dev server's lifecycle)
 5. portless get <slug>          (poll up to 30s for the route to register)
-6. wait-on <baseUrl>            (poll up to 30s for the dev server through the proxy)
+6. wait-on --timeout 30000 <baseUrl>  (single projects only)
 7. AGENT_BROWSER_SESSION=<slug> agent-browser open <baseUrl>   (warm + register session)
 8. atomic state write           (.claude/state/dev-stack.json via jq + temp + mv)
 9. print summary
@@ -172,7 +172,8 @@ $ dev
 [1] slug       feat-m125-lane-b
 
 # OR with a missing prereq:
-✗ portless not found.   Install: npm i -g portless
+✗ wait-on not found.    Install: npm install -D wait-on@9.5.1 (single projects only)
+✗ portless not found.   Install: npm i -g portless@0.19.0
 
 Skipping boot — install missing tools and re-run.
 ```

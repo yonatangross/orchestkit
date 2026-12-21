@@ -31,14 +31,14 @@ triggers:
   anti-triggers: [cover, "unit test", "generate tests", verify, implement, "npm test"]
 paths: [".expect/**", "**/*.test.{ts,tsx}", "agent-browser.json"]
 invocation_hooks:
-  - "command -v agent-browser >/dev/null 2>&1 || echo 'Warning: agent-browser not installed — run npm install -g agent-browser'"
+  - "command -v agent-browser >/dev/null 2>&1 || echo 'Warning: agent-browser not installed — run npm install -g agent-browser@0.45.1'"
 ---
 
 # Expect — Diff-Aware AI Browser Testing
 
 Analyze git changes, generate targeted test plans, and execute them via AI-driven browser automation.
 
-> **Note:** If `disableSkillShellExecution` is enabled, the agent-browser install check won't run. Verify it's installed: `npx agent-browser --version`.
+> **Note:** If `disableSkillShellExecution` is enabled, the agent-browser install check won't run. Verify it's installed: `agent-browser --version`.
 
 ```bash
 expect                              # Auto-detect changes, test affected pages
@@ -90,8 +90,8 @@ if '-y' in raw.split():
 
 ```python
 # Verify agent-browser is available (Rust-native, no Playwright)
-Bash("command -v agent-browser || npx agent-browser --version")
-# If missing: "Install agent-browser: npm i -g agent-browser"
+Bash("agent-browser --version")
+# If missing: "Install agent-browser: npm i -g agent-browser@0.45.1"
 
 # Load agent-browser's version-matched workflow guide (ships with the CLI).
 # NOT `skills get agent-browser` — that resolves but returns only the thin

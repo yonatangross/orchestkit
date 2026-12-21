@@ -4,7 +4,7 @@ Pre-written, battle-tested single-line `/goal until …, or stop after N turns` 
 
 Each recipe is a **loop shape** (when to stop) wrapped around an **ork skill** (the work each pass does). They follow the same rules as a generated line: AND-joined observable assertions in the `until`, a real turn bound inside the same condition, and a convergent signal so the loop terminates.
 
-> **Distribution (planned):** this library is the in-repo source intended for an `ork-loops` pack on skills.sh — the same channel Forward Future's Loop Library uses (`npx skills add`). The pack itself is not built yet; today the recipes live here. Interop, not competition: we ship the loop *recipes*; ork supplies the *machinery* (rubric gates, safety hooks, parallel agents) each pass runs on.
+> **Distribution (planned):** this library is the in-repo source intended for an `ork-loops` pack on skills.sh — the same channel Forward Future's Loop Library uses (`npx -y skills@1.11.0 add`). The pack itself is not built yet; today the recipes live here. Interop, not competition: we ship the loop *recipes*; ork supplies the *machinery* (rubric gates, safety hooks, parallel agents) each pass runs on.
 
 ## How to use a recipe
 
