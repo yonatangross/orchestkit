@@ -81,6 +81,6 @@ Single plugin `ork`. User-invocable skills surface as `/ork:<skillname>`. Counts
 
 ## Version
 
-- **Current**: 12.2.1 · **Claude Code**: >= 2.1.350 <!-- x-release-please-version -->
+- **Current**: 12.2.1 · **Claude Code**: >= 2.1.351 <!-- x-release-please-version -->
 
 See `CHANGELOG.md` for history. See `src/hooks/README.md` for hook architecture.

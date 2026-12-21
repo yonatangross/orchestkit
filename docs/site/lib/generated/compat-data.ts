@@ -6,7 +6,7 @@ export const COMPAT_ROWS: CompatRow[] = [
     "id": "claude",
     "name": "Claude Code",
     "route": "plugin (CLI)",
-    "minVersion": "2.1.350",
+    "minVersion": "2.1.351",
     "roles": null,
     "hooksIssue": null,
     "skills": 35,

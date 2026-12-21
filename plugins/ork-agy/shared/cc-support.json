@@ -1,9 +1,9 @@
 {
   "$schema": "./cc-support.schema.json",
-  "latest": "2.1.353",
+  "latest": "2.1.354",
   "latest_known": "2.1.354",
-  "supported_floor": "2.1.350",
-  "drop_after": "2.1.349",
+  "supported_floor": "2.1.351",
+  "drop_after": "2.1.350",
   "policy": "latest + 3 previous patch numbers, floor resolved to the lowest published patch in the window",
   "policy_doc": "shared/rules/cc-support-policy.md",
   "manual_override": {
