@@ -41,7 +41,7 @@ const STACK_ICONS = {
 function honesty(host: HostId): string | null {
 	switch (host) {
 		case "cursor":
-			return "No cursor install CLI. Paste the marketplace slug in Settings → Plugins.";
+			return "No cursor install CLI. Use the repository URL below.";
 		case "codex":
 			return "ork-codex is a portable pack. Not the Claude Code plugin.";
 		case "muse":

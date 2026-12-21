@@ -123,8 +123,8 @@ describe("SetupWizard", () => {
 	it("switches the clipboard payload when Cursor is selected", () => {
 		render(<SetupWizard />);
 		fireEvent.click(screen.getByRole("button", { name: "Cursor" }));
-		copyLine("yonatangross/orchestkit");
-		expect(writeTextMock).toHaveBeenCalledWith("yonatangross/orchestkit");
+		copyLine("https://github.com/yonatangross/orchestkit");
+		expect(writeTextMock).toHaveBeenCalledWith("https://github.com/yonatangross/orchestkit");
 		expect(writeTextMock).not.toHaveBeenCalledWith(
 			expect.stringMatching(/cursor install/i),
 		);

@@ -1,0 +1,8 @@
+{
+  "slug": "directory-docs-server",
+  "source": "docs/fix--directory-docs-server/index.html",
+  "title": "OrchestKit MCP tool titles",
+  "description": "Compare tool names and display titles on the Docs and Actions servers, choose a listing logo and follow the Cursor install steps.",
+  "tags": ["mcp", "plugins", "cursor"],
+  "date": "2026-12-21"
+}

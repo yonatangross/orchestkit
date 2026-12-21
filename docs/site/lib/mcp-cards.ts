@@ -178,10 +178,9 @@ const CARD_THEN: Record<CardHostId, string> = {
 	codex: "Then run in a Codex chat",
 };
 
-/** A single word with no shell prompt is a marketplace slug, not a command. */
 function copyLabelFor(spec: HostInstallSpec): string {
-	if (!spec.prompt && spec.commands.length === 1 && !spec.commands[0].includes(" ")) {
-		return "Copy repo name";
+	if (spec.id === "cursor") {
+		return "Copy repo URL";
 	}
 	return spec.commands.length > 1 ? "Copy both commands" : "Copy command";
 }

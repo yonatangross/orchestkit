@@ -12,12 +12,44 @@ import { isDistExcluded } from '../../scripts/ci/dist-sync.mjs';
 const npmPin = /^(?:@[\w.-]+\/)?[\w.-]+@\d+\.\d+\.\d+(?:-[\w.-]+)?$/;
 const pythonPin = /^[\w.-]+(?:\[[\w.,-]+\])?==\d+(?:\.\d+)+$/;
 
+// Value-taking options from uv run --help. A separate value is not the executable.
+// The dependency-injecting options are rejected before this lookup.
+const uvValueOptions = new Set([
+  '--extra', '--no-extra', '--group', '--no-group', '--only-group', '--no-editable-package',
+  '--env-file', '--package', '--python-platform', '--index', '--default-index', '--index-url',
+  '--extra-index-url', '--find-links', '--index-strategy', '--keyring-provider', '--upgrade-package',
+  '--upgrade-group', '--resolution', '--prerelease', '--prerelease-package', '--fork-strategy',
+  '--exclude-newer', '--exclude-newer-package', '--no-sources-package', '--reinstall-package',
+  '--link-mode', '--config-setting', '--config-settings-package', '--no-build-isolation-package',
+  '--no-build-package', '--no-binary-package', '--cache-dir', '--refresh-package', '--python',
+  '--color', '--allow-insecure-host', '--directory', '--project', '--config-file',
+]);
+
 function check(launcher, args) {
   // Python launchers must use the project lock. Extra dependencies escape it.
   if (['uvx', 'pipx run', 'uv tool run'].includes(launcher)) return false;
   if (launcher === 'uv run') {
-    return ['--locked', '--frozen'].includes(args[0]) &&
-      !args.some(a => /^-w/.test(a) || /^--with(?:-editable|-requirements)?(?:=|$)/.test(a));
+    if (!['--locked', '--frozen'].includes(args[0])) return false;
+    // Only scan uv options. After the executable, -w belongs to the application.
+    for (let i = 1; i < args.length; i++) {
+      const arg = args[i];
+      if (arg === '--' || arg === '-' || !arg.startsWith('-')) break;
+      if (/^--with(?:-editable|-requirements)?(?:=|$)/.test(arg)) return false;
+      if (uvValueOptions.has(arg)) {
+        i++;
+      } else if (!arg.startsWith('--')) {
+        // A value-taking short flag consumes the rest of its bundle or the next token.
+        for (let index = 1; index < arg.length; index++) {
+          const flag = arg[index];
+          if (flag === 'w') return false;
+          if ('pifPC'.includes(flag)) {
+            if (index === arg.length - 1) i++;
+            break;
+          }
+        }
+      }
+    }
+    return true;
   }
   if (launcher.startsWith('pip')) {
     // Local editable project and requirements files are not bare registry installs.
@@ -90,6 +122,8 @@ const faults = [
   'uvx tool', 'uvx tool==1.2.3', 'uv run tool', 'pip install requests', 'pip3 install -U foo>=1',
   'pip install good==1.0 bad', 'pip install good==1.0 \\\n bad', 'pnpm dlx tool',
   'npm exec -- tool', 'npm x tool', 'bun x tool', 'uv tool run tool',
+  'uv run --locked -qw tool', 'uv run --frozen --project app -qwwheel python',
+  'uv run --locked --color always -qw tool python',
   'uv run --locked -w tool python', 'npm exec tool@1.2.3 --package bad',
   'uv run --locked --with tool python', 'uv run --frozen --with=tool python',
   'npx -p good@1.2.3 -p bad tool', 'npm exec --package=good@1.2.3 --package bad -- tool',
@@ -105,6 +139,8 @@ assert.deepEqual(violations('npm exec -- tool@1.2.3 && bun x tool@1.2.3'), []);
 assert.deepEqual(violations('npx -p good@1.2.3 --package=@scope/other@4.5.6 tool -p 8080'), []);
 assert.deepEqual(violations("spawn('npx', ['tool@1.2.3'])"), []);
 assert.deepEqual(violations('uv run --locked pytest'), []);
+assert.deepEqual(violations('uv run --locked pytest -w'), []);
+assert.deepEqual(violations('uv run --locked -p python3 pytest -qw'), []);
 assert.deepEqual(violations('pip install -r requirements.txt && pip install --require-hashes -r deps.txt'), []);
 assert.deepEqual(violations('npx --no-install jest && npx -y @scope/pkg@1.2.3 | pip install a==1.0 b==2.0'), []);
 console.log(`PASS: ${files.length} shipped files checked, ${faults.length} planted faults rejected`);

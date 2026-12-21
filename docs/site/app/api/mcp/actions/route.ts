@@ -53,6 +53,7 @@ function getSuggestedSkills(goal: string) {
 const TOOLS = [
 	{
 		name: "orchestkit_list_skills",
+		title: "List available skills",
 		description:
 			"List all user-invocable OrchestKit skills with names, descriptions, and documentation URLs. Use this to discover available skills. Returns an array of skill objects.",
 		inputSchema: {
@@ -118,6 +119,7 @@ const TOOLS = [
 	},
 	{
 		name: "orchestkit_install_plan",
+		title: "Plan an installation",
 		description:
 			"Generate an install plan for OrchestKit. Given an optional goal or skill names, returns the exact install and invocation commands. This tool PLANS ONLY; it executes nothing.",
 		inputSchema: {
@@ -229,6 +231,7 @@ const TOOLS = [
 	},
 	{
 		name: "orchestkit_doctor_check",
+		title: "Check a configuration",
 		description:
 			"Validate a PASTED JSON object against basic OrchestKit configuration shapes. Use this to check a hooks block, plugin marketplace entry, skill metadata, or agent metadata BEFORE applying it. This tool does not parse YAML and READS ONLY the input; it touches no files.",
 		inputSchema: {
@@ -455,9 +458,10 @@ async function dispatch(req: RpcRequest): Promise<object | null> {
 			return rpcResult(req.id, {
 				tools: TOOLS.map((t) => ({
 					name: t.name,
+					title: t.title,
 					description: t.description,
 					inputSchema: t.inputSchema,
-					annotations: t.annotations,
+					annotations: { ...t.annotations, title: t.title },
 				})),
 			});
 		case "tools/call": {
