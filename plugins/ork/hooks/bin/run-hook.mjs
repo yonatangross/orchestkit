@@ -103,6 +103,26 @@ const SECURITY_HOOKS = new Set([
   'elicitation/elicitation-guard',
 ]);
 
+// The host cannot ask while a skill loads. Construct the response from scratch:
+// only the known silent result passes, and no tool rewrite can cross events.
+function skillShellResult(result) {
+  const decision = result?.hookSpecificOutput;
+  if (!decision && result?.continue === true && result.suppressOutput === true) {
+    return { continue: true, suppressOutput: true };
+  }
+  // Keep the fixed time limit message. Other approval reasons can quote command text.
+  const keepReason = decision?.permissionDecision === 'deny' ||
+    (hooks.WALK_TIMEOUT_REASON && decision?.permissionDecisionReason === hooks.WALK_TIMEOUT_REASON);
+  const reason = keepReason && decision?.permissionDecisionReason
+    ? decision.permissionDecisionReason
+    : decision?.permissionDecision === 'ask' || decision?.permissionDecision === 'defer'
+      ? 'This skill command needs human approval, which is unavailable while loading a skill. Review it separately before running it.'
+      : 'The security checks could not decide whether to run this skill command.';
+  return { continue: true, hookSpecificOutput: {
+    hookEventName: 'PreSkillShellCommand', permissionDecision: 'deny', permissionDecisionReason: reason,
+  } };
+}
+
 /**
  * A security hook that cannot read its input (not JSON, or an oversized Bash call) cannot
  * judge the call: answer with one JSON block object and exit 0. Never the parse message,
@@ -113,7 +133,7 @@ function printBlock(why, hint = reviewExit) {
   process.stderr.write(`[orchestkit] BLOCKED: security hook "${hookName}" ${why}.\n`);
   console.log(JSON.stringify(hookName.startsWith('elicitation/')
     ? { continue: true, decision: 'block', reason }
-    : { continue: true, hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: reason } }));
+    : { continue: true, hookSpecificOutput: { hookEventName: securityEvent, permissionDecision: 'deny', permissionDecisionReason: reason } }));
   answered = true;
 }
 
@@ -212,6 +232,10 @@ function isHookDisabled(name, overrides) {
 }
 
 const hookName = process.argv[2];
+// Take the event from the registration even when the payload cannot be parsed.
+const skillShell = hookName === 'pretool/guards' && process.argv[3] === 'PreSkillShellCommand';
+const securityEvent = skillShell ? 'PreSkillShellCommand'
+  : hookName === 'elicitation/elicitation-guard' ? 'Elicitation' : 'PreToolUse';
 // Keep gate recovery visible even when its bundle cannot supply the reason.
 const reviewGate = hookName === 'skill/review-post-gate';
 const reviewExit = reviewGate
@@ -597,6 +621,20 @@ if (!hookFn) {
 
 const normalizeWith = await loadRunnerModule('normalize-input.mjs', 'normalizeInput');
 const normalizeInput = (payload) => {
+  // Check the host fields before normalization can supply a default or an alias.
+  // Only an unambiguous PowerShell event can skip the Bash checks.
+  if (skillShell) {
+    const shell = payload?.tool_name;
+    if (shell !== 'Bash' && shell !== 'PowerShell') answerBlocked('could not identify the shell for this skill command');
+    if (shell === 'PowerShell') {
+      const command = payload.tool_input?.command;
+      if (payload.hook_event_name !== securityEvent || ('hook_event' in payload && payload.hook_event !== securityEvent)
+          || ('toolName' in payload && payload.toolName !== shell) || 'toolInput' in payload
+          || typeof command !== 'string' || !command.trim() || command.includes('\0')) {
+        answerBlocked('could not read the PowerShell skill command');
+      }
+    }
+  }
   const normalized = normalizeWith(payload, { hookName, pluginRoot });
   // The real function always sets this marker. {} or a Promise has none: the module is broken, not the payload.
   if (typeof normalized?.__orkEmptyPayload !== 'boolean') {
@@ -722,7 +760,7 @@ function refuseOversized() {
     // for an image paste (#620) crashed the hook rather than degrading it (#3415).
     process.stderr.write(`[orchestkit] WARNING: stdin truncated at ${truncKB}KB (max ${MAX_STDIN_BYTES / 1024}KB) for hook "${hookName}" - large payload (image paste?)\n`);
     // Neither a review decision nor an elicitation form can use a partial call.
-    if (securityHook && hookName !== 'pretool/guards') {
+    if (securityHook && (skillShell || hookName !== 'pretool/guards')) {
       answerBlocked(`could not read input over the ${reviewGate ? '16 MiB' : '512 KiB'} size limit`);
     }
     // The tool guards cannot judge a Bash call they could not read in full, and padding is
@@ -1093,14 +1131,30 @@ async function runHook(parsedInput) {
     // The context object provides env/log dependencies via DI instead of imports.
     // hooks.buildContext is exported from the lifecycle bundle.
     const ctx = hooks.buildContext?.() ?? undefined;
-    const result = await hookFn(parsedInput, ctx);
+    // Previous releases export only the original handler. When the bundle
+    // declares event bindings, require the registration and bundle to agree.
+    if (hookName === 'pretool/guards' && hooks.commandGuardIds && hooks.commandGuardIds[securityEvent] !== hookName) {
+      answerBlocked('has no matching guard for this event');
+    }
+    // PowerShell has its own quoting rules. Leave it to the host, as for ordinary
+    // PowerShell calls. Never present its text to the Bash reader.
+    let response;
+    if (skillShell && parsedInput.tool_name === 'PowerShell') {
+      response = { continue: true, suppressOutput: true };
+    } else if (hookName === 'pretool/guards') {
+      // The emergency wall cap includes bundle loading and the wait for stdin.
+      const remainingMs = 8000 - Number(process.hrtime.bigint() - t0) / 1e6;
+      response = await hookFn(parsedInput, ctx, undefined, remainingMs);
+    } else {
+      response = await hookFn(parsedInput, ctx);
+    }
+    const result = skillShell ? skillShellResult(response) : response;
     verdict = classifyVerdict(result);
     /** t3: after hook function executed */
     t3 = process.hrtime.bigint();
     // A security hook answers in the shape of the event it is registered on. The payload's
     // event name must not decide whether its verdict is printed.
-    const registeredEvent = hookName.startsWith('elicitation/') ? 'Elicitation' : 'PreToolUse';
-    const firingEvent = securityHook ? registeredEvent : parsedInput.hook_event || '';
+    const firingEvent = securityHook ? securityEvent : parsedInput.hook_event || '';
     emitHookResult(result, firingEvent, parsedInput.type, parsedInput.__orkEmptyPayload === true);
   } catch (err) {
     /** t3: captured even on error so timing is always recorded */

@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { deleteRoots, isDisposableOrInside, pathProbe } from '../../lib/delete-scope.js';
 import { join } from 'node:path';
-import { beforeAll, describe, expect, it, onTestFinished, vi } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { LIMITS } from '../../lib/shell-runs.js';
 import { destructiveGuard } from '../../pretool/destructive-guard.js';
 import { guards } from '../../pretool/guards.js';
@@ -696,19 +696,16 @@ describe('a command too large to read to the end', () => {
   }, 30_000); // Repeated walks past PATH_MAX can exceed five seconds under load.
 
   it('counts each file system call of the judging against the walk, and asks past the limit', () => {
-    // A far deadline, so that only the counted work can stop this walk.
-    const deadline = LIMITS.deadline;
-    LIMITS.deadline = 600_000;
-    onTestFinished(() => {
-      LIMITS.deadline = deadline;
-    });
-    const started = performance.now();
-    // 32 paths that share no missing directory, each about 2,000 deep: more calls than the work limit allows.
-    expect(bash(`echo "$(rm -rf ${Array.from({ length: 32 }, (_, i) => `p${i}/${'a/'.repeat(1_985)}b`).join(' ')})"`)).toBe('ask');
-    // With a shared prefix the cache resolves it once, and the delete inside the repo is allowed.
-    expect(bash(`echo "$(rm -rf ${Array.from({ length: 32 }, (_, i) => `${'a/'.repeat(1_985)}p${i}`).join(' ')})"`)).toBe('allow');
-    expect(performance.now() - started).toBeLessThan(10_000);
-  }, 30_000); // Counting file system calls across deep paths can exceed five seconds under load.
+    // Isolate the destructive walk and freeze its CPU clock. At 64 units per
+    // probe this permits at most 256 calls, independent of filesystem speed.
+    const check = (command: string) => {
+      const input = { tool_name: 'Bash', tool_input: { command }, cwd: repo, project_dir: repo, session_id: 's' } as HookInput;
+      return destructiveGuard(input, undefined, { ...LIMITS, work: 16_384, now: () => 0 }).hookSpecificOutput?.permissionDecision ?? 'allow';
+    };
+    // Eight independent 64-level paths exceed the limit. One shared prefix fits.
+    expect(check(`echo "$(rm -rf ${Array.from({ length: 8 }, (_, i) => `p${i}/${'a/'.repeat(64)}b`).join(' ')})"`)).toBe('ask');
+    expect(check(`echo "$(rm -rf ${Array.from({ length: 8 }, (_, i) => `${'a/'.repeat(64)}p${i}`).join(' ')})"`)).toBe('allow');
+  });
 
   it('resolves the ancestors of many paths once, and counts each file system call', () => {
     let calls = 0;

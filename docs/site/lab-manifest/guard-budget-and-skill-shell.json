@@ -1,0 +1,8 @@
+{
+  "slug": "guard-budget-and-skill-shell",
+  "source": "docs/fix--guard-budget-and-skill-shell/index.html",
+  "title": "How OrchestKit checks skill commands",
+  "description": "See how the command guards handle approval and time limits when a skill loads.",
+  "tags": ["hooks", "security", "skills"],
+  "date": "2026-12-21"
+}

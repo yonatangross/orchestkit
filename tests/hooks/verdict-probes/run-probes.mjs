@@ -94,7 +94,7 @@ function runCase(probe, variant) {
     for (const k of Object.keys(variant.env || probe.env || {})) env[k] = (variant.env || probe.env)[k];
     for (const k of variant.unsetEnv || probe.unsetEnv || []) delete env[k];
     const t0 = Date.now();
-    const r = spawnSync('node', [RUNNER, probe.hook], { input: JSON.stringify(payload), cwd: real, env, encoding: 'utf8', timeout: 20000 });
+    const r = spawnSync('node', [RUNNER, probe.hook, ...(probe.args ?? [])], { input: JSON.stringify(payload), cwd: real, env, encoding: 'utf8', timeout: 20000 });
     const ms = Date.now() - t0;
     const line = String(r.stdout || '').trim().split('\n').filter((l) => l.startsWith('{')).pop();
     let result = null;

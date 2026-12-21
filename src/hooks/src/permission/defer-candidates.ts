@@ -23,7 +23,7 @@
  */
 
 import { LITERAL_DOLLAR, programOf, readCommand, readsScriptFromStdin, shellProgram, type Segment } from '../lib/shell-words.js';
-import { LIMITS, syntaxOnly, walkRuns } from '../lib/shell-runs.js';
+import { LIMITS, syntaxOnly, walkRuns, type Limits } from '../lib/shell-runs.js';
 import { withoutInertText } from './defer-inert-text.js';
 
 export interface Candidate {
@@ -273,7 +273,7 @@ function scan(command: string, depth: number, nested: boolean, out: Candidates):
  * Adds every command the shell tree walk shows. It only adds: the scan above keeps every candidate and every
  * hold it finds. A walk that stopped at its limits holds the command, since what it did not reach may run.
  */
-function walk(command: string, out: Candidates, extended: boolean): void {
+function walk(command: string, out: Candidates, extended: boolean, limits: Limits): void {
   const refused = new Set<string>();
   walkRuns(command, {
     run({ program, args, lookup }) {
@@ -295,16 +295,16 @@ function walk(command: string, out: Candidates, extended: boolean): void {
     },
     enter: () => {},
     leave: () => {},
-  }, LIMITS, extended);
+  }, limits, extended);
 }
 
-export function commandCandidates(command: string): Candidates {
+export function commandCandidates(command: string, limits: Limits = LIMITS): Candidates {
   const out: Candidates = { found: [], opaque: null };
   const rest = withoutInertText(command);
   // The whole command stays a candidate, so a pattern written against its text still matches.
   if (rest !== null) out.found.push({ text: command.trim(), source: redact(command.trim()) });
   scan(rest ?? command, 0, false, out);
-  walk(command, out, false);
-  walk(command, out, true);
+  walk(command, out, false, limits);
+  walk(command, out, true, limits);
   return out;
 }

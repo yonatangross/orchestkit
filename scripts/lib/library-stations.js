@@ -59,7 +59,7 @@ const HOOK_EVENT_STATION = invert({
     'UserPromptSubmit', 'UserPromptExpansion', 'SessionStart', 'Setup', 'InstructionsLoaded', 'ConfigChange',
     'CwdChanged', 'Elicitation', 'ElicitationResult', 'DirectoryAdded', 'PreModelSwitch', 'PostModelSwitch',
   ],
-  guard: ['PreToolUse', 'PermissionRequest', 'PermissionDenied'],
+  guard: ['PreToolUse', 'PreSkillShellCommand', 'PermissionRequest', 'PermissionDenied'],
   check: ['PostToolUse', 'PostToolUseFailure', 'PostToolBatch', 'FileChanged'],
   build: ['SubagentStart', 'SubagentStop', 'TaskCreated', 'TaskCompleted', 'TeammateIdle', 'WorktreeCreate', 'WorktreeRemove'],
   ship: ['Stop', 'StopFailure'],

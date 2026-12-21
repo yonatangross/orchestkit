@@ -1,0 +1,20 @@
+---
+title: "PreSkillShellCommand"
+description: "Hooks triggered on PreSkillShellCommand events (1 hooks)."
+---
+
+<span className="badge badge-gray">hook event</span>
+
+# PreSkillShellCommand Hooks
+
+**1 hooks** registered for the `PreSkillShellCommand` lifecycle event.
+
+```text title="Fires on"
+PreSkillShellCommand
+```
+
+| Hook | Matcher | Behavior | Description |
+|------|---------|----------|-------------|
+| <span id="hook--pretool-guards"></span>`guards` | `*` | Blocks | Checks Bash, Write and Edit before tool use and injected Bash commands while a skill loads. Order: secret guard, destructive guard, network egress guard, the npm and bun symlink guards, headless deferral. A deny wins over a defer, a defer over an ask. |
+
+Previous: [PreToolUse](/docs/reference/hooks/pre-tool-use) | Next: [Elicitation](/docs/reference/hooks/elicitation)

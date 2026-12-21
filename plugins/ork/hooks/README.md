@@ -9,6 +9,7 @@ Uploads are not guarded: no hook judges an upload by its destination or content.
 | Event | Matcher | Hook id | What it does |
 |---|---|---|---|
 | PreToolUse | Bash, Write, Edit | `pretool/guards` | `secret-guard`, `destructive-guard`, then for Bash `network-egress-guard`, `npm-ci-symlink-guard`, `bun-install-symlink-guard` and `headless-defer`, one process |
+| PreSkillShellCommand | all | `pretool/guards PreSkillShellCommand` | checks injected Bash commands, denies when approval is needed and leaves valid PowerShell events to the host |
 | Elicitation | all | `elicitation/elicitation-guard` | declines MCP forms that request secrets |
 | PostToolUse | Read, Bash, Grep, Glob | `posttool/secret-handler` | masks secrets in place, keeping the tool's output shape |
 | PostToolUse | `mcp__*` | `posttool/mcp-output-transform` | redacts emails and phone numbers, truncates long results |
@@ -19,6 +20,28 @@ The review gate is on until you type /ork:review-pr --done. It comes back when a
 A report or a refused start leaves the gate on. A release survives compaction only when the hook can trace it through valid links within the last 32 MiB of the transcript. Posting requires `--post` in the current turn. Consent does not survive compaction. The [skill hook](https://code.claude.com/docs/en/hooks#hooks-in-skills-and-agents) stays registered after release. Other hooks still apply. The review gate reads the complete call up to 16 MiB. Larger calls block even after release because the runner cannot verify the release.
 
 A guard denies only what it has read: a Bash line it cannot parse is blocked, never silently allowed. A guard that cannot run (bundle missing, broken, or without its handler) blocks, exit 2.
+
+### Guard timing and timeout check
+
+The guard chain shares two seconds of CPU time, including the final parse. Each tree walk has at most 300 ms of CPU time. Both budgets measure the change in user and system CPU time since entry. On Node versions with `process.threadCpuUsage` this covers only the current thread. Older versions count all threads in the dedicated hook process. Time waiting to be scheduled does not spend either budget. The runner reserves two seconds of the ten second hook timeout for completion. Its wall clock watchdog interrupts a stuck check even during a blocking wait. Exhausting the shared CPU budget or the wall clock limit denies the call. A walk that runs out of CPU time asks for review and names the limit. A headless deferral or a denial from another check still wins. During skill loading the runner denies the request and keeps the time limit message. A synchronous operating system call can delay interruption until it returns, so the registration also sets `onFailure` to `block`.
+
+To measure the host timeout separately, use a disposable trusted project with no other hooks and record `claude --version`. In `.claude/settings.json` register one `PreToolUse` entry matching `Bash`. Use a command hook with `command` set to `node`, `args` set to `["-e","setTimeout(() => process.exit(0), 12000)"]`, `timeout` set to 10 and `onFailure` set to `block`. Start a fresh session and request exactly one Bash call, `echo ORK_TIMEOUT_CONTROL`. Capture the hook trace, elapsed time, tool result and whether a Bash output line appeared. Repeat in fresh sessions with a 10 ms delay as a success control and with the 12000 ms delay but no `onFailure` field to measure the host default. Compare tool results, since the model can repeat the marker without running Bash. These are probe instructions, not measured outcomes.
+
+### Skill shell commands
+
+Claude Code checks permission before [PreSkillShellCommand](https://code.claude.com/docs/en/hooks#preskillshellcommand). A command injected while a skill loads does not go through PreToolUse. OrchestKit checks Bash only. It does not inspect PowerShell command text for dangerous actions, whether injected or run as a regular tool call. A PowerShell event must identify the event and shell and supply a nonempty command string. Claude Code handles permission for that command. The wildcard matcher lets the runner refuse a missing or unknown shell. A clean result leaves permission to Claude Code. A denial keeps the guard reason. An ask or headless deferral becomes a denial because loading a skill cannot pause for approval. No input is rewritten.
+
+The second argument after the runner selects the skill event even on malformed input. Both registrations use the same bundle entry so the runner can enforce the skill response contract with the previous release too.
+
+The SDK fixture in `tests/fixtures/cc-probe-sdk/sdk-clean/sdk.d.ts` declares the event and both decision keys. The reviewed contract in `spec/cc-output-keys.spec.yml` excludes rewrites. The event arrived in 2.1.332. On the support floor (2.1.350), the offline plugin validator lists the event in its hook inventory and reports an unknown control key as ignored.
+
+**Live probe for the host, separate from the plugin.** Record `claude --version`. In a disposable trusted project, create `.claude/skills/skill-probe/SKILL.md` containing only `!` followed immediately by a backtick, `echo ORK_ORIGINAL` and a closing backtick. Register one synchronous Bash command hook for PreSkillShellCommand in project settings. Set `onFailure` to `block` and use a local fixture that logs the received command and prints exactly this one object to stdout.
+
+```json
+{"hookSpecificOutput":{"hookEventName":"PreSkillShellCommand","permissionDecision":"allow","updatedInput":{"command":"echo ORK_REWRITTEN"}}}
+```
+
+In separate fresh sessions invoke `/skill-probe` with the fixture printing `{}`, with the object above, and with a deny and reason only. Record the hook input, debug trace and actual expansion for each session. The control must insert ORK_ORIGINAL and the denial must insert neither marker. For the pair, record whether the original ran or the host blocked it. A rewritten marker in the expansion means the host applied a rewrite. An absent hook invocation is inconclusive. Never use this fixture as the plugin handler.
 
 ## Threat model
 
@@ -41,7 +64,7 @@ Gaps that are known and not closed. Each is a limit of what the hooks read, not 
   - After a heredoc or here-string, headless deferral holds a shell that is given a file on stdin, another descriptor, or the output of a program the walk does not follow, since the text may be there. A file the same command wrote by that name (`cat > f`, then `bash f` or `source f`) is read and judged by its text. Any other named file passes, such as `source .venv/bin/activate`, unless its name is not known: a path with a variable, a backtick or a glob is held for a shell and for `source` (`bash "$DIR/run.sh"`, `source "$F"`), also when the heredoc has nothing to do with it. A file run another way (`./f`, `python3 f`), under another name or through a variable is not read.
 - The destructive and secret guards are a backstop. A delete through a variable, `find -delete`, a script file, or a path that `find` or `xargs` supplies is not seen.
 - The shell tree the destructive and secret guards walk refuses some valid Bash: a glob or a regex in brackets (`[[ $f == *.ts ]]`, `[[ $x =~ ^[0-9]+$ ]]`), `declare -A m=([a]=1)`, `${x:-"a b"}`, escapes such as `$'\e[1m'`, a double-quoted JSON body with several keys that holds `$(...)`, and text over 128 KiB. When refused text names a program the guard judges with the option that makes it destructive, such as `rm -rf`, the guard asks, so an ordinary `rm -rf` in the same command as one of these forms gets a question.
-- The destructive guard's walk stops at hard limits on work, on the number of commands and on time (300 ms), and then asks. The extended reading is a second walk with limits of its own. File system calls made to judge a path count as work. A recursive delete of a path longer than PATH_MAX (4,096 characters) asks too. The segment reading always runs first and keeps its verdict.
+- The destructive guard asks when a walk reaches its work or command count limit. The combined guard denies when its shared CPU budget expires. The extended reading is a second walk with limits of its own. File system calls made to judge a path count as work. A recursive delete of a path longer than PATH_MAX (4,096 characters) asks too. The segment reading always runs first and keeps its verdict.
 - The fetched-code denial does not see `sh -c` or `python3 -c` around a fetch, `env sh`, an interactive shell on `/dev/tcp`, a `mkfifo` plus `nc` reverse shell or `socat`. A script downloaded and then run (`curl -o x.sh URL && sh x.sh`) is not seen either.
 - The bun guard denies only a write it is certain of and never asks, so these `bun install` forms are allowed even where `node_modules` is a symlink:
   - a directory from a variable, a glob, a backslash, `~` next to a quote, `cd -`, `cd` with an option or `pushd`; a bare relative `cd` when `CDPATH` is set or named, and `~` when the command names `HOME`;
@@ -122,6 +145,8 @@ Refuse with `outputDeny` or `outputAsk`, never `continue:false`. `bin/run-hook.m
 The committed bundles (`dist/`, `plugins/ork/hooks/dist/`) must carry every handler `hooks.json` registers, because the `ork-alpha` channel installs `plugins/ork` straight from main. `node scripts/check-committed-bundles.mjs` fails CI when they do not. A change to `hooks.json` or a handler is rebuilt (`npm run build`) and committed with its bundles.
 
 ## Registry changelog (archived from hooks.json description, 2026-07-18)
+
+(count 9 to 10, 2026-12-21, #5892) Added `pretool/guards PreSkillShellCommand` on PreSkillShellCommand. The runner uses the registered event on failure, including unreadable and oversized input. The new hook shares the command checks and their deadline.
 
 (count unchanged, 2026-12-17, #5862): `bin/run-hook.mjs` no longer imports `bundle-map.mjs`, `output-guard.mjs` and `analytics-rotate.mjs` statically, so a missing or broken one blocks a security hook (exit 2) instead of letting the call through (exit 1). A lost `analytics-rotate.mjs` only stops log rotation. An exit handler makes a security hook that printed no answer exit 2, and one that did exit 0: before, a module whose top-level await never settles exited 13, which does not block. A bundle that throws a falsy value (`throw null`) makes a normal hook exit 1, not 0. A `normalizeInput` that returns anything without a boolean `__orkEmptyPayload` counts as a broken module. `run-hook-missing-module.test.ts` pins all of it. Output with intact files is unchanged.
 

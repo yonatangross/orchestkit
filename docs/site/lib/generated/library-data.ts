@@ -384,7 +384,7 @@ export const LIBRARY_STATIONS: LibraryStation[] = [
     "line": "Hooks check every tool call before it runs.",
     "skills": 2,
     "agents": 1,
-    "hooks": 1
+    "hooks": 2
   },
   {
     "key": "check",
@@ -413,10 +413,10 @@ export const LIBRARY_STATIONS: LibraryStation[] = [
 ];
 
 export const LIBRARY_COUNTS: LibraryCounts = {
-  "items": 73,
+  "items": 74,
   "skills": 35,
   "agents": 30,
-  "hooks": 8,
+  "hooks": 9,
   "skillScopedHooks": 1,
   "skillsWithHooks": 1
 };
@@ -1307,6 +1307,15 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "station": "guard",
     "event": "PreToolUse",
     "matcher": "Bash|Write|Edit",
+    "script": "pretool/guards"
+  },
+  {
+    "id": "hook:PreSkillShellCommand:*:pretool/guards",
+    "kind": "hook",
+    "name": "guards",
+    "station": "guard",
+    "event": "PreSkillShellCommand",
+    "matcher": "*",
     "script": "pretool/guards"
   },
   {

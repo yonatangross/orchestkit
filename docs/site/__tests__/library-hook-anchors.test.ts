@@ -21,7 +21,7 @@ describe("library hook anchors", () => {
     const registered = Object.values(registry.hooks)
       .flat()
       .reduce((n, group) => n + group.hooks.length, 0);
-    expect(registered).toBe(8);
+    expect(registered).toBe(9);
     expect(hooks).toHaveLength(registered);
   });
 

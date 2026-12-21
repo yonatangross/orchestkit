@@ -50,7 +50,14 @@ const HOOK_NAME = 'network-egress-guard';
 // DENY tier — remote code execution via fetched content
 // =============================================================================
 
-const DENY_REGEX: { re: RegExp; label: string }[] = [
+// normalizeSingle has already removed newlines. Only the first name matters:
+// starting a fresh scan for -e at every nc makes a long list quadratic.
+const netcatExec = (text: string): boolean => {
+  const name = /\b(?:nc|ncat|netcat)\b/i.exec(text);
+  return name !== null && /\s-e\b/i.test(text.slice(name.index + name[0].length));
+};
+
+const DENY_REGEX: { re: Pick<RegExp, 'test'>; label: string }[] = [
   // interpreter reading a process-substitution network fetch: bash <(curl ...)
   {
     re: /\b(?:ba|z|k|da)?sh\s+<\(\s*(?:curl|wget|fetch)\b/i,
@@ -71,7 +78,7 @@ const DENY_REGEX: { re: RegExp; label: string }[] = [
   },
   // netcat reverse shell: nc -e /bin/sh host port
   {
-    re: /\b(?:nc|ncat|netcat)\b[^\n]*\s-e\b/i,
+    re: { test: netcatExec },
     label: 'nc -e: netcat command-exec (reverse shell)',
   },
   // Plain pipe-to-shell (#4220 HR-5). The retired dangerous-command-blocker
@@ -1426,6 +1433,8 @@ function findUnquotedPipeIndexes(cmd: string): number[] {
   return pipes;
 }
 
+type CwdCandidates = () => string[] | null;
+
 /**
  * HR-5 curl|interpreter: detect fetcher|pipe on the quote-blanked denyScan
  * (so quoted mentions do not fire), but tokenize the RHS from quoteIntact so
@@ -1434,7 +1443,7 @@ function findUnquotedPipeIndexes(cmd: string): number[] {
 function pipeToInterpreterStdinProgram(
   denyScan: string,
   quoteIntact: string,
-  baseCandidates: string[] | null,
+  baseCandidates: CwdCandidates,
 ): boolean {
   const denyPipes: number[] = [];
   for (let i = 0; i < denyScan.length; i++) {
@@ -1451,7 +1460,7 @@ function pipeToInterpreterStdinProgram(
       if (!FETCHER_RE.test(left)) continue;
       const cwdCandidates = resolveCwdCandidates(
         quoteIntact.slice(0, pipe),
-        baseCandidates,
+        baseCandidates(),
         quoteIntact,
       );
       if (
@@ -1473,7 +1482,7 @@ function pipeToInterpreterStdinProgram(
     const pipe = intactPipes[i]!;
     const cwdCandidates = resolveCwdCandidates(
       quoteIntact.slice(0, pipe),
-      baseCandidates,
+      baseCandidates(),
       quoteIntact,
     );
     const tokens = tokenizePipeRhs(quoteIntact.slice(pipe + 1));
@@ -1500,6 +1509,7 @@ function collapseHorizontalWhitespace(cmd: string): string {
  */
 function extractExecutedQuoteBodies(raw: string): { body: string; prefix: string }[] {
   const bodies: { body: string; prefix: string }[] = [];
+  const governs = quoteGovernor(raw);
   let cmdStart = 0;
   let segStart = 0;
   for (let i = 0; i < raw.length; i++) {
@@ -1520,7 +1530,7 @@ function extractExecutedQuoteBodies(raw: string): { body: string; prefix: string
         j++;
       }
       const seg = raw.slice(segStart, i);
-      if (execGovernsQuote(seg, raw.slice(cmdStart, i))) {
+      if (governs(seg, cmdStart, i)) {
         bodies.push({ body: content, prefix: raw.slice(0, i) });
       } else if (q === '"' && /\$\(|<\(|>\(|`/.test(content)) {
         // Double-quoted strings are opaque as wholes, but command / process
@@ -1559,7 +1569,7 @@ const MAX_EXEC_QUOTE_DEPTH = 8;
  */
 function scanFetcherInterpreterPipes(
   rawCmd: string,
-  baseCandidates: string[] | null,
+  baseCandidates: CwdCandidates,
   depth = 0,
 ): boolean {
   if (depth > MAX_EXEC_QUOTE_DEPTH) return false;
@@ -1568,7 +1578,13 @@ function scanFetcherInterpreterPipes(
   const quoteIntact = collapseHorizontalWhitespace(blanked);
   if (pipeToInterpreterStdinProgram(denyScan, quoteIntact, baseCandidates)) return true;
   for (const { body, prefix } of extractExecutedQuoteBodies(blanked)) {
-    const outer = resolveCwdCandidates(prefix, baseCandidates, blanked);
+    // Resolve the prefix only if a nested pipe needs it. Replaying every
+    // preceding directory change for each unrelated inline script is quadratic.
+    let cached: string[] | null | undefined;
+    const outer = () => {
+      if (cached === undefined) cached = resolveCwdCandidates(prefix, baseCandidates(), blanked);
+      return cached;
+    };
     if (scanFetcherInterpreterPipes(body, outer, depth + 1)) return true;
   }
   return false;
@@ -1876,8 +1892,6 @@ function segmentHasGoverningSuRunuser(segment: string): boolean {
  * stays O(words) for the option walk (newlines stay: they are real separators).
  */
 function suRunuserGovernsExecutedQuote(prefix: string): boolean {
-  if (!/su|runuser/i.test(prefix)) return false;
-
   // Line continuations are whitespace to the shell; collapse them before the
   // word walk so su then backslash-newline then -c stays one simple command.
   const continued = prefix.replace(/\\\r?\n/g, ' ');
@@ -1904,6 +1918,23 @@ function suRunuserGovernsExecutedQuote(prefix: string): boolean {
   return segmentHasGoverningSuRunuser(start === 0 ? collapsed : collapsed.slice(start));
 }
 
+// The su/runuser option walk needs earlier quoted words. Search only the
+// newly consumed prefix for its trigger, once per simple command.
+function quoteGovernor(raw: string) {
+  let scanned = 0;
+  let start = -1;
+  let possible = false;
+  return (seg: string, cmdStart: number, end: number): boolean => {
+    if (start !== cmdStart) {
+      start = scanned = cmdStart;
+      possible = false;
+    }
+    possible ||= /su|runuser/i.test(raw.slice(scanned, end));
+    scanned = end; // points at the quote itself, so a trigger cannot straddle this boundary
+    return execGovernsQuote(seg, possible ? raw.slice(start, end) : null);
+  };
+}
+
 /**
  * True when the unquoted text just before a quote makes that quote EXECUTED
  * code: `eval "..."`, an inline-script shell (`sh -c`, `bash -euc`), `python -c`,
@@ -1913,12 +1944,12 @@ function suRunuserGovernsExecutedQuote(prefix: string): boolean {
  * `seg` is the unquoted run immediately before the quote (regex governors).
  * `simpleCmd` is the full simple-command text including quoted words.
  */
-function execGovernsQuote(seg: string, simpleCmd: string = seg): boolean {
+function execGovernsQuote(seg: string, simpleCmd: string | null): boolean {
   const p = seg.slice(-200); // bound the regex governors (ReDoS-safe)
   return (
     /\beval\s*$/i.test(p) ||
     /\b(?:ba|z|k|da)?sh\b[^\n]{0,120}\s-[A-Za-z]*c\b\s*$/i.test(p) ||
-    suRunuserGovernsExecutedQuote(simpleCmd) ||
+    (simpleCmd !== null && suRunuserGovernsExecutedQuote(simpleCmd)) ||
     /\bpython[0-9.]*\b[^\n]{0,120}\s-c\b\s*$/i.test(p) ||
     /\b(?:node|perl|ruby)\b[^\n]{0,120}\s-e\b\s*$/i.test(p) ||
     /\bphp\b[^\n]{0,120}\s-r\b\s*$/i.test(p)
@@ -1935,6 +1966,7 @@ function execGovernsQuote(seg: string, simpleCmd: string = seg): boolean {
  */
 function egressDenyScanView(raw: string): string {
   let out = '';
+  const governs = quoteGovernor(raw);
   let cmdStart = 0;
   let runStart = 0; // start of the current unquoted run to copy into out
   let segStart = 0; // start of unquoted governor text after the last quote/separator
@@ -1958,7 +1990,7 @@ function egressDenyScanView(raw: string): string {
         content += raw[j]!;
         j++;
       }
-      if (execGovernsQuote(seg, raw.slice(cmdStart, i))) out += ` ${content} `; // re-expose executed code
+      if (governs(seg, cmdStart, i)) out += ` ${content} `; // re-expose executed code
       else if (q === '"' && /\$\(|<\(|>\(|`/.test(content)) {
         // Only re-expose nested executed quote bodies inside substitutions,
         // not the opaque double-quoted text itself (grep "source <(curl" stays data).
@@ -2025,7 +2057,7 @@ export function networkEgressGuard(input: HookInput, ctx: HookContext = NOOP_CTX
 
   const hookCwd = hookInputCwd(input);
   const baseCandidates = hookCwd !== null && hookCwd.length > 0 ? [hookCwd] : [];
-  if (scanFetcherInterpreterPipes(raw, baseCandidates)) {
+  if (scanFetcherInterpreterPipes(raw, () => baseCandidates)) {
     const label = 'curl|interpreter: pipes fetched content to an interpreter';
     ctx.log(HOOK_NAME, `BLOCKED: ${label}`);
     ctx.logPermission('deny', label, input);

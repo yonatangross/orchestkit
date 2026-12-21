@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>How OrchestKit checks skill commands</title>
+<style>
+:root{font:17px/1.55 system-ui,sans-serif;color:#15323b;background:#f8faf8}
+main{max-width:720px;margin:auto;padding:5vw 4vw}h1{font-size:clamp(1.9rem,5vw,2.8rem);line-height:1.1;letter-spacing:-.035em}
+th,td{padding:.7rem;text-align:left;border-bottom:1px solid #bbd3d2}table{border-collapse:collapse;width:100%}
+th{background:#e1efe9}code{overflow-wrap:anywhere}a{color:#06694e}
+</style>
+<main>
+<h1>How OrchestKit checks skill commands</h1>
+<p>A skill can run a shell command as it loads. Claude Code sends that command to <code>PreSkillShellCommand</code> after its permission check. OrchestKit applies the same command guards used for Bash tool calls.</p>
+<table>
+<thead><tr><th>Guard result</th><th>Regular Bash call</th><th>Bash during skill loading</th></tr></thead>
+<tbody>
+<tr><td>No objection</td><td>No decision</td><td>No decision</td></tr>
+<tr><td>Needs approval</td><td>Ask or defer</td><td>Deny with a reason</td></tr>
+<tr><td>Blocked or out of time</td><td>Deny</td><td>Deny</td></tr>
+</tbody>
+</table>
+<h2>Why the difference?</h2>
+<p>A skill cannot pause to ask for approval while it loads. Review the command separately if the guard blocks it. The hook never approves or rewrites a skill command.</p>
+<h2>One deadline per call</h2>
+<p>The checks share two seconds of CPU time. Waiting for the processor costs none of that budget. A separate eight second wall clock limit covers the input and checks. Each script keeps its own expansion, even when two scripts have identical text.</p>
+<p>These checks cover Bash. Claude Code handles PowerShell permissions. An unknown or missing shell blocks the skill command.</p>
+<a href="https://github.com/yonatangross/orchestkit/blob/main/src/hooks/README.md">Read the hook registry and verification steps</a>
+</main>
+</html>

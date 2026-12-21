@@ -7,7 +7,7 @@ export const TOTALS: Totals = {
   "plugins": 1,
   "skills": 35,
   "agents": 30,
-  "hooks": 9,
+  "hooks": 10,
   "commands": 28,
   "compositions": 10
 };

@@ -10,9 +10,7 @@ export type HookPhase = {
 };
 
 /**
- * Hook event pages grouped by phase. After the hook cut three events kept a page
- * (PreToolUse, Elicitation and PostToolUse). The automatic session handoff added four
- * session events (SessionStart, SessionEnd, PreCompact, Stop), so there are two phases.
+ * Hook event pages grouped by phase.
  * Every hook event page (except index/spotlights) must land in one phase.
  */
 export const HOOK_PHASES: readonly HookPhase[] = [
@@ -25,8 +23,8 @@ export const HOOK_PHASES: readonly HookPhase[] = [
 	{
 		id: "tools",
 		label: "Tools",
-		blurb: "Guards before a tool runs, output handling after.",
-		slugs: ["pre-tool-use", "elicitation", "post-tool-use"],
+		blurb: "Check skill commands and tool calls before they run, then handle tool output.",
+		slugs: ["pre-skill-shell-command", "pre-tool-use", "elicitation", "post-tool-use"],
 	},
 ];
 

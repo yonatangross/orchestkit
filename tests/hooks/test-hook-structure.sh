@@ -51,7 +51,7 @@ fi
 # 3. All hook event types are valid Claude Code events
 # Copy of the HookEvent union in src/hooks/src/types.ts, may drift, nothing
 # checks it. It hard-fails the moment an unlisted event key lands in hooks.json.
-VALID_EVENTS="PreToolUse PostToolUse PostToolUseFailure Notification PermissionRequest PermissionDenied UserPromptSubmit SessionStart SessionEnd PreCompact PostCompact Stop StopFailure SubagentStop SubagentStart TeammateIdle TaskCompleted TaskCreated Setup WorktreeCreate WorktreeRemove ConfigChange CwdChanged FileChanged InstructionsLoaded Elicitation ElicitationResult UserPromptExpansion PostToolBatch MessageDisplay DirectoryAdded PreModelSwitch PostModelSwitch"
+VALID_EVENTS="PreToolUse PreSkillShellCommand PostToolUse PostToolUseFailure Notification PermissionRequest PermissionDenied UserPromptSubmit SessionStart SessionEnd PreCompact PostCompact Stop StopFailure SubagentStop SubagentStart TeammateIdle TaskCompleted TaskCreated Setup WorktreeCreate WorktreeRemove ConfigChange CwdChanged FileChanged InstructionsLoaded Elicitation ElicitationResult UserPromptExpansion PostToolBatch MessageDisplay DirectoryAdded PreModelSwitch PostModelSwitch"
 INVALID_EVENTS=$(python3 -c "
 import json
 valid = set('$VALID_EVENTS'.split())

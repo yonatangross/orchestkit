@@ -24,8 +24,16 @@ export interface Limits {
   /** Milliseconds, read from `now` at every charge, so also after a run is judged. */
   deadline: number;
   now: () => number;
+  /** The combined guard must distinguish a timeout from a work or depth limit. */
+  onTimeout?: () => void;
 }
-export const LIMITS: Limits = { work: 1_048_576, runs: 10_000, deadline: 300, now: () => performance.now() };
+// Prefer this thread. The runner is a dedicated process on older Node versions.
+// Both clocks count microseconds of user and kernel CPU, excluding descheduling.
+function cpuMs(): number {
+  const { user, system } = process.threadCpuUsage?.() ?? process.cpuUsage();
+  return (user + system) / 1000;
+}
+export const LIMITS: Limits = { work: 1_048_576, runs: 10_000, deadline: 300, now: cpuMs };
 const ARG_COST = 64;
 /** Options that take a value: the short letters, and the long names. */
 const XARGS_VALUED = { short: 'IJRSLnPdEsa', long: ['arg-file', 'delimiter', 'max-args', 'max-chars', 'max-procs', 'process-slot-var'] };
@@ -81,10 +89,13 @@ export interface Sink {
   leave(): void;
 }
 
-/** Scripts a program prints or is given, when the command holds their text, or DERIVED. */
-type Feed = string[];
-/** In a feed: text that may come from the command and cannot be read from it. The tree refuses a NUL, so no script is this. */
-const DERIVED = '\u0000derived';
+// A script carries its own second reading. Equal written text need not have the same live dollars.
+interface Script {
+  written: string;
+  second?: string;
+}
+const DERIVED = Symbol('unread input');
+type Feed = (Script | typeof DERIVED)[];
 interface Arg {
   text: string;
   /** Output of the substitution that is the whole word: `$(..)` or `<(..)`. */
@@ -126,7 +137,11 @@ export function meter(limits: Limits): { charge: (cost: number) => void; spent: 
     spent,
     charge(cost) {
       spent.work += cost;
-      if (spent.work > limits.work || limits.now() > end) throw new Stop();
+      if (limits.now() >= end) {
+        limits.onTimeout?.();
+        throw new Stop();
+      }
+      if (spent.work > limits.work) throw new Stop();
     },
   };
 }
@@ -176,8 +191,6 @@ export function walkRuns(command: string, sink: Sink, limits: Limits = LIMITS, e
   let hereSeen = false;
   /** `exec` replaced stdin. Inside a group or a condition that outlasts the list it is in, so a later shell may read it. */
   let execStdin = false;
-  /** For a text that a shell may run, the second reading of it (shell-words.ts, readings). */
-  const rereads = new Map<string, string>();
   /** What the command wrote to each file, by the last part of its path. */
   const written = new Map<string, Feed>();
 
@@ -200,11 +213,10 @@ export function walkRuns(command: string, sink: Sink, limits: Limits = LIMITS, e
     return out;
   }
   /** The text as written, with its second reading kept for when a shell runs it. */
-  function scriptOf(text: string): string {
-    if (!extended) return plain(text);
-    const [first, second] = readings(text, charge);
-    if (second !== undefined) rereads.set(first, second);
-    return first;
+  function scriptOf(text: string): Script {
+    if (!extended) return { written: plain(text) };
+    const [written, second] = readings(text, charge);
+    return { written, second };
   }
   /** The output of a program that is not followed. */
   const unfollowed = (at: At): Feed => (extended && (hereSeen || at.stdin.length > 0) ? [DERIVED] : []);
@@ -212,7 +224,7 @@ export function walkRuns(command: string, sink: Sink, limits: Limits = LIMITS, e
   /** A word before its quotes and dollars are settled: what is known of the output replaces a substitution that is the whole word. */
   function expanded({ text, feed }: Arg): string {
     // What is known is kept beside DERIVED: the caller passes DERIVED on (`unread`).
-    const texts = (feed ?? [text]).filter((known) => known !== DERIVED);
+    const texts = feed ? feed.filter((item) => item !== DERIVED).map((item) => item.written) : [text];
     if (texts.length === 0) return UNKNOWN;
     // Counted before the text is built: a feed can hold one long text many times.
     for (const text of texts) charge(text.length + 1);
@@ -222,16 +234,17 @@ export function walkRuns(command: string, sink: Sink, limits: Limits = LIMITS, e
   /** DERIVED when a word holds output that is not fully known. */
   const unread = (args: Arg[]): Feed => (args.some(({ feed }) => feed?.includes(DERIVED)) ? [DERIVED] : []);
 
-  function script(text: string, at: At): Feed {
+  function script(item: Script | typeof DERIVED, at: At): Feed {
     if (at.depth > MAX_DEPTH) {
       spent.complete = false;
       sink.limit();
       return [];
     }
-    if (text === DERIVED) {
+    if (item === DERIVED) {
       sink.derived?.();
       return [DERIVED];
     }
+    const text = item.written;
     charge(text.length + 1);
     const tree = readTree(text);
     if (tree.kind === 'ok') return list(tree.list, at);
@@ -244,11 +257,11 @@ export function walkRuns(command: string, sink: Sink, limits: Limits = LIMITS, e
   function nested(texts: Feed, at: At): Feed {
     const inner = { ...at, depth: at.depth + 1 };
     return join(
-      texts.map((text) => {
-        const out = script(text, inner);
+      texts.map((item) => {
+        const out = script(item, inner);
         // Both readings are judged. The second is in a subshell, so its `cd` does not count twice.
-        const second = rereads.get(text);
-        return second === undefined ? out : join([out, subshell(() => script(second, inner))]);
+        const second = item === DERIVED ? undefined : item.second;
+        return second === undefined ? out : join([out, subshell(() => script({ written: second }, inner))]);
       }),
     );
   }
@@ -342,7 +355,7 @@ export function walkRuns(command: string, sink: Sink, limits: Limits = LIMITS, e
       const feed = here ? undefined : substitutions(target, at, extended);
       if (!toStdin(redirect)) continue;
       // The outer shell expands the body: `\$` is a literal dollar, and the live references are replaced by values.
-      if (here) stdin = here.expands ? [scriptOf(liveBody(here.text)), ...mayHold(here.text, earlier)] : [here.text];
+      if (here) stdin = here.expands ? [scriptOf(liveBody(here.text)), ...mayHold(here.text, earlier)] : [{ written: here.text }];
       else if (op === '<<<') {
         if (feed) stdin = feed;
         else {
@@ -451,7 +464,7 @@ export function walkRuns(command: string, sink: Sink, limits: Limits = LIMITS, e
     const { command: inline, scriptFile, operand } = shellProgram(texts);
     if (syntaxOnly(texts.slice(0, operand < 0 ? undefined : operand))) return [];
     const arg = args[operand];
-    let scripts = extended && at.stdin.length === 0 && execStdin ? [DERIVED] : at.stdin;
+    let scripts: Feed = extended && at.stdin.length === 0 && execStdin ? [DERIVED] : at.stdin;
     if (inline !== null) scripts = arg.feed ?? [scriptOf(inline)];
     else if (scriptFile && !isStdin(arg.text)) scripts = arg.feed ?? namedFile(arg.text);
     const run = (): Feed => nested(scripts, inline === null ? { ...at, stdin: [] } : at);
@@ -568,7 +581,10 @@ export function walkRuns(command: string, sink: Sink, limits: Limits = LIMITS, e
   }
 
   try {
-    script(command, { stdin: [], depth: 0, output: SCREEN });
+    script({ written: command }, { stdin: [], depth: 0, output: SCREEN });
+    // A final sink callback can consume the rest of the deadline without
+    // visiting another word. Check the clock without changing the work count.
+    charge(0);
   } catch (error) {
     if (!(error instanceof Stop)) throw error;
     spent.complete = false;

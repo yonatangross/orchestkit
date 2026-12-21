@@ -21,6 +21,7 @@
 
 import type { HookInput, HookResult , HookContext} from '../types.js';
 import { outputSilentSuccess, outputDefer } from '../lib/common.js';
+import type { Limits } from '../lib/shell-runs.js';
 import { NOOP_CTX } from '../lib/context.js';
 import { commandCandidates, type Candidate } from './defer-candidates.js';
 
@@ -126,7 +127,7 @@ export function isHeadless(env: NodeJS.ProcessEnv = process.env): boolean {
   return Boolean(env.CLAUDE_HEADLESS) || Boolean(env.CLAUDE_NONINTERACTIVE) || HEADLESS_ENTRYPOINTS.has(env.CLAUDE_CODE_ENTRYPOINT ?? '');
 }
 
-export function headlessDefer(input: HookInput, ctx: HookContext = NOOP_CTX): HookResult {
+export function headlessDefer(input: HookInput, ctx: HookContext = NOOP_CTX, limits?: Limits): HookResult {
   // Only active in headless -p mode
   if (!isHeadless()) {
     return outputSilentSuccess();
@@ -136,7 +137,7 @@ export function headlessDefer(input: HookInput, ctx: HookContext = NOOP_CTX): Ho
   const command = input.tool_input?.command || '';
   const patterns = getDeferPatterns(ctx);
   const { found, opaque } = toolName === 'Bash'
-    ? commandCandidates(command)
+    ? commandCandidates(command, limits)
     : { found: [{ text: command, source: command }] satisfies Candidate[], opaque: null };
 
   for (const pattern of patterns) {

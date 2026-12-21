@@ -10,6 +10,7 @@
  */
 export type HookEvent =
   | 'PreToolUse'
+  | 'PreSkillShellCommand'
   | 'PostToolUse'
   | 'PostToolUseFailure'
   | 'PermissionRequest'
