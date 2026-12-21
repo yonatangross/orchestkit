@@ -599,6 +599,14 @@ See [CONTRIBUTING.md](./CONTRIBUTING.md) for details.
 <!-- AUTO-GENERATED from CHANGELOG.md by scripts/stamp-whats-new.mjs — do not hand-edit between the ork:whats-new markers. -->
 <!-- Regenerated on `npm run build`; CI (`--check`) fails if this is stale. Full history: [CHANGELOG.md](CHANGELOG.md). -->
 
+**[v12.2.1](https://github.com/yonatangross/orchestkit/compare/v12.2.0...v12.2.1)** · 2026-12-21
+
+- **docs-site:** state what each MCP tool does, without orders (#5929) [deploy]
+- **plugin:** use the short listing text (#5930)
+- **skills:** check the dev server without downloading a package (#5927)
+- **scripts:** read the CC contract from SDK types and the pricing page (#5931)
+- a higher Claude Code support floor ships in a minor release (#5926)
+
 **[v12.2.0](https://github.com/yonatangross/orchestkit/compare/v12.1.0...v12.2.0)** · 2026-12-21
 
 - **hooks:** settle PreSkillShellCommand and PostCompact hook contract (#5894)
@@ -653,12 +661,6 @@ See [CONTRIBUTING.md](./CONTRIBUTING.md) for details.
 **[v10.25.5](https://github.com/yonatangross/orchestkit/compare/v10.25.4...v10.25.5)** · 2026-12-08
 
 - **hooks:** keep hook state out of a nested cwd (#5647)
-
-**[v10.25.4](https://github.com/yonatangross/orchestkit/compare/v10.25.3...v10.25.4)** · 2026-12-08
-
-- **ci:** link playgrounds at a commit sha until /lab/ is live (#5648)
-- **docs:** rewrite relative links in generated skill pages (#5652)
-- **deps:** weekly upstream pin sync (#5645)
 
 _See [CHANGELOG.md](CHANGELOG.md) for the full release history._
 <!--/ork-->

@@ -65,6 +65,36 @@ export interface ChangelogEntry {
 
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
+    "version": "12.2.1",
+    "date": "2026-12-21",
+    "compareUrl": "https://github.com/yonatangross/orchestkit/compare/v12.2.0...v12.2.1",
+    "sections": [
+      {
+        "type": "fixed",
+        "heading": "Bug Fixes",
+        "items": [
+          "**docs-site:** state what each MCP tool does, without orders ([#5929](https://github.com/yonatangross/orchestkit/issues/5929)) [deploy] ([15a3df6](https://github.com/yonatangross/orchestkit/commit/15a3df6af4b4f81e2dca7c7c0f5e35eb2ff611bd))",
+          "**plugin:** use the short listing text ([#5930](https://github.com/yonatangross/orchestkit/issues/5930)) ([39e3dd4](https://github.com/yonatangross/orchestkit/commit/39e3dd438c1a2c2df018965e3f0b52226b2375ac))",
+          "**skills:** check the dev server without downloading a package ([#5927](https://github.com/yonatangross/orchestkit/issues/5927)) ([850ca32](https://github.com/yonatangross/orchestkit/commit/850ca32b914e6d294eb7288433b494d3371eed4e))"
+        ]
+      },
+      {
+        "type": "changed",
+        "heading": "Miscellaneous",
+        "items": [
+          "**scripts:** read the CC contract from SDK types and the pricing page ([#5931](https://github.com/yonatangross/orchestkit/issues/5931)) ([04407cd](https://github.com/yonatangross/orchestkit/commit/04407cdd0eba20f23b0b94c2daf5f279fff433f3))"
+        ]
+      },
+      {
+        "type": "changed",
+        "heading": "Documentation",
+        "items": [
+          "a higher Claude Code support floor ships in a minor release ([#5926](https://github.com/yonatangross/orchestkit/issues/5926)) ([71bcdde](https://github.com/yonatangross/orchestkit/commit/71bcddefefd00f04adb40c2479b265f5dcaf0d6d))"
+        ]
+      }
+    ]
+  },
+  {
     "version": "12.2.0",
     "date": "2026-12-21",
     "compareUrl": "https://github.com/yonatangross/orchestkit/compare/v12.1.0...v12.2.0",
