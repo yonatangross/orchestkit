@@ -142,10 +142,17 @@ FILES_WITH_EXT=$(echo "$TRACKED_LIST" | grep -E '\.[^/]+$' || true)
 # 2026.09.02). Scoped like .sql above instead of widened into ALLOWED_REGEX, so a
 # stray .mdc anywhere else in plugins/ still fails. #4003
 UNEXPECTED=$(echo "$FILES_WITH_EXT" | grep -v -E "$ALLOWED_REGEX" | grep -v -E '/hooks/dist/[^/]+\.sql$' | grep -v -E '/\.cursor-plugin/rules/[^/]+\.mdc$' | sed '/^$/d' || true)
-# .png is allowed ONLY as the exact file .claude-plugin/icon.png: the Claude
+# The Claude listing uses .claude-plugin/icon.png, the Claude
 # plugin directory listing icon, named by `icon` in plugin.json and copied from
-# design/plugin-icon/ by build-plugins.sh. Any other image in plugins/ still fails.
+# design/plugin-icon/ by build-plugins.sh. The one Codex logo is handled below.
+# Any other image in plugins/ still fails.
 UNEXPECTED=$(printf '%s\n' "$UNEXPECTED" | sed -E '/^plugins\/[^/]+\/\.claude-plugin\/icon\.png$/d; /^$/d')
+
+# Allow the Codex listing asset only when it matches the public brand file.
+logo="$PROJECT_ROOT/plugins/ork-codex/assets/logo.png"
+if [[ -f "$logo" && ! -L "$logo" ]] && cmp -s "$logo" "$PROJECT_ROOT/docs/site/public/icon-512.png"; then
+    UNEXPECTED=$(printf '%s\n' "$UNEXPECTED" | sed '/^plugins\/ork-codex\/assets\/logo\.png$/d')
+fi
 
 if [[ -z "$UNEXPECTED" ]]; then
     log_pass "All files have allowlisted extensions"
