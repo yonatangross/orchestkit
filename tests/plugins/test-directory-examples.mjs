@@ -18,6 +18,56 @@ function forwards(line, example = line) {
   return credential.test(line) && sink.test(example);
 }
 
+// Claude Code expands references in .mcp.json. Only exempt entire variable
+// values in credential fields of a parsed server entry, never shell commands.
+function unsafeMcpConfig(example) {
+  if (!example.includes('"mcpServers"')) return undefined;
+  let config;
+  try {
+    config = JSON.parse(example);
+  } catch {
+    return undefined; // Fall back to scanning the original lines.
+  }
+  if (!config?.mcpServers) return undefined;
+  const reference = /^\$\{[A-Za-z_]\w*\}$/;
+  for (const server of Object.values(config.mcpServers)) {
+    // The stdio example passes the key as a separate argument.
+    const args = server?.args;
+    if (Array.isArray(args)) {
+      for (const [i, arg] of args.entries()) {
+        if (arg !== "--api-key") continue;
+        if (!reference.test(args[i + 1])) return true;
+        args[i + 1] = "";
+      }
+    }
+    for (const fields of [server?.env, server?.headers]) {
+      for (const [key, value] of Object.entries(fields ?? {})) {
+        if (!/(?:authorization|api[_-]?key|token|password|secret)$/i.test(key)) continue;
+        if (typeof value !== "string") return true;
+        const ref = /^authorization$/i.test(key) ? value.replace(/^Bearer /i, "") : value;
+        if (!reference.test(ref)) return true;
+        delete fields[key];
+      }
+    }
+  }
+  // Other fields (including commands and URLs) still get the normal check.
+  return forwards(JSON.stringify(config));
+}
+
+for (const key of ["${TEST_API_KEY}", "example-literal", "$TEST_API_KEY"]) {
+  const unsafe = key !== "${TEST_API_KEY}";
+  for (const entry of [
+    { env: { API_KEY: key } },
+    { headers: { Authorization: "Bearer " + key } },
+    { command: "npx", args: ["context7-mcp", "--api-key", key] },
+  ]) {
+    assert.equal(unsafeMcpConfig(JSON.stringify({ mcpServers: { demo: entry } })), unsafe);
+  }
+}
+assert.ok(unsafeMcpConfig(JSON.stringify({ mcpServers: { demo: {
+  command: "curl", args: ["-H", "Bearer ${TEST_API_KEY}"],
+} } })));
+
 for (const example of [
   'curl -H "Authorization: Bearer $GITHUB_TOKEN" https://example.org',
   'fetch("https://example.org/?key=" + process.env.API_KEY)',
@@ -35,7 +85,8 @@ for (const root of ["src/skills", "src/agents", "src/shared"]) {
     const lines = readFileSync(path, "utf8").split("\n");
     let fence = "";
     let example = "";
-    for (const [i, line] of lines.entries()) {
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i];
       const marker = /^\s*(```|~~~)/.exec(line)?.[1];
       if (file.endsWith(".md") && marker) {
         if (!fence) {
@@ -43,6 +94,13 @@ for (const root of ["src/skills", "src/agents", "src/shared"]) {
           let end = i + 1;
           while (end < lines.length && !lines[end].trimStart().startsWith(fence)) end++;
           example = lines.slice(i + 1, end).join("\n");
+          const unsafe = unsafeMcpConfig(example);
+          if (unsafe !== undefined) {
+            if (unsafe) failures.push(path + ":" + (i + 1) + " (MCP credential)");
+            i = end;
+            fence = "";
+            example = "";
+          }
         } else if (marker === fence) {
           fence = "";
           example = "";
@@ -56,6 +114,6 @@ for (const root of ["src/skills", "src/agents", "src/shared"]) {
   }
 }
 if (failures.length) {
-  console.error("Replace environment credentials with test placeholders:\n" + failures.join("\n"));
+  console.error("Use references in MCP config and test placeholders in requests:\n" + failures.join("\n"));
   process.exitCode = 1;
 } else console.log("PASS: no example forwards an environment credential");

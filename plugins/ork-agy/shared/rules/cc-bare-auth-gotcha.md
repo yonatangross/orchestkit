@@ -44,11 +44,11 @@ below before starting the job.
 | `claude -p` + `--settings {"apiKey":"..."}` | "Not logged in" — `apiKey` in settings is silently ignored |
 | `claude -p` + helper that expects the parent API key variable | "apiKeyHelper failed: did not return a value" — env stripped before helper invocation |
 
-The ONLY working combo: plain `claude -p` + `apiKeyHelper` that reads from a file the workflow writes.
+In the tested setup, plain `claude -p` worked with an `apiKeyHelper` that reads the mounted key file.
 
 ## Verify auth before burning budget
 
-Always include a one-call smoke test after the apiKeyHelper write step. Disable `set -e` around the smoke since `claude -p` exits 1 on auth failure and would silently kill the step under errexit:
+After mounting the key and configuring the helper, run this smoke test. Temporarily disable `set -e` so the script can report an authentication failure before exiting.
 
 ```bash
 set +e
@@ -71,7 +71,7 @@ The smoke test runs once per workflow invocation and catches auth breaks at the 
 
 ## When upstream fixes it
 
-The fix would let `--bare` honor `ANTHROPIC_API_KEY` per the help text. When that lands, revert this rule's "do this" block to use `--bare` (saves ~60% of token cost per invocation). Anchor the revert PR on the upstream issue closure.
+When the upstream issue closes, repeat the smoke test in a fresh home directory with `--bare` and without the helper. Update the file-backed helper instructions only after confirming that authentication succeeds.
 
 ## Reproducer
 

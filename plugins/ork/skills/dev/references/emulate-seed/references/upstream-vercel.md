@@ -1,5 +1,5 @@
 <!-- SYNCED from vercel-labs/emulate (skills/vercel/SKILL.md) -->
-<!-- Hash: 4c926ed778a8b300b087e0e87060d0410519df0436f15ec7478050092057f16b -->
+<!-- Hash: b5831db34daf35f50b9b48438c35c05bd2192fe18efcd104be04b0394b542f74 -->
 <!-- Re-sync: bash scripts/sync-vercel-skills.sh -->
 
 
@@ -80,7 +80,7 @@ const res = await fetch(`${VERCEL_API}/v10/projects`, {
     url: `${process.env.VERCEL_EMULATOR_URL}/login/oauth/userinfo`,
   },
   clientId: process.env.VERCEL_CLIENT_ID,
-  clientSecret: 'secret_abc123',
+  clientSecret: 'secret_abc123', // Emulator only
   profile(profile) {
     return {
       id: profile.sub,

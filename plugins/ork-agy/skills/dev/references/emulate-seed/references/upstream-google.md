@@ -1,5 +1,5 @@
 <!-- SYNCED from vercel-labs/emulate (skills/google/SKILL.md) -->
-<!-- Hash: 649d1887e54c5fb94468af1123f1ff8607affb69bde44f22e9650e19daf8ec40 -->
+<!-- Hash: 0c81ff166c53ef0229937b3e1d1c3e91d1e9f86a2a61481af07d8b28d74b4977 -->
 <!-- Re-sync: bash scripts/sync-vercel-skills.sh -->
 
 
@@ -52,11 +52,11 @@ GOOGLE_EMULATOR_URL=http://localhost:4002
 ```typescript
 import { OAuth2Client } from 'google-auth-library'
 
-const GOOGLE_URL = process.env.GOOGLE_EMULATOR_URL ?? 'https://accounts.google.com'
+const GOOGLE_URL = process.env.GOOGLE_EMULATOR_URL ?? 'http://localhost:4002'
 
 const client = new OAuth2Client({
   clientId: process.env.GOOGLE_CLIENT_ID,
-  clientSecret: 'GOCSPX-secret',
+  clientSecret: 'GOCSPX-secret', // Emulator only
   redirectUri: 'http://localhost:3000/api/auth/callback/google',
 })
 
@@ -70,7 +70,7 @@ import Google from '@auth/core/providers/google'
 
 Google({
   clientId: process.env.GOOGLE_CLIENT_ID,
-  clientSecret: 'GOCSPX-secret',
+  clientSecret: 'GOCSPX-secret', // Emulator only
   authorization: {
     url: `${process.env.GOOGLE_EMULATOR_URL}/o/oauth2/v2/auth`,
     params: { scope: 'openid email profile' },
@@ -89,11 +89,11 @@ Google({
 ```typescript
 import { Strategy as GoogleStrategy } from 'passport-google-oauth20'
 
-const GOOGLE_URL = process.env.GOOGLE_EMULATOR_URL ?? 'https://accounts.google.com'
+const GOOGLE_URL = process.env.GOOGLE_EMULATOR_URL ?? 'http://localhost:4002'
 
 new GoogleStrategy({
   clientID: process.env.GOOGLE_CLIENT_ID,
-  clientSecret: 'GOCSPX-secret',
+  clientSecret: 'GOCSPX-secret', // Emulator only
   callbackURL: 'http://localhost:3000/api/auth/callback/google',
   authorizationURL: `${GOOGLE_URL}/o/oauth2/v2/auth`,
   tokenURL: `${GOOGLE_URL}/oauth2/token`,
@@ -570,12 +570,12 @@ curl $GOOGLE_URL/oauth2/v2/userinfo \
 import { Issuer } from 'openid-client'
 
 const googleIssuer = await Issuer.discover(
-  process.env.GOOGLE_EMULATOR_URL ?? 'https://accounts.google.com'
+  process.env.GOOGLE_EMULATOR_URL ?? 'http://localhost:4002'
 )
 
 const client = new googleIssuer.Client({
   client_id: process.env.GOOGLE_CLIENT_ID,
-  client_secret: 'GOCSPX-secret',
+  client_secret: 'GOCSPX-secret', // Emulator only
   redirect_uris: ['http://localhost:3000/api/auth/callback/google'],
 })
 ```

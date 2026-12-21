@@ -17,9 +17,9 @@ pre{background:#e1efe9;padding:.9rem 1rem;overflow-x:auto;border-radius:6px;font
 <p>Now it carries the emulator's own test value.</p>
 <pre>curl -H "Authorization: Bearer test_token_admin" http://localhost:4001/user</pre>
 <h2>Signing in to a site under test</h2>
-<p>Before, a script typed a password from the environment. Now you sign in yourself with a test account, and the browser session is saved for later runs.</p>
+<p>Before, a script typed a password from the environment. Now you sign in yourself with a test account. The command waits up to two minutes for the dashboard to open.</p>
 <pre>AGENT_BROWSER_HEADED=1 agent-browser open https://app.example.com/login
-agent-browser wait --url "**/dashboard"</pre>
+agent-browser wait --url "**/dashboard" --timeout 120000</pre>
 <h2>Guides copied from other projects</h2>
 <p>Four guides come from Vercel's repositories. The sync script changes their credential lines as it copies them. If the original text changes, the sync stops until a person has looked at it.</p>
 <a href="https://github.com/yonatangross/orchestkit/blob/main/scripts/rewrite-vercel-examples.mjs">Read the rewrite step</a>

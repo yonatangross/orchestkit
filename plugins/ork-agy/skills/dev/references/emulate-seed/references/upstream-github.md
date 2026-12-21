@@ -1,5 +1,5 @@
 <!-- SYNCED from vercel-labs/emulate (skills/github/SKILL.md) -->
-<!-- Hash: 473ca51d444c51592a1297d3f924d48dc3e9be6a85a7953ea117ea2e02cf324a -->
+<!-- Hash: b16b40faae0395bc97dae11dc13d0dba3afba17ed4414fc6c042c0d0364616d0 -->
 <!-- Re-sync: bash scripts/sync-vercel-skills.sh -->
 
 
@@ -128,7 +128,7 @@ import GitHub from '@auth/core/providers/github'
 
 GitHub({
   clientId: process.env.GITHUB_CLIENT_ID,
-  clientSecret: 'secret_abc123',
+  clientSecret: 'secret_abc123', // Emulator only
   authorization: {
     url: `${process.env.GITHUB_EMULATOR_URL}/login/oauth/authorize`,
   },

@@ -32,9 +32,9 @@ if (file === "upstream-sandbox.md") {
   replace("  const credentials = getSandboxCredentials();\n", "");
   replace("        ...credentials,\n", "");
   replace("{ ...credentials, runtime:", "{ runtime:");
-  replace("For local development or explicit control, set:", "For local development, supply these options directly to both Sandbox.create calls using a test project:");
+  replace("For local development or explicit control, set:", "For [local development](https://vercel.com/docs/sandbox/concepts/authentication), run these commands from your project directory:");
   replace("```bash\nVERCEL_TOKEN=<personal-access-token>\nVERCEL_TEAM_ID=<team-id>\nVERCEL_PROJECT_ID=<project-id>\n```",
-    '```ts\n{ token: "<test token>", teamId: "<team id>", projectId: "<project id>" }\n```');
+    '```bash\nvercel link\nvercel env pull\n```\n\nKeep the generated .env.local out of version control. Run vercel env pull again when the development credentials expire.');
   replace("These are spread into `Sandbox.create()` calls. When absent, the SDK falls back to `VERCEL_OIDC_TOKEN` (automatic on Vercel).\n\n", "");
   for (const row of [
     "VERCEL_TOKEN` | No | Vercel personal access token (for local dev; OIDC is automatic on Vercel)",
@@ -49,12 +49,14 @@ if (file === "upstream-sandbox.md") {
   replace("Bearer $TOKEN\"", google ? 'Bearer <emulator access token>"' : 'Bearer test_token_admin"',
     { github: [34, 40], google: [49, 57], vercel: [45, 46] }[provider]);
   replace('TOKEN="test_token_admin"\n', google ? "# Substitute the access token from the emulator OAuth exchange.\n" : "");
-  replace("process.env." + provider.toUpperCase() + "_CLIENT_SECRET",
-    google ? "'GOCSPX-secret'" : "'secret_abc123'", google ? 4 : 1);
+  const secret = "process.env." + provider.toUpperCase() + "_CLIENT_SECRET,";
+  replace(secret, (google ? "'GOCSPX-secret'" : "'secret_abc123'") + ", // Emulator only", google ? 4 : 1);
   if (provider === "github" && body.includes("'$TOKEN'")) {
     replace("'$TOKEN'", "test_token_admin", 2);
   }
   if (google) {
+    replace("process.env.GOOGLE_EMULATOR_URL ?? 'https://accounts.google.com'",
+      "process.env.GOOGLE_EMULATOR_URL ?? 'http://localhost:4002'", 3);
     if (body.includes("syncToken=")) replace("syncToken=$SYNC_TOKEN", "syncToken=<sync cursor>");
     replace('CLIENT_SECRET="GOCSPX-secret"\n', "");
     replace("client_secret=$CLIENT_SECRET&", "client_secret=GOCSPX-secret&");

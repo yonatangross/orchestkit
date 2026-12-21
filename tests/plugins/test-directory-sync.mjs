@@ -44,12 +44,33 @@ try {
   const body = checkHash(root, github, hashes);
   assert.match(body, /Bearer test_token_admin/);
   assert.doesNotMatch(body, /\$TOKEN|process\.env/);
+  // A later rejected guide must leave earlier changes unpublished.
+  const firstRef = mapping.refs.find(r => r.ref_filename === "upstream-electron.md");
+  writeFileSync(join(root, vendor, "mapping.json"), JSON.stringify({ refs: [firstRef, github] }));
+  const earlier = join(root, "src/skills", firstRef.target_skill, "references");
+  mkdirSync(earlier, { recursive: true });
+  const earlierFile = join(earlier, firstRef.ref_filename);
+  writeFileSync(earlierFile, "previous guide");
+  const previousManifest = readFileSync(join(root, vendor, "manifest.json"), "utf8");
   writeFileSync(join(root, "fixture"), fixture.replace("$TOKEN", "$OTHER_TOKEN"));
   const changed = sync();
   assert.notEqual(changed.status, 0);
   assert.match(changed.stderr, /Review upstream credentials/);
+  assert.equal(readFileSync(earlierFile, "utf8"), "previous guide");
+  assert.equal(readFileSync(join(root, vendor, "manifest.json"), "utf8"), previousManifest);
   assert.equal(checkHash(root, github, hashes), body);
-  console.log("PASS: four cached hashes, offline sync, drift rejection and cache preservation");
+  // Simulate a failed final rename after the guides have been published.
+  writeFileSync(join(root, "fixture"), fixture + "extra text\n");
+  writeFileSync(join(root, "mv"), `#!/bin/sh
+case "$1" in */manifest.json) exit 7;; esac
+exec /bin/mv "$@"
+`, { mode: 0o755 });
+  const interrupted = sync();
+  assert.equal(interrupted.status, 7, interrupted.stderr);
+  assert.equal(readFileSync(earlierFile, "utf8"), "previous guide");
+  assert.equal(readFileSync(join(root, vendor, "manifest.json"), "utf8"), previousManifest);
+  assert.equal(checkHash(root, github, hashes), body);
+  console.log("PASS: four cached hashes, offline sync, drift rejection and publish rollback");
 } finally {
   rmSync(root, { recursive: true, force: true });
 }

@@ -1,5 +1,5 @@
 <!-- SYNCED from vercel-labs/agent-browser (skills/vercel-sandbox/SKILL.md) -->
-<!-- Hash: 6dfa10fa30f257a43f081d3ddb15675752640ead918649089beedba82864dd79 -->
+<!-- Hash: 36ac89f9c0dbda222822a16e6e199039fe58c799985472e38f477eae1692ad38 -->
 <!-- Re-sync: bash scripts/sync-vercel-skills.sh -->
 
 
@@ -203,11 +203,14 @@ Recommended for any production deployment using the Sandbox pattern.
 
 ## Authentication
 
-On Vercel deployments, the Sandbox SDK authenticates automatically via OIDC. For local development, supply these options directly to both Sandbox.create calls using a test project:
+On Vercel deployments, the Sandbox SDK authenticates automatically via OIDC. For [local development](https://vercel.com/docs/sandbox/concepts/authentication), run these commands from your project directory:
 
-```ts
-{ token: "<test token>", teamId: "<team id>", projectId: "<project id>" }
+```bash
+vercel link
+vercel env pull
 ```
+
+Keep the generated .env.local out of version control. Run vercel env pull again when the development credentials expire.
 
 ## Scheduled Workflows (Cron)
 

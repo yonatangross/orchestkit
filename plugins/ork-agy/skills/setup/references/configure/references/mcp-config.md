@@ -139,7 +139,7 @@ Edit `.mcp.json` and set `"disabled": true` or `false` for each MCP:
     "21st-dev-magic": {
       "command": "npx",
       "args": ["-y", "@21st-dev/magic@0.2.3"],
-      "env": { "API_KEY": "<test key>" },
+      "env": { "API_KEY": "${TWENTYFIRST_DEV_API_KEY}" },
       "disabled": false
     }
   }
@@ -201,9 +201,25 @@ Pro raises quota and unlocks private repositories. It does not add a tool.
 
 ### Supplying a key
 
-For a paid account, configure the hosted transport's Authorization header
-with a bearer token or supply the stdio server's `--api-key` option through
-your secret manager. Keep resolved values out of tracked configuration.
+For a paid account, have your secret manager set `CONTEXT7_API_KEY` in
+the environment that launches Claude Code. In the project's `.mcp.json`,
+use this hosted entry under `mcpServers`. Keep only the variable reference
+in the file. Claude Code expands it when it starts the server.
+
+```json
+{
+  "mcpServers": {
+    "context7": {
+      "type": "http",
+      "url": "https://mcp.context7.com/mcp",
+      "headers": { "Authorization": "Bearer ${CONTEXT7_API_KEY}" }
+    }
+  }
+}
+```
+
+For stdio, append `--api-key` and the same variable reference as separate
+items in the server's `args` array.
 
 ### Verifying the key is actually in use
 
@@ -216,15 +232,10 @@ With a bad or unexpanded key it comes back with:
 Invalid API key. Please check your API key. API keys should start with 'ctx7sk' prefix.
 ```
 
-Rule: do not add the `Authorization` header until the variable is exported. A header that
-expands to the literal `${CONTEXT7_API_KEY}` connects, lists two tools, and fails every
-query, which reads like an upstream outage instead of a local config error.
-
-There is no anonymous fallback. An unset `CONTEXT7_API_KEY` does not make the hosted server
-treat the session as free tier; the unexpanded literal is sent as the bearer token and
-**every** `tools/call` fails. Keyless hosted, meaning the entry with no `headers` block at
-all, is a working free tier. Hosted plus bearer is therefore a hard dependency on the
-export, so the header and the `export` line ship together or neither ships.
+Before adding the header, make sure Claude Code inherits the variable.
+If a client sends the unexpanded reference or a bad key, authenticated
+queries fail. To use the free tier, omit the entire `headers` block and
+reconnect. Check with a real tool call after changing the configuration.
 
 ## Tavily MCP
 

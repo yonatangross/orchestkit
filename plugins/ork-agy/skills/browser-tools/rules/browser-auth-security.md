@@ -30,7 +30,7 @@ agent-browser state save /tmp/auth-state.json
 ```bash
 # Sign in manually with a test account before saving state.
 AGENT_BROWSER_HEADED=1 agent-browser open https://app.example.com/login
-agent-browser wait --url "**/dashboard"
+agent-browser wait --url "**/dashboard" --timeout 120000
 ```
 
 ```bash
@@ -49,7 +49,7 @@ trap 'rm -f "$STATE_FILE"' EXIT
 # For 2FA/MFA, use headed mode; handle session expiry gracefully
 AGENT_BROWSER_HEADED=1 agent-browser open https://secure-site.com/login
 echo "Please complete authentication manually..."
-agent-browser wait --url "**/authenticated"
+agent-browser wait --url "**/authenticated" --timeout 120000
 agent-browser state save "$STATE_FILE"
 chmod 600 "$STATE_FILE"
 
