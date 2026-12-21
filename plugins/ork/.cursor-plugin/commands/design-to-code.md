@@ -219,7 +219,7 @@ Glob("**/components.json")
 # For a prototype section handed over by import mode: Read that HTML section
 ```
 
-> **Resolution budget (Opus 5.5 / CC 2.1.111+):** Mockups up to **2,576 px on the long edge** (~3.75 MP, 3× prior ceiling) produce better component boundaries and spacing extraction. Full-page desktop mockups at native resolution are now in-budget; previously they had to be resized down and lost fine detail. Only downscale inputs exceeding 2,576 px.
+> **Resolution budget:** [Claude vision](https://platform.claude.com/docs/en/build-with-claude/vision.md) supports up to 2,576 px on the long edge and 4,784 image tokens on Opus 5.6 and Sonnet 5.6. Crop dense mockups into sections to keep small labels legible.
 
 Extract and produce:
 - Color palette (hex/oklch values)

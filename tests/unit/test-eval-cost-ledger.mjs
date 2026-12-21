@@ -32,6 +32,20 @@ import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 
 const pricing = loadVocabPricing();
+const vocab = JSON.parse(readFileSync(new URL("../../src/hooks/src/lib/models.vocab.json", import.meta.url)));
+for (const [family, input] of [["opus", 4], ["sonnet", 2]]) {
+  const current = `claude-${family}-5-6`;
+  assert.equal(vocab.aliases[family], current);
+  for (const id of [current, `claude-${family}-5-5`]) {
+    assert.ok(vocab.fullIds.includes(id), id);
+    assert.deepEqual(getModelPricing(`${id}[1m]`, pricing), {
+      input_per_mtok: input,
+      output_per_mtok: input * 5,
+      cache_read_per_mtok: input / 20,
+      cache_write_per_mtok: input * 1.25,
+    }, id);
+  }
+}
 const opus55 = getModelPricing("claude-opus-5-5", pricing);
 const opus5 = getModelPricing("claude-opus-5", pricing);
 
@@ -278,6 +292,8 @@ assert.equal(normalizeModelId("claude-opus-5-5-20260901"), "claude-opus-5-5");
   assert.equal(/export ANTHROPIC_API_KEY=/.test(sh), false);
   assert.match(sh, /ORK_EVALS_API_KEY/);
   assert.match(sh, /Max OAuth/);
+  assert.match(sh, /^AGENT_MODEL=claude-sonnet-5-6$/m);
+  assert.match(sh, /^JUDGE_MODEL=claude-opus-5-5$/m);
 }
 
 console.log("ok: test-eval-cost-ledger");

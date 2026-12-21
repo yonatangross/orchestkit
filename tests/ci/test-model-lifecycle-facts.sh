@@ -29,6 +29,25 @@ FAILED=0
 IDS="$REPO_ROOT/tests/ci/claude-model-ids.txt"
 VOCAB="$REPO_ROOT/src/hooks/src/lib/models.vocab.json"
 
+# Workflow pins and retirement hints must agree with the current aliases.
+for family in opus sonnet; do
+    target=$(jq -er --arg family "$family" '.aliases[$family]' "$VOCAB")
+    if ! awk -v family="$family" -v target="$target" '
+        /^# ---- / { current = ($3 == "Current") }
+        current && $1 == target { found = 1 }
+        $1 ~ ("^claude-" family "-") && /RETIRED.*: use / && $NF != target {
+            print "  FAIL: stale replacement for " $1 ", expected " target
+            stale = 1
+        }
+        END {
+            if (!found) print "  FAIL: missing current alias target " target
+            exit (!found || stale)
+        }
+    ' "$IDS"; then
+        FAILED=1
+    fi
+done
+
 # --- 1a. Haiku 4.5 IDs sit in the Current section, with no DEPRECATED marker ---
 for id in claude-haiku-4-5 claude-haiku-4-5-20251001; do
     section=$(awk -v id="$id" '

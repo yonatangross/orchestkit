@@ -9,7 +9,7 @@ Multi-model fallback implementation with:
 
 Usage:
     chain = LLMFallbackChain(
-        primary=MockLLMProvider(LLMConfig("primary", "claude-sonnet-5-5")),
+        primary=MockLLMProvider(LLMConfig("primary", "claude-sonnet-5-6")),
         fallbacks=[MockLLMProvider(LLMConfig("fallback", OPENAI_FAST_MODEL))],
     )
 
@@ -470,7 +470,7 @@ if __name__ == "__main__":
         primary = MockLLMProvider(
             LLMConfig(
                 name="primary",
-                model="claude-sonnet-5-5",
+                model="claude-sonnet-5-6",
                 cost_per_million_input=2.0,
                 cost_per_million_output=10.0,
             ),

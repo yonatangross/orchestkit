@@ -1,0 +1,8 @@
+{
+  "slug": "claude-5-6-models",
+  "source": "docs/feat--claude-5-6-models/index.html",
+  "title": "Which Claude model will my agent use?",
+  "description": "Compare Claude Code aliases, effort defaults and token prices before and after the 5.6 release.",
+  "tags": ["claude-code", "agents", "pricing"],
+  "date": "2026-12-21"
+}
