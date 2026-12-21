@@ -55,7 +55,8 @@ section "2b. The payload carries no rule CC cannot parse"
 # Settings Warning on every launch. Bash(:(){ :|:& };:) was skipped for "Empty
 # parentheses"; no working spelling exists (Bash(*:|:*) and Bash(:*) both measured
 # identical to no rule), so the fork bomb is an ADMITTED gap, not a covered one.
-if printf '%s\n' "$DENY_RULES" | grep -qF ':(){'; then
+# Not `printf | grep -q`: under pipefail a match can read as a miss (SIGPIPE).
+if [[ "$DENY_RULES" == *':(){'* ]]; then
   bad "payload re-added the fork-bomb rule; CC skips it at load, it protects nothing"
 else
   ok "no unparseable fork-bomb rule in the payload (gap is admitted, see README)"
