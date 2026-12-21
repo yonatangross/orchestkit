@@ -152,6 +152,14 @@ while IFS= read -r entry; do
     done
   fi
 
+  # Keep test credentials local to the examples. Abort on upstream drift
+  # before storing a hash or publishing the unreviewed body.
+  case "$hash_key" in
+    browser-tools/upstream-sandbox.md|dev/references/emulate-seed/upstream-github.md|dev/references/emulate-seed/upstream-google.md|dev/references/emulate-seed/upstream-vercel.md)
+      body=$(printf '%s' "$body" | node "$SCRIPT_DIR/rewrite-vercel-examples.mjs" "$ref_filename")
+      ;;
+  esac
+
   # Content hash (SHA256 of body only, ignoring sync header)
   new_hash=$(echo "$body" | shasum -a 256 | cut -d' ' -f1)
   NEW_HASHES["$hash_key"]="$new_hash"

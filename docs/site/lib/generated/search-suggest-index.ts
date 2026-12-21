@@ -1524,11 +1524,6 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Boundaries",
       "Resource Scaling",
       "Model Selection Guide",
-      "Vision Models",
-      "Audio Models",
-      "Image Generation Models",
-      "Video Generation Models",
-      "Embedding Models",
       "Integration Standards",
       "Image Analysis Pattern",
       "Audio Transcription Pattern",
@@ -3736,7 +3731,7 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
   },
   {
     "url": "/docs/reference/skills/doctor/references/mcp-pinning-check",
-    "title": "Doctor: MCP Pinning Check (Category 12 sub-check)",
+    "title": "Doctor: MCP Pinning Check",
     "headings": [
       "Tier Source-of-Truth",
       "Detection",
@@ -3862,7 +3857,7 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
   },
   {
     "url": "/docs/reference/skills/doctor/references/skill-preapproval",
-    "title": "Doctor: Skill pre-approval under managed `allowManagedPermissionRulesOnly` (CC 2.1.282, 2.1.284)",
+    "title": "Doctor: Managed skill pre-approval",
     "headings": [
       "What changed, and for whom",
       "How to detect it",

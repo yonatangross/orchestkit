@@ -44,7 +44,6 @@ export function organizationNode(): JsonLdNode {
 		// music artist in search/training corpora; alternateName ties the studio
 		// name to THIS entity so name-based queries resolve here.
 		alternateName: ["Yonyon", "OrchestKit by Yonyon"],
-		legalName: ORG.legalName,
 		url: SITE.domain,
 		logo: `${SITE.domain}/favicon.svg`,
 		description: SUMMARY,

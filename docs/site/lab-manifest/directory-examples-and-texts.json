@@ -1,0 +1,8 @@
+{
+  "slug": "directory-examples-and-texts",
+  "source": "docs/fix--directory-examples-and-texts/index.html",
+  "title": "Which images ship with OrchestKit?",
+  "description": "Trace image paths in the plugin and distinguish the packaged icon from screenshots and sample inputs.",
+  "tags": ["plugins", "cursor", "docs"],
+  "date": "2026-12-21"
+}

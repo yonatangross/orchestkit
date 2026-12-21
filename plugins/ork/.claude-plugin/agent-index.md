@@ -24,7 +24,7 @@
 |release-engineer:{release-engineer.md}|Needs,Release
 |# LLM & AI
 |llm-integrator:{llm-integrator.md}|LLM
-|multimodal-specialist:{multimodal-specialist.md}|Banana,Claude,GPT,Gemini,Image,Integrates,Kling,Nano,Opus,Pro
+|multimodal-specialist:{multimodal-specialist.md}|Banana,Claude,GPT,Gemini,Image,Kling,Nano,RAG,Veo,Vision
 |workflow-architect:{workflow-architect.md}|RAG
 |# Testing & Quality
 |code-quality-reviewer:{code-quality-reviewer.md}|Code

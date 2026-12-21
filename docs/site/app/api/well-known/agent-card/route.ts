@@ -17,7 +17,7 @@ export function GET() {
 		preferredTransport: "JSONRPC",
 		version: SITE.version,
 		provider: {
-			organization: ORG.legalName,
+			organization: SITE.name,
 			url: SITE.domain,
 		},
 		documentationUrl: `${d}/llms.txt`,

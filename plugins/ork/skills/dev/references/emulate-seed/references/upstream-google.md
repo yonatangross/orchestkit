@@ -1,5 +1,5 @@
 <!-- SYNCED from vercel-labs/emulate (skills/google/SKILL.md) -->
-<!-- Hash: fc3e31be019eb1ba9a4715976f2c34af9e755dd724c558d3df81b84e70f0a9fb -->
+<!-- Hash: 649d1887e54c5fb94468af1123f1ff8607affb69bde44f22e9650e19daf8ec40 -->
 <!-- Re-sync: bash scripts/sync-vercel-skills.sh -->
 
 
@@ -56,7 +56,7 @@ const GOOGLE_URL = process.env.GOOGLE_EMULATOR_URL ?? 'https://accounts.google.c
 
 const client = new OAuth2Client({
   clientId: process.env.GOOGLE_CLIENT_ID,
-  clientSecret: process.env.GOOGLE_CLIENT_SECRET,
+  clientSecret: 'GOCSPX-secret',
   redirectUri: 'http://localhost:3000/api/auth/callback/google',
 })
 
@@ -70,7 +70,7 @@ import Google from '@auth/core/providers/google'
 
 Google({
   clientId: process.env.GOOGLE_CLIENT_ID,
-  clientSecret: process.env.GOOGLE_CLIENT_SECRET,
+  clientSecret: 'GOCSPX-secret',
   authorization: {
     url: `${process.env.GOOGLE_EMULATOR_URL}/o/oauth2/v2/auth`,
     params: { scope: 'openid email profile' },
@@ -93,7 +93,7 @@ const GOOGLE_URL = process.env.GOOGLE_EMULATOR_URL ?? 'https://accounts.google.c
 
 new GoogleStrategy({
   clientID: process.env.GOOGLE_CLIENT_ID,
-  clientSecret: process.env.GOOGLE_CLIENT_SECRET,
+  clientSecret: 'GOCSPX-secret',
   callbackURL: 'http://localhost:3000/api/auth/callback/google',
   authorizationURL: `${GOOGLE_URL}/o/oauth2/v2/auth`,
   tokenURL: `${GOOGLE_URL}/oauth2/token`,
@@ -277,61 +277,61 @@ All Gmail endpoints are under `/gmail/v1/users/:userId/...` where `:userId` is `
 ```bash
 # List messages (filter by labels, search query)
 curl "http://localhost:4002/gmail/v1/users/me/messages?labelIds=INBOX&q=from:welcome&maxResults=10" \
-  -H "Authorization: Bearer $TOKEN"
+  -H "Authorization: Bearer <emulator access token>"
 
 # Get message (format: full, metadata, minimal, raw)
 curl "http://localhost:4002/gmail/v1/users/me/messages/msg_welcome?format=full" \
-  -H "Authorization: Bearer $TOKEN"
+  -H "Authorization: Bearer <emulator access token>"
 
 # Send message
 curl -X POST http://localhost:4002/gmail/v1/users/me/messages/send \
-  -H "Authorization: Bearer $TOKEN" \
+  -H "Authorization: Bearer <emulator access token>" \
   -H "Content-Type: application/json" \
   -d '{"to": "someone@example.com", "subject": "Hello", "body_text": "Hi there"}'
 
 # Insert message (bypass send)
 curl -X POST http://localhost:4002/gmail/v1/users/me/messages \
-  -H "Authorization: Bearer $TOKEN" \
+  -H "Authorization: Bearer <emulator access token>" \
   -H "Content-Type: application/json" \
   -d '{"to": "test@example.com", "from": "me@example.com", "subject": "Test", "body_text": "Body", "labelIds": ["INBOX"]}'
 
 # Import message
 curl -X POST http://localhost:4002/gmail/v1/users/me/messages/import \
-  -H "Authorization: Bearer $TOKEN" \
+  -H "Authorization: Bearer <emulator access token>" \
   -H "Content-Type: application/json" \
   -d '{"to": "test@example.com", "from": "external@example.com", "subject": "Imported", "body_text": "Content"}'
 
 # Modify labels on a message
 curl -X POST http://localhost:4002/gmail/v1/users/me/messages/msg_welcome/modify \
-  -H "Authorization: Bearer $TOKEN" \
+  -H "Authorization: Bearer <emulator access token>" \
   -H "Content-Type: application/json" \
   -d '{"addLabelIds": ["STARRED"], "removeLabelIds": ["UNREAD"]}'
 
 # Trash / untrash
 curl -X POST http://localhost:4002/gmail/v1/users/me/messages/msg_welcome/trash \
-  -H "Authorization: Bearer $TOKEN"
+  -H "Authorization: Bearer <emulator access token>"
 curl -X POST http://localhost:4002/gmail/v1/users/me/messages/msg_welcome/untrash \
-  -H "Authorization: Bearer $TOKEN"
+  -H "Authorization: Bearer <emulator access token>"
 
 # Delete permanently
 curl -X DELETE http://localhost:4002/gmail/v1/users/me/messages/msg_welcome \
-  -H "Authorization: Bearer $TOKEN"
+  -H "Authorization: Bearer <emulator access token>"
 
 # Batch modify
 curl -X POST http://localhost:4002/gmail/v1/users/me/messages/batchModify \
-  -H "Authorization: Bearer $TOKEN" \
+  -H "Authorization: Bearer <emulator access token>" \
   -H "Content-Type: application/json" \
   -d '{"ids": ["msg_welcome", "msg_build"], "addLabelIds": ["STARRED"]}'
 
 # Batch delete
 curl -X POST http://localhost:4002/gmail/v1/users/me/messages/batchDelete \
-  -H "Authorization: Bearer $TOKEN" \
+  -H "Authorization: Bearer <emulator access token>" \
   -H "Content-Type: application/json" \
   -d '{"ids": ["msg_welcome"]}'
 
 # Get attachment
 curl http://localhost:4002/gmail/v1/users/me/messages/msg_id/attachments/att_id \
-  -H "Authorization: Bearer $TOKEN"
+  -H "Authorization: Bearer <emulator access token>"
 ```
 
 Upload variants also available at `/upload/gmail/v1/users/:userId/messages`, `.../messages/send`, `.../messages/import`.
@@ -341,33 +341,33 @@ Upload variants also available at `/upload/gmail/v1/users/:userId/messages`, `..
 ```bash
 # List drafts
 curl http://localhost:4002/gmail/v1/users/me/drafts \
-  -H "Authorization: Bearer $TOKEN"
+  -H "Authorization: Bearer <emulator access token>"
 
 # Create draft
 curl -X POST http://localhost:4002/gmail/v1/users/me/drafts \
-  -H "Authorization: Bearer $TOKEN" \
+  -H "Authorization: Bearer <emulator access token>" \
   -H "Content-Type: application/json" \
   -d '{"message": {"to": "someone@example.com", "subject": "Draft subject", "body_text": "Draft body"}}'
 
 # Get draft (format: full, metadata, minimal, raw)
 curl "http://localhost:4002/gmail/v1/users/me/drafts/draft_id?format=full" \
-  -H "Authorization: Bearer $TOKEN"
+  -H "Authorization: Bearer <emulator access token>"
 
 # Update draft
 curl -X PUT http://localhost:4002/gmail/v1/users/me/drafts/draft_id \
-  -H "Authorization: Bearer $TOKEN" \
+  -H "Authorization: Bearer <emulator access token>" \
   -H "Content-Type: application/json" \
   -d '{"message": {"subject": "Updated subject", "body_text": "Updated body"}}'
 
 # Send draft
 curl -X POST http://localhost:4002/gmail/v1/users/me/drafts/send \
-  -H "Authorization: Bearer $TOKEN" \
+  -H "Authorization: Bearer <emulator access token>" \
   -H "Content-Type: application/json" \
   -d '{"id": "draft_id"}'
 
 # Delete draft
 curl -X DELETE http://localhost:4002/gmail/v1/users/me/drafts/draft_id \
-  -H "Authorization: Bearer $TOKEN"
+  -H "Authorization: Bearer <emulator access token>"
 ```
 
 ### Threads
@@ -375,23 +375,23 @@ curl -X DELETE http://localhost:4002/gmail/v1/users/me/drafts/draft_id \
 ```bash
 # List threads (filter by labels, search query)
 curl "http://localhost:4002/gmail/v1/users/me/threads?labelIds=INBOX&maxResults=20" \
-  -H "Authorization: Bearer $TOKEN"
+  -H "Authorization: Bearer <emulator access token>"
 
 # Get thread (all messages in thread)
 curl "http://localhost:4002/gmail/v1/users/me/threads/thr_welcome?format=full" \
-  -H "Authorization: Bearer $TOKEN"
+  -H "Authorization: Bearer <emulator access token>"
 
 # Modify labels on all messages in thread
 curl -X POST http://localhost:4002/gmail/v1/users/me/threads/thr_welcome/modify \
-  -H "Authorization: Bearer $TOKEN" \
+  -H "Authorization: Bearer <emulator access token>" \
   -H "Content-Type: application/json" \
   -d '{"addLabelIds": ["STARRED"], "removeLabelIds": ["UNREAD"]}'
 
 # Trash / untrash / delete thread
 curl -X POST http://localhost:4002/gmail/v1/users/me/threads/thr_welcome/trash \
-  -H "Authorization: Bearer $TOKEN"
+  -H "Authorization: Bearer <emulator access token>"
 curl -X DELETE http://localhost:4002/gmail/v1/users/me/threads/thr_welcome \
-  -H "Authorization: Bearer $TOKEN"
+  -H "Authorization: Bearer <emulator access token>"
 ```
 
 ### Labels
@@ -399,27 +399,27 @@ curl -X DELETE http://localhost:4002/gmail/v1/users/me/threads/thr_welcome \
 ```bash
 # List labels
 curl http://localhost:4002/gmail/v1/users/me/labels \
-  -H "Authorization: Bearer $TOKEN"
+  -H "Authorization: Bearer <emulator access token>"
 
 # Get label
 curl http://localhost:4002/gmail/v1/users/me/labels/INBOX \
-  -H "Authorization: Bearer $TOKEN"
+  -H "Authorization: Bearer <emulator access token>"
 
 # Create label
 curl -X POST http://localhost:4002/gmail/v1/users/me/labels \
-  -H "Authorization: Bearer $TOKEN" \
+  -H "Authorization: Bearer <emulator access token>" \
   -H "Content-Type: application/json" \
   -d '{"name": "My Label", "color": {"backgroundColor": "#DDEEFF", "textColor": "#111111"}}'
 
 # Update label (PUT replaces, PATCH merges)
 curl -X PATCH http://localhost:4002/gmail/v1/users/me/labels/Label_ops \
-  -H "Authorization: Bearer $TOKEN" \
+  -H "Authorization: Bearer <emulator access token>" \
   -H "Content-Type: application/json" \
   -d '{"name": "Ops/Reviewed"}'
 
 # Delete label (user labels only)
 curl -X DELETE http://localhost:4002/gmail/v1/users/me/labels/Label_ops \
-  -H "Authorization: Bearer $TOKEN"
+  -H "Authorization: Bearer <emulator access token>"
 ```
 
 ### History & Watch
@@ -427,17 +427,17 @@ curl -X DELETE http://localhost:4002/gmail/v1/users/me/labels/Label_ops \
 ```bash
 # List history changes since a given historyId
 curl "http://localhost:4002/gmail/v1/users/me/history?startHistoryId=1&historyTypes=messageAdded&maxResults=100" \
-  -H "Authorization: Bearer $TOKEN"
+  -H "Authorization: Bearer <emulator access token>"
 
 # Set up push notification watch (stub)
 curl -X POST http://localhost:4002/gmail/v1/users/me/watch \
-  -H "Authorization: Bearer $TOKEN" \
+  -H "Authorization: Bearer <emulator access token>" \
   -H "Content-Type: application/json" \
   -d '{"topicName": "projects/my-project/topics/gmail", "labelIds": ["INBOX"]}'
 
 # Stop watch
 curl -X POST http://localhost:4002/gmail/v1/users/me/stop \
-  -H "Authorization: Bearer $TOKEN"
+  -H "Authorization: Bearer <emulator access token>"
 ```
 
 ### Settings
@@ -445,25 +445,25 @@ curl -X POST http://localhost:4002/gmail/v1/users/me/stop \
 ```bash
 # List filters
 curl http://localhost:4002/gmail/v1/users/me/settings/filters \
-  -H "Authorization: Bearer $TOKEN"
+  -H "Authorization: Bearer <emulator access token>"
 
 # Create filter (auto-label incoming messages matching criteria)
 curl -X POST http://localhost:4002/gmail/v1/users/me/settings/filters \
-  -H "Authorization: Bearer $TOKEN" \
+  -H "Authorization: Bearer <emulator access token>" \
   -H "Content-Type: application/json" \
   -d '{"criteria": {"from": "alerts@example.com"}, "action": {"addLabelIds": ["Label_ops"]}}'
 
 # Delete filter
 curl -X DELETE http://localhost:4002/gmail/v1/users/me/settings/filters/filter_id \
-  -H "Authorization: Bearer $TOKEN"
+  -H "Authorization: Bearer <emulator access token>"
 
 # List forwarding addresses
 curl http://localhost:4002/gmail/v1/users/me/settings/forwardingAddresses \
-  -H "Authorization: Bearer $TOKEN"
+  -H "Authorization: Bearer <emulator access token>"
 
 # List send-as aliases
 curl http://localhost:4002/gmail/v1/users/me/settings/sendAs \
-  -H "Authorization: Bearer $TOKEN"
+  -H "Authorization: Bearer <emulator access token>"
 ```
 
 ## Google Calendar API
@@ -472,7 +472,7 @@ curl http://localhost:4002/gmail/v1/users/me/settings/sendAs \
 
 ```bash
 curl http://localhost:4002/calendar/v3/users/me/calendarList \
-  -H "Authorization: Bearer $TOKEN"
+  -H "Authorization: Bearer <emulator access token>"
 ```
 
 ### Events
@@ -481,24 +481,24 @@ curl http://localhost:4002/calendar/v3/users/me/calendarList \
 # List events (filter by time range, search, order)
 curl "http://localhost:4002/calendar/v3/calendars/primary/events?\
 timeMin=2025-01-01T00:00:00Z&timeMax=2025-12-31T23:59:59Z&maxResults=50&orderBy=startTime" \
-  -H "Authorization: Bearer $TOKEN"
+  -H "Authorization: Bearer <emulator access token>"
 
 # Create event
 curl -X POST http://localhost:4002/calendar/v3/calendars/primary/events \
-  -H "Authorization: Bearer $TOKEN" \
+  -H "Authorization: Bearer <emulator access token>" \
   -H "Content-Type: application/json" \
   -d '{"summary": "Team Meeting", "start": {"dateTime": "2025-01-10T14:00:00Z"}, "end": {"dateTime": "2025-01-10T15:00:00Z"}, "attendees": [{"email": "dev@example.com"}]}'
 
 # Delete event
 curl -X DELETE http://localhost:4002/calendar/v3/calendars/primary/events/evt_kickoff \
-  -H "Authorization: Bearer $TOKEN"
+  -H "Authorization: Bearer <emulator access token>"
 ```
 
 ### FreeBusy
 
 ```bash
 curl -X POST http://localhost:4002/calendar/v3/freeBusy \
-  -H "Authorization: Bearer $TOKEN" \
+  -H "Authorization: Bearer <emulator access token>" \
   -H "Content-Type: application/json" \
   -d '{"timeMin": "2025-01-10T00:00:00Z", "timeMax": "2025-01-10T23:59:59Z", "items": [{"id": "primary"}]}'
 ```
@@ -510,31 +510,31 @@ curl -X POST http://localhost:4002/calendar/v3/freeBusy \
 ```bash
 # List files (with query filter, pagination, ordering)
 curl "http://localhost:4002/drive/v3/files?q='root'+in+parents&pageSize=20" \
-  -H "Authorization: Bearer $TOKEN"
+  -H "Authorization: Bearer <emulator access token>"
 
 # Create file (JSON metadata)
 curl -X POST http://localhost:4002/drive/v3/files \
-  -H "Authorization: Bearer $TOKEN" \
+  -H "Authorization: Bearer <emulator access token>" \
   -H "Content-Type: application/json" \
   -d '{"name": "notes.txt", "mimeType": "text/plain", "parents": ["root"]}'
 
 # Create file with content (multipart/related upload)
 curl -X POST http://localhost:4002/upload/drive/v3/files \
-  -H "Authorization: Bearer $TOKEN" \
+  -H "Authorization: Bearer <emulator access token>" \
   -H "Content-Type: multipart/related; boundary=boundary" \
   --data-binary $'--boundary\r\nContent-Type: application/json\r\n\r\n{"name":"data.csv","mimeType":"text/csv"}\r\n--boundary\r\nContent-Type: text/csv\r\n\r\na,b,c\n1,2,3\r\n--boundary--'
 
 # Get file metadata
 curl http://localhost:4002/drive/v3/files/drv_readme \
-  -H "Authorization: Bearer $TOKEN"
+  -H "Authorization: Bearer <emulator access token>"
 
 # Download file content
 curl "http://localhost:4002/drive/v3/files/drv_readme?alt=media" \
-  -H "Authorization: Bearer $TOKEN"
+  -H "Authorization: Bearer <emulator access token>"
 
 # Update file (PATCH or PUT; move parents with query params)
 curl -X PATCH "http://localhost:4002/drive/v3/files/drv_readme?addParents=folder_id&removeParents=root" \
-  -H "Authorization: Bearer $TOKEN" \
+  -H "Authorization: Bearer <emulator access token>" \
   -H "Content-Type: application/json" \
   -d '{"name": "README-updated.md"}'
 ```
@@ -546,7 +546,6 @@ curl -X PATCH "http://localhost:4002/drive/v3/files/drv_readme?addParents=folder
 ```bash
 GOOGLE_URL="http://localhost:4002"
 CLIENT_ID="my-client-id.apps.googleusercontent.com"
-CLIENT_SECRET="GOCSPX-secret"
 REDIRECT_URI="http://localhost:3000/api/auth/callback/google"
 
 # 1. Open in browser (user picks a seeded account)
@@ -558,7 +557,7 @@ REDIRECT_URI="http://localhost:3000/api/auth/callback/google"
 # 3. Exchange code for tokens
 curl -X POST $GOOGLE_URL/oauth2/token \
   -H "Content-Type: application/x-www-form-urlencoded" \
-  -d "code=<code>&client_id=$CLIENT_ID&client_secret=$CLIENT_SECRET&redirect_uri=$REDIRECT_URI&grant_type=authorization_code"
+  -d "code=<code>&client_id=$CLIENT_ID&client_secret=GOCSPX-secret&redirect_uri=$REDIRECT_URI&grant_type=authorization_code"
 
 # 4. Fetch user info with the access_token
 curl $GOOGLE_URL/oauth2/v2/userinfo \
@@ -576,7 +575,7 @@ const googleIssuer = await Issuer.discover(
 
 const client = new googleIssuer.Client({
   client_id: process.env.GOOGLE_CLIENT_ID,
-  client_secret: process.env.GOOGLE_CLIENT_SECRET,
+  client_secret: 'GOCSPX-secret',
   redirect_uris: ['http://localhost:3000/api/auth/callback/google'],
 })
 ```
@@ -584,16 +583,16 @@ const client = new googleIssuer.Client({
 ### Send a Gmail Message and Check the Thread
 
 ```bash
-TOKEN="test_token_admin"
+# Substitute the access token from the emulator OAuth exchange.
 BASE="http://localhost:4002"
 
 # Send a message
 curl -X POST $BASE/gmail/v1/users/me/messages/send \
-  -H "Authorization: Bearer $TOKEN" \
+  -H "Authorization: Bearer <emulator access token>" \
   -H "Content-Type: application/json" \
   -d '{"to": "someone@example.com", "subject": "Test", "body_text": "Hello"}'
 
 # List threads in INBOX
 curl "$BASE/gmail/v1/users/me/threads?labelIds=INBOX" \
-  -H "Authorization: Bearer $TOKEN"
+  -H "Authorization: Bearer <emulator access token>"
 ```

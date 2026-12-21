@@ -8,13 +8,12 @@ tags: [auth, security, credentials, sessions]
 
 ## Browser: Auth Security
 
-Never hardcode credentials or log auth tokens. Use environment variables for secrets, store session state files with restrictive permissions, and clean up auth artifacts after use.
+Never hardcode credentials or log auth tokens. Sign in interactively, store session state files with restrictive permissions, and clean up auth artifacts after use.
 
 **Incorrect:**
 ```bash
 # Hardcoding credentials in scripts
-PASSWORD="hardcoded-password"
-agent-browser fill @e2 "$PASSWORD"
+agent-browser fill @e2 "hardcoded-password"
 
 # Logging auth tokens or session data to stdout
 agent-browser eval "document.cookie"
@@ -29,16 +28,8 @@ agent-browser state save /tmp/auth-state.json
 
 **Correct:**
 ```bash
-# Use environment variables for all credentials
-agent-browser open https://app.example.com/login
-agent-browser wait --load networkidle
-agent-browser snapshot -i
-
-# Fill credentials from env vars (never hardcoded)
-agent-browser fill @e1 "$APP_EMAIL"
-agent-browser fill @e2 "$APP_PASSWORD"
-agent-browser click @e3
-
+# Sign in manually with a test account before saving state.
+AGENT_BROWSER_HEADED=1 agent-browser open https://app.example.com/login
 agent-browser wait --url "**/dashboard"
 ```
 
@@ -69,7 +60,7 @@ CURRENT_URL=$(agent-browser get url)
 
 ```bash
 # Cookie-based session setup (v0.13) — faster than login flows
-agent-browser cookies set session_id "$SESSION_TOKEN" \
+agent-browser cookies set session_id "<test session id>" \
   --url https://app.example.com \
   --httpOnly --secure
 agent-browser open https://app.example.com/dashboard
@@ -83,7 +74,7 @@ CURRENT_URL=$(agent-browser get url)
 ```bash
 # Token management via storage
 agent-browser storage local "authToken"              # Read current token
-agent-browser storage local set "authToken" "$TOKEN" # Inject token
+agent-browser storage local set "authToken" "<test token>" # Inject token
 agent-browser storage session                        # Check session data
 agent-browser storage local clear                    # Cleanup after test
 ```
@@ -110,7 +101,7 @@ agent-browser auth login my-app --no-navigate
 ```
 
 **Key rules:**
-- Never hardcode passwords, API keys, or tokens in scripts -- always use environment variables
+- Never hardcode passwords, API keys, or tokens in scripts, use an interactive login or the auth vault
 - Never log, echo, or print auth tokens, cookies, or session data to stdout/stderr
 - Set `chmod 600` on all saved state files immediately after creation
 - Store state files in a secure directory (`$HOME/.config/`) rather than world-readable `/tmp/`

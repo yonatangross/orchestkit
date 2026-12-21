@@ -139,7 +139,7 @@ Edit `.mcp.json` and set `"disabled": true` or `false` for each MCP:
     "21st-dev-magic": {
       "command": "npx",
       "args": ["-y", "@21st-dev/magic@0.2.3"],
-      "env": { "API_KEY": "${TWENTYFIRST_DEV_API_KEY}" },
+      "env": { "API_KEY": "<test key>" },
       "disabled": false
     }
   }
@@ -183,11 +183,11 @@ concurrent sessions that is ten `npx` children per project:
 ```json
 "context7": {
   "command": "npx",
-  "args": ["-y", "@upstash/context7-mcp@4.0.2", "--api-key", "${CONTEXT7_API_KEY}"]
+  "args": ["-y", "@upstash/context7-mcp@4.0.2"]
 }
 ```
 
-npm latest is `4.0.2` (published 2026-08-11). Drop the `--api-key` pair to run keyless.
+npm latest is `4.0.2` (published 2026-08-11). This example runs keyless.
 
 ### Free vs Pro
 
@@ -201,20 +201,9 @@ Pro raises quota and unlocks private repositories. It does not add a tool.
 
 ### Supplying a key
 
-Hosted transport takes a bearer header; stdio takes `--api-key`. Both should reference the
-environment variable, never a literal:
-
-```json
-"context7": {
-  "type": "http",
-  "url": "https://mcp.context7.com/mcp",
-  "headers": { "Authorization": "Bearer ${CONTEXT7_API_KEY}" }
-}
-```
-
-```bash
-export CONTEXT7_API_KEY="ctx7sk-..."
-```
+For a paid account, configure the hosted transport's Authorization header
+with a bearer token or supply the stdio server's `--api-key` option through
+your secret manager. Keep resolved values out of tracked configuration.
 
 ### Verifying the key is actually in use
 

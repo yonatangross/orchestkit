@@ -1,5 +1,5 @@
 <!-- SYNCED from vercel-labs/emulate (skills/vercel/SKILL.md) -->
-<!-- Hash: 932a3b3fd95cd3eacb134aa421e01f3dbd8e5f0bff50dcbdf3bb1d38fee57bcf -->
+<!-- Hash: 4c926ed778a8b300b087e0e87060d0410519df0436f15ec7478050092057f16b -->
 <!-- Re-sync: bash scripts/sync-vercel-skills.sh -->
 
 
@@ -51,7 +51,7 @@ VERCEL_EMULATOR_URL=http://localhost:4000
 const VERCEL_API = process.env.VERCEL_EMULATOR_URL ?? 'https://api.vercel.com'
 
 const res = await fetch(`${VERCEL_API}/v10/projects`, {
-  headers: { Authorization: `Bearer ${token}` },
+  headers: { Authorization: 'Bearer test_token_admin' },
 })
 ```
 
@@ -80,7 +80,7 @@ const res = await fetch(`${VERCEL_API}/v10/projects`, {
     url: `${process.env.VERCEL_EMULATOR_URL}/login/oauth/userinfo`,
   },
   clientId: process.env.VERCEL_CLIENT_ID,
-  clientSecret: process.env.VERCEL_CLIENT_SECRET,
+  clientSecret: 'secret_abc123',
   profile(profile) {
     return {
       id: profile.sub,
@@ -136,7 +136,7 @@ Cursor-based pagination using `limit`, `since`, and `until` query params. Respon
 
 ```bash
 curl "http://localhost:4000/v10/projects?limit=10" \
-  -H "Authorization: Bearer $TOKEN"
+  -H "Authorization: Bearer test_token_admin"
 ```
 
 ## API Endpoints
@@ -148,38 +148,38 @@ curl "http://localhost:4000/v10/projects?limit=10" \
 curl http://localhost:4000/registration
 
 # Authenticated user
-curl http://localhost:4000/v2/user -H "Authorization: Bearer $TOKEN"
+curl http://localhost:4000/v2/user -H "Authorization: Bearer test_token_admin"
 
 # Update user
 curl -X PATCH http://localhost:4000/v2/user \
-  -H "Authorization: Bearer $TOKEN" \
+  -H "Authorization: Bearer test_token_admin" \
   -H "Content-Type: application/json" \
   -d '{"name": "New Name", "email": "new@example.com"}'
 
 # List teams (cursor paginated)
-curl http://localhost:4000/v2/teams -H "Authorization: Bearer $TOKEN"
+curl http://localhost:4000/v2/teams -H "Authorization: Bearer test_token_admin"
 
 # Get team (by ID or slug)
-curl http://localhost:4000/v2/teams/my-team -H "Authorization: Bearer $TOKEN"
+curl http://localhost:4000/v2/teams/my-team -H "Authorization: Bearer test_token_admin"
 
 # Create team
 curl -X POST http://localhost:4000/v2/teams \
-  -H "Authorization: Bearer $TOKEN" \
+  -H "Authorization: Bearer test_token_admin" \
   -H "Content-Type: application/json" \
   -d '{"slug": "new-team", "name": "New Team"}'
 
 # Update team (name, slug, description)
 curl -X PATCH http://localhost:4000/v2/teams/my-team \
-  -H "Authorization: Bearer $TOKEN" \
+  -H "Authorization: Bearer test_token_admin" \
   -H "Content-Type: application/json" \
   -d '{"name": "Updated Team", "description": "New description"}'
 
 # List members
-curl http://localhost:4000/v2/teams/my-team/members -H "Authorization: Bearer $TOKEN"
+curl http://localhost:4000/v2/teams/my-team/members -H "Authorization: Bearer test_token_admin"
 
 # Add member (by uid or email, with role)
 curl -X POST "http://localhost:4000/v2/teams/team_id/members" \
-  -H "Authorization: Bearer $TOKEN" \
+  -H "Authorization: Bearer test_token_admin" \
   -H "Content-Type: application/json" \
   -d '{"email": "dev@example.com", "role": "MEMBER"}'
 ```
@@ -191,50 +191,50 @@ Roles: `OWNER`, `MEMBER`, `DEVELOPER`, `VIEWER`.
 ```bash
 # Create project (with optional env vars, git, and build config)
 curl -X POST http://localhost:4000/v11/projects \
-  -H "Authorization: Bearer $TOKEN" \
+  -H "Authorization: Bearer test_token_admin" \
   -H "Content-Type: application/json" \
   -d '{"name": "my-app", "framework": "nextjs", "buildCommand": "next build", "outputDirectory": ".next", "nodeVersion": "20.x", "environmentVariables": [{"key": "API_KEY", "value": "secret", "type": "encrypted", "target": ["production"]}]}'
 
 # List projects (search, cursor pagination)
 curl "http://localhost:4000/v10/projects?search=my-app" \
-  -H "Authorization: Bearer $TOKEN"
+  -H "Authorization: Bearer test_token_admin"
 
 # Get project (includes env vars)
 curl http://localhost:4000/v9/projects/my-app \
-  -H "Authorization: Bearer $TOKEN"
+  -H "Authorization: Bearer test_token_admin"
 
 # Update project (framework, buildCommand, devCommand, installCommand,
 #   outputDirectory, rootDirectory, nodeVersion, serverlessFunctionRegion,
 #   publicSource, autoAssignCustomDomains, gitForkProtection,
 #   commandForIgnoringBuildStep)
 curl -X PATCH http://localhost:4000/v9/projects/my-app \
-  -H "Authorization: Bearer $TOKEN" \
+  -H "Authorization: Bearer test_token_admin" \
   -H "Content-Type: application/json" \
   -d '{"framework": "remix"}'
 
 # Delete project (cascades deployments, domains, env vars, protection bypasses)
 curl -X DELETE http://localhost:4000/v9/projects/my-app \
-  -H "Authorization: Bearer $TOKEN"
+  -H "Authorization: Bearer test_token_admin"
 
 # Promote aliases status
 curl http://localhost:4000/v1/projects/my-app/promote/aliases \
-  -H "Authorization: Bearer $TOKEN"
+  -H "Authorization: Bearer test_token_admin"
 
 # Protection bypass: generate, revoke, regenerate
 curl -X PATCH http://localhost:4000/v1/projects/my-app/protection-bypass \
-  -H "Authorization: Bearer $TOKEN" \
+  -H "Authorization: Bearer test_token_admin" \
   -H "Content-Type: application/json" \
   -d '{"generate": {"note": "CI preview", "scope": "deployment"}}'
 
 # Revoke protection bypass secrets
 curl -X PATCH http://localhost:4000/v1/projects/my-app/protection-bypass \
-  -H "Authorization: Bearer $TOKEN" \
+  -H "Authorization: Bearer test_token_admin" \
   -H "Content-Type: application/json" \
   -d '{"revoke": ["secret_to_revoke"]}'
 
 # Regenerate protection bypass secrets
 curl -X PATCH http://localhost:4000/v1/projects/my-app/protection-bypass \
-  -H "Authorization: Bearer $TOKEN" \
+  -H "Authorization: Bearer test_token_admin" \
   -H "Content-Type: application/json" \
   -d '{"regenerate": ["old_secret"]}'
 ```
@@ -244,7 +244,7 @@ curl -X PATCH http://localhost:4000/v1/projects/my-app/protection-bypass \
 ```bash
 # Create deployment (auto-transitions to READY)
 curl -X POST http://localhost:4000/v13/deployments \
-  -H "Authorization: Bearer $TOKEN" \
+  -H "Authorization: Bearer test_token_admin" \
   -H "Content-Type: application/json" \
   -d '{"name": "my-app", "target": "production", "meta": {"commit": "abc123"}, "regions": ["iad1"], "gitSource": {"type": "github", "ref": "main", "sha": "abc123", "repoId": "123", "org": "my-org", "repo": "my-app", "message": "Deploy", "authorName": "dev", "commitAuthorName": "dev"}}'
 
@@ -252,35 +252,35 @@ curl -X POST http://localhost:4000/v13/deployments \
 
 # Get deployment (by ID or URL)
 curl http://localhost:4000/v13/deployments/dpl_abc123 \
-  -H "Authorization: Bearer $TOKEN"
+  -H "Authorization: Bearer test_token_admin"
 
 # List deployments (filter by projectId, app, target, state; cursor paginated)
 curl "http://localhost:4000/v6/deployments?projectId=my-app&target=production&limit=10" \
-  -H "Authorization: Bearer $TOKEN"
+  -H "Authorization: Bearer test_token_admin"
 
 # Delete deployment
 curl -X DELETE http://localhost:4000/v13/deployments/dpl_abc123 \
-  -H "Authorization: Bearer $TOKEN"
+  -H "Authorization: Bearer test_token_admin"
 
 # Cancel building deployment
 curl -X PATCH http://localhost:4000/v12/deployments/dpl_abc123/cancel \
-  -H "Authorization: Bearer $TOKEN"
+  -H "Authorization: Bearer test_token_admin"
 
 # List deployment aliases
 curl http://localhost:4000/v2/deployments/dpl_abc123/aliases \
-  -H "Authorization: Bearer $TOKEN"
+  -H "Authorization: Bearer test_token_admin"
 
 # Get build events/logs (supports direction, limit)
 curl "http://localhost:4000/v3/deployments/dpl_abc123/events?direction=forward&limit=50" \
-  -H "Authorization: Bearer $TOKEN"
+  -H "Authorization: Bearer test_token_admin"
 
 # List deployment files
 curl http://localhost:4000/v6/deployments/dpl_abc123/files \
-  -H "Authorization: Bearer $TOKEN"
+  -H "Authorization: Bearer test_token_admin"
 
 # Upload file (by SHA digest)
 curl -X POST http://localhost:4000/v2/files \
-  -H "Authorization: Bearer $TOKEN" \
+  -H "Authorization: Bearer test_token_admin" \
   -H "Content-Type: application/octet-stream" \
   -H "x-vercel-digest: sha256hash" \
   --data-binary @file.txt
@@ -291,7 +291,7 @@ curl -X POST http://localhost:4000/v2/files \
 ```bash
 # Add domain (with optional redirect, gitBranch, customEnvironmentId)
 curl -X POST http://localhost:4000/v10/projects/my-app/domains \
-  -H "Authorization: Bearer $TOKEN" \
+  -H "Authorization: Bearer test_token_admin" \
   -H "Content-Type: application/json" \
   -d '{"name": "example.com", "redirect": null, "redirectStatusCode": null, "gitBranch": null}'
 
@@ -299,15 +299,15 @@ curl -X POST http://localhost:4000/v10/projects/my-app/domains \
 
 # List domains (cursor paginated)
 curl http://localhost:4000/v9/projects/my-app/domains \
-  -H "Authorization: Bearer $TOKEN"
+  -H "Authorization: Bearer test_token_admin"
 
 # Get, update, remove domain
 curl http://localhost:4000/v9/projects/my-app/domains/example.com \
-  -H "Authorization: Bearer $TOKEN"
+  -H "Authorization: Bearer test_token_admin"
 
 # Verify domain
 curl -X POST http://localhost:4000/v9/projects/my-app/domains/example.com/verify \
-  -H "Authorization: Bearer $TOKEN"
+  -H "Authorization: Bearer test_token_admin"
 ```
 
 Redirect status codes: `301`, `302`, `307`, `308`.
@@ -317,27 +317,27 @@ Redirect status codes: `301`, `302`, `307`, `308`.
 ```bash
 # List env vars (with decrypt option; filter by gitBranch, customEnvironmentId)
 curl "http://localhost:4000/v10/projects/my-app/env?decrypt=true" \
-  -H "Authorization: Bearer $TOKEN"
+  -H "Authorization: Bearer test_token_admin"
 
 # Create env vars (single, batch, or upsert)
 curl -X POST "http://localhost:4000/v10/projects/my-app/env?upsert=true" \
-  -H "Authorization: Bearer $TOKEN" \
+  -H "Authorization: Bearer test_token_admin" \
   -H "Content-Type: application/json" \
   -d '{"key": "API_KEY", "value": "secret123", "type": "encrypted", "target": ["production", "preview"], "comment": "API key for service"}'
 
 # Get env var
 curl http://localhost:4000/v10/projects/my-app/env/env_abc123 \
-  -H "Authorization: Bearer $TOKEN"
+  -H "Authorization: Bearer test_token_admin"
 
 # Update env var
 curl -X PATCH http://localhost:4000/v9/projects/my-app/env/env_abc123 \
-  -H "Authorization: Bearer $TOKEN" \
+  -H "Authorization: Bearer test_token_admin" \
   -H "Content-Type: application/json" \
   -d '{"value": "newsecret"}'
 
 # Delete env var
 curl -X DELETE http://localhost:4000/v9/projects/my-app/env/env_abc123 \
-  -H "Authorization: Bearer $TOKEN"
+  -H "Authorization: Bearer test_token_admin"
 ```
 
 Env var types: `system`, `encrypted`, `plain`, `secret`, `sensitive`.
@@ -366,25 +366,24 @@ await del(blob.url)
 Direct HTTP:
 
 ```bash
-BLOB_TOKEN="vercel_blob_rw_mystore_secret"
 
 # Upload (honors x-add-random-suffix, x-allow-overwrite, x-content-type,
 #   x-cache-control-max-age, x-if-match headers)
 curl -X PUT "http://localhost:4000/api/blob?pathname=docs/readme.txt" \
-  -H "Authorization: Bearer $BLOB_TOKEN" \
+  -H "Authorization: Bearer vercel_blob_rw_mystore_secret" \
   --data-binary @readme.txt
 
 # Metadata (head)
 curl "http://localhost:4000/api/blob?url=docs/readme.txt" \
-  -H "Authorization: Bearer $BLOB_TOKEN"
+  -H "Authorization: Bearer vercel_blob_rw_mystore_secret"
 
 # List (prefix, limit, cursor, mode=folded)
 curl "http://localhost:4000/api/blob?prefix=docs/" \
-  -H "Authorization: Bearer $BLOB_TOKEN"
+  -H "Authorization: Bearer vercel_blob_rw_mystore_secret"
 
 # Delete
 curl -X POST http://localhost:4000/api/blob/delete \
-  -H "Authorization: Bearer $BLOB_TOKEN" \
+  -H "Authorization: Bearer vercel_blob_rw_mystore_secret" \
   -H "Content-Type: application/json" \
   -d '{"urls": ["docs/readme.txt"]}'
 
@@ -399,17 +398,17 @@ Multipart uploads and client (browser) uploads are not supported yet.
 ```bash
 # Create API key (optional teamId scope)
 curl -X POST "http://localhost:4000/v1/api-keys?teamId=team_abc123" \
-  -H "Authorization: Bearer $TOKEN" \
+  -H "Authorization: Bearer test_token_admin" \
   -H "Content-Type: application/json" \
   -d '{"name": "CI Deploy Key"}'
 
 # List API keys (optional teamId filter)
 curl "http://localhost:4000/v1/api-keys?teamId=team_abc123" \
-  -H "Authorization: Bearer $TOKEN"
+  -H "Authorization: Bearer test_token_admin"
 
 # Delete API key
 curl -X DELETE http://localhost:4000/v1/api-keys/ak_abc123 \
-  -H "Authorization: Bearer $TOKEN"
+  -H "Authorization: Bearer test_token_admin"
 ```
 
 Created API keys are automatically registered in the token map and can be used as Bearer tokens for all endpoints.
@@ -427,7 +426,7 @@ curl -X POST http://localhost:4000/login/oauth/token \
 
 # User info (returns sub, email, email_verified, name, preferred_username, picture)
 curl http://localhost:4000/login/oauth/userinfo \
-  -H "Authorization: Bearer $TOKEN"
+  -H "Authorization: Bearer test_token_admin"
 ```
 
 ## Common Patterns
@@ -435,24 +434,23 @@ curl http://localhost:4000/login/oauth/userinfo \
 ### Create Project and Deploy
 
 ```bash
-TOKEN="test_token_admin"
 BASE="http://localhost:4000"
 
 # Create project
 curl -X POST $BASE/v11/projects \
-  -H "Authorization: Bearer $TOKEN" \
+  -H "Authorization: Bearer test_token_admin" \
   -H "Content-Type: application/json" \
   -d '{"name": "my-app", "framework": "nextjs"}'
 
 # Add env var
 curl -X POST $BASE/v10/projects/my-app/env \
-  -H "Authorization: Bearer $TOKEN" \
+  -H "Authorization: Bearer test_token_admin" \
   -H "Content-Type: application/json" \
   -d '{"key": "DATABASE_URL", "value": "postgres://...", "type": "encrypted", "target": ["production"]}'
 
 # Create deployment
 curl -X POST $BASE/v13/deployments \
-  -H "Authorization: Bearer $TOKEN" \
+  -H "Authorization: Bearer test_token_admin" \
   -H "Content-Type: application/json" \
   -d '{"name": "my-app", "target": "production"}'
 ```
@@ -473,8 +471,8 @@ All endpoints accept `teamId` or `slug` query params:
 
 ```bash
 curl "http://localhost:4000/v10/projects?teamId=team_abc123" \
-  -H "Authorization: Bearer $TOKEN"
+  -H "Authorization: Bearer test_token_admin"
 
 curl "http://localhost:4000/v10/projects?slug=my-team" \
-  -H "Authorization: Bearer $TOKEN"
+  -H "Authorization: Bearer test_token_admin"
 ```

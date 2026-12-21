@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Which images ship with OrchestKit?</title>
+<style>
+:root{font:17px/1.55 system-ui,sans-serif;color:#172b32;background:#f8faf8}
+main{max-width:860px;margin:auto;padding:5vw 4vw}h1{font-size:clamp(1.8rem,5vw,2.6rem);line-height:1.1;letter-spacing:-.03em}
+th,td{padding:.6rem;text-align:left;border-bottom:1px solid #c8d5d6;vertical-align:top}table{border-collapse:collapse;width:100%;table-layout:fixed}
+th:first-child{width:65%}code{font-size:.88em;overflow-wrap:anywhere}a{color:#06694e}p{max-width:72ch}
+</style>
+<main>
+<h1>Which images ship with OrchestKit?</h1>
+<p>The package contains one PNG and no fonts. Claude Code uses the PNG as its icon and Cursor uses the same file as its logo. Both point to <code>.claude-plugin/icon.png</code>.</p>
+<p>The directory validator reported six references without giving their locations. Only the two manifest fields name the packaged file. The report also names <code>plugin.json</code> for an uninspected binary, but the manifest itself is text. The evidence cannot identify six offending lines.</p>
+<h2>What the other paths mean</h2>
+<p>Browser commands save screenshots or compare them with previous runs. The design examples take user files as input. The API examples use sample URLs and upload names. The page server creates and removes its own screenshots.</p>
+<p>The export inspector lists file extensions at line 215, including font formats. It does not load a bundled font. The decision router uses <code>.ico</code> and <code>.svg</code> as CSS classes or object properties.</p>
+<table>
+<caption>Image paths in the rebuilt package, relative to <code>plugins/ork/</code></caption>
+<thead><tr><th scope="col">File</th><th scope="col">Line numbers</th></tr></thead>
+<tbody>
+<tr><td><code>.claude-plugin/plugin.json</code></td><td>25</td></tr>
+<tr><td><code>.cursor-plugin/commands/design-to-code.md</code></td><td>68</td></tr>
+<tr><td><code>.cursor-plugin/commands/expect.md</code></td><td>237, 298</td></tr>
+<tr><td><code>.cursor-plugin/commands/fix-issue.md</code></td><td>269</td></tr>
+<tr><td><code>.cursor-plugin/plugin.json</code></td><td>23</td></tr>
+<tr><td><code>agents/debug-investigator.md</code></td><td>176, 249</td></tr>
+<tr><td><code>agents/design-system-architect.md</code></td><td>112, 116, 119</td></tr>
+<tr><td><code>agents/frontend-performance-engineer.md</code></td><td>56, 58</td></tr>
+<tr><td><code>agents/python-performance-engineer.md</code></td><td>117, 364</td></tr>
+<tr><td><code>agents/web-research-analyst.md</code></td><td>73, 109</td></tr>
+<tr><td><code>skills/api-design/assets/openapi-template.yaml</code></td><td>308, 344, 370</td></tr>
+<tr><td><code>skills/api-design/references/telegram-bot-api.md</code></td><td>119</td></tr>
+<tr><td><code>skills/api-design/references/whatsapp-waha.md</code></td><td>78, 79</td></tr>
+<tr><td><code>skills/api-design/scripts/fastapi-versioned-router.py</code></td><td>154</td></tr>
+<tr><td><code>skills/browser-tools/references/upstream-dogfood.md</code></td><td>86, 108, 136, 140, 149, 165</td></tr>
+<tr><td><code>skills/browser-tools/references/upstream-electron.md</code></td><td>28, 124, 147, 148, 149</td></tr>
+<tr><td><code>skills/browser-tools/references/upstream-slack.md</code></td><td>42, 64, 68, 73, 86, 98, 120, 124, 133, 136, 242, 260, 267, 273, 277</td></tr>
+<tr><td><code>skills/browser-tools/rules/browser-mobile-testing.md</code></td><td>17, 43, 45, 57</td></tr>
+<tr><td><code>skills/browser-tools/rules/browser-portless-local-dev.md</code></td><td>21, 35, 44</td></tr>
+<tr><td><code>skills/cover/references/testing-e2e/checklists/a11y-testing-checklist.md</code></td><td>246, 249</td></tr>
+<tr><td><code>skills/cover/references/testing-e2e/guide.md</code></td><td>180</td></tr>
+<tr><td><code>skills/cover/references/testing-e2e/references/playwright-setup.md</code></td><td>135</td></tr>
+<tr><td><code>skills/cover/references/testing-e2e/rules/e2e-page-objects.md</code></td><td>50</td></tr>
+<tr><td><code>skills/design-to-code/SKILL.md</code></td><td>50</td></tr>
+<tr><td><code>skills/design-to-code/references/design-context-extract/guide.md</code></td><td>7, 69, 112</td></tr>
+<tr><td><code>skills/dev/references/emulate-seed/references/upstream-vercel.md</code></td><td>359</td></tr>
+<tr><td><code>skills/expect/SKILL.md</code></td><td>249, 310</td></tr>
+<tr><td><code>skills/expect/references/report.md</code></td><td>25, 46, 82</td></tr>
+<tr><td><code>skills/expect/rules/artifact-storage.md</code></td><td>15, 17, 32, 33</td></tr>
+<tr><td><code>skills/fix-issue/SKILL.md</code></td><td>234</td></tr>
+<tr><td><code>skills/implement/references/agent-phases.md</code></td><td>551</td></tr>
+<tr><td><code>skills/implement/references/e2e-verification.md</code></td><td>11, 12</td></tr>
+<tr><td><code>skills/page-serve/scripts/serve.sh</code></td><td>209</td></tr>
+<tr><td><code>skills/page-serve/scripts/stop.sh</code></td><td>63</td></tr>
+<tr><td><code>skills/verify/references/visual-capture.md</code></td><td>126, 255</td></tr>
+</tbody>
+</table>
+<h2>Trying the examples</h2>
+<p>Use the emulator's seeded account or replace the test placeholder with a token issued by the local emulator. For browser tasks, sign in before recording and protect the saved login state.</p>
+<a href="https://claude.com/docs/plugins/pre-submission-checklist">Read the plugin directory checklist</a>
+</main>
+</html>
