@@ -164,7 +164,7 @@ doctor --json    # Machine-readable for CI
 
 | Category | What It Checks | Reference |
 |----------|---------------|-----------|
-| **0. Installed Plugins** | Auto-detects ork plugin, counts skills/agents | load `skills/doctor/rules/diagnostic-checks.md` |
+| **0. Installed Plugins** | Run `<ORK_PLUGIN_DIR>/skills/doctor/scripts/check-peer-skill.py --retired` and show each warning verbatim. Never uninstall. Count installed skills and agents | load `skills/doctor/rules/diagnostic-checks.md` |
 | **1. Skills** | Frontmatter, context field, token budget, links, **activation-channel reachability** (no orphaned user-invocable skills) | load `skills/doctor/references/skills-validation.md` |
 | **2. Agents** | Frontmatter, model, skill refs, tool refs | load `skills/doctor/references/agents-validation.md` |
 | **3. Hooks** | hooks.json schema, bundles, async patterns — across all three hook scopes: **global**, **agent-scoped**, and **skill-scoped**. Detects the common hook problems: missing files (registered but not on disk), syntax errors in hooks.json or bundles, permission issues (non-executable scripts), and stale references (entries pointing at renamed/removed handlers) | load `skills/doctor/references/hook-validation.md` |

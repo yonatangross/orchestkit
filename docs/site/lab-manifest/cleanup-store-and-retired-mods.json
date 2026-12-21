@@ -1,0 +1,8 @@
+{
+  "slug": "cleanup-store-and-retired-mods",
+  "source": "docs/fix--cleanup-store-and-retired-mods/index.html",
+  "title": "Keeping global tools working",
+  "description": "See when cleanup keeps the pnpm store, how doctor reports retired plugins and what changed in Claude Code mod validation.",
+  "tags": ["plugins", "maintenance", "mods"],
+  "date": "2026-12-21"
+}

@@ -13,6 +13,9 @@ No network. Fixture tested with --plugins-dir.
 
 Usage: check-peer-skill.py [--plugin NAME@MARKETPLACE] [--plugins-dir PATH] [--json]
 
+With --retired, report installed OrchestKit plugins removed from the marketplace.
+Print manual uninstall instructions only. Exit 1 for warnings or unreadable data.
+
 Verdicts (one line, or one JSON object with --json):
   MARKETPLACE_MISSING  the marketplace was never added
   REGISTRY_UNREADABLE  a registry file exists but cannot be read or parsed (could not observe)
@@ -28,6 +31,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import shlex
 import sys
 from pathlib import Path
 
@@ -151,6 +155,110 @@ def render(r: dict) -> str:
     return f"{ref}: MARKETPLACE MISSING ({r['detail']}). Fix: {r['fix']}"
 
 
+# Historical .claude-plugin/marketplace.json names, minus active listings.
+# Only emit commands for known names. An old doctor may see newer plugins.
+LEGACY_PLUGINS = [
+    "ai-development",
+    "backend",
+    "complete",
+    "devops-security",
+    "frontend",
+    "orchestkit-complete",
+    "ork-accessibility",
+    "ork-ai-observability",
+    "ork-api",
+    "ork-architecture",
+    "ork-async",
+    "ork-backend-advanced",
+    "ork-backend-patterns",
+    "ork-cicd",
+    "ork-context",
+    "ork-core",
+    "ork-creative",
+    "ork-data-engineering",
+    "ork-database",
+    "ork-devops",
+    "ork-evaluation",
+    "ork-extras",
+    "ork-fastapi",
+    "ork-frontend",
+    "ork-frontend-advanced",
+    "ork-frontend-performance",
+    "ork-git",
+    "ork-graphql",
+    "ork-infrastructure",
+    "ork-langgraph",
+    "ork-langgraph-advanced",
+    "ork-langgraph-core",
+    "ork-llm",
+    "ork-llm-advanced",
+    "ork-llm-core",
+    "ork-mcp",
+    "ork-memory",
+    "ork-memory-fabric",
+    "ork-memory-graph",
+    "ork-memory-mem0",
+    "ork-product",
+    "ork-rag",
+    "ork-rag-advanced",
+    "ork-react-core",
+    "ork-security",
+    "ork-testing",
+    "ork-testing-core",
+    "ork-testing-e2e",
+    "ork-ui-design",
+    "ork-video",
+    "ork-workflows",
+    "ork-workflows-advanced",
+    "ork-workflows-core",
+    "orkl",
+    "process-planning",
+    "quality-testing",
+    "skf",
+    "skillforge",
+    "skillforge-complete",
+]
+RETIRED = {**dict.fromkeys(LEGACY_PLUGINS, "ork"), "lesson-cards": "none", "promote-lights": "none"}
+
+
+def uninstall_hint(ref: str, record: dict) -> str:
+    """The CLI defaults to user scope and refuses an install made in another one."""
+    command = f"claude plugin uninstall {ref}"
+    scope = record.get("scope")
+    if scope == "managed":
+        return "ask your administrator: managed settings installed it"
+    if scope not in ("project", "local"):
+        return f"run: {command}"
+    project = record.get("projectPath")
+    where = shlex.quote(project) if isinstance(project, str) and project else "the project folder"
+    return f"run in {where}: {command} --scope {scope}"
+
+
+def check_retired(plugins_dir: Path) -> int:
+    try:
+        plugins = load(plugins_dir / "installed_plugins.json").get("plugins", {})
+    except RegistryUnreadable as exc:
+        print(f"REGISTRY UNREADABLE: {exc}", file=sys.stderr)
+        return 1
+    if not isinstance(plugins, dict):
+        print("REGISTRY UNREADABLE: expected a plugins object", file=sys.stderr)
+        return 1
+    warned = False
+    for name, replacement in RETIRED.items():
+        ref = f"{name}@orchestkit"
+        records = plugins.get(ref, [])
+        if isinstance(records, dict):
+            records = [records]
+        records = [r for r in records if isinstance(r, dict)] if isinstance(records, list) else []
+        if records:
+            how = "; ".join(dict.fromkeys(uninstall_hint(ref, r) for r in records))
+            print(
+                f"{ref} no longer receives updates. Replacement: {replacement}. To uninstall, {how}"
+            )
+            warned = True
+    return int(warned)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
@@ -162,7 +270,10 @@ def main() -> int:
         "--plugins-dir", default=Path.home() / ".claude" / "plugins"
     )
     parser.add_argument("--json", action="store_true")
+    parser.add_argument("--retired", action="store_true")
     args = parser.parse_args()
+    if args.retired:
+        return check_retired(Path(args.plugins_dir))
     if "@" not in args.plugin:
         print(f"plugin ref must be NAME@MARKETPLACE, got: {args.plugin}", file=sys.stderr)
         return 2
