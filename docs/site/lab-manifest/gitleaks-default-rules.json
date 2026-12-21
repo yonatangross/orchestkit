@@ -1,0 +1,8 @@
+{
+  "slug": "gitleaks-default-rules",
+  "source": "docs/fix--gitleaks-default-rules/index.html",
+  "title": "What does the secret scan catch?",
+  "description": "Move a simulated GitHub token between source, skills, docs and tests to see how exact sample exceptions work.",
+  "tags": ["security", "ci"],
+  "date": "2026-12-22"
+}
