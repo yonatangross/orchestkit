@@ -2,7 +2,8 @@
 # Exercise the actual scanner on tracked working files and isolated canaries.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
-tmp=$(mktemp -d)
+# pwd -P: the scanner reports clean paths, TMPDIR on a Mac ends in a slash.
+tmp=$(cd "$(mktemp -d "${TMPDIR:-/tmp}/ork-gitleaks.XXXXXX")" && pwd -P)
 trap 'rm -rf "$tmp"' EXIT
 
 # The secret-scanning action installs its binary in a different job. Follow
