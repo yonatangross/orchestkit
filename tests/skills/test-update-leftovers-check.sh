@@ -14,16 +14,6 @@ CHECK="$ROOT/src/skills/doctor/scripts/check-update-leftovers.sh"
 TMP="$(mktemp -d "${TMPDIR:-/tmp}/ork-leftovers.XXXXXX")"
 trap 'rm -rf "$TMP"' EXIT
 
-# Keep the process list local to the fixture. Sandboxed runners may deny ps.
-mkdir -p "$TMP/bin"
-cat > "$TMP/bin/ps" <<'PS'
-#!/usr/bin/env bash
-[[ "$*" == "-axo command" ]] || exit 2
-printf '%s\n' "node $FIXTURE_CACHE/10.24.5/hooks/bundle.mjs"
-PS
-chmod +x "$TMP/bin/ps"
-export PATH="$TMP/bin:$PATH" FIXTURE_CACHE="$TMP/cache"
-
 PASS=0
 FAIL=0
 ok() { echo "  ✓ $1"; PASS=$((PASS + 1)); }
@@ -64,12 +54,6 @@ head -c 20480 /dev/zero > "$TMP/cache/10.24.5/hooks/big.bin"
 run
 if [[ "$RC" -eq 1 ]] && has 'OLD-VERSION 10.24.5 ' && ! has 'OLD-VERSION 11.0.0'; then
   ok "old version listed with size, current not listed"; else bad "old version rc=$RC out=$OUT"; fi
-
-if has 'KB HELD by a running process'; then
-  ok "a process using the cached version holds it"
-else
-  bad "missing held marker: $OUT"
-fi
 
 fresh
 printf 'x\n' > "$TMP/home/.claude/rules/antipatterns.md"

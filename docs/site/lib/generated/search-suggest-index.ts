@@ -3752,7 +3752,7 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Audit Method",
       "Matrix",
       "User-level MCPs (referenced but not in project .mcp.json)",
-      "Status: One HIGH-Tier Server Pinned, Rest on @latest",
+      "Reading the audit",
       "Transport: hosted HTTP is the recommendation for context7",
       "Tool surface (unchanged across 2.x, 3.x, and 4.x)",
       "Tier and key",

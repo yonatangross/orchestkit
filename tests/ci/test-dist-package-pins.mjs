@@ -1,6 +1,7 @@
 // Scan the generated Claude mirror, including examples and script comments.
-// Literal commands only: no shell expansion, aliases, computed argument lists,
-// transitive dependency resolution or validation of a user's lockfile.
+// Literal shell commands, MCP command/args and JS string arrays only. Does not
+// evaluate shell expansion, aliases, computed arguments, escaped strings or
+// args before command. Does not resolve transitives or check project lockfiles.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
@@ -11,8 +12,12 @@ const npmPin = /^(?:@[\w.-]+\/)?[\w.-]+@\d+\.\d+\.\d+(?:-[\w.-]+)?$/;
 const pythonPin = /^[\w.-]+(?:\[[\w.,-]+\])?==\d+(?:\.\d+)+$/;
 
 function check(launcher, args) {
-  if (launcher === 'uvx' || launcher === 'pipx run') return false; // Directory requires a locked project even for exact versions.
-  if (launcher === 'uv run') return ['--locked', '--frozen'].includes(args[0]);
+  // Python launchers must use the project lock. Extra dependencies escape it.
+  if (['uvx', 'pipx run', 'uv tool run'].includes(launcher)) return false;
+  if (launcher === 'uv run') {
+    return ['--locked', '--frozen'].includes(args[0]) &&
+      !args.some(a => /^--with(?:-editable|-requirements)?(?:=|$)/.test(a));
+  }
   if (launcher.startsWith('pip')) {
     // Local editable project and requirements files are not bare registry installs.
     if (args[0] === '-e' && /^\.(?:\[[\w.,-]+\])?$/.test(args[1]) && args.length === 2) return true;
@@ -22,15 +27,37 @@ function check(launcher, args) {
     return packages.length > 0 && packages.every(a => pythonPin.test(a));
   }
   if (launcher === 'npx' && args[0] === '--no-install') return /^[\w][\w.-]*$/.test(args[1] ?? '');
-  return npmPin.test(['-y', '--yes'].includes(args[0]) ? args[1] : args[0]);
+  // Explicit package options can repeat. Stop at the executable so flags
+  // such as the application's own -p (port) do not become package specs.
+  let explicit = false;
+  for (let i = 0; i < args.length; i++) {
+    const arg = args[i];
+    if (['-y', '--yes'].includes(arg)) continue;
+    if (arg === '--') return explicit || npmPin.test(args[i + 1]);
+    if (/^(?:-p|--package)(?:=|$)/.test(arg)) {
+      const spec = arg.includes('=') ? arg.slice(arg.indexOf('=') + 1) : args[++i];
+      if (!npmPin.test(spec)) return false;
+      explicit = true;
+      continue;
+    }
+    if (arg.startsWith('-')) return false;
+    return explicit || npmPin.test(arg);
+  }
+  return explicit;
 }
 
 function violations(text) {
   const bad = [];
-  // Normalize MCP command/args examples and sandbox.runCommand calls.
-  const commands = text.replace(/"(npx|bunx|uvx)"\s*,\s*(?:"args"\s*:\s*)?\[([^\]]*)\]/g,
-    (_, name, args) => name + ' ' + [...args.matchAll(/"([^"]*)"/g)].map(m => m[1]).join(' ') + ';');
-  const pattern = /\b(npx|bunx|uvx|pnpm dlx|yarn dlx|pipx run|uv run|pip3?\s+install)[ \t]+([^\n`;&|#)]+)/g;
+  // Match literal arguments in spawn/execFile/runCommand and MCP snippets.
+  // An intervening env object is common. Do not cross another command key.
+  const mcp = /"command"\s*:\s*"(npx|npm|bunx|bun|uvx|uv|pipx|pnpm|yarn)"\s*,(?:(?!"command"\s*:)[\s\S])*?"args"\s*:\s*\[([^\]]*)\]/g;
+  const js = /["'](npx|npm|bunx|bun|uvx|uv|pipx|pnpm|yarn)["']\s*,\s*\[([^\]]*)\]/g;
+  function normalize(_, name, args) {
+    const values = [...args.matchAll(/(["'])(.*?)\1/g)].map(m => m[2]);
+    return [name, ...values].join(' ') + ';';
+  }
+  const commands = text.replace(mcp, normalize).replace(js, normalize);
+  const pattern = /\b(npx|npm (?:exec|x)|bunx|bun x|uvx|pnpm dlx|yarn dlx|pipx run|uv (?:tool )?run|pip3?\s+install)[ \t]+([^\n`;&|#)]+)/g;
   for (const m of commands.replace(/\\\r?\n/g, ' ').matchAll(pattern)) {
     const args = m[2].split(/\s+\d*>|["']\],?/)[0].trim().split(/\s+/).map(a => a.replace(/^['"]|['"]$/g, ''));
     if (m[1] === 'uvx' && /^\d*>/.test(args[0]) && /\bwhich $/.test(m.input.slice(0, m.index))) continue;
@@ -53,9 +80,20 @@ const faults = [
   'pip install -r requirements.txt extra-package', 'pip install -r', 'pipx run tool',
   'uvx tool', 'uvx tool==1.2.3', 'uv run tool', 'pip install requests', 'pip3 install -U foo>=1',
   'pip install good==1.0 bad', 'pip install good==1.0 \\\n bad', 'pnpm dlx tool',
+  'npm exec -- tool', 'npm x tool', 'bun x tool', 'uv tool run tool',
+  'uv run --locked --with tool python', 'uv run --frozen --with=tool python',
+  'npx -p good@1.2.3 -p bad tool', 'npm exec --package=good@1.2.3 --package bad -- tool',
+  'npx -p good@1.2.3 --package=bad tool',
+  '{"command":"npx","env":{"KEY":"value"},"args":["-y","bad"]}',
+  '{"command":"npm","disabled":false,"args":["exec","--","bad"]}',
+  "spawn('npx', ['-y', 'tool'])", "execFile('npx', ['tool'])",
   '"command": "npx",\n"args": ["-y", "tool"]', 'runCommand("npx", ["tool", "install"])',
 ];
 for (const fault of faults) assert.equal(violations(fault).length, 1, fault);
+assert.deepEqual(violations('npm exec -- tool@1.2.3 && bun x tool@1.2.3'), []);
+assert.deepEqual(violations('npx -p good@1.2.3 --package=@scope/other@4.5.6 tool -p 8080'), []);
+assert.deepEqual(violations("spawn('npx', ['tool@1.2.3'])"), []);
+assert.deepEqual(violations('uv run --locked pytest'), []);
 assert.deepEqual(violations('pip install -r requirements.txt && pip install --require-hashes -r deps.txt'), []);
 assert.deepEqual(violations('npx --no-install jest && npx -y @scope/pkg@1.2.3 | pip install a==1.0 b==2.0'), []);
 console.log(`PASS: ${files.length} shipped files checked, ${faults.length} planted faults rejected`);

@@ -25,6 +25,7 @@ STATUS_SH="${PROJECT_ROOT}/src/skills/page-serve/scripts/status.sh"
 STOP_SH="${PROJECT_ROOT}/src/skills/page-serve/scripts/stop.sh"
 WT_SH="${PROJECT_ROOT}/src/skills/implement/scripts/worktree-setup.sh"
 BOOT_SH="${PROJECT_ROOT}/src/skills/dev/scripts/boot.sh"
+unset ORK_DEV_WAIT_SECONDS
 
 RED='\033[0;31m'
 GREEN='\033[0;32m'
@@ -109,8 +110,9 @@ chmod +x "${STUB_DIR}/tailscale"
 
 cat > "${STUB_DIR}/wait-on" <<'EOF'
 #!/usr/bin/env bash
-[[ "$1" == "--timeout" && "$2" == 30000 && -n "$3" ]] || exit 1
-touch "${CLAUDE_PROJECT_DIR}/used-path"
+[[ "$1" == "--timeout" && -n "$3" ]] || exit 1
+printf '%s\n' "$2" > "${CLAUDE_PROJECT_DIR}/used-path"
+exit "${STUB_WAIT_RC:-0}"
 EOF
 chmod +x "${STUB_DIR}/wait-on"
 
@@ -328,7 +330,7 @@ test_boot_live_no_value_defaults() {
     ts=$(jq -r '.share.tailscaleUrl // ""' "${sf}")
   fi
   kill_stub_pids
-  if [[ "${rc}" == "0" && "${mode}" == "funnel" && -n "${exp}" && -z "${ts}" && -f "${proj}/used-path" ]]; then
+  if [[ "${rc}" == "0" && "${mode}" == "funnel" && -n "${exp}" && -z "${ts}" && "$(cat "${proj}/used-path")" == 120000 ]]; then
     log_pass "boot.sh: '--live' alone boots, defaults 4h, survives tailscale down"
   else
     log_fail "boot.sh --live (rc=${rc}, state=$([[ -f ${sf} ]] && echo written || echo missing), mode=${mode}, exp=${exp:-none}): ${out:0:300}"
@@ -342,7 +344,7 @@ test_boot_live_explicit_value() {
   # The project binary must win even with another wait-on on PATH.
   cat > "${proj}/node_modules/.bin/wait-on" <<'EOF'
 #!/usr/bin/env bash
-[[ "$1" == "--timeout" && "$2" == 30000 && -n "$3" ]] || exit 1
+[[ "$1" == "--timeout" && "$2" == 120000 && -n "$3" ]] || exit 1
 touch "${CLAUDE_PROJECT_DIR}/waited"
 EOF
   chmod +x "${proj}/node_modules/.bin/wait-on"
@@ -373,6 +375,27 @@ PY
   fi
 }
 
+# A failed probe must stop boot, retain the requested deadline in the message,
+# and leave no running-stack state. The marker records the actual CLI argument.
+test_boot_wait_failure() {
+  local value="$1" seconds="$2" warnings="$3" proj="${TMP_BASE}/wait-$1"
+  local out rc=0 actual
+  mkdir -p "$proj"
+  echo '{"name":"x"}' > "$proj/package.json"
+  : > "$PIDS_FILE"
+  out=$(env -u CI -u GITHUB_ACTIONS PATH="$STUB_DIR:$PATH" STUB_PIDS="$PIDS_FILE" \
+        ORK_DEV_WAIT_SECONDS="$value" STUB_WAIT_RC=1 CLAUDE_PROJECT_DIR="$proj" \
+        bash "$BOOT_SH" 2>&1) || rc=$?
+  kill_stub_pids
+  actual=$(grep -c 'Invalid ORK_DEV_WAIT_SECONDS' <<<"$out" || true)
+  if [[ "$rc" == 1 && "$actual" == "$warnings" && "$out" == *"did not respond in ${seconds}s"* &&
+        ! -e "$proj/.claude/state/dev-stack.json" && "$(cat "$proj/used-path")" == "${seconds}000" ]]; then
+    log_pass "boot.sh: wait-on failure with '$value' uses ${seconds}s and warns $warnings time(s)"
+  else
+    log_fail "boot.sh: timeout '$value' (rc=$rc): $out"
+  fi
+}
+
 # Limit PATH to fixture tools so a globally installed wait-on cannot hide the fallback.
 test_boot_pinned_fallback() {
   local proj="${TMP_BASE}/fallback" bin="${TMP_BASE}/fallback-bin" tool out rc=0
@@ -385,7 +408,7 @@ test_boot_pinned_fallback() {
   ln -s "$STUB_DIR/portless" "$bin/portless"
   cat > "$bin/npx" <<'EOF'
 #!/usr/bin/env bash
-[[ "$*" == "-y wait-on@9.5.1 --timeout 30000 https://dev.localhost" ]] || exit 1
+[[ "$*" == "-y wait-on@9.5.1 --timeout 120000 https://dev.localhost" ]] || exit 1
 touch "${CLAUDE_PROJECT_DIR}/used-npx"
 EOF
   chmod +x "$bin/npx"
@@ -441,6 +464,10 @@ test_cleanup_dirty_confirmed_removes
 
 test_boot_live_no_value_defaults
 test_boot_live_explicit_value
+test_boot_wait_failure 008 8 0
+test_boot_wait_failure 0 120 1
+test_boot_wait_failure 1.5 120 1
+test_boot_wait_failure invalid 120 1
 test_boot_pinned_fallback
 test_boot_monorepo_list_failure
 

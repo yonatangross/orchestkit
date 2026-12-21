@@ -116,11 +116,11 @@ portless_url() {
 wait_for_server() {
   local project_waiter="${PROJECT_DIR}/node_modules/.bin/wait-on"
   if [[ -x "$project_waiter" ]]; then
-    "$project_waiter" --timeout 30000 "$1"
+    "$project_waiter" --timeout "$2" "$1"
   elif command -v wait-on >/dev/null 2>&1; then
-    wait-on --timeout 30000 "$1"
+    wait-on --timeout "$2" "$1"
   else
-    npx -y wait-on@9.5.1 --timeout 30000 "$1"
+    npx -y wait-on@9.5.1 --timeout "$2" "$1"
   fi
 }
 
@@ -283,8 +283,15 @@ main() {
       exit 1
     fi
     printf '[5] route registered: %s — waiting for dev server to respond\n' "${base_url}" >&2
-    if ! wait_for_server "${base_url}" 2>>"${LOG_FILE}"; then
-      printf '✗ %s did not respond in 30s (see %s)\n' "${base_url}" "${LOG_FILE}" >&2
+    local wait_seconds="${ORK_DEV_WAIT_SECONDS-120}"
+    if [[ ! "$wait_seconds" =~ ^0*[1-9][0-9]*$ ]]; then
+      printf 'Invalid ORK_DEV_WAIT_SECONDS. Expected positive whole seconds, using 120.\n' >&2
+      wait_seconds=120
+    fi
+    # Drop leading zeroes so both the diagnostic and wait-on use decimal seconds.
+    wait_seconds="${wait_seconds#"${wait_seconds%%[!0]*}"}"
+    if ! wait_for_server "${base_url}" "${wait_seconds}000" 2>>"${LOG_FILE}"; then
+      printf '✗ %s did not respond in %ss (see %s)\n' "${base_url}" "${wait_seconds}" "${LOG_FILE}" >&2
       kill "${wrap_pid}" 2>/dev/null || true  # silent: post-cleanup
       [[ "${e_pid}" != "0" ]] && kill "${e_pid}" 2>/dev/null || true  # silent: post-cleanup
       exit 1
