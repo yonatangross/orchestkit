@@ -1,18 +1,67 @@
-# Gitleaks configuration for OrchestKit
-# https://github.com/gitleaks/gitleaks
+title = "OrchestKit"
 
-title = "gitleaks config"
+[extend]
+useDefault = true
 
-# Global allowlist - ignore test files completely
+# Retired examples are pinned to historical findings in .gitleaksignore.
+# Never exempt a test directory or a generated tree.
+# Gitleaks 8.24.3 in CI requires the singular global table.
+# Match only entire extracted samples, including in generated copies.
+# Character classes keep the patterns from becoming scanner fixtures themselves.
 [allowlist]
-description = "Ignore test files containing mock credentials"
-paths = [
-  '''.*__tests__.*''',
-  '''.*\.test\.ts$''',
-  '''.*\.spec\.ts$''',
-  '''.*test-.*\.sh$''',
-]
-regexTarget = "match"
+description = "Published examples and deterministic test data"
+regexTarget = "secret"
 regexes = [
-  '''test-api-key-\d+''',
+  # Placeholder authentication in curl examples
+  '''^[t]est_token_admin$''',
+  '''^[v]ercel_blob_rw_mystore_secret$''',
+  '''^"\$[U]SER:fixture"$''',
+  # Prompt audit and redaction documentation
+  '''^[s]k-1234567890abcdef$''',
+  '''^[t]est-api-key-4217$''',
+  '''^[g]hp_aBcDeFgHiJkLmNoPqRsTuVwXyZ0123456789AB$''',
+  # Public IndexNow verification key
+  '''^[c]8f0e2a1b94d4e6f8a7c1d2e3f4a5b6c$''',
+  # Hook contract signing vectors and their generator
+  '''^[0]0112233445566778899aabbccddeeff00112233445566778899aabbccddeeff$''',
+  # Vendor manifest checksum
+  '''^[e]a1ec2f9e933d0d258bf3493242244ea562c3428ba7f269e267650e96d28cf60$''',
+  # Hook scanner fixtures and negative corpus
+  '''^[e]yJhbGciOiJIUzI1NiJ9\.eyJzdWIiOiJ0ZXN0In0\.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c$''',
+  '''^[g]ldt-aB1cD2eF3gH4iJ5kL6mN7oP8qR$''',
+  '''^[s]k-proj-abc_DEF-ghi_JKL-mno_PQR-stu_VWX-yz0123456789ABcd$''',
+  '''^[x]oxr-1234567890-abcdefghij$''',
+  '''^[g]ldt-aB1cD2eF3gH4iJ5kL6mN$''',
+  '''^[g]lrt-aB1cD2eF3gH4iJ5kL6mN$''',
+  '''^[x]oxa-1234567890$''',
+  '''^[x]oxr-1234567890$''',
+  '''^[g]lpat-aB1cD2eF3gH4iJ5kL6mN$''',
+  '''^[A]SIAABCDEFGHIJKLMNOP$''',
+  '''^[A]SIAZZYYXXWWVVUUTTSS$''',
+  '''^[x]oxb-123456789-abcdefghijklmn$''',
+  '''^[A]SIAA1B2C3D4E5F6G7H8$''',
+  '''^[A]SIAZ9Y8X7W6V5U4T3S2$''',
+  '''^[A]SIAQ1W2E3R4T5Y6U7I8$''',
+  '''^[A]SIAP1O2I3U4Y5T6R7E8$''',
+  '''^[A]IzaFAKE_TEST_KEY_NOT_REAL_000000000000$''',
+  '''^[g]hr_aBcDeFgHiJkLmNoPqRsTuVwXyZ0123456789$''',
+  '''^[g]ho_aBcDeFgHiJkLmNoPqRsTuVwXyZ0123456789$''',
+  '''^[g]hs_aBcDeFgHiJkLmNoPqRsTuVwXyZ0123456789$''',
+  '''^[g]hr_aBcDeFgHiJkLmNoPqRsTuVwXyZ0123456789AB$''',
+  '''^[g]ho_aBcDeFgHiJkLmNoPqRsTuVwXyZ0123456789AB$''',
+  '''^[s]k-aBcDeFgHiJkLmNoPqRsTuVwXyZ0123456789ABCDefGHijKL$''',
+  # Mock PEM blocks, redaction, triage, analytics and validation tests
+  '''^[g]hp_1234567890abcdef$''',
+  '''^-----[B]EGIN PRIVATE KEY----- blocks", \(\) => \{\n      const table = buildTable\(\[\], \{\}, \["-----B[E]GIN "\]\);\n      const key = `-----B[E]GIN RSA PRIVATE KEY-----$''',
+  '''^-----[B]EGIN OPENSSH PRIVATE KEY-----\\nb3BlbnNzaC1rZXktdjEAAAAA\\n-----E[N]D OPENSSH PRIVATE KEY-----',\n  \],\n  // CRITICAL — gpg-private-key\n  'gpg-private-key': \[\n    '-----B[E]GIN PGP PRIVATE KEY BLOCK-----$''',
+  '''^[g]hp_0123456789abcdefABCDEF0123456789abcd$''',
+  '''^[e]yJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9\.eyJzdWIiOiIxMjM0NTY3ODkwIn0\.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c$''',
+  '''^[Q]UJDREVGR0hJSktMTU5PUFFSU1RVVldYWVo0MTIzNDU2Nzg5MEFCQ0RFRkdISUpL$''',
+  '''^[g]hp_0123456789abcdef0123456789abcdef1234$''',
+  '''^[e]yJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9\.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIn0\.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c$''',
+  '''^[e]yJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9$''',
+  '''^[s]k-abc123xyz$''',
+  '''^[e]yJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9\.\.\.$''',
+  '''^[g]hp_aBcDeFgHiJkLmNoPqRsTuVwXyZ0123456789$''',
+  '''^[s]k-abcdefghijklmnopqrstuvwxyz1234567890$''',
 ]
