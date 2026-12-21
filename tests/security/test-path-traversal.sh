@@ -56,7 +56,10 @@ for needle in '.env)' '.env.local)' '.env.production)' 'credentials.json)' 'secr
   # Edit(path) is the rule form CC matches for file-editing tools, and it covers the
   # Write tool too (measured 2.1.252: Edit(**/.env) leaves a Write-tool write unapplied,
   # Write(**/.env) does not). The Write() twins were deleted in payload v4 (#3854).
-  if printf '%s\n' "$DENY_RULES" | grep -qF "Edit(**/$needle" && ! printf '%s\n' "$DENY_RULES" | grep -qF "Write(**/$needle"; then
+  # Match in bash, not `printf | grep -q`: grep stops at the first hit, printf can die of
+  # SIGPIPE, and pipefail then turns a match into a miss. That failed this test falsely
+  # on a busy machine, and could let a present Write twin pass unseen.
+  if [[ "$DENY_RULES" == *"Edit(**/$needle"* && "$DENY_RULES" != *"Write(**/$needle"* ]]; then
     ok "payload carries the Edit deny for $needle, with no inert Write twin"
   else
     bad "payload lost the rule for $needle (file-guard's opinion went unguarded)"
