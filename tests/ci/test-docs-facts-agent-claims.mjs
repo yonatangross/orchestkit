@@ -419,6 +419,22 @@ try {
   edit('src/hooks/hooks.json', (t) => t.replace(/(\d+) total hooks/, (_, n) => `${Number(n) + 1} total hooks`));
   expectGate('hooks.json description disagreeing with bin/count-hooks.sh fails', 1, 'bin/count-hooks.sh says');
 
+  // The two listing texts: skills and agents in the plugin manifest, hooks in the marketplace.
+  const MANIFEST_JSON = 'manifests/ork.json';
+  const MARKET_JSON = '.claude-plugin/marketplace.json';
+  const bump = (word) => (t) => t.replace(new RegExp(`(\\d+) ${word}`), (_, n) => `${Number(n) + 1} ${word}`);
+  for (const [label, file, change, says] of [
+    ['a wrong skill count', MANIFEST_JSON, bump('skills'), 'manifests/ork.json description states "'],
+    ['a wrong agent count', MANIFEST_JSON, bump('agents'), 'manifests/ork.json description states "'],
+    ['no counts', MANIFEST_JSON, (t) => t.replace(/\d+ skills and \d+ agents/, 'skills and agents'), 'states no "N skills and M agents" count'],
+    ['a wrong hook count', MARKET_JSON, bump('hooks'), 'marketplace.json description states "'],
+    ['no hook count', MARKET_JSON, (t) => t.replace(/\d+ hooks/, 'hooks'), 'states no hook count'],
+  ]) {
+    fresh();
+    edit(file, change);
+    expectGate(`${file}: ${label} fails`, 1, says);
+  }
+
   // A surviving prose pattern: the CC floor on an unwired page.
   fresh();
   edit(unwired, (t) => `${t}\nRequires Claude Code 2.1.1 or later.\n`);
