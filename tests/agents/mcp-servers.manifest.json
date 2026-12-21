@@ -102,6 +102,14 @@
     "storybook-mcp": {
       "reason": "Per project Storybook dev server at http://localhost:6006/mcp, provided by @storybook/addon-mcp in the CONSUMER project. It exists only while that project runs Storybook, so it is intentionally absent from this repo's .mcp.json. Agents that declare it MUST still grant mcp__storybook-mcp__* in tools: (F12).",
       "tools": [
+        "docs-list",
+        "docs-show",
+        "docs-show-story",
+        "stories-preview",
+        "stories-changed",
+        "stories-find-by-component",
+        "test-run",
+        "review-create",
         "get-storybook-story-instructions",
         "preview-stories",
         "list-all-documentation",
@@ -109,8 +117,8 @@
         "get-documentation-for-story",
         "run-story-tests"
       ],
-      "toolsVerifiedOn": "2026-09-22",
-      "toolsVerifiedBy": "Attested against src/skills/design-to-code/SKILL.md, Storybook mode Quick Reference (6 tools, 3 toolsets)."
+      "toolsVerifiedOn": "2026-12-21",
+      "toolsVerifiedBy": "https://storybook.js.org/docs/ai/reference/mcp-server plus legacy names from the design-to-code quick reference."
     }
   }
 }

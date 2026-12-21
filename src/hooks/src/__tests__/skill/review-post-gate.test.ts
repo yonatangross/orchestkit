@@ -1575,11 +1575,14 @@ describe('(HOLD 6087117284) script arguments, jq input, unquoted $NAME, link the
   const at = (cmd: string) => denied(reviewPostGate(bash(cmd, tr()), ctx));
   const S = '/test/plugin-root/skills/review-pr/scripts';
   test('must 1: verdict_writeback.py takes only "$CLAUDE_JOB_DIR" or a temp dir', () => {
-    for (const cmd of [`python3 ${S}/verdict_writeback.py ${ROOT}/review`, `python3 ${S}/verdict_writeback.py review`, `python3 ${S}/verdict_writeback.py /Users/me/.claude`, `python3 ${S}/verdict_writeback.py "$HOME"`]) {
-      expect(at(cmd), cmd).toBe(true);
+    // Not ROOT: that is under the checkout, and in a checkout under /tmp it is a temp dir, which the script may use.
+    const project = '/opt/project';
+    const inProject = (cmd: string) => denied(reviewPostGate(bash(cmd, tr(), TOOL, project), ctx));
+    for (const cmd of [`python3 ${S}/verdict_writeback.py ${project}/review`, `python3 ${S}/verdict_writeback.py review`, `python3 ${S}/verdict_writeback.py /Users/me/.claude`, `python3 ${S}/verdict_writeback.py "$HOME"`]) {
+      expect(inProject(cmd), cmd).toBe(true);
     }
     for (const cmd of [`python3 ${S}/verdict_writeback.py "$CLAUDE_JOB_DIR"`, `python3 ${S}/verdict_writeback.py /tmp/review-4668`]) {
-      expect(at(cmd), cmd).toBe(false);
+      expect(inProject(cmd), cmd).toBe(false);
     }
   });
   test('should 4: collect-rules.mjs reads only this repo and the real home', () => {

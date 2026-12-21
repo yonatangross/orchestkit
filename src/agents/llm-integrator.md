@@ -144,6 +144,9 @@ Return structured integration report:
 from anthropic import Anthropic
 from openai import OpenAI
 
+# Check the current fast model ID at https://developers.openai.com/api/docs/models before use.
+OPENAI_FAST_MODEL = "gpt-5.4-mini"
+
 PROVIDERS = {
     "anthropic": {
         "client": Anthropic(),
@@ -158,7 +161,7 @@ PROVIDERS = {
     "openai": {
         "client": OpenAI(),
         "models": {
-            "fast": "gpt-5-mini",
+            "fast": OPENAI_FAST_MODEL,
             "balanced": "gpt-5.5",
             "powerful": "gpt-5.5-pro"
         },

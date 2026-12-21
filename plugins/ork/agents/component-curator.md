@@ -35,6 +35,9 @@ tools:
   - mcp__context7__query-docs
   # storybook-mcp grant (F12).
   # Docs toolset only (design-to-code, Storybook mode, Toolset Selection).
+  - mcp__storybook-mcp__docs-list
+  - mcp__storybook-mcp__docs-show
+  - mcp__storybook-mcp__docs-show-story
   - mcp__storybook-mcp__list-all-documentation
   - mcp__storybook-mcp__get-documentation
   - mcp__storybook-mcp__get-documentation-for-story

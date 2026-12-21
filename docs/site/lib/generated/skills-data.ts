@@ -713,7 +713,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "design-to-code",
     "description": "Turns a Claude Design export (zip or standalone HTML), a mockup or a screenshot into React components that reuse existing ones; ship mode adds tests and a PR. Use when a design should become code, or for Storybook MCP tools.",
     "version": "2.0.0",
-    "sha256": "01b0fb7b8b095d9a47622ce32180e2ce38d3bbe9dd91264637396cd5c933b043",
+    "sha256": "1212c73c1f08b2dcaa38af1665b57003dd94108fe96f0dcf1d22ad3218d5274e",
     "author": "OrchestKit",
     "tags": [
       "design-to-code",
@@ -766,7 +766,14 @@ export const SKILLS: Record<string, SkillMeta> = {
       "mcp__storybook-mcp__get-documentation",
       "mcp__storybook-mcp__get-documentation-for-story",
       "mcp__storybook-mcp__preview-stories",
-      "mcp__storybook-mcp__run-story-tests"
+      "mcp__storybook-mcp__run-story-tests",
+      "mcp__storybook-mcp__docs-list",
+      "mcp__storybook-mcp__docs-show",
+      "mcp__storybook-mcp__docs-show-story",
+      "mcp__storybook-mcp__stories-preview",
+      "mcp__storybook-mcp__stories-changed",
+      "mcp__storybook-mcp__stories-find-by-component",
+      "mcp__storybook-mcp__test-run"
     ],
     "skills": [
       "component-search"

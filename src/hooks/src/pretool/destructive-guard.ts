@@ -19,7 +19,7 @@ import type { HookContext, HookInput, HookResult } from '../types.js';
 import { outputAsk, outputDeny, outputSilentSuccess } from '../lib/common.js';
 import { NOOP_CTX } from '../lib/context.js';
 import { deleteRoots, isDisposableOrInside, pathProbe, resolveTarget, type PathProbe } from '../lib/delete-scope.js';
-import { SHELLS, walkRuns, type Run } from '../lib/shell-runs.js';
+import { canExtend, LIMITS, SHELLS, walkRuns, type Run } from '../lib/shell-runs.js';
 import { LITERAL_DOLLAR, programOf, readCommand, readsScriptFromStdin, shellProgram, type Segment } from '../lib/shell-words.js';
 
 const PROD_ENV = /(?:^|\/)(?:\.env(?:\.[\w-]+)*\.(?:prod|production)(?:\.local)?|(?:prod|production)\.env)$/i;
@@ -202,8 +202,8 @@ function namedIn(text: string): string | null {
 /** What one file system call costs against the walk's work limit: as much as an argument. */
 const ARG_COST_OF_A_CALL = 64;
 
-/** Judges every command the shell tree shows, in the order it runs. */
-function judgeRuns(command: string, scope: Scope): Verdict {
+/** Judges every command the shell tree shows, in the order it runs, in one of the two readings of walkRuns. */
+function judgeRuns(command: string, scope: Scope, extended: boolean): Verdict {
   let denied: Verdict = null;
   let asked: Verdict = null;
   const note = (verdict: Verdict): void => {
@@ -233,7 +233,7 @@ function judgeRuns(command: string, scope: Scope): Verdict {
     leave() {
       Object.assign(walked, outer.pop() ?? { cwd: null, lost: false });
     },
-  });
+  }, LIMITS, extended);
   return denied ?? asked;
 }
 
@@ -248,8 +248,10 @@ export function destructiveGuard(input: HookInput, ctx: HookContext = NOOP_CTX):
     // One cache of resolved paths for both readings: the roots and repeated targets resolve once.
     const probe = pathProbe();
     verdict = judgeCommand(command, { cwd, roots, probe });
-    if (verdict?.decision !== 'deny') {
-      const read = judgeRuns(command, { cwd, roots, probe });
+    // Each reading can only make the verdict stricter: text as written, then with what the extended walk adds.
+    for (const extended of canExtend(command) ? [false, true] : [false]) {
+      if (verdict?.decision === 'deny') break;
+      const read = judgeRuns(command, { cwd, roots, probe }, extended);
       if (read?.decision === 'deny' || verdict === null) verdict = read;
     }
   } else if (input.tool_name === 'Write' || input.tool_name === 'Edit') {

@@ -28,7 +28,7 @@ folder unless a Claude Code version actually loads that directory.
 | Host | Skills | Agents | Hooks | Install | Needs |
 |---|---|---|---|---|---|
 | Claude Code | 35 | 30 | 9 | plugin (CLI) | Claude Code 2.1.350 or newer |
-| Cursor | 35 | 30 | not yet (#4004) | plugin (Settings) |  |
+| Cursor | 35 | 30 | not yet (#4004) | plugin (Customize) |  |
 | Codex | 9 | 4 roles | not yet (#4004) | ork-codex pack |  |
 | Devin | 35 | 30 | 6 of 8 | plugin (git) |  |
 | OpenCode | 8 | none | none | skills.sh |  |
@@ -214,9 +214,9 @@ nothing for it yet.
 Cursor loads Agent Plugins, so it gets the same `ork` plugin Claude Code gets, minus hook
 scripts.
 
-1. Settings, Plugins, add marketplace `yonatangross/orchestkit`.
-2. Enable **ork**.
-3. Open a new chat.
+1. Open **Customize → Plugins → Browse Marketplace → Add Marketplace → Import from GitHub**.
+2. Paste `https://github.com/yonatangross/orchestkit`, choose **User** scope and import.
+3. Install **ork** and open a new chat.
 
 What loads: <Count k="skills" /> skills, <Count k="agents" /> agents, <Count k="commands" /> command wrappers
 generated from the user-invocable skills into `.cursor-plugin/commands/`, and rules under

@@ -1,7 +1,8 @@
 // Scan the generated Claude mirror, including examples and script comments.
 // Literal shell commands, MCP command/args and JS string arrays only. Does not
 // evaluate shell expansion, aliases, computed arguments, escaped strings or
-// args before command. Does not resolve transitives or check project lockfiles.
+// args before command, npm --yes exec or unquoted-key objects.
+// Does not resolve transitives or check project lockfiles.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
@@ -15,8 +16,11 @@ function check(launcher, args) {
   // Python launchers must use the project lock. Extra dependencies escape it.
   if (['uvx', 'pipx run', 'uv tool run'].includes(launcher)) return false;
   if (launcher === 'uv run') {
-    return ['--locked', '--frozen'].includes(args[0]) &&
-      !args.some(a => /^--with(?:-editable|-requirements)?(?:=|$)/.test(a));
+    // Shipped examples use only the lock and optional quiet mode. An unknown
+    // option may consume the next token, so we cannot infer the command boundary.
+    if (args[0] !== '--locked') return false;
+    const command = args[1] === '--quiet' ? args[2] : args[1];
+    return !command?.startsWith('-');
   }
   if (launcher.startsWith('pip')) {
     // Local editable project and requirements files are not bare registry installs.
@@ -27,6 +31,14 @@ function check(launcher, args) {
     return packages.length > 0 && packages.every(a => pythonPin.test(a));
   }
   if (launcher === 'npx' && args[0] === '--no-install') return /^[\w][\w.-]*$/.test(args[1] ?? '');
+  // npm exec parses long package options even after the command name.
+  // Only the separator passes them through to the application.
+  if (launcher === 'npm exec' || launcher === 'npm x') {
+    for (let i = 0; i < args.length && args[i] !== '--'; i++) {
+      if (args[i] === '--package' && !npmPin.test(args[++i])) return false;
+      if (args[i].startsWith('--package=') && !npmPin.test(args[i].slice(10))) return false;
+    }
+  }
   // Explicit package options can repeat. Stop at the executable so flags
   // such as the application's own -p (port) do not become package specs.
   let explicit = false;
@@ -61,7 +73,10 @@ function violations(text) {
   for (const m of commands.replace(/\\\r?\n/g, ' ').matchAll(pattern)) {
     const args = m[2].split(/\s+\d*>|["']\],?/)[0].trim().split(/\s+/).map(a => a.replace(/^['"]|['"]$/g, ''));
     if (m[1] === 'uvx' && /^\d*>/.test(args[0]) && /\bwhich $/.test(m.input.slice(0, m.index))) continue;
-    if (!check(m[1], args)) bad.push(m[0].trim());
+    if (!check(m[1], args)) {
+      const reason = m[1] === 'uv run' ? ' (not checkable, pin or simplify)' : '';
+      bad.push(m[0].trim() + reason);
+    }
   }
   return bad;
 }
@@ -81,6 +96,12 @@ const faults = [
   'uvx tool', 'uvx tool==1.2.3', 'uv run tool', 'pip install requests', 'pip3 install -U foo>=1',
   'pip install good==1.0 bad', 'pip install good==1.0 \\\n bad', 'pnpm dlx tool',
   'npm exec -- tool', 'npm x tool', 'bun x tool', 'uv tool run tool',
+  'uv run --locked --python-preference system -w tool python',
+  'uv run --locked --unknown=value pytest', 'uv run --locked --quiet -qw tool',
+  'uv run --locked -p python3 pytest -qw', 'uv run --frozen pytest',
+  'uv run --locked -qw tool', 'uv run --frozen --project app -qwwheel python',
+  'uv run --locked --color always -qw tool python',
+  'uv run --locked -w tool python', 'npm exec tool@1.2.3 --package bad',
   'uv run --locked --with tool python', 'uv run --frozen --with=tool python',
   'npx -p good@1.2.3 -p bad tool', 'npm exec --package=good@1.2.3 --package bad -- tool',
   'npx -p good@1.2.3 --package=bad tool',
@@ -90,10 +111,13 @@ const faults = [
   '"command": "npx",\n"args": ["-y", "tool"]', 'runCommand("npx", ["tool", "install"])',
 ];
 for (const fault of faults) assert.equal(violations(fault).length, 1, fault);
+assert.deepEqual(violations('npm exec tool@1.2.3 --package=other@2.3.4 -- --package bad'), []);
 assert.deepEqual(violations('npm exec -- tool@1.2.3 && bun x tool@1.2.3'), []);
 assert.deepEqual(violations('npx -p good@1.2.3 --package=@scope/other@4.5.6 tool -p 8080'), []);
 assert.deepEqual(violations("spawn('npx', ['tool@1.2.3'])"), []);
 assert.deepEqual(violations('uv run --locked pytest'), []);
+assert.deepEqual(violations('uv run --locked pytest -w'), []);
+assert.deepEqual(violations('uv run --locked --quiet pytest -qw'), []);
 assert.deepEqual(violations('pip install -r requirements.txt && pip install --require-hashes -r deps.txt'), []);
 assert.deepEqual(violations('npx --no-install jest && npx -y @scope/pkg@1.2.3 | pip install a==1.0 b==2.0'), []);
 console.log(`PASS: ${files.length} shipped files checked, ${faults.length} planted faults rejected`);

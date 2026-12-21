@@ -67,7 +67,7 @@ Measured 2026-09-08 on pi 0.85, Codex CLI and cursor-agent. Details, commands an
 | Host | Skills | Agents | Hooks | Install | Needs |
 |---|---|---|---|---|---|
 | Claude Code | 35 | 30 | 9 | plugin (CLI) | Claude Code 2.1.350 or newer |
-| Cursor | 35 | 30 | not yet (#4004) | plugin (Settings) |  |
+| Cursor | 35 | 30 | not yet (#4004) | plugin (Customize) |  |
 | Codex | 9 | 4 roles | not yet (#4004) | ork-codex pack |  |
 | Devin | 35 | 30 | 6 of 8 | plugin (git) |  |
 | OpenCode | 8 | none | none | skills.sh |  |
@@ -102,7 +102,7 @@ Channels: `ork` is the stable channel, pinned to the latest release. `ork-alpha`
 
 ### Cursor
 
-Settings → Plugins / marketplaces → add `yonatangross/orchestkit` → enable **ork** → **open a new chat**. Same plugin Claude Code installs, not a five-skill fork. See [Install → Cursor](#cursor).
+Open **Customize → Plugins → Browse Marketplace → Add Marketplace → Import from GitHub**. Paste `https://github.com/yonatangross/orchestkit`, choose **User** scope and import. Install **ork** and open a new chat. See [Install → Cursor](#cursor).
 
 ### skills.sh (Cursor, Codex, OpenCode, …)
 
@@ -284,9 +284,9 @@ All skills: `npx skills add yonatangross/orchestkit`. Live install totals stay o
 
 Cursor loads [Agent Plugins](https://agent-plugins.org) and Cursor plugins.
 This repo already ships the Agent Plugins manifest at `plugins/ork/plugin.json`.
-Add the GitHub repo as a Cursor marketplace (Settings → `yonatangross/orchestkit`),
-enable **`ork`**, then **open a new chat**. That is the same plugin Claude Code
-installs, not a five-skill fork.
+Open **Customize → Plugins → Browse Marketplace → Add Marketplace → Import from GitHub**.
+Paste `https://github.com/yonatangross/orchestkit`, choose **User** scope and import.
+Install **ork** and open a new chat.
 
 It also ships rules under the plugin's `rules` key, generated from
 `src/rules/` and `src/shared/rules/`. They are agent-fetched, so a rule costs

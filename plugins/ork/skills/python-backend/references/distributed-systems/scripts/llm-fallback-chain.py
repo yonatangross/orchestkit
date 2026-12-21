@@ -9,9 +9,8 @@ Multi-model fallback implementation with:
 
 Usage:
     chain = LLMFallbackChain(
-        primary=LLMProvider("claude-sonnet-5-5"),
-        fallbacks=[LLMProvider("gpt-5-mini")],
-        cache=semantic_cache,
+        primary=MockLLMProvider(LLMConfig("primary", "claude-sonnet-5-5")),
+        fallbacks=[MockLLMProvider(LLMConfig("fallback", OPENAI_FAST_MODEL))],
     )
 
     response = await chain.complete(prompt)
@@ -24,6 +23,9 @@ from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from enum import Enum
 from typing import Any, TypeVar
+
+# Check the current fast model ID at https://developers.openai.com/api/docs/models before use.
+OPENAI_FAST_MODEL = "gpt-5.4-mini"
 
 # Claude 5-series models reject non-default sampling params (temperature, top_p,
 # top_k) with a 400, so they are dropped per provider call, never chain-wide.
@@ -478,9 +480,9 @@ if __name__ == "__main__":
         fallback = MockLLMProvider(
             LLMConfig(
                 name="fallback",
-                model="gpt-5-mini",
-                cost_per_million_input=0.15,
-                cost_per_million_output=0.60,
+                model=OPENAI_FAST_MODEL,
+                cost_per_million_input=0.75,
+                cost_per_million_output=4.50,
             ),
             fail_rate=0.1,
         )

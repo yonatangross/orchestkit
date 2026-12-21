@@ -36,6 +36,9 @@ tools:
   - mcp__plugin_hq-ext_stitch__list_screens
   - mcp__stitch__get_screen
   - mcp__plugin_hq-ext_stitch__get_screen
+  - mcp__storybook-mcp__docs-list
+  - mcp__storybook-mcp__docs-show
+  - mcp__storybook-mcp__docs-show-story
   - mcp__storybook-mcp__list-all-documentation
   - mcp__storybook-mcp__get-documentation
   - mcp__storybook-mcp__get-documentation-for-story

@@ -108,6 +108,7 @@ export function parseArgs(argv) {
 // never from the dist repo. tests/ci/test-release-dist-sync.mjs fails when a rule
 // matches a path that hooks.json or plugin.json names.
 export const DIST_EXCLUDE = [
+  { re: /^(README\.md|LICENSE)$/, why: 'Cursor listing files. The mirror supplies its own README and LICENSE' },
   { re: /^plugin\.json$/, why: 'Agent Plugins manifest. Claude Code uses .claude-plugin/plugin.json' },
   { re: /^REMOVED\.md$/, why: 'generated migration history for marketplace users. No runtime entry reads it' },
   { re: /^\.cursor-plugin\//, why: "Cursor's manifest and rules; Cursor installs from orchestkit's plugins/ork (.cursor-plugin/marketplace.json)" },
@@ -223,7 +224,7 @@ export function buildEntries({ sourceRef, pluginPath, version, distLicense }) {
   const plugin = parseLsTree(git(['ls-tree', '-r', '-z', pluginTree])).filter((e) => !isDistExcluded(e.path));
   for (const e of plugin) {
     if (e.type !== 'blob') throw new FatalError(`refusing ${e.type} entry ${e.path} (submodules are not copied)`);
-    if (e.path === 'README.md' || e.path === 'LICENSE') {
+    if (/^(README\.md|LICENSE)(\/|$)/i.test(e.path)) {
       throw new FatalError(`${pluginPath}/${e.path} would collide with the dist repo's own ${e.path}`);
     }
   }

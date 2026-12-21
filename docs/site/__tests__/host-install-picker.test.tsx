@@ -115,7 +115,7 @@ describe("HostInstallPicker", () => {
 		});
 		expect(
 			await screen.findByRole("button", {
-				name: /copy yonatangross\/orchestkit to clipboard/i,
+				name: /copy https:\/\/github\.com\/yonatangross\/orchestkit to clipboard/i,
 			}),
 		).toBeTruthy();
 	});
@@ -138,7 +138,7 @@ describe("HostInstallPicker", () => {
 		render(<HostInstallPicker />);
 		expect(
 			await screen.findByRole("button", {
-				name: /copy yonatangross\/orchestkit to clipboard/i,
+				name: /copy https:\/\/github\.com\/yonatangross\/orchestkit to clipboard/i,
 			}),
 		).toBeTruthy();
 		expect(
@@ -386,7 +386,7 @@ describe("HostInstallPicker", () => {
 		search = new URLSearchParams("host=cursor");
 		render(<HostInstallPicker />);
 		const copy = await screen.findByRole("button", {
-			name: /copy yonatangross\/orchestkit to clipboard/i,
+			name: /copy https:\/\/github\.com\/yonatangross\/orchestkit to clipboard/i,
 		});
 		const box = document.querySelector("[data-hero-install]") as HTMLElement;
 		expect(within(box).getByText("Cursor")).toBeTruthy();
@@ -470,7 +470,7 @@ describe("HostInstallPicker", () => {
 		fireEvent.click(await screen.findByRole("button", { name: /^copy claude plugin install ork --marketplace/i }));
 		await screen.findByRole("button", { name: /^copied /i });
 		fireEvent.click(screen.getByRole("link", { name: "Cursor" }));
-		const next = await screen.findByRole("button", { name: /copy yonatangross\/orchestkit to clipboard/i });
+		const next = await screen.findByRole("button", { name: /copy https:\/\/github\.com\/yonatangross\/orchestkit to clipboard/i });
 		expect(next.textContent).toContain("Copy");
 		expect(next.textContent).not.toContain("Copied");
 	});

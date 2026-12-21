@@ -112,6 +112,7 @@ const UI_RESOURCES = [
 const TOOLS = [
 	{
 		name: "orchestkit_docs_search",
+		title: "Search the docs",
 		description:
 			"Search the OrchestKit documentation. Use this first to find the right page for a question. Input: a query string. Returns a ranked list of pages with titles and URLs.",
 		inputSchema: {
@@ -161,6 +162,7 @@ const TOOLS = [
 	},
 	{
 		name: "orchestkit_docs_get",
+		title: "Read a documentation page",
 		description:
 			"Fetch one OrchestKit documentation page as Markdown. Use after orchestkit_docs_search to read a page in full. Input: the page path (e.g. '/docs/getting-started/installation') or the result URL from orchestkit_docs_search. Returns the page Markdown.",
 		inputSchema: {
@@ -205,6 +207,7 @@ const TOOLS = [
 	},
 	{
 		name: "orchestkit_skill_get",
+		title: "View a skill",
 		description:
 			"Show one OrchestKit skill as a card: what it does, which plugin ships it, and the Claude Code install line. Use when a person asks about a skill by name. Input: the skill name, e.g. 'brainstorm'. An unknown name returns a 'no such skill' card with the nearest names.",
 		inputSchema: {
@@ -251,6 +254,7 @@ const TOOLS = [
 	},
 	{
 		name: "orchestkit_install",
+		title: "Show install instructions",
 		description:
 			"Show how to install OrchestKit as a picker: Claude Code, Cursor or Codex, with the exact command for the picked host and a copy button. Use when a person asks how to install or set it up. Input: an optional host (claude, cursor or codex) to preselect.",
 		inputSchema: {
@@ -301,6 +305,7 @@ const TOOLS = [
 	},
 	{
 		name: "orchestkit_host_support",
+		title: "Compare supported hosts",
 		description: `Show what OrchestKit gives on each agent host (${HOST_INSTALLS.map((h) => h.name).join(", ")}): what loads, whether hooks run, and the install command. Use when a person asks whether OrchestKit works in their tool. Input: an optional host id to preselect.`,
 		inputSchema: {
 			type: "object",
@@ -408,13 +413,14 @@ async function dispatch(
 					const ui = "uiResource" in t ? t.uiResource : undefined;
 					return {
 						name: t.name,
+						title: t.title,
 						description: t.description,
 						inputSchema: t.inputSchema,
 						outputSchema: t.outputSchema,
 						// Every tool only reads documentation or generated data, so
 						// agents can call them without user confirmation.
 						annotations: {
-							title: t.name,
+							title: t.title,
 							readOnlyHint: true,
 							destructiveHint: false,
 							idempotentHint: true,

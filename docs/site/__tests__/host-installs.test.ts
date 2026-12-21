@@ -37,7 +37,7 @@ describe("host install commands", () => {
 		const joined = HOST_INSTALLS.flatMap((h) => h.commands).join("\n");
 		expect(joined).not.toMatch(/cursor install/i);
 		expect(joined).not.toMatch(/ork-muse|ork-pi/);
-		expect(HOST_INSTALL_BY_ID.cursor.commands).toEqual(["yonatangross/orchestkit"]);
+		expect(HOST_INSTALL_BY_ID.cursor.commands).toEqual(["https://github.com/yonatangross/orchestkit"]);
 		expect(HOST_INSTALL_BY_ID.cursor.prompt).toBe(false);
 	});
 
@@ -104,7 +104,7 @@ describe("host install commands", () => {
 			SITE.installCommand.split(" && "),
 		);
 		expect(installCommandsForHost("cursor", "backend")).toEqual([
-			"yonatangross/orchestkit",
+			"https://github.com/yonatangross/orchestkit",
 		]);
 		expect(installCommandsForHost("codex", "frontend")).toEqual(
 			HOST_INSTALL_BY_ID.codex.commands,

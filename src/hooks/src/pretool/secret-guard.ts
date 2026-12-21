@@ -19,8 +19,8 @@ import type { HookContext, HookInput, HookResult } from '../types.js';
 import { outputAsk, outputDeny, outputSilentSuccess } from '../lib/common.js';
 import { NOOP_CTX } from '../lib/context.js';
 import { GUARD_SECRET_PATTERNS } from '../lib/secret-patterns.js';
-import { LITERAL_DOLLAR, programOf, readCommand, readsScriptFromStdin, shellProgram, type Segment } from '../lib/shell-words.js';
-import { LIMITS, SHELLS, syntaxOnly, walkRuns, type Limits, type Output, type Run } from '../lib/shell-runs.js';
+import { asWritten, LITERAL_DOLLAR, programOf, readCommand, readings, readsScriptFromStdin, shellProgram, type Segment } from '../lib/shell-words.js';
+import { canExtend, LIMITS, meter, SHELLS, Stop, syntaxOnly, walkRuns, type Limits, type Output, type Run } from '../lib/shell-runs.js';
 import { WRITE_SECRET_PATTERNS } from '../lib/write-secret-patterns.js';
 
 const ASSIGNMENT = /(?:api_key|secret_key|api_secret|access_token|auth_token|private_key)\s*[=:]\s*["'][A-Za-z0-9_\-/.+]{16,}["']/i;
@@ -37,8 +37,6 @@ const knownKey = (text: string): string | null =>
   null;
 
 const PRINTERS = new Set(['cat', 'tee', 'base64', 'xxd', 'od', 'hexdump', 'rev', 'tac']);
-/** A `$` that was single quoted stands in as a NUL; a shell that reads the text expands it. */
-const plain = (text: string): string => text.replaceAll(LITERAL_DOLLAR, '$');
 const SCREEN = new Set(['/dev/stderr', '/dev/stdout', '/dev/tty', '/dev/fd/1', '/dev/fd/2']);
 /** `>&1` and `>&2` copy the terminal's descriptors: still on screen. */
 const SCREEN_FDS = new Set(['1', '2']);
@@ -73,7 +71,7 @@ function judgeCommand(command: string, depth = 0): string | null {
     // A shell fed text on stdin runs it (`sh <<EOF ... EOF`, `sh <<< "..."`), and what it prints is on
     // screen. The body is the one the reader parsed, so a near-miss terminator keeps its rest here.
     if (depth < 2 && SHELLS.has(program) && readsScriptFromStdin(args)) {
-      for (const text of [...seg.heredocBodies, ...seg.hereStrings.map(plain)]) {
+      for (const text of [...seg.heredocBodies, ...seg.hereStrings.map(asWritten)]) {
         const found = judgeCommand(text, depth + 1);
         if (found) return found;
       }
@@ -112,7 +110,7 @@ function onScreen(writes: string[], output: Output): boolean {
 }
 
 /** The secret variable a run prints to the terminal, judged with the same rules as a segment. */
-function judgeRun({ program, args, writes, output }: Run): string | null {
+function judgeRun({ program, args, writes, output, here }: Run): string | null {
   const prints = program === 'echo' || program === 'printf';
   if (prints) {
     const key = knownKey(args.join(' '));
@@ -121,7 +119,8 @@ function judgeRun({ program, args, writes, output }: Run): string | null {
   // On screen: not text in the command, not written to a file here or around it, and every program it
   // goes through on the way (cat, tee, base64 and the like) prints it again. The pipeline is read last:
   // it costs work, and only a run that prints a secret pays it.
-  const printed = prints ? args.flatMap(variablesIn) : program === 'printenv' ? args : [];
+  // A printer such as cat prints the text the shell expands onto its stdin: `cat <<<$NAME`.
+  const printed = prints ? args.flatMap(variablesIn) : program === 'printenv' ? args : PRINTERS.has(program) ? here.flatMap(variablesIn) : [];
   const name = printed.find((v) => SECRET_VAR.test(v));
   return name && onScreen(writes, output) ? printsSecret(name) : null;
 }
@@ -152,18 +151,29 @@ function scriptsIn(words: string[]): string[] {
  * tree refuses too gives up the scripts its words carry. Returns the reason to ask, if any: the tree did not
  * read the text, so even a print found in one of its parts asks rather than denies.
  */
-function judgeRefused(text: string, limits: Limits, depth: number): string | null {
+function judgeRefused(text: string, limits: Limits, depth: number, extended: boolean): string | null {
   const segments = depth < MAX_NEST ? readCommand(text) : null;
   // Nested too deep, or neither reader can read it: an unterminated quote or `$(`, which a shell refuses too.
   // guards.ts denies such a line at the top; nested, it asks.
   if (!segments) return UNREAD;
   const end = limits.now() + limits.deadline;
+  const { charge } = meter(limits);
   for (const [at, seg] of segments.entries()) {
     if (!segmentOnScreen(segments, at)) continue;
     const source = text.slice(seg.start, seg.end);
     const part = segments.length > 1 && source.trim() !== text.trim();
-    for (const script of part ? [source] : scriptsIn(seg.words).map(plain)) {
-      const found = judgeRuns(script, until(limits, end), depth + 1, part);
+    let scripts = part ? [source] : scriptsIn(seg.words).map(asWritten);
+    if (extended && !part) {
+      // A second shell reads the script after this one expanded it: the extended reading judges both forms.
+      try {
+        scripts = scriptsIn(seg.words).flatMap((script) => readings(script, charge));
+      } catch (error) {
+        if (!(error instanceof Stop)) throw error;
+        return UNREAD;
+      }
+    }
+    for (const script of scripts) {
+      const found = judgeRuns(script, until(limits, end), depth + 1, part, extended);
       if (found) return found.reason;
     }
   }
@@ -172,9 +182,10 @@ function judgeRefused(text: string, limits: Limits, depth: number): string | nul
 
 /**
  * Every command the shell tree shows, in the order it runs: the first deny wins, else the first ask.
- * `judgedTop` says the segment reading already judged the top level of `command`.
+ * `judgedTop` says the segment reading already judged the top level of `command`. `extended` picks the reading
+ * of walkRuns.
  */
-export function judgeRuns(command: string, limits: Limits = LIMITS, depth = 0, judgedTop = true): Verdict {
+export function judgeRuns(command: string, limits: Limits = LIMITS, depth = 0, judgedTop = true, extended = false): Verdict {
   const found: { denied?: string | null; asked?: string | null } = {};
   const end = limits.now() + limits.deadline;
   walkRuns(
@@ -186,13 +197,14 @@ export function judgeRuns(command: string, limits: Limits = LIMITS, depth = 0, j
       unreadable(text, output) {
         if (found.denied || !onScreen([], output)) return;
         // Top-level text the segment reading has not judged is judged by it here, then the scripts nested in it.
-        found.asked ??= (judgedTop && text === command ? null : judgeCommand(text)) ?? judgeRefused(text, until(limits, end), depth);
+        found.asked ??= (judgedTop && text === command ? null : judgeCommand(text)) ?? judgeRefused(text, until(limits, end), depth, extended);
       },
       limit: () => (found.asked ??= UNREAD),
       enter() {},
       leave() {},
     },
     limits,
+    extended,
   );
   const { denied, asked } = found;
   if (denied) return { decision: 'deny', reason: denied };
@@ -204,7 +216,12 @@ export function secretGuard(input: HookInput, ctx: HookContext = NOOP_CTX): Hook
   if (tool === 'Bash') {
     const command = input.tool_input.command || '';
     const found = judgeCommand(command);
-    const verdict: Verdict = found ? { decision: 'deny', reason: found } : judgeRuns(command);
+    let verdict: Verdict = found ? { decision: 'deny', reason: found } : judgeRuns(command);
+    // The extended reading can only make the verdict stricter.
+    if (verdict?.decision !== 'deny' && canExtend(command)) {
+      const more = judgeRuns(command, LIMITS, 0, true, true);
+      if (more?.decision === 'deny' || !verdict) verdict = more;
+    }
     if (!verdict) return outputSilentSuccess();
     ctx.log('secret-guard', `${verdict.decision}: ${verdict.reason}`);
     const advice = `${verdict.reason}. Check it exists with \`test -n "$NAME"\` instead.`;
