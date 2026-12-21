@@ -53,7 +53,7 @@ describe('skill guard response contract', () => {
 
   it('supports the previous entry and blocks a mismatched event binding', () => {
     expect(fromBundle(clean)).toEqual({ continue: true, suppressOutput: true });
-    const result = fromBundle(clean + 'export const commandGuardIds = { PreToolUse: "pretool/guards" };');
+    const result = fromBundle(`${clean}export const commandGuardIds = { PreToolUse: "pretool/guards" };`);
     expect(result.hookSpecificOutput.permissionDecision).toBe('deny');
   });
 

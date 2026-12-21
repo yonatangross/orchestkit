@@ -47,8 +47,8 @@ done
 echo "hooks.json"
 HOOKS_JSON="$HOOKS_DIR/hooks.json"
 if jq empty "$HOOKS_JSON"; then ok "valid JSON"; else bad "invalid JSON"; fi
-REGISTERED="$(jq -r '[.hooks[][] | .hooks[] | .args[-1]] | sort | join(" ")' "$HOOKS_JSON")"
-WANT="elicitation/elicitation-guard inject posttool/mcp-output-transform posttool/secret-handler pretool/guards write write write"
+REGISTERED="$(jq -r '[.hooks[][] | .hooks[] | .args[1:] | join(":")] | sort | join(" ")' "$HOOKS_JSON")"
+WANT="elicitation/elicitation-guard inject posttool/mcp-output-transform posttool/secret-handler pretool/guards pretool/guards:PreSkillShellCommand write write write"
 if [[ "$REGISTERED" == "$WANT" ]]; then ok "registers exactly: $WANT"; else bad "registers '$REGISTERED', want '$WANT'"; fi
 
 # The committed bundles are release-owned (#3578) and lag the source between
