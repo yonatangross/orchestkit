@@ -42,7 +42,7 @@
         "@testing-library/react": "^16.3.3",
         "@types/node": "^26.6.11",
         "@types/react": "19.3.3",
-        "@types/web": "0.0.367",
+        "@types/web": "0.0.368",
         "@vitest/coverage-v8": "^5.1.2",
         "eslint": "^10.15.0",
         "jsdom": "^31.0.1",
@@ -460,7 +460,7 @@
 
     "@types/three": ["@types/three@0.185.3", "", { "dependencies": { "@dimforge/rapier3d-compat": "~0.12.0", "@tweenjs/tween.js": "~23.1.3", "@types/stats.js": "*", "@types/webxr": ">=0.5.17", "fflate": "~0.8.2", "meshoptimizer": "~1.1.1" } }, "sha512-8TqTn1+fjPWuJ4mR6Igtg56DCf9b5EeAlwhb5xaa6WlBrsg7SvG0NQbyctGRkHCKwg0uftfCspOEsTXelgktMA=="],
 
-    "@types/web": ["@types/web@0.0.367", "", {}, "sha512-QdJAdjIXc3FFeYbbf1zR0NT5ZDqD7m+ZIXCaV2qM86nb+StTMYsXzcuL0WBfpWYa44Foji+1lAYz96ehncisGw=="],
+    "@types/web": ["@types/web@0.0.368", "", {}, "sha512-002m3+xgOrXeJCuB2oRFRItsf3jem2QqPUv4yinJND8hddcnTa/Kdz5DRRMP4MGvqgywRLMsriM3YdVm2UU/HA=="],
 
     "@types/webxr": ["@types/webxr@0.5.24", "", {}, "sha512-h8fgEd/DpoS9CBrjEQXR+dIDraopAEfu4wYVNY2tEPwk60stPWhvZMf4Foo5FakuQ7HFZoa8WceaWFervK2Ovg=="],
 
