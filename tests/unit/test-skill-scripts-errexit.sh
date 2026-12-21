@@ -450,7 +450,7 @@ class H(http.server.BaseHTTPRequestHandler):
             "/ok": (200, {}, 0), "/moved": (302, {"Location": "/ok"}, 0),
             "/bare302": (302, {}, 0), "/unchanged": (304, {}, 0),
             "/missing": (404, {}, 0), "/broken": (500, {}, 0),
-            "/late": (200, {}, 4), "/retry": (200, {}, 4) if H.tried else (503, {}, 0), "/loop": (302, {"Location": "/loop"}, 0),
+            "/late": (200, {}, 4), "/retry": (200, {}, 4) if H.tried else (503, {}, 0.62), "/loop": (302, {"Location": "/loop"}, 0),
         }[self.path]
         if self.path == "/retry": H.tried = True
         time.sleep(wait)

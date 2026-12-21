@@ -139,7 +139,7 @@ wait_with_curl() {
     if code="$(curl -skL --max-time "$left" -o /dev/null -w '%{http_code}' "$1")" && [[ "$code" == 2?? ]]; then
       return 0
     fi
-    sleep 1
+    if (( SECONDS < deadline )); then sleep 1; fi
   done
   printf 'No 2xx answer from %s\n' "$1" >&2
   return 1
