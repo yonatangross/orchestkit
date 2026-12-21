@@ -18,7 +18,7 @@
   "repository": {},
   "license": "UNLICENSED",
   "dependencies": {
-    "@lottiefiles/react-lottie-player": "^3.5.4",
+    "@lottiefiles/react-lottie-player": "^3.6.0",
     "@react-three/drei": "^10.7.9",
     "@react-three/fiber": "^9.8.2",
     "@remotion/animated-emoji": "4.0.547",
