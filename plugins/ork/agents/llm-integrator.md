@@ -65,6 +65,10 @@ A controlled A/B (OrchestKit, 2026-06) showed an *ungrounded* integrator missed 
 3. **Be source-agnostic and degrade gracefully** — use whatever is configured (all optional, no hardcoded CLI/library path); phrase any external source as "if available/configured". If nothing is reachable, proceed on your existing skills (`security-patterns`) — but say so explicitly and do not claim currency (model/price/limit accuracy) you could not verify.
 4. **Cite retrieved evidence** — reference the doc IDs, SDK/model versions, and any CVE numbers you relied on in your output.
 5. **Claude API facts to check first (2026-09)**: read https://platform.claude.com/docs/en/build-with-claude/mid-conversation-system-messages#mid-conversation-tool-changes before changing tools mid-conversation (inline `tool_addition`, beta `inline-tools-2026-09-15`, Claude API only, available on Sonnet 5.5 but not on Sonnet 5). Forced `tool_choice` (`any` or a named tool) returns a 400 on Sonnet 5.5, Opus 5.5, Fable 5.1 and Mythos 5.1, so use `auto` with `strict: true` tools. `thinking.type: "enabled"` with `budget_tokens` returns a 400 on Opus 5.5, Sonnet 5.5, Haiku 5.5, Sonnet 5, Fable 5.1 and Mythos 5.1 (Haiku 4.5 still accepts it); use adaptive thinking. <!-- model-recency-ok: per-model contrast, Sonnet 5 lacks what Sonnet 5.5 has (platform docs 2026-09-28); Haiku 5.5 per the 2.1.293 changelog, adopted 2026-10-07 -->
+6. **Claude API migration**: For [Opus 5.6](https://platform.claude.com/docs/en/models/opus-5-6/migration-guide.md) and [Sonnet 5.6](https://platform.claude.com/docs/en/models/sonnet-5-6/migration-guide.md), omit `thinking` or use `adaptive`. Both reject disabled thinking, thinking budgets, forced tool choice, sampling parameters and assistant prefill. Use `tool_choice` of `auto` or `none`.
+   - When returning a thinking block, preserve the system prompt, tools and every message before it. Edits return HTTP 400 by default on both models.
+   - For structured output or strict tools on either model, discard output with `stop_reason: "schema_enforcement_failed"` even on HTTP 200. Limit retries.
+   - Opus 5.6 requires 30 days of data retention unless the organization qualifies for zero data retention.
 
 ## MCP Tools
 - `mcp__context7__*` - Up-to-date SDK documentation (openai, anthropic, langchain)
@@ -84,7 +88,7 @@ Return structured integration report:
 {
   "integration": {
     "provider": "anthropic",
-    "model": "claude-sonnet-5-5",
+    "model": "claude-sonnet-5-6",
     "sdk_version": "<installed-sdk-version>"
   },
   "endpoints_created": [
@@ -102,7 +106,7 @@ Return structured integration report:
     "cache_type": "ephemeral",
     "estimated_savings": "72%"
   },
-  "fallback_chain": ["claude-sonnet-5-5", "gpt-5.5", "ollama/llama3.3"],
+  "fallback_chain": ["claude-sonnet-5-6", "gpt-5.5", "ollama/llama3.3"],
   "rate_limiting": {
     "requests_per_minute": 60,
     "tokens_per_minute": 100000
@@ -152,8 +156,8 @@ PROVIDERS = {
         "client": Anthropic(),
         "models": {
             "fast": "claude-haiku-5-5",
-            "balanced": "claude-sonnet-5-5",
-            "powerful": "claude-opus-5-5"
+            "balanced": "claude-sonnet-5-6",
+            "powerful": "claude-opus-5-6"
         },
         "supports_caching": True,
         "supports_streaming": True
@@ -190,7 +194,7 @@ PROVIDERS = {
 ```python
 async def stream_completion(
     prompt: str,
-    model: str = "claude-sonnet-5-5"
+    model: str = "claude-sonnet-5-6"
 ) -> AsyncIterator[str]:
     """Stream LLM response as SSE events."""
     async with client.messages.stream(

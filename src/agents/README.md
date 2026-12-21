@@ -50,7 +50,7 @@ Unsure OR mixed concerns?      → workflow-architect
 | `frontend-ui-developer` | frontend | inherit | medium | Frontend developer: React 19/TypeScript components, optimistic updates, Zod-validated APIs, design system t… |
 | `git-operations-engineer` | git | sonnet | low | Git operations: branch management, rebases, merges, stacked PRs, recovery operations, clean commit history.… |
 | `llm-integrator` | llm | sonnet | medium | LLM integration: OpenAI/Anthropic/Ollama APIs, prompt templates, function calling, streaming, token cost op… |
-| `multimodal-specialist` | llm | sonnet | medium | Vision, audio, image and video generation, and multimodal processing specialist. Integrates Claude Opus 5.5… |
+| `multimodal-specialist` | llm | sonnet | medium | Vision, audio, image and video generation, and multimodal processing specialist. Integrates Claude Opus 5.6… |
 | `workflow-architect` | llm | opus | high | Multi-agent workflow: LangGraph pipelines, supervisor-worker patterns, state/checkpointing, RAG orchestration. |
 | `market-intelligence` | product | sonnet | low | Market research: competitive landscapes, market trends, TAM/SAM/SOM sizing, threat/opportunity analysis. |
 | `product-strategist` | product | inherit | medium | Product strategist: value proposition validation, feature-business alignment, build/buy/partner decisions, … |

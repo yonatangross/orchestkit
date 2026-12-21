@@ -881,7 +881,7 @@ Settings introduced since the 2.1.152 entries above, current to the adoption hea
 `availableModels` (an allowlist of model IDs/aliases) existed earlier, but its enforcement hardened: CC 2.1.172 applies the allowlist to **subagent model overrides, the agent-dispatch picker, and the advisor model**; CC 2.1.176 closes two bypasses — alias picks can **no longer be redirected to a blocked model via `ANTHROPIC_DEFAULT_*_MODEL`** env vars, and `/fast` **refuses to toggle** when it would switch to a model outside the allowlist.
 
 ```json
-{ "availableModels": ["claude-opus-5-5", "claude-sonnet-5", "claude-haiku-4-5"] }
+{ "availableModels": ["claude-opus-5-6", "claude-sonnet-5-6", "claude-haiku-5-5"] }
 ```
 
 **Action for OrchestKit**: ork's `model-cost-advisor` hook is allowlist-aware (PR #2420) — when an agent's pinned tier is excluded it emits a **visible warning** instead of letting CC silently substitute a weaker model (a correctness trap for capability-pinned agents like `security-auditor`). ork agents use bare aliases, so they survive the picker fix; no frontmatter change needed.
@@ -1161,6 +1161,8 @@ tool search are cut at 16,384 characters.
 raise it only for a server whose truncated description was measured to break tool selection.
 
 ### Effort on newly released models (2.1.280)
+
+[Claude Code 2.1.354](https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md#21354) starts Opus 5.6 and Sonnet 5.6 at `medium`. Reapply saved effort and auto-compact settings with `/effort` and `/autocompact`.
 
 An effort level saved before `/effort` became per-model no longer applies to newly released models
 such as Opus 5.5; they start at their own default until a level is picked. Opus 5.5's own default is

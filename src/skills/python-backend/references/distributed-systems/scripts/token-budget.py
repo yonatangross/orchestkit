@@ -9,7 +9,7 @@ Manages LLM context window limits with:
 
 Usage:
     guard = TokenBudgetGuard(
-        model="claude-sonnet-5-5",
+        model="claude-sonnet-5-6",
         context_limit=200000,
     )
 
@@ -196,7 +196,7 @@ class TokenBudgetGuard:
 
     Example:
         guard = TokenBudgetGuard(
-            model="claude-sonnet-5-5",
+            model="claude-sonnet-5-6",
             context_limit=200000,
         )
 
@@ -409,7 +409,9 @@ class TokenBudgetGuard:
         """Estimate cost based on model pricing."""
         # Pricing per 1M tokens: verify at https://platform.claude.com/docs/en/about-claude/pricing before relying on these
         PRICING = {
+            "claude-opus-5-6": {"input": 4.0, "output": 20.0},
             "claude-opus-5-5": {"input": 4.0, "output": 20.0},
+            "claude-sonnet-5-6": {"input": 2.0, "output": 10.0},
             "claude-sonnet-5-5": {"input": 2.0, "output": 10.0},
             "claude-haiku-5-5": {"input": 0.10, "output": 0.50},
             # Older ids kept so historical usage still prices at its own rate.
@@ -455,7 +457,7 @@ class TokenBudgetGuard:
 # Utility function for quick budget check
 def check_budget(
     content: str,
-    model: str = "claude-sonnet-5-5",
+    model: str = "claude-sonnet-5-6",
     context_limit: int = 200000,
 ) -> dict:
     """Quick check if content fits in context."""
@@ -475,7 +477,7 @@ def check_budget(
 if __name__ == "__main__":
     # Create budget guard
     guard = TokenBudgetGuard(
-        model="claude-sonnet-5-5",
+        model="claude-sonnet-5-6",
         context_limit=200000,
         allocation=BudgetAllocation(
             system_prompt=2000,

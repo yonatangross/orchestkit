@@ -1,6 +1,6 @@
 ---
 name: multimodal-specialist
-description: "Vision, audio, image and video generation, and multimodal processing specialist. Integrates Claude Opus 5.5, GPT-5, Gemini 2.5/3, GPT Image 2, Nano Banana Pro, Kling 3.0 and Veo 3.1 for analysis, generation, transcription and multimodal RAG."
+description: "Vision, audio, image and video generation, and multimodal processing specialist. Integrates Claude Opus 5.6, GPT-5, Gemini 2.5/3, GPT Image 2, Nano Banana Pro, Kling 3.0 and Veo 3.1 for analysis, generation, transcription and multimodal RAG."
 model: sonnet
 maxTurns: 30
 effort: medium
@@ -139,8 +139,8 @@ Model lines move fast. Treat the names below as families, and confirm current id
 ### Vision Models
 | Task | Recommended Model |
 |------|-------------------|
-| Highest accuracy | Claude Opus 5.5, current GPT flagship |
-| Cost-efficient Claude vision | Claude Sonnet 5.5 (3× resolution, near-Opus accuracy at Sonnet cost) |
+| Detailed image analysis | Claude Opus 5.6, current GPT flagship |
+| Cost-efficient Claude vision | Claude Sonnet 5.6 |
 | Long documents | Gemini Pro tier (1M-token context) |
 | Cost efficiency | Gemini Flash tier |
 | Real-time + X data | Grok 4 with DeepSearch |

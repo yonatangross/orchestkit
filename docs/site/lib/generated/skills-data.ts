@@ -119,7 +119,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "assess",
     "description": "Rates code, designs or approaches 0-10 across quality dimensions with pros, cons and fixes. Use when evaluating or comparing options. Not for fixing or building (use implement or fix-issue), PR review (use review-pr) or running tests (use verify).",
     "version": "1.10.0",
-    "sha256": "bc5aeb6b5d3f9b1ae708797f5c981017bcf47a145a132c33fe062363aa285dfb",
+    "sha256": "a0a2c393fb2144b3146146335d4a5bc921b63f4b629e06bb56fd73a5b963e286",
     "author": "OrchestKit",
     "tags": [
       "assessment",
@@ -713,7 +713,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "design-to-code",
     "description": "Turns a Claude Design export (zip or standalone HTML), a mockup or a screenshot into React components that reuse existing ones; ship mode adds tests and a PR. Use when a design should become code, or for Storybook MCP tools.",
     "version": "2.0.0",
-    "sha256": "1212c73c1f08b2dcaa38af1665b57003dd94108fe96f0dcf1d22ad3218d5274e",
+    "sha256": "23a9c23beba888079a1faa7844eeeb7b4380494a2320992246e5053a28a18998",
     "author": "OrchestKit",
     "tags": [
       "design-to-code",
@@ -1079,7 +1079,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "fix-issue",
     "description": "Triages and fixes a GitHub issue given its number or URL: root cause and culprit (stack trace, blame), a fix with tests, a linked PR, prevention notes. Use for issue #N or a URL; it stops without one.",
     "version": "2.6.0",
-    "sha256": "1f325a96a5dab6bc059c2fd68a7d04bd88fa10c25335821320f338de1150a766",
+    "sha256": "62d5156c84219a906d436f1e7ffef7a4b269da5869efb90da70e90a444710bb9",
     "author": "OrchestKit",
     "tags": [
       "issue",
@@ -1225,7 +1225,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "implement",
     "description": "Builds a new feature with parallel backend, frontend, test and security agents in worktrees, then verifies. Use when asked to build, add or scaffold a feature, endpoint or component. Not for fixing, reviewing or testing existing code.",
     "version": "2.8.0",
-    "sha256": "683d3e4f803f8cca77a91acfcb5a2a07982851eacca4106a2b79c66c1b0b6d66",
+    "sha256": "da30ba3beb31437d8092805cf173774aef95e9cc24ac7175920fa89a9a9834c3",
     "author": "OrchestKit",
     "tags": [
       "implementation",
@@ -1312,7 +1312,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "memory",
     "description": "Memory in five verbs: remember (store a decision or pattern), search (search, load, history, status), dream (consolidate stale memory files), handoff (add a note to the automatic session handoff) and resume (check that handoff against live state). Use when storing, finding, cleaning up or resuming.",
     "version": "3.0.0",
-    "sha256": "b358aeec9c931b658b613140cdd9175c7859b34b0c0a0b335d76a008144e9ca6",
+    "sha256": "41114cdf3cfe7b281197f6d27a1d0436d1bd30b1b43f37c825a36a9bebae019a",
     "author": "OrchestKit",
     "tags": [
       "memory",
@@ -1473,7 +1473,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "review-pr",
     "description": "Reviews a PR, branch or diff range with parallel agents (quality, security, tests, architecture, performance) and gives an approve or request-changes verdict. Use before merging. Not for design scores (use assess).",
     "version": "1.9.0",
-    "sha256": "2fa984009ef1ba390725a90482d973a896241dadf5b8e59917470acb9e3020b5",
+    "sha256": "94b3622711fcf304c4c00f632e87076ce63ff2b0365edf3425f227bcb6d23023",
     "author": "OrchestKit",
     "tags": [
       "code-review",
@@ -1725,7 +1725,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "verify",
     "description": "Grades work for merge: runs unit, integration and E2E suites plus security and type checks, scores 0-10 with a VERIFIED vs CLAIMED manifest. Use when deciding if work can ship. Not for adding missing tests (use cover).",
     "version": "4.7.0",
-    "sha256": "a4b1ce933ebd1fe95bb63b8559d09c596d510e7238fe9015801e7367532f5347",
+    "sha256": "b2b737fc8ff86b5002faa6da0becc3f9144dc8af779091b6f6ae016e01495bc2",
     "author": "OrchestKit",
     "tags": [
       "verification",
