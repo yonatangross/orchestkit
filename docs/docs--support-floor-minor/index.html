@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Which version does a change get?</title>
+<style>
+:root{color-scheme:light;font:16px/1.55 system-ui,sans-serif;color:#172b32;background:#f8faf8}
+main{max-width:760px;margin:auto;padding:5vw 4vw}h1{font-size:clamp(1.8rem,5vw,2.8rem);line-height:1.1;letter-spacing:-.03em}
+label{display:block;font-weight:600;margin:1.5rem 0 .4rem}select{font:inherit;max-width:100%;padding:.5rem}
+output{display:block;font-size:2rem;font-weight:700;color:#06694e;margin-top:1rem}
+table{border-collapse:collapse;width:100%;margin-top:1rem}th,td{border-top:1px solid #c8d5d6;padding:.6rem;text-align:left}
+</style>
+<main>
+<h1>Which version does a change get?</h1>
+<p>A higher minimum Claude Code version now ships in a minor release, and the release notes name the new minimum. Before, OrchestKit promised a major version for it.</p>
+<label for="change">Pick a change</label>
+<select id="change">
+<option value="Minor|Before: major. If your Claude Code is older than the new minimum, you lose support until you update it.">Higher minimum Claude Code version</option>
+<option value="Major|Muscle memory and scripts break.">Remove or rename a skill you can call</option>
+<option value="Major|Work that was allowed can start to be denied.">Change a hook from advisory to blocking</option>
+<option value="Minor|It only adds something.">Add a skill, agent, hook or rule</option>
+<option value="Patch|Nothing you use changes shape.">Bug fix, docs or dependency update</option>
+</select>
+<output id="bump" for="change"></output><p id="why"></p>
+<h2>Minimum Claude Code version by release</h2>
+<table><tr><th>OrchestKit</th><th>Minimum</th></tr>
+<tr><td>12.0.0</td><td>2.1.336</td></tr><tr><td>12.1.0</td><td>2.1.345</td></tr><tr><td>12.2.0</td><td>2.1.350</td></tr></table>
+<p>The full contract is in <a href="https://github.com/yonatangross/orchestkit/blob/main/STABILITY.md">STABILITY.md</a>.</p>
+</main>
+<script>
+const change = document.getElementById('change');
+function show() {
+  const [bump, why] = change.value.split('|');
+  document.getElementById('bump').textContent = bump;
+  document.getElementById('why').textContent = why;
+}
+change.addEventListener('change', show);
+show();
+</script>
+</html>

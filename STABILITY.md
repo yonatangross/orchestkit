@@ -13,35 +13,39 @@ changing anything themselves.
 
 | Change | Bump | Why |
 |---|---|---|
-| **Raising the Claude Code support floor** | **MAJOR** | Users between the old and new floor lose support. See below. |
 | Removing or renaming a user-invocable skill (`/ork:<name>`) | MAJOR | Muscle memory and scripts break. |
 | Removing an agent, or removing a tool from an agent's grants | MAJOR | Delegation that worked stops working. |
 | Deleting a subsystem (v8.0.0 removed `monitors/`) | MAJOR | No replacement in the same release. |
 | Changing what a model alias resolves to | MAJOR | Silently changes which model runs and what it costs. |
 | Changing a hook from advisory to blocking | MAJOR | Previously-allowed work starts getting denied. |
+| Raising the Claude Code support floor | MINOR | The one exception: it needs a newer Claude Code. See below. |
 | Adding a skill, agent, hook, or rule | MINOR | Additive. |
 | Adopting a new CC feature without moving the floor | MINOR | Additive. |
 | Bug fix, doc change, dependency bump, telemetry | PATCH | No surface change. |
 
-## The Claude Code support floor is a breaking change
+## The Claude Code support floor
 
-This is the rule most easily got wrong, so it is stated explicitly.
+A higher support floor ships in a **minor** release. This is a deliberate exception to the rule
+above: if your Claude Code is older than the new floor, you lose support until you update it.
+
+The floor follows Claude Code, which ships often, so it rises often. A major version for every
+raise would hide the changes that break your own work. Instead, the release notes name the new
+minimum version.
 
 The floor lives in `shared/cc-support.json` (`supported_floor`) and is stamped into every
-derived declaration by `scripts/stamp-cc-support.mjs`. Raising it strands every user between the
-old floor and the new one: the SessionStart version check warns them, and all skill
-`compatibility:` floors move, which `tests/manifests/test-cc-version-floor.sh` enforces.
+derived declaration by `scripts/stamp-cc-support.mjs`, including every skill's `compatibility:`
+line. `tests/manifests/test-cc-version-floor.sh` fails when one of them drifts. Nothing warns you
+at the start of a session, so check the release notes or run `claude --version`.
 
-**Therefore a floor bump must be committed as `feat(cc)!:` with a `BREAKING CHANGE:` footer, and
-must cut a MAJOR.**
+For maintainers: land a floor raise as `feat(cc): raise the Claude Code support floor to <version>`,
+also when the automatic pull request suggests a `chore(cc):` title. That gives the minor bump and
+lists the new minimum under Features, the first section of the release notes.
 
-Historically it did not. Floor bumps shipped as plain `feat:` and released as minors, which
-understated the impact for anyone on an older CC. A 2026-06-22 versioning review named this
-"the one real SemVer lie" in the project and recommended the fix; it is adopted here, starting
-with the 2.1.206 to 2.1.220 bump.
+This rule applies from 12.2.0. Until then this page promised a major version for every raise, and
+some raises shipped as minors anyway, most recently in 12.1.0.
 
-Advancing `latest_known` **without** moving the floor is not breaking. That only widens the range
-of releases whose features have been triaged, and it is how most CC adoption cycles land.
+Advancing `latest_known` **without** moving the floor needs no version of its own. It only widens
+the range of releases whose features have been triaged, and it is how most CC adoption cycles land.
 
 ## Support window
 

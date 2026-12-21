@@ -1,0 +1,8 @@
+{
+  "slug": "support-floor-minor",
+  "source": "docs/docs--support-floor-minor/index.html",
+  "title": "Which version does a change get?",
+  "description": "Pick a change and see whether OrchestKit ships it as a major, minor or patch release. A higher minimum Claude Code version now ships as a minor release.",
+  "tags": ["versioning", "stability", "releases"],
+  "date": "2026-12-21"
+}

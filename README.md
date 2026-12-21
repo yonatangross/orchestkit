@@ -567,7 +567,7 @@ Run `/ork:doctor` to diagnose.
 
 Requires **≥2.1.350** (supported floor; Opus 5 as the default Opus, Opus 5.5 from 2.1.280, `xhigh` effort, dynamic workflows, `sandbox.network.strictAllowlist`, native binary, hardened `Bash(rm:*)`/`Bash(find:*)` rules). Check with `claude --version`.
 
-Raising this floor is a breaking change and ships as a major release. See [STABILITY.md](STABILITY.md) for the full contract, and `shared/cc-support.json` for the authoritative window.
+Claude Code ships often, so this floor rises often. A higher floor ships in a minor release, and the release notes name the new minimum. See [STABILITY.md](STABILITY.md) for the full contract, and `shared/cc-support.json` for the authoritative window.
 </details>
 
 <details>
