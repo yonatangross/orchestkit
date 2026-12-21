@@ -19,6 +19,13 @@ function elicitationGuardFailClosed(input: HookInput, ctx: HookContext = NOOP_CT
   }
 }
 
+// Both registrations use the same bundle entry, including on the previous
+// release. The runner sets the event from argv and enforces its output contract.
+export const commandGuardIds = {
+  PreToolUse: 'pretool/guards',
+  PreSkillShellCommand: 'pretool/guards',
+} as const;
+
 export const hooks: Record<string, HookFn> = {
   'pretool/guards': guards,
   'elicitation/elicitation-guard': elicitationGuardFailClosed,

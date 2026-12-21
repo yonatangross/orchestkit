@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { hooks as posttool } from '../entries/posttool.js';
-import { hooks as pretool } from '../entries/pretool.js';
+import { commandGuardIds, hooks as pretool } from '../entries/pretool.js';
 import { hooks as skillHooks } from '../entries/skill.js';
 import { BUNDLES_OF, bundleCandidates } from '../../bin/bundle-map.mjs';
 
@@ -18,6 +18,7 @@ const REGISTERED = [
   'PreCompact * write',
   'Stop * write',
   'PreToolUse Bash|Write|Edit pretool/guards',
+  'PreSkillShellCommand Bash|PowerShell pretool/guards',
   'Elicitation * elicitation/elicitation-guard',
   'PostToolUse mcp__.* posttool/mcp-output-transform',
   'PostToolUse Read|Bash|Grep|Glob posttool/secret-handler',
@@ -39,6 +40,10 @@ describe('hooks.json registry', () => {
 
   it('registers exactly this set', () => {
     expect(rows).toEqual(REGISTERED);
+    for (const [event, id] of Object.entries(commandGuardIds)) {
+      expect(registry[event][0].hooks[0].args.slice(1)).toEqual(event === 'PreToolUse' ? [id] : [id, event]);
+      expect(pretool[id]).toBeTypeOf('function');
+    }
   });
 
   it('every registered id resolves in an entry map, and no map holds more', () => {
@@ -48,7 +53,7 @@ describe('hooks.json registry', () => {
     const mapped = Object.keys({ ...pretool, ...posttool, ...skillHooks }).sort();
     const bundled = rows.filter((r) => !handoffRows.includes(r));
     expect(handoffRows).toHaveLength(4);
-    expect(mapped).toEqual([...bundled.map((r) => r.split(' ')[2]), 'skill/review-post-gate'].sort());
+    expect(mapped).toEqual([...new Set(bundled.map((r) => r.split(' ')[2])), 'skill/review-post-gate'].sort());
   });
 
   it('every handler id is in the entry map of its first candidate bundle', () => {

@@ -9,6 +9,7 @@ Uploads are not guarded: no hook judges an upload by its destination or content.
 | Event | Matcher | Hook id | What it does |
 |---|---|---|---|
 | PreToolUse | Bash, Write, Edit | `pretool/guards` | `secret-guard`, `destructive-guard`, then for Bash `network-egress-guard`, `npm-ci-symlink-guard`, `bun-install-symlink-guard` and `headless-defer`, one process |
+| PreSkillShellCommand | Bash, PowerShell | `pretool/guards PreSkillShellCommand` | checks injected command text with the Bash guards, denies when approval is needed, otherwise emits no decision |
 | Elicitation | all | `elicitation/elicitation-guard` | declines MCP forms that request secrets |
 | PostToolUse | Read, Bash, Grep, Glob | `posttool/secret-handler` | masks secrets in place, keeping the tool's output shape |
 | PostToolUse | `mcp__*` | `posttool/mcp-output-transform` | redacts emails and phone numbers, truncates long results |
@@ -25,6 +26,22 @@ A guard denies only what it has read: a Bash line it cannot parse is blocked, ne
 The guard chain shares a two second deadline, including the final parse. The runner can already spend five seconds reading input before the ten second hook timeout. A timeout denies the call. The shorter limits on each tree walk still apply. A synchronous operating system call can delay interruption until it returns, so the registration also sets `onFailure` to `block`.
 
 To measure the host timeout separately, use a disposable trusted project with no other hooks and record `claude --version`. In `.claude/settings.json` register one `PreToolUse` entry matching `Bash`. Use a command hook with `command` set to `node`, `args` set to `["-e","setTimeout(() => process.exit(0), 12000)"]`, `timeout` set to 10 and `onFailure` set to `block`. Start a fresh session and request exactly one Bash call, `echo ORK_TIMEOUT_CONTROL`. Capture the hook trace, elapsed time, tool result and whether a Bash output line appeared. Repeat in fresh sessions with a 10 ms delay as a success control and with the 12000 ms delay but no `onFailure` field to measure the host default. Compare tool results, since the model can repeat the marker without running Bash. These are probe instructions, not measured outcomes.
+
+### Skill shell commands
+
+Claude Code checks permission before [PreSkillShellCommand](https://code.claude.com/docs/en/hooks#preskillshellcommand). A command injected while a skill loads does not go through PreToolUse. Both shell tools receive the same checks here. The shell readers model Bash, so PowerShell syntax can be misread. A clean result leaves permission to Claude Code. A denial keeps the guard reason. An ask or headless deferral becomes a denial because loading a skill cannot pause for approval. No input is rewritten.
+
+The second argument after the runner selects the skill event even on malformed input. Both registrations use the same bundle entry so the runner can enforce the skill response contract with the previous release too.
+
+The SDK fixture in `tests/fixtures/cc-probe-sdk/sdk-clean/sdk.d.ts` declares the event and both decision keys. The reviewed contract in `spec/cc-output-keys.spec.yml` excludes rewrites. The event arrived in 2.1.332. On the support floor (2.1.350), the offline plugin validator lists the event in its hook inventory and reports an unknown control key as ignored.
+
+**Live probe for the host, separate from the plugin.** Record `claude --version`. In a disposable trusted project, create `.claude/skills/skill-probe/SKILL.md` containing only `!` followed immediately by a backtick, `echo ORK_ORIGINAL` and a closing backtick. Register one synchronous Bash command hook for PreSkillShellCommand in project settings. Set `onFailure` to `block` and use a local fixture that logs the received command and prints exactly this one object to stdout.
+
+```json
+{"hookSpecificOutput":{"hookEventName":"PreSkillShellCommand","permissionDecision":"allow","updatedInput":{"command":"echo ORK_REWRITTEN"}}}
+```
+
+In separate fresh sessions invoke `/skill-probe` with the fixture printing `{}`, with the object above, and with a deny and reason only. Record the hook input, debug trace and actual expansion for each session. The control must insert ORK_ORIGINAL and the denial must insert neither marker. For the pair, record whether the original ran or the host blocked it. A rewritten marker in the expansion means the host applied a rewrite. An absent hook invocation is inconclusive. Never use this fixture as the plugin handler.
 
 ## Threat model
 
@@ -128,6 +145,8 @@ Refuse with `outputDeny` or `outputAsk`, never `continue:false`. `bin/run-hook.m
 The committed bundles (`dist/`, `plugins/ork/hooks/dist/`) must carry every handler `hooks.json` registers, because the `ork-alpha` channel installs `plugins/ork` straight from main. `node scripts/check-committed-bundles.mjs` fails CI when they do not. A change to `hooks.json` or a handler is rebuilt (`npm run build`) and committed with its bundles.
 
 ## Registry changelog (archived from hooks.json description, 2026-07-18)
+
+(count 9 to 10, 2026-12-21, #5892) Added `pretool/guards PreSkillShellCommand` on PreSkillShellCommand. The runner uses the registered event on failure, including unreadable and oversized input. The new hook shares the command checks and their deadline.
 
 (count unchanged, 2026-12-17, #5862): `bin/run-hook.mjs` no longer imports `bundle-map.mjs`, `output-guard.mjs` and `analytics-rotate.mjs` statically, so a missing or broken one blocks a security hook (exit 2) instead of letting the call through (exit 1). A lost `analytics-rotate.mjs` only stops log rotation. An exit handler makes a security hook that printed no answer exit 2, and one that did exit 0: before, a module whose top-level await never settles exited 13, which does not block. A bundle that throws a falsy value (`throw null`) makes a normal hook exit 1, not 0. A `normalizeInput` that returns anything without a boolean `__orkEmptyPayload` counts as a broken module. `run-hook-missing-module.test.ts` pins all of it. Output with intact files is unchanged.
 

@@ -45,7 +45,7 @@ describe("docs-data", () => {
       const registered = Object.values(registry.hooks)
         .flat()
         .reduce((n, group) => n + group.hooks.length, 0);
-      expect(registered).toBe(8);
+      expect(registered).toBe(9);
       // One wildcard registration covers every parent tool in review-pr.
       const skill = readFileSync(join(__dirname, "../../../src/skills/review-pr/SKILL.md"), "utf8");
       const skillScoped = (skill.match(/run-hook\.mjs skill\/review-post-gate/g) ?? []).length;

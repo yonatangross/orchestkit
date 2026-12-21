@@ -461,6 +461,10 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "title": "PreCompact",
       "inbound": 3
     },
+    "/docs/reference/hooks/pre-skill-shell-command": {
+      "title": "PreSkillShellCommand",
+      "inbound": 3
+    },
     "/docs/reference/hooks/pre-tool-use": {
       "title": "PreToolUse",
       "inbound": 3
@@ -1450,6 +1454,7 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "/docs/reference/hooks/elicitation",
       "/docs/reference/hooks/post-tool-use",
       "/docs/reference/hooks/pre-compact",
+      "/docs/reference/hooks/pre-skill-shell-command",
       "/docs/reference/hooks/pre-tool-use",
       "/docs/reference/hooks/session-end",
       "/docs/reference/hooks/session-start",
@@ -1457,7 +1462,7 @@ export const RELATED_GRAPH: RelatedGraphData = {
     ],
     "/docs/reference/hooks/elicitation": [
       "/docs/reference/hooks/post-tool-use",
-      "/docs/reference/hooks/pre-tool-use"
+      "/docs/reference/hooks/pre-skill-shell-command"
     ],
     "/docs/reference/hooks/post-tool-use": [
       "/docs/reference/hooks/elicitation"
@@ -1466,8 +1471,12 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "/docs/reference/hooks/session-end",
       "/docs/reference/hooks/stop"
     ],
-    "/docs/reference/hooks/pre-tool-use": [
+    "/docs/reference/hooks/pre-skill-shell-command": [
       "/docs/reference/hooks/elicitation",
+      "/docs/reference/hooks/pre-tool-use"
+    ],
+    "/docs/reference/hooks/pre-tool-use": [
+      "/docs/reference/hooks/pre-skill-shell-command",
       "/docs/reference/hooks/stop"
     ],
     "/docs/reference/hooks/session-end": [

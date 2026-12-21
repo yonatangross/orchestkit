@@ -20,6 +20,7 @@ function handlerFor(event: string, hook: string): Handler | undefined {
 describe('hooks.json security handlers block on failure', () => {
   it.each([
     ['PreToolUse', 'pretool/guards'],
+    ['PreSkillShellCommand', 'pretool/guards'],
     ['Elicitation', 'elicitation/elicitation-guard'],
   ])('%s handler %s sets onFailure block', (event, hook) => {
     const h = handlerFor(event, hook);

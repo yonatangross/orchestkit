@@ -3,7 +3,7 @@
 
 <img src="docs/banner.png" alt="OrchestKit - Stop explaining your stack. Start shipping." width="100%" />
 
-**<!--ork:skills-->35<!--/ork--> skills · <!--ork:agents-->30<!--/ork--> agents · <!--ork:hooks-->9<!--/ork--> hooks**
+**<!--ork:skills-->35<!--/ork--> skills · <!--ork:agents-->30<!--/ork--> agents · <!--ork:hooks-->10<!--/ork--> hooks**
 
 [![Claude Code](https://img.shields.io/badge/Claude_Code-≥2.1.350-7C3AED?style=for-the-badge&logo=anthropic)](https://claude.ai/claude-code)
 [![License](https://img.shields.io/badge/License-MIT-yellow?style=for-the-badge)](./LICENSE)
@@ -66,10 +66,10 @@ Measured 2026-09-08 on pi 0.85, Codex CLI and cursor-agent. Details, commands an
 
 | Host | Skills | Agents | Hooks | Install | Needs |
 |---|---|---|---|---|---|
-| Claude Code | 35 | 30 | 9 | plugin (CLI) | Claude Code 2.1.350 or newer |
+| Claude Code | 35 | 30 | 10 | plugin (CLI) | Claude Code 2.1.350 or newer |
 | Cursor | 35 | 30 | not yet (#4004) | plugin (Customize) |  |
 | Codex | 9 | 4 roles | not yet (#4004) | ork-codex pack |  |
-| Devin | 35 | 30 | 6 of 8 | plugin (git) |  |
+| Devin | 35 | 30 | 6 of 9 | plugin (git) |  |
 | OpenCode | 8 | none | none | skills.sh |  |
 | Muse Code | 35 | none | none | plugin (muse) |  |
 | Pi | 35 | ? | not yet (#4004) | pi manifest |  |
@@ -138,7 +138,7 @@ OrchestKit gives Claude **persistent knowledge** of production patterns that wor
 |-----------|---------|
 | **<!--ork:skills-->35<!--/ork--> Skills** | Workflows, FastAPI, React 19, testing, security, database design, loaded on-demand with zero overhead |
 | **<!--ork:agents-->30<!--/ork--> Agents** | Specialized personas (backend-architect, frontend-dev, security-auditor) — route tasks to the right expert |
-| **<!--ork:hooks-->9<!--/ork--> Hooks** | Harm prevention only: secrets, destructive commands, fetched code, output redaction. No nudges, no injected context |
+| **<!--ork:hooks-->10<!--/ork--> Hooks** | Harm prevention only: secrets, destructive commands, fetched code, output redaction. No nudges, no injected context |
 
 **Mods:** three optional Claude Code mods (secrets-veil, memory-lens, prompt-enhancer) install separately from the same marketplace. [Read about mods](https://orchestkit.dev/docs/getting-started/claude-code/mods).
 
@@ -212,11 +212,9 @@ Skills install as files on your disk, but **don't hand-edit the installed copy**
 
 ## What OrchestKit observes
 
-OrchestKit registers <!--ork:hooks-->9<!--/ork--> hooks, all harm prevention: one process runs the
-checks that can refuse a Bash, Write or Edit call, one guards MCP forms that ask for secrets, one is the
-review-pr post gate, and two rewrite output. Nothing runs at session start, on your prompts or when a
-session stops, and no hook adds text to your conversation unless it is refusing
-or holding an action.
+OrchestKit registers <!--ork:hooks-->10<!--/ork--> hooks. The command guards check Bash, Write and Edit calls.
+They also check shell commands injected while a skill loads. A command that needs approval is blocked
+during loading. Other hooks guard MCP forms and review actions, redact output and manage session handoff.
 A command a guard cannot read (an unbalanced quote) is blocked. A guard that cannot run (a missing or broken hook bundle) blocks the call. These are a backstop for mistakes, not a sandbox: a determined command can get past them.
 
 | Hook | When it runs | What it does |
@@ -473,7 +471,7 @@ which neither
 path surfaces through `devin plugins info`. That subpath is what this repo's own
 `.claude-plugin/marketplace.json` already points Claude Code at.
 
-OrchestKit's plugin hooks work under Claude Code only today; none of the <!--ork:hooks-->9<!--/ork-->
+OrchestKit's plugin hooks work under Claude Code only today; none of the <!--ork:hooks-->10<!--/ork-->
 fire under Devin. Two reasons. Location: OrchestKit ships hooks at
 `plugins/ork/hooks/hooks.json`, while Devin's own plugin format reads a bare
 `hooks.json` at the plugin root instead. Shape and tool names: OrchestKit's
@@ -521,7 +519,7 @@ as the workspace and needs no flag.
 
 Two honest gaps. `npx skills add -g` lands in `~/.agents/skills`, which agy
 does not read; user scope lives at `~/.gemini/config/skills` (or
-`~/.gemini/skills`). And none of ork's <!--ork:hooks-->9<!--/ork--> hooks port: agy's `hooks.json` uses
+`~/.gemini/skills`). And none of ork's <!--ork:hooks-->10<!--/ork--> hooks port: agy's `hooks.json` uses
 its own event names and payload shape, and `agy plugin validate plugins/ork`
 reports hooks skipped because ork keeps them at `hooks/hooks.json`, not the
 plugin-root `hooks.json` agy looks for.

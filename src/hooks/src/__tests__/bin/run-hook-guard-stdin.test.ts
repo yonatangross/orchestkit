@@ -8,6 +8,7 @@ import { EGRESS_DENY_CASES } from '../fixtures/egress-deny-commands.js';
 const runner = join(__dirname, '../../../../../tests/hooks/run-hook-with-dist.mjs');
 const probe = join(__dirname, 'guard-stdin-probe.mjs');
 const guard = 'pretool/guards';
+const skillShell = 'PreSkillShellCommand';
 const gate = 'skill/review-post-gate';
 const elicitation = 'elicitation/elicitation-guard';
 const bash = (command: string) => JSON.stringify({
@@ -40,7 +41,7 @@ async function run(hook: string, input: string, mode: Mode = 'pipe', delay = 0) 
   if (fromFile) writeFileSync(file, input);
   const fd = fromFile ? openSync(file, 'r') : undefined;
   const instrument = mode === 'deadline' || mode.endsWith('-error') || delay > 0;
-  const args = instrument ? [probe, hook, delay > 0 ? 'ready' : mode] : [runner, hook];
+  const args = hook === skillShell ? [runner, guard, skillShell] : instrument ? [probe, hook, delay > 0 ? 'ready' : mode] : [runner, hook];
   const child = spawn(process.execPath, args, {
     cwd: home, timeout: 8000,
     env: {
@@ -85,9 +86,30 @@ function block(hook: string, why: string) {
   const reason = expect.stringContaining(why);
   return hook === elicitation ? { continue: true, decision: 'block', reason } : {
     continue: true,
-    hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: reason },
+    hookSpecificOutput: { hookEventName: hook === skillShell ? 'PreSkillShellCommand' : 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: reason },
   };
 }
+
+describe('injected skill commands (#5892)', () => {
+  const payload = (command: string, tool = 'Bash') => JSON.stringify({
+    hook_event_name: 'PreSkillShellCommand', tool_name: tool, tool_input: { command },
+  });
+
+  it.each(['Bash', 'PowerShell'])('emits only a reasoned denial or silence for %s', async tool => {
+    expect((await run(skillShell, payload(EGRESS_DENY_CASES[0].command, tool))).out).toEqual(block(skillShell, 'Blocked remote-code-execution'));
+    expect((await run(skillShell, payload('echo ok', tool))).out).toEqual(silent);
+  });
+
+  it('denies a command needing approval without rewriting it', async () => {
+    expect((await run(skillShell, payload('echo x > .env.prod'))).out).toEqual(block(skillShell, 'approval'));
+  });
+
+  it('uses the registered event even on malformed or mislabelled input', async () => {
+    for (const data of ['{', '{}', denied, payload('x'.repeat(525_000)), payload('echo ok', 'Read')]) {
+      expect((await run(skillShell, data)).out).toEqual(block(skillShell, ''));
+    }
+  });
+});
 
 describe('a security hook waits for complete stdin', () => {
   const delays = [0, 50, 300, 1000];

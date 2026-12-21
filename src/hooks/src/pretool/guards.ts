@@ -1,5 +1,5 @@
 /**
- * The one PreToolUse process: every harm-prevention check for Bash, Write and Edit.
+ * Checks Bash, Write and Edit before tool use and injected shell commands while a skill loads.
  * Order: secret guard, destructive guard, network egress guard, the npm and
  * bun symlink guards, headless deferral. A deny wins over a defer, a defer over an ask.
  * A guard that throws blocks the call (it could not decide). A Bash call without

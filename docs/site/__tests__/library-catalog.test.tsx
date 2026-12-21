@@ -89,12 +89,13 @@ describe("LibraryCatalog (server component)", () => {
       (el) => el.textContent ?? "",
     );
     const hookItems = LIBRARY_ITEMS.filter((item) => item.kind === "hook");
-    expect(hookItems).toHaveLength(8);
+    expect(hookItems).toHaveLength(9);
     const expected = hookItems
       .filter((item) => item.matcher && item.matcher !== "*")
       .map((item) => `${item.name} · ${item.matcher}`)
       .sort();
     expect(expected).toEqual([
+      "guards · Bash|PowerShell",
       "guards · Bash|Write|Edit",
       "mcp-output-transform · mcp__.*",
       "secret-handler · Read|Bash|Grep|Glob",

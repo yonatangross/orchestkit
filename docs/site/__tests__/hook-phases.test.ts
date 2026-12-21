@@ -23,6 +23,7 @@ describe("hook phases", () => {
       "elicitation",
       "post-tool-use",
       "pre-compact",
+      "pre-skill-shell-command",
       "pre-tool-use",
       "session-end",
       "session-start",
