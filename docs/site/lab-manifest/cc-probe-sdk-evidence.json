@@ -1,0 +1,8 @@
+{
+  "slug": "cc-probe-sdk-evidence",
+  "source": "docs/feat--cc-probe-sdk-evidence/index.html",
+  "title": "Where does the probe read the contract now?",
+  "description": "Inspect the SDK and pricing page sources, and how each settled SDK difference is recorded.",
+  "tags": ["hooks", "ci", "testing"],
+  "date": "2026-12-19"
+}

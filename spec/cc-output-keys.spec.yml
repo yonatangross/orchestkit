@@ -353,7 +353,8 @@ keys:
       command, which isn't supported here)" in the debug log; the command did
       not run and the rewritten marker never appeared. Claude Code turns the
       key into a deny and never applies it. Do not add the pair: a hook that
-      means to block should say deny.
+      means to block should say deny. Recorded in
+      key_events_reviewed_exclusions below.
 
   updatedToolOutput:
     events: [PostToolUse, PostToolUseFailure]
@@ -402,6 +403,21 @@ key_events_reviewed_exceptions:
       Code replaces a failed tool's output even though the Agent SDK types
       omit the key for this event.
     source: "hook contract SDK diff probe 3, CC 2.1.353, 2026-12-19"
+
+# Mirror KEY_EVENTS_REVIEWED_EXCLUSIONS in the generated module (enforced by
+# src/hooks/src/__tests__/hook-contract-sdk-diffs.test.ts). The opposite of
+# key_events_reviewed_exceptions: a (key, event) pair the Agent SDK types
+# declare and KEY_EVENTS deliberately leaves out, because a live run showed
+# the key does not do what its type suggests. The SDK check reports a listed
+# pair as reviewed, still fails on an unlisted one, and fails when a pair here
+# is also in the key's events list: an exclusion never hides a listed pair.
+# Each entry needs key, event, reason and evidence from a live run. Do not add
+# a pair just to turn the check green.
+key_events_reviewed_exclusions:
+  - key: updatedInput
+    event: PreSkillShellCommand
+    reason: "Claude Code never applies it; a hook that means to block should return permissionDecision deny."
+    evidence: "live probe 2026-12-20, CC 2.1.353: updatedInput is turned into a deny and never applied"
 
 # Top-level envelope keys, outside hookSpecificOutput. CC enumerates these in
 # one place, so they are not per-event.
