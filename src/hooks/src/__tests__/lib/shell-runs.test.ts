@@ -154,12 +154,23 @@ describe('walkRuns has hard limits', () => {
     }
   });
 
+  it('checks CPU spent in the last unreadable callback before returning a completed walk', () => {
+    let clock = 0;
+    const sink = { ...quiet, unreadable() { clock += LIMITS.deadline + 1; } };
+    const result = walkRuns("echo $'\\q'", sink, { ...LIMITS, now: () => clock });
+    expect(clock).toBeGreaterThan(0);
+    expect(result.complete).toBe(false);
+  });
+
   it('stops at the deadline, read from the clock it is given', () => {
     let clock = 0;
-    const now = (): number => (clock += 50);
-    expect(walkRuns('a; b; c; d; e; f; g; h', quiet, { ...LIMITS, now }).complete).toBe(false);
+    // Charge each run, so checking the clock an extra time costs nothing.
+    const now = () => clock;
+    const measured: Sink = { ...quiet, run() { clock += 100; } };
+    expect(walkRuns('a; b; c; d; e; f; g; h', measured, { ...LIMITS, now }).complete).toBe(false);
+    expect(clock).toBe(LIMITS.deadline);
     clock = 0;
-    expect(walkRuns('a', quiet, { ...LIMITS, now }).complete).toBe(true);
+    expect(walkRuns('a', measured, { ...LIMITS, now }).complete).toBe(true);
     // Judging counts too: a slow guard ends the walk after the run it was judging.
     clock = 0;
     const slow: Sink = {

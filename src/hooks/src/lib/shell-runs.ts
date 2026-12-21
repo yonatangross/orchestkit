@@ -24,8 +24,16 @@ export interface Limits {
   /** Milliseconds, read from `now` at every charge, so also after a run is judged. */
   deadline: number;
   now: () => number;
+  /** The combined guard must distinguish a timeout from a work or depth limit. */
+  onTimeout?: () => never;
 }
-export const LIMITS: Limits = { work: 1_048_576, runs: 10_000, deadline: 300, now: () => performance.now() };
+// Prefer this thread. The runner is a dedicated process on older Node versions.
+// Both clocks count microseconds of user and kernel CPU, excluding descheduling.
+function cpuMs(): number {
+  const { user, system } = process.threadCpuUsage?.() ?? process.cpuUsage();
+  return (user + system) / 1000;
+}
+export const LIMITS: Limits = { work: 1_048_576, runs: 10_000, deadline: 300, now: cpuMs };
 const ARG_COST = 64;
 /** Options that take a value: the short letters, and the long names. */
 const XARGS_VALUED = { short: 'IJRSLnPdEsa', long: ['arg-file', 'delimiter', 'max-args', 'max-chars', 'max-procs', 'process-slot-var'] };
@@ -129,7 +137,11 @@ export function meter(limits: Limits): { charge: (cost: number) => void; spent: 
     spent,
     charge(cost) {
       spent.work += cost;
-      if (spent.work > limits.work || limits.now() > end) throw new Stop();
+      if (limits.now() >= end) {
+        limits.onTimeout?.();
+        throw new Stop();
+      }
+      if (spent.work > limits.work) throw new Stop();
     },
   };
 }
@@ -570,6 +582,9 @@ export function walkRuns(command: string, sink: Sink, limits: Limits = LIMITS, e
 
   try {
     script({ written: command }, { stdin: [], depth: 0, output: SCREEN });
+    // A final sink callback can consume the rest of the deadline without
+    // visiting another word. Check the clock without changing the work count.
+    charge(0);
   } catch (error) {
     if (!(error instanceof Stop)) throw error;
     spent.complete = false;

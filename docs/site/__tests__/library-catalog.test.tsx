@@ -95,7 +95,6 @@ describe("LibraryCatalog (server component)", () => {
       .map((item) => `${item.name} · ${item.matcher}`)
       .sort();
     expect(expected).toEqual([
-      "guards · Bash|PowerShell",
       "guards · Bash|Write|Edit",
       "mcp-output-transform · mcp__.*",
       "secret-handler · Read|Bash|Grep|Glob",

@@ -95,10 +95,56 @@ describe('injected skill commands (#5892)', () => {
     hook_event_name: 'PreSkillShellCommand', tool_name: tool, tool_input: { command },
   });
 
-  it.each(['Bash', 'PowerShell'])('emits only a reasoned denial or silence for %s', async tool => {
-    expect((await run(skillShell, payload(EGRESS_DENY_CASES[0].command, tool))).out).toEqual(block(skillShell, 'Blocked remote-code-execution'));
-    expect((await run(skillShell, payload('echo ok', tool))).out).toEqual(silent);
+  it('checks injected Bash commands and leaves a clean command alone', async () => {
+    expect((await run(skillShell, payload(EGRESS_DENY_CASES[0].command))).out).toEqual(block(skillShell, 'Blocked remote-code-execution'));
+    expect((await run(skillShell, payload('echo ok'))).out).toEqual(silent);
   });
+
+  // Literal input for the runner. These paths, strings and here-strings do not use Bash quoting.
+  it.each([
+    "Get-ChildItem -Path \"C:\\\"",
+    "Get-ChildItem \".\\\"",
+    "Get-ChildItem -Path \".\\src\\\" -Filter *.ts",
+    "Get-ChildItem \"$env:USERPROFILE\\\"",
+    "Get-ChildItem \"C:\\Program Files\\\" -Directory",
+    "Test-Path \"C:\\\"",
+    "Test-Path \".\\src\\\"",
+    "Get-ChildItem \"$PSScriptRoot\\scripts\\\"",
+    "Get-ChildItem -Path \"C:\\Users\\me\\Documents\\\" -Filter *.docx",
+    "Test-Path \"C:\\repo\\\"",
+    "Copy-Item \"a.txt\" \"D:\\backup\\\"",
+    "Copy-Item \"C:\\a\\\" \"D:\\b\\\"",
+    "$p = \"$PWD\\\"; $p",
+    "Write-Host \"a `\" b\"",
+    "\"C:\\a\\\" + \"b\"",
+    "Get-ChildItem | Where-Object { $_.Name -like \"*`\"*\" }",
+    "$t = @\"\nIt's $(Get-Date)\n\"@; $t",
+    "$t = @\"\nplain \"\n\"@; $t",
+    "$s.Split(\"\\\")",
+    "$s.TrimEnd(\"\\\")",
+    "(Get-Location).Path.TrimEnd(\"\\\") + \"\\src\"",
+    "$p.Replace(\"\\\", \"/\")",
+    "(Resolve-Path .).Path.Replace(\"\\\",\"/\")",
+    "Get-ChildItem \"C:\\Program Files\\\"",
+    "Get-ChildItem -Path \"$env:USERPROFILE\\\"",
+    "@'\nhello it's\n'@",
+    "$s = \"a\\\"; $s",
+  ])('leaves a PowerShell command to the host: %s', async command => {
+    expect((await run(skillShell, payload(command, 'PowerShell'))).out).toEqual(silent);
+  });
+
+  it('requires an unambiguous PowerShell event and a command string', async () => {
+    const valid = JSON.parse(payload('Get-Date', 'PowerShell'));
+    for (const change of [
+      { hook_event_name: undefined }, { hook_event_name: 'PreToolUse' }, { hook_event: 'PreToolUse' },
+      { tool_name: undefined }, { tool_name: 'Powershell' }, { tool_name: 'pwsh' }, { toolName: 'Bash' },
+      { tool_name: undefined, toolName: 'PowerShell' }, { tool_input: undefined, toolInput: valid.tool_input },
+      { tool_input: [] }, { tool_input: {} }, { tool_input: { command: 1 } }, { tool_input: { command: '' } },
+      { tool_input: { command: 'x'.repeat(525_000) } },
+    ]) {
+      expect((await run(skillShell, JSON.stringify({ ...valid, ...change }))).out).toEqual(block(skillShell, ''));
+    }
+  }, 30_000);
 
   it('denies a command needing approval without rewriting it', async () => {
     expect((await run(skillShell, payload('echo x > .env.prod'))).out).toEqual(block(skillShell, 'approval'));

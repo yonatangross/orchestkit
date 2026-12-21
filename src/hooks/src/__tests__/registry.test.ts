@@ -18,7 +18,7 @@ const REGISTERED = [
   'PreCompact * write',
   'Stop * write',
   'PreToolUse Bash|Write|Edit pretool/guards',
-  'PreSkillShellCommand Bash|PowerShell pretool/guards',
+  'PreSkillShellCommand * pretool/guards',
   'Elicitation * elicitation/elicitation-guard',
   'PostToolUse mcp__.* posttool/mcp-output-transform',
   'PostToolUse Read|Bash|Grep|Glob posttool/secret-handler',

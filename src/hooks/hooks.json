@@ -81,7 +81,7 @@
     ],
     "PreSkillShellCommand": [
       {
-        "matcher": "Bash|PowerShell",
+        "matcher": "*",
         "hooks": [
           {
             "type": "command",

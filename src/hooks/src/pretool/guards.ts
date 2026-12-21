@@ -1,5 +1,5 @@
 /**
- * Checks Bash, Write and Edit before tool use and injected shell commands while a skill loads.
+ * Checks Bash, Write and Edit before tool use and injected Bash commands while a skill loads.
  * Order: secret guard, destructive guard, network egress guard, the npm and
  * bun symlink guards, headless deferral. A deny wins over a defer, a defer over an ask.
  * A guard that throws blocks the call (it could not decide). A Bash call without
@@ -10,6 +10,7 @@
 import { Script } from 'node:vm';
 import type { HookContext, HookInput, HookResult } from '../types.js';
 import { outputDeny, outputSilentSuccess } from '../lib/common.js';
+import { LIMITS, type Limits } from '../lib/shell-runs.js';
 import { readCommand } from '../lib/shell-words.js';
 import { NOOP_CTX } from '../lib/context.js';
 import { headlessDefer } from '../permission/headless-defer.js';
@@ -19,38 +20,52 @@ import { networkEgressGuard } from './bash/network-egress-guard.js';
 import { npmCiSymlinkGuard } from './bash/npm-ci-symlink-guard.js';
 import { bunInstallSymlinkGuard } from './bash/bun-install-symlink-guard.js';
 
-type Guard = (input: HookInput, ctx: HookContext) => HookResult;
+type Guard = (input: HookInput, ctx: HookContext, limits: Limits) => HookResult;
 
 export const GUARDS: ReadonlyArray<{ name: string; fn: Guard; bashOnly: boolean }> = [
   { name: 'secret-guard', fn: secretGuard, bashOnly: false },
   { name: 'destructive-guard', fn: destructiveGuard, bashOnly: false },
   { name: 'network-egress-guard', fn: networkEgressGuard, bashOnly: true },
-  { name: 'npm-ci-symlink-guard', fn: npmCiSymlinkGuard, bashOnly: true },
-  { name: 'bun-install-symlink-guard', fn: bunInstallSymlinkGuard, bashOnly: true },
+  { name: 'npm-ci-symlink-guard', fn: (input, ctx) => npmCiSymlinkGuard(input, ctx), bashOnly: true },
+  { name: 'bun-install-symlink-guard', fn: (input, ctx) => bunInstallSymlinkGuard(input, ctx), bashOnly: true },
   { name: 'headless-defer', fn: headlessDefer, bashOnly: true },
 ];
 
-// The runner may already have spent 5 s reading stdin. Leave room for startup
-// and printing the verdict inside the hook's 10 s timeout. The individual walk
-// limits still apply, but cannot extend this one deadline.
-const BUDGET_MS = 2000;
-// An event loop timer cannot interrupt synchronous JS or a single slow regexp.
 // Only this fixed call runs in the VM. Command text stays data in the closure.
+// The wall watchdog interrupts synchronous JS, a regexp or a blocking wait when
+// no CPU checkpoint can run. Leave two seconds for the host to receive the reply.
 const check = new Script('judge()');
+const TIMEOUT = new Error('guard time budget');
+const timedOut = () => outputDeny('The security checks reached their time budget. The command was blocked. Please retry.');
 
-export function guards(input: HookInput, ctx: HookContext = NOOP_CTX, budgetMs = BUDGET_MS): HookResult {
-  const end = performance.now() + budgetMs;
+export function guards(input: HookInput, ctx: HookContext = NOOP_CTX, budgetMs = 2000, wallMs = 8000): HookResult {
+  if (wallMs < 1) return timedOut();
+  const wallEnd = performance.now() + wallMs;
   try {
-    const result: HookResult = check.runInNewContext({ judge: () => judge(input, ctx) }, { timeout: budgetMs });
-    // A synchronous native call may return only after the deadline.
-    if (performance.now() < end) return result;
-  } catch {
-    // This includes a timeout and failure to start the check. Never echo the input.
+    const end = LIMITS.now() + budgetMs;
+    // Every walk (including nested reads) and every guard boundary checks the
+    // same CPU deadline. A shorter walk timeout must not become a request for approval.
+    const limits: Limits = {
+      ...LIMITS,
+      now() {
+        const cpu = LIMITS.now();
+        if (cpu >= end) throw TIMEOUT;
+        return cpu;
+      },
+      onTimeout() { throw TIMEOUT; },
+    };
+    const result: HookResult = check.runInNewContext({ judge: () => judge(input, ctx, limits) }, { timeout: Math.floor(wallMs) });
+    limits.now(); // include the final parse and the return from a native call
+    if (performance.now() < wallEnd) return result;
+  } catch (error) {
+    if (error !== TIMEOUT && (error as NodeJS.ErrnoException)?.code !== 'ERR_SCRIPT_EXECUTION_TIMEOUT') {
+      return outputDeny('The security checks could not run. The command was blocked.');
+    }
   }
-  return outputDeny('The security checks could not finish within their time budget. Split the call into smaller steps and try again.');
+  return timedOut();
 }
 
-function judge(input: HookInput, ctx: HookContext): HookResult {
+function judge(input: HookInput, ctx: HookContext, limits: Limits): HookResult {
   if (input.tool_name === 'Bash' && typeof input.tool_input?.command !== 'string') {
     return outputDeny('This Bash call has no command text, so the security check could not run. Blocked because a check that cannot decide must not allow the call.');
   }
@@ -58,13 +73,15 @@ function judge(input: HookInput, ctx: HookContext): HookResult {
   let asked: HookResult | null = null;
   for (const guard of GUARDS) {
     if (guard.bashOnly && input.tool_name !== 'Bash') continue;
+    limits.now();
     try {
-      const result = guard.fn(input, ctx);
+      const result = guard.fn(input, ctx, limits);
       const decision = result.hookSpecificOutput?.permissionDecision;
       if (decision === 'deny') return result;
       if (decision === 'defer') deferred ??= result;
       if (decision === 'ask') asked ??= result;
     } catch (error) {
+      if (error === TIMEOUT) throw error;
       const message = error instanceof Error ? error.message : String(error);
       ctx.log('guards', `${guard.name} failed, blocking: ${message}`, 'warn');
       // A fixed reason, like the runner's outer path: the error text can quote the payload, so it

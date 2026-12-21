@@ -40,24 +40,82 @@ function cpuMs(body: () => void): number {
 const ROOM = 30_000;
 
 describe('one budget for the guard chain (#5898)', () => {
-  it('interrupts a synchronous check and denies even if the check would pass', () => {
+  it('does not charge scheduler pauses to the CPU budget of a walk or the chain', () => {
+    let elapsed = 0;
+    const wall = vi.spyOn(performance, 'now').mockImplementation(() => (elapsed += 400));
+    try {
+      const before = LIMITS.now();
+      expect(LIMITS.now() - before).toBeLessThan(300);
+      expect(guards(input('git status'), undefined, 200, 8000).hookSpecificOutput).toBeUndefined();
+    } finally {
+      wall.mockRestore();
+    }
+  });
+
+  it('names a walk timeout instead of asking for approval', () => {
+    let elapsed = 0;
+    const clock = vi.spyOn(LIMITS, 'now').mockImplementation(() => (elapsed += 301));
+    try {
+      const result = guards(input('git status'), undefined, 100_000);
+      expect(result.hookSpecificOutput?.permissionDecision).toBe('deny');
+      expect(result.hookSpecificOutput?.permissionDecisionReason).toMatch(/time budget/);
+      expect(result.hookSpecificOutput?.permissionDecisionReason).not.toMatch(/approval|split/i);
+    } finally {
+      clock.mockRestore();
+    }
+  });
+
+  it('charges CPU across guards even when no single check runs out of time', () => {
+    let used = 0;
+    const clock = vi.spyOn(LIMITS, 'now').mockImplementation(() => used);
+    const checks = GUARDS.map(guard => vi.spyOn(guard, 'fn').mockImplementation(() => {
+      used += 250;
+      return { continue: true, suppressOutput: true };
+    }));
+    try {
+      const answer = guards(input('git status'), undefined, 1000);
+      expect(answer.hookSpecificOutput?.permissionDecision).toBe('deny');
+      expect(answer.hookSpecificOutput?.permissionDecisionReason).toMatch(/time budget/);
+      expect(checks[4]).not.toHaveBeenCalled();
+    } finally {
+      for (const check of checks) check.mockRestore();
+      clock.mockRestore();
+    }
+  });
+
+  it.each(['loop', 'regexp', 'wait'])('interrupts a synchronous %s at the wall cap and denies', (kind) => {
     let finished = false;
     const slow = vi.spyOn(GUARDS[0], 'fn').mockImplementation(() => {
-      const end = performance.now() + 150;
-      while (performance.now() < end) { /* synchronous work, no event loop turn */ }
+      // Bound the controls independently in case the interrupt breaks.
+      if (kind === 'wait') Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 500);
+      if (kind === 'regexp') /^(a+)+$/.test(`${'a'.repeat(26)}!`);
+      if (kind === 'loop') {
+        const end = performance.now() + 500;
+        while (performance.now() < end) { /* no event loop turn */ }
+      }
       finished = true;
       return { continue: true };
     });
     try {
-      const result = guards(input('echo ok'), undefined, 20);
+      const result = guards(input('echo ok'), undefined, 2000, 40);
       expect(result.hookSpecificOutput?.permissionDecision).toBe('deny');
       expect(result.hookSpecificOutput?.permissionDecisionReason).toContain('time budget');
+      expect(result.hookSpecificOutput?.permissionDecisionReason).not.toMatch(/approval|split/i);
       expect(slow).toHaveBeenCalledOnce();
       expect(finished).toBe(false);
     } finally {
       slow.mockRestore();
     }
   });
+
+  it('passes the complete padded command interactively and still reads its last segment', () => {
+    vi.stubEnv('CLAUDE_CODE_ENTRYPOINT', 'cli');
+    const { command } = guardBudgetCases().find(c => c.name === 'padded segments')!;
+    expect(command).toHaveLength(496_017);
+    expect(guards(input(command)).hookSpecificOutput).toBeUndefined();
+    const changed = command.replace(/terraform apply$/, 'echo x > .env.prod');
+    expect(guards(input(changed)).hookSpecificOutput?.permissionDecision).toBe('ask');
+  }, ROOM);
 
   it.each(guardBudgetCases().map(({ name, command }) => [name, command] as const))('finishes near the input cap with %s', (_name, command) => {
     vi.stubEnv('CLAUDE_CODE_ENTRYPOINT', 'sdk-cli');

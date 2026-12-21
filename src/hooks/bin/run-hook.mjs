@@ -618,6 +618,20 @@ if (!hookFn) {
 
 const normalizeWith = await loadRunnerModule('normalize-input.mjs', 'normalizeInput');
 const normalizeInput = (payload) => {
+  // Check the host fields before normalization can supply a default or an alias.
+  // Only an unambiguous PowerShell event can skip the Bash checks.
+  if (skillShell) {
+    const shell = payload?.tool_name;
+    if (shell !== 'Bash' && shell !== 'PowerShell') answerBlocked('could not identify the shell for this skill command');
+    if (shell === 'PowerShell') {
+      const command = payload.tool_input?.command;
+      if (payload.hook_event_name !== securityEvent || ('hook_event' in payload && payload.hook_event !== securityEvent)
+          || ('toolName' in payload && payload.toolName !== shell) || 'toolInput' in payload
+          || typeof command !== 'string' || !command.trim() || command.includes('\0')) {
+        answerBlocked('could not read the PowerShell skill command');
+      }
+    }
+  }
   const normalized = normalizeWith(payload, { hookName, pluginRoot });
   // The real function always sets this marker. {} or a Promise has none: the module is broken, not the payload.
   if (typeof normalized?.__orkEmptyPayload !== 'boolean') {
@@ -1114,18 +1128,23 @@ async function runHook(parsedInput) {
     // The context object provides env/log dependencies via DI instead of imports.
     // hooks.buildContext is exported from the lifecycle bundle.
     const ctx = hooks.buildContext?.() ?? undefined;
-    // A skill command is checked even by a bundle from before the new event.
-    // PowerShell gets the same text checks. The reader models Bash syntax only.
-    if (skillShell && !['Bash', 'PowerShell'].includes(parsedInput.tool_name)) {
-      answerBlocked('could not identify the shell for this skill command');
-    }
     // Previous releases export only the original handler. When the bundle
     // declares event bindings, require the registration and bundle to agree.
     if (hookName === 'pretool/guards' && hooks.commandGuardIds && hooks.commandGuardIds[securityEvent] !== hookName) {
       answerBlocked('has no matching guard for this event');
     }
-    const call = skillShell ? { ...parsedInput, hook_event: securityEvent, tool_name: 'Bash' } : parsedInput;
-    const response = await hookFn(call, ctx);
+    // PowerShell has its own quoting rules. Leave it to the host, as for ordinary
+    // PowerShell calls. Never present its text to the Bash reader.
+    let response;
+    if (skillShell && parsedInput.tool_name === 'PowerShell') {
+      response = { continue: true, suppressOutput: true };
+    } else if (hookName === 'pretool/guards') {
+      // The emergency wall cap includes bundle loading and the wait for stdin.
+      const remainingMs = 8000 - Number(process.hrtime.bigint() - t0) / 1e6;
+      response = await hookFn(parsedInput, ctx, undefined, remainingMs);
+    } else {
+      response = await hookFn(parsedInput, ctx);
+    }
     const result = skillShell ? skillShellResult(response) : response;
     verdict = classifyVerdict(result);
     /** t3: after hook function executed */

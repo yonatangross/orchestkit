@@ -13,7 +13,7 @@ th{background:#e1efe9}code{overflow-wrap:anywhere}a{color:#06694e}
 <h1>How OrchestKit checks skill commands</h1>
 <p>A skill can run a shell command as it loads. Claude Code sends that command to <code>PreSkillShellCommand</code> after its permission check. OrchestKit applies the same command guards used for Bash tool calls.</p>
 <table>
-<thead><tr><th>Guard result</th><th>Regular Bash call</th><th>Skill loading</th></tr></thead>
+<thead><tr><th>Guard result</th><th>Regular Bash call</th><th>Bash during skill loading</th></tr></thead>
 <tbody>
 <tr><td>No objection</td><td>No decision</td><td>No decision</td></tr>
 <tr><td>Needs approval</td><td>Ask or defer</td><td>Deny with a reason</td></tr>
@@ -23,8 +23,8 @@ th{background:#e1efe9}code{overflow-wrap:anywhere}a{color:#06694e}
 <h2>Why the difference?</h2>
 <p>A skill cannot pause to ask for approval while it loads. Review the command separately if the guard blocks it. The hook never approves or rewrites a skill command.</p>
 <h2>One deadline per call</h2>
-<p>The checks share two seconds, leaving time for input and a reply inside the ten second hook timeout. Each script keeps its own expansion, even when two scripts have identical text.</p>
-<p>Both Bash and PowerShell injections receive these checks. The reader models Bash syntax and can misinterpret PowerShell.</p>
+<p>The checks share two seconds of CPU time. Waiting for the processor costs none of that budget. A separate eight second wall clock limit covers the input and checks. Each script keeps its own expansion, even when two scripts have identical text.</p>
+<p>These checks cover Bash. Claude Code handles PowerShell permissions. An unknown or missing shell blocks the skill command.</p>
 <a href="https://github.com/yonatangross/orchestkit/blob/main/src/hooks/README.md">Read the hook registry and verification steps</a>
 </main>
 </html>

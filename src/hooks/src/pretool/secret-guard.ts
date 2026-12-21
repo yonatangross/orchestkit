@@ -213,15 +213,15 @@ export function judgeRuns(command: string, limits: Limits = LIMITS, depth = 0, j
   return asked ? { decision: 'ask', reason: asked.startsWith(UNREAD) ? asked : `${UNREAD}: ${asked}` } : null;
 }
 
-export function secretGuard(input: HookInput, ctx: HookContext = NOOP_CTX): HookResult {
+export function secretGuard(input: HookInput, ctx: HookContext = NOOP_CTX, limits: Limits = LIMITS): HookResult {
   const tool = input.tool_name;
   if (tool === 'Bash') {
     const command = input.tool_input.command || '';
     const found = judgeCommand(command);
-    let verdict: Verdict = found ? { decision: 'deny', reason: found } : judgeRuns(command);
+    let verdict: Verdict = found ? { decision: 'deny', reason: found } : judgeRuns(command, limits);
     // The extended reading can only make the verdict stricter.
     if (verdict?.decision !== 'deny' && canExtend(command)) {
-      const more = judgeRuns(command, LIMITS, 0, true, true);
+      const more = judgeRuns(command, limits, 0, true, true);
       if (more?.decision === 'deny' || !verdict) verdict = more;
     }
     if (!verdict) return outputSilentSuccess();

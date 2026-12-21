@@ -1310,12 +1310,12 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "script": "pretool/guards"
   },
   {
-    "id": "hook:PreSkillShellCommand:Bash|PowerShell:pretool/guards",
+    "id": "hook:PreSkillShellCommand:*:pretool/guards",
     "kind": "hook",
     "name": "guards",
     "station": "guard",
     "event": "PreSkillShellCommand",
-    "matcher": "Bash|PowerShell",
+    "matcher": "*",
     "script": "pretool/guards"
   },
   {

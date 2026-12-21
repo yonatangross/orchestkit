@@ -213,7 +213,7 @@ Skills install as files on your disk, but **don't hand-edit the installed copy**
 ## What OrchestKit observes
 
 OrchestKit registers <!--ork:hooks-->10<!--/ork--> hooks. The command guards check Bash, Write and Edit calls.
-They also check shell commands injected while a skill loads. A command that needs approval is blocked
+They also check Bash commands injected while a skill loads. A command that needs approval is blocked
 during loading. Other hooks guard MCP forms and review actions, redact output and manage session handoff.
 A command a guard cannot read (an unbalanced quote) is blocked. A guard that cannot run (a missing or broken hook bundle) blocks the call. These are a backstop for mistakes, not a sandbox: a determined command can get past them.
 
