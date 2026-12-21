@@ -18,7 +18,7 @@ The list lives in `CATALOG` in `scripts/disk_cleanup.py`; add a row there and on
 | browser-caches | safe | `~/Library/Caches/Google/Chrome`, `.../Chromium` | `~/.cache/google-chrome`, `~/.cache/chromium` | |
 | agent-debug-logs | safe | `~/.claude/debug` | same | only files older than 14 days |
 | agent-shell-snapshots | safe | `~/.claude/shell-snapshots` | same | only files older than 30 days (a long session still sources its own) |
-| pnpm-store | regenerable | `~/Library/pnpm/store` | `~/.local/share/pnpm/store` | reinstall re-downloads |
+| pnpm-store | regenerable | `~/Library/pnpm/store` | `~/.local/share/pnpm/store` | Keep if global packages may link into the store. Check both platform paths, PNPM_HOME and XDG_DATA_HOME before scanning for eligibility and again before clearing, even without pnpm. |
 | gradle-caches | regenerable | `~/.gradle/caches` | same | slow rebuild |
 | playwright | regenerable | `~/Library/Caches/ms-playwright` | `~/.cache/ms-playwright` | browsers re-download |
 | puppeteer | regenerable | `~/.cache/puppeteer` | same | |

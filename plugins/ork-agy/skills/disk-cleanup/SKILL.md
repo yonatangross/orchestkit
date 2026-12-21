@@ -77,7 +77,7 @@ what is provably safe, after you confirm.
 | Tier | Meaning | Examples |
 |---|---|---|
 | 🟢 SAFE | Pure cache, the tool refills it | npm, pip, uv, Cargo, Go caches, Homebrew downloads, Xcode DerivedData, browser caches, Docker build cache and dangling images, agent debug logs older than 14 days |
-| 🟡 REGENERABLE | Rebuilds, but costs time or bandwidth | merged worktrees, pnpm store, Playwright browsers, unused Docker images |
+| 🟡 REGENERABLE | Rebuilds, but costs time or bandwidth | merged worktrees, pnpm store (kept when global packages may depend on it), Playwright browsers, unused Docker images |
 | 🔴 ASK FIRST | Might be someone's work | unmerged or detached worktrees, session transcripts, Downloads, Trash, Docker volumes, orphan agent processes |
 
 Full path list per OS and the evidence behind each gate: `references/catalog.md`.

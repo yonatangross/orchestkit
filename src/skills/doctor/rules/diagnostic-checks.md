@@ -28,6 +28,10 @@ Detailed procedures for each health check category in `/ork:doctor`.
 Auto-detects which OrchestKit plugins are installed:
 
 ```bash
+# Report retired plugins even if the marketplace checkout is missing.
+# Show each warning verbatim. Only the user may run the uninstall command.
+python3 "${CLAUDE_PLUGIN_ROOT}/skills/doctor/scripts/check-peer-skill.py" --retired || true
+
 # Detection logic:
 # - Scans for .claude-plugin/plugin.json in plugin paths
 # - Identifies ork plugin

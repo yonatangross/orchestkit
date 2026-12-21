@@ -896,7 +896,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "disk-cleanup",
     "description": "Frees the disk that agents and worktrees leave behind: caches, merged worktrees, Docker build cache, old logs. Dry run first, --apply after you confirm. Use when the disk is nearly full. Never deletes branches.",
     "version": "1.0.0",
-    "sha256": "81ffdb9cf6e893161098b66ccc7ee4c61e24376325fbf4042edd21671e8ba697",
+    "sha256": "ac8ad8eb7c8f498545d54d2d3515fdcdbc3b96b31dd7a305cd8804ddfd622fb0",
     "author": "OrchestKit",
     "tags": [
       "disk",
@@ -935,7 +935,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "doctor",
     "description": "Diagnoses OrchestKit and project health: manifests, hooks, skills, agents, MCP servers, CC version and permissions. Use for doctor checks or pre-release health. Not CC's built-in /doctor.",
     "version": "3.3.0",
-    "sha256": "fe8ed5b8ab187a7612028799bb706690c79d53651854ae7edb84db954c130d46",
+    "sha256": "ba46715899a8009b486acebcb5f6935fbc15a997cbae31e46d56da7cb5fd1565",
     "author": "OrchestKit",
     "tags": [
       "health-check",

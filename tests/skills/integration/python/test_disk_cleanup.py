@@ -1161,3 +1161,64 @@ def test_no_private_names_in_shipped_files(path):
 def test_test_file_does_not_spell_the_private_floor_dir():
     """The fixtures use a neutral example lane, not a real private path."""
     assert FLOOR_DIR not in Path(__file__).read_text()
+
+
+@pytest.mark.parametrize(("platform", "root"), [
+    ("darwin", "Library/pnpm"),
+    ("linux", ".local/share/pnpm"),
+])
+def test_pnpm_globals_survive_without_pnpm(tmp_path, platform, root, monkeypatch):
+    monkeypatch.delenv("PNPM_HOME", raising=False)
+    monkeypatch.delenv("XDG_DATA_HOME", raising=False)
+    env = make_env(tmp_path, platform=platform)
+    base = env.home / root
+    cli = write(base / "store/v11/links/tool/index.js")
+    inv = dc.Inventory()
+    dc.scan_catalog(env, inv)
+    item = next(i for i in inv.items if i.id == "pnpm-store")
+    assert item.tier == "regenerable"
+
+    link = base / "global/v11/node_modules/tool"
+    link.parent.mkdir(parents=True)
+    link.symlink_to(cli.parent)
+    # A package can appear after the estimate.
+    assert not dc.do_action(env, item)[0]
+    inv = dc.Inventory()
+    dc.scan_catalog(env, inv)
+    kept = next(i for i in inv.items if i.id == "pnpm-store")
+    assert kept.tier == "keep" and "global" in kept.reason and kept.action is None
+    assert "KEEP  pnpm store  pnpm global" in dc.render(env, inv)
+    dc.apply_inventory(env, inv, ["pnpm-store"], ["regenerable"])
+    assert (link / "index.js").read_bytes() == b"x" * 50_000
+    assert not env.runner.calls
+
+    link.unlink()
+    assert dc.do_action(env, item)[0]
+    assert not cli.exists()
+
+
+def test_pnpm_store_symlink(tmp_path):
+    env = make_env(tmp_path)
+    cli = write(env.home / "target/cli")
+    store = env.home / "Library/pnpm/store"
+    store.parent.mkdir(parents=True)
+    store.symlink_to(cli.parent)
+    inv = dc.Inventory()
+    dc.scan_catalog(env, inv)
+    assert any(i.id == "pnpm-store:link" and i.tier == "keep" for i in inv.items)
+    dc.apply_inventory(env, inv, [], ["regenerable"])
+    assert cli.exists()
+
+
+@pytest.mark.parametrize("variable", ["PNPM_HOME", "XDG_DATA_HOME"])
+def test_pnpm_custom_global_root(tmp_path, variable, monkeypatch):
+    env = make_env(tmp_path)
+    root = env.home / "custom"
+    monkeypatch.setenv(variable, str(root))
+    if variable == "XDG_DATA_HOME":
+        root /= "pnpm"
+    write(root / "global/5/node_modules/tool/package.json")
+    write(env.home / "Library/pnpm/store/data")
+    inv = dc.Inventory()
+    dc.scan_catalog(env, inv)
+    assert "KEEP  pnpm store  pnpm global" in dc.render(env, inv)

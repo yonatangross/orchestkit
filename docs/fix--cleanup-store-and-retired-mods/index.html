@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Keeping global tools working</title>
+<style>
+:root{font:17px/1.55 system-ui,sans-serif;color:#172b32;background:#f8faf8}
+main{max-width:700px;margin:auto;padding:5vw 4vw}h1{font-size:clamp(1.8rem,5vw,2.6rem);line-height:1.1;letter-spacing:-.03em}
+th,td{padding:.7rem;text-align:left;border-bottom:1px solid #c8d5d6}table{border-collapse:collapse;width:100%}
+code{background:#e1efe9;padding:.15rem .3rem}a{color:#06694e}
+</style>
+<main>
+<h1>Keeping global tools working</h1>
+<p>Run <code>/ork:disk-cleanup</code> for a dry run. A global CLI can point directly into the pnpm store. If cleanup finds global packages, it marks the store <strong>KEEP</strong> and excludes it from reclaimable space.</p>
+<h2>When a plugin stops updating</h2>
+<p>Run <code>/ork:doctor</code> to find installed plugins that left the marketplace. Doctor prints an uninstall command for you to review. It leaves the installed copy alone.</p>
+<table>
+<tr><th>Former listing</th><th>Replacement</th></tr>
+<tr><td>promote-lights</td><td>None</td></tr>
+<tr><td>lesson-cards</td><td>None</td></tr>
+<tr><td>ork-extras</td><td>ork</td></tr>
+</table>
+<h2>What changed in mod validation</h2>
+<p>Claude Code 2.1.300 and 2.1.350 both accepted lesson-cards, memory-lens, prompt-enhancer and secrets-veil with <code>claude plugin validate</code>. The newer CLI reported TypeScript diagnostics and missing plugin icons as warnings. No mod changed verdict.</p>
+<a href="https://github.com/yonatangross/orchestkit/blob/main/shared/cc-support.json">Check the supported Claude Code version</a>
+</main>
+</html>

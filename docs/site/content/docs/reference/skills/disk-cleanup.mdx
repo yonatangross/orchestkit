@@ -75,7 +75,7 @@ what is provably safe, after you confirm.
 | Tier | Meaning | Examples |
 |---|---|---|
 | 🟢 SAFE | Pure cache, the tool refills it | npm, pip, uv, Cargo, Go caches, Homebrew downloads, Xcode DerivedData, browser caches, Docker build cache and dangling images, agent debug logs older than 14 days |
-| 🟡 REGENERABLE | Rebuilds, but costs time or bandwidth | merged worktrees, pnpm store, Playwright browsers, unused Docker images |
+| 🟡 REGENERABLE | Rebuilds, but costs time or bandwidth | merged worktrees, pnpm store (kept when global packages may depend on it), Playwright browsers, unused Docker images |
 | 🔴 ASK FIRST | Might be someone's work | unmerged or detached worktrees, session transcripts, Downloads, Trash, Docker volumes, orphan agent processes |
 
 Full path list per OS and the evidence behind each gate: `references/catalog.md`.
@@ -167,7 +167,7 @@ The list lives in `CATALOG` in `scripts/disk_cleanup.py`; add a row there and on
 | browser-caches | safe | `~/Library/Caches/Google/Chrome`, `.../Chromium` | `~/.cache/google-chrome`, `~/.cache/chromium` | |
 | agent-debug-logs | safe | `~/.claude/debug` | same | only files older than 14 days |
 | agent-shell-snapshots | safe | `~/.claude/shell-snapshots` | same | only files older than 30 days (a long session still sources its own) |
-| pnpm-store | regenerable | `~/Library/pnpm/store` | `~/.local/share/pnpm/store` | reinstall re-downloads |
+| pnpm-store | regenerable | `~/Library/pnpm/store` | `~/.local/share/pnpm/store` | Keep if global packages may link into the store. Check both platform paths, PNPM_HOME and XDG_DATA_HOME before scanning for eligibility and again before clearing, even without pnpm. |
 | gradle-caches | regenerable | `~/.gradle/caches` | same | slow rebuild |
 | playwright | regenerable | `~/Library/Caches/ms-playwright` | `~/.cache/ms-playwright` | browsers re-download |
 | puppeteer | regenerable | `~/.cache/puppeteer` | same | |
