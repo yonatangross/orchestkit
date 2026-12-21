@@ -21,6 +21,24 @@ function events(command: string): string[] {
 const runs = (command: string): string[] => events(command).filter((event) => event !== '(' && event !== ')');
 
 describe('walkRuns reports what runs', () => {
+  it('keeps a literal dollar followed by derived in a command argument', () => {
+    expect(runs("eval '$derived'")).toEqual(['eval \\$derived', '$derived']);
+  });
+
+  it('keeps each expansion with its own input even when the written scripts match', () => {
+    const inputs: string[][] = [];
+    const command = `{ echo "show '$A' '\\$B'"; echo "show '\\$A' '$B'"; } | sh`;
+    walkRuns(command, {
+      run: ({ program, args }) => { if (program === 'show') inputs.push(args); },
+      unreadable: () => { throw new Error('unexpected refusal'); },
+      enter() {}, leave() {}, limit() {},
+    }, LIMITS, true);
+    expect(inputs).toEqual([
+      ['\0A', '\0B'], ['$A', '\0B'],
+      ['\0A', '\0B'], ['\0A', '$B'],
+    ]);
+  });
+
   it.each<[string, string[]]>([
     ['a one && b two | c', ['a one', 'b two', 'c']],
     ['sudo -u x a "b c"', ['a b c']],
