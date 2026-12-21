@@ -47,7 +47,7 @@ export const HOST_INSTALLS: readonly HostInstallSpec[] = [
 		href: "/docs/getting-started/cursor",
 		what: "Same ork plugin. Claude hook scripts are not registered.",
 		where: "Customize → Plugins → Browse Marketplace → Add Marketplace → Import from GitHub. Paste the repo URL, choose User scope and import. Install ork and open a new chat.",
-		commands: [SITE.github],
+		commands: ["https://github.com/yonatangross/orchestkit"],
 		prompt: false,
 		then: {
 			label: "Then in a new chat",

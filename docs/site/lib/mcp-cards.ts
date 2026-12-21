@@ -46,7 +46,7 @@ export type InstallHostCard = {
 	copy: string;
 	/** Show a `$` before each command line. */
 	prompt: boolean;
-	/** The copy button's label: a repo name is not a command. */
+	/** The copy button distinguishes repository URLs from commands. */
 	copyLabel: string;
 	then: { label: string; commands: string[]; prompt: boolean } | null;
 	docsUrl: string;

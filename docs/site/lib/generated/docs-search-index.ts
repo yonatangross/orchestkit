@@ -203,7 +203,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/getting-started/cursor",
     "title": "Cursor",
-    "description": "Install OrchestKit in Cursor. Same ork plugin as Claude Code, minus Claude hook scripts. Marketplace yonatangross/orchestkit."
+    "description": "Import OrchestKit from GitHub in Cursor’s Customize panel. Install the same ork plugin as Claude Code without Claude hook scripts."
   },
   {
     "url": "/docs/getting-started/devin",

@@ -451,8 +451,7 @@ function HostCommandPanel({
 				>
 					<div className="flex items-start justify-between gap-3 border-b border-fd-border px-3 py-2 text-[12.5px] text-fd-muted-foreground">
 						{/* The "where" line wraps instead of truncating: for Cursor, Devin,
-						    Muse and Antigravity it is the only instruction (UI finish gate,
-						    2026-09-25: "Settings → Plugins. Paste the ..." cut off at 390). */}
+						    Muse and Antigravity it is the only instruction on narrow screens. */}
 						<span className="min-w-0">
 							<span className="block font-semibold text-fd-foreground">{spec.name}</span>
 							<span className="block leading-5">{spec.where}</span>
