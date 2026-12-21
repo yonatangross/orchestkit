@@ -18,7 +18,7 @@ The list lives in `CATALOG` in `scripts/disk_cleanup.py`; add a row there and on
 | browser-caches | safe | `~/Library/Caches/Google/Chrome`, `.../Chromium` | `~/.cache/google-chrome`, `~/.cache/chromium` | |
 | agent-debug-logs | safe | `~/.claude/debug` | same | only files older than 14 days |
 | agent-shell-snapshots | safe | `~/.claude/shell-snapshots` | same | only files older than 30 days (a long session still sources its own) |
-| pnpm-store | regenerable | `~/Library/pnpm/store` | `~/.local/share/pnpm/store` | Kept while `<store>/v*/links` holds anything: pnpm 11 global tools, and projects on the global virtual store, are symlinks into it. Checked at scan time and again before clearing. `pnpm store prune` removes only what nothing uses |
+| pnpm-store | regenerable | `~/Library/pnpm/store` | `~/.local/share/pnpm/store` | Cleared only when every entry is one pnpm uses for plain cache files. Kept while `links` holds anything or the layout is unknown: pnpm 11 global tools, and projects on the global virtual store, are symlinks into the store. Checked at scan time and again before clearing. `pnpm store prune` removes only what nothing uses |
 | gradle-caches | regenerable | `~/.gradle/caches` | same | slow rebuild |
 | playwright | regenerable | `~/Library/Caches/ms-playwright` | `~/.cache/ms-playwright` | browsers re-download |
 | puppeteer | regenerable | `~/.cache/puppeteer` | same | |

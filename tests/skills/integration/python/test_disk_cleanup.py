@@ -1200,11 +1200,33 @@ def test_pnpm_store_without_links_is_still_cleared(tmp_path):
     env = make_env(tmp_path)
     store = env.home / "Library/pnpm/store"
     data = write(store / "v10/files/00/abc")
+    for name in ("index/00/abc.json", "projects/abc", "tmp/x", "index.db", "index.db-wal"):
+        write(store / "v10" / name)
     (store / "v11/links").mkdir(parents=True)
     write(env.home / "Library/pnpm/global/5/node_modules/tool/package.json")
     _, item = pnpm_item(env)
     assert item.tier == "regenerable"
     assert dc.do_action(env, item)[0] and not data.exists()
+
+
+@pytest.mark.parametrize("links", [
+    "v10/v11/links",  # storeDir set to what pnpm 10 printed, then an upgrade to 11
+    "custom/v11/links",
+    "vs",  # virtualStoreDir inside the store
+    "v11/vs",
+])
+def test_pnpm_store_with_an_unknown_layout_is_kept(tmp_path, links):
+    env = make_env(tmp_path)
+    store = env.home / "Library/pnpm/store"
+    write(store / "v11/files/00/abc")
+    _, item = pnpm_item(env)
+    assert item.tier == "regenerable"
+    tool = write(store / links / "tool/index.js")
+    assert not dc.do_action(env, item)[0]
+    inv, kept = pnpm_item(env)
+    assert kept.tier == "keep"
+    dc.apply_inventory(env, inv, ["pnpm-store"], ["regenerable"])
+    assert tool.exists()
 
 
 @pytest.mark.parametrize("broken", ["unreadable", "symlink"])

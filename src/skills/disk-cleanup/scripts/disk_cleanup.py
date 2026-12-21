@@ -517,15 +517,26 @@ def expand(env: Env, spec_path: str) -> Path:
     return env.home / spec_path[2:] if spec_path.startswith("~/") else Path(spec_path)
 
 
-def pnpm_links_guard(store: Path) -> str:
-    """Global tools, and projects on the global virtual store, are symlinks into
-    <store>/v*/links (pnpm.io/global-packages). Look there and not for the global
-    folder: globalDir, PNPM_HOME and pnpm's config files can all move that one."""
+# What pnpm itself writes into <store>/v<number>. `links` may only be an empty folder.
+PNPM_STORE_ENTRIES = {"files", "index", "tmp", "projects", "links", "dir-clone-cache"}
+
+
+def pnpm_store_guard(store: Path) -> str:
+    """Global tools, and projects on the global virtual store, are symlinks into the
+    store (pnpm.io/global-packages). storeDir and virtualStoreDir can put those links
+    under any name inside it, so clear only a layout known to hold plain cache files."""
+    keep = "global tools or projects may link into it; run `pnpm store prune`"
     try:
         for version in store.iterdir():
+            if version.is_symlink() or not re.fullmatch(r"v\d+", version.name):
+                return keep
+            for entry in version.iterdir():
+                database = entry.name.startswith("index.db") and entry.is_file()
+                if entry.is_symlink() or not (database or entry.name in PNPM_STORE_ENTRIES):
+                    return keep
             links = version / "links"
-            if os.path.lexists(links) and (links.is_symlink() or any(links.iterdir())):
-                return "global tools or projects link into it; run `pnpm store prune`"
+            if links.exists() and any(links.iterdir()):
+                return keep
     except OSError:
         return "cannot check what links into this pnpm store"
     return ""
@@ -546,7 +557,7 @@ def deletable(env: Env, path: Path) -> str:
     if not inside(path, env.home):
         return "outside home"
     if path.parts[-2:] == ("pnpm", "store"):
-        return pnpm_links_guard(path)
+        return pnpm_store_guard(path)
     return ""
 
 
