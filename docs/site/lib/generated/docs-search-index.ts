@@ -128,7 +128,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/foundations/choosing-a-plugin",
     "title": "Plugin Architecture",
-    "description": "OrchestKit ships as one plugin, ork: everything loads on-demand with zero overhead."
+    "description": "OrchestKit ships as one plugin, ork: each session carries names and descriptions, full text loads on use."
   },
   {
     "url": "/docs/foundations",
@@ -393,82 +393,82 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/reference/agents/backend-system-architect",
     "title": "Backend System Architect",
-    "description": "Backend architect: REST/GraphQL APIs, database schemas, microservice boundaries, distributed systems, clean architecture"
+    "description": "Backend architect: REST/GraphQL APIs, database schemas, microservices, distributed systems. Use to design or build backends"
   },
   {
     "url": "/docs/reference/agents/ci-cd-engineer",
     "title": "CI/CD Engineer",
-    "description": "CI/CD specialist: GitHub Actions, GitLab CI pipelines, deployment automation, build optimization, caching, security scanning"
+    "description": "CI/CD specialist: GitHub Actions and GitLab CI pipelines, deployment automation, build speed and caching"
   },
   {
     "url": "/docs/reference/agents/code-quality-reviewer",
     "title": "Code Quality Reviewer",
-    "description": "Code quality reviewer: bug detection, security vulnerabilities, performance issues, linting, type checking, test coverage"
+    "description": "Code quality reviewer: bugs, security vulnerabilities, performance, linting, type checks, test coverage"
   },
   {
     "url": "/docs/reference/agents/component-curator",
     "title": "Component Curator",
-    "description": "Component library curator for React/TSX: audits usage and freshness, searches the 21st.dev registry, recommends upgrades. Use to audit or replace components"
+    "description": "Audits a React component library and finds upgrades on 21st.dev. Use to audit or replace components"
   },
   {
     "url": "/docs/reference/agents/data-pipeline-engineer",
     "title": "Data Pipeline Engineer",
-    "description": "Data pipeline specialist: embeddings, chunking strategies, vector indexes, data transformation for AI consumption"
+    "description": "Data pipeline specialist: embeddings, chunking strategies, vector indexes, data transforms for AI use"
   },
   {
     "url": "/docs/reference/agents/database-engineer",
     "title": "Database Engineer",
-    "description": "PostgreSQL, MySQL and MariaDB specialist: schema design, migrations, query optimization, pgvector/full-text search, Alembic and plain-SQL migrations"
+    "description": "PostgreSQL, MySQL, MariaDB: query optimization, pgvector search"
   },
   {
     "url": "/docs/reference/agents/debug-investigator",
     "title": "Debug Investigator",
-    "description": "Debug specialist: root cause, execution path, log and stack trace analysis. Use for bugs, crashes and flaky tests; changes no code"
+    "description": "Debug specialist: root cause from logs and stack traces; changes no code. Use for bugs, crashes and flaky tests"
   },
   {
     "url": "/docs/reference/agents/deployment-manager",
     "title": "Deployment Manager",
-    "description": "Deployment specialist: production releases, rollback procedures, feature flags, blue-green/zero-downtime deployments"
+    "description": "Deployment specialist: production releases, rollbacks, feature flags, blue-green and zero-downtime deploys"
   },
   {
     "url": "/docs/reference/agents/design-system-architect",
     "title": "Design System Architect",
-    "description": "Design system architect: token hierarchies, theming strategies, component library design, Figma-to-code pipelines, and design governance"
+    "description": "Design system architect: design tokens, theming, component libraries, Figma-to-code pipelines, governance"
   },
   {
     "url": "/docs/reference/agents/emulate-engineer",
     "title": "Emulate Engineer",
-    "description": "Stateful API emulation via Vercel emulate: GitHub, Google, Slack, Apple, Entra, AWS, MongoDB, Okta, Resend, Stripe, Clerk, Linear, webhooks, port isolation, Next.js. Use to replace flaky API mocks"
+    "description": "Stateful API emulation with Vercel emulate (GitHub, Google, Slack, Stripe, AWS). Use to replace flaky API mocks"
   },
   {
     "url": "/docs/reference/agents/eval-runner",
     "title": "Eval Runner",
-    "description": "LLM evaluation specialist who runs structured eval datasets, computes quality metrics using DeepEval/RAGAS, tracks regression across model versions, and reports to Langfuse for tracing and scoring"
+    "description": "LLM evaluation: runs eval datasets with DeepEval or RAGAS, tracks regressions, reports to Langfuse"
   },
   {
     "url": "/docs/reference/agents/event-driven-architect",
     "title": "Event Driven Architect",
-    "description": "Event-driven architecture: event sourcing, queue topologies, CQRS, outbox, sagas on Kafka, RabbitMQ, Redis Streams or FastStream"
+    "description": "Event-driven architecture: queues, event sourcing, CQRS, sagas, Kafka, RabbitMQ. Use for messaging or async work"
   },
   {
     "url": "/docs/reference/agents/expect-agent",
     "title": "Expect Agent",
-    "description": "Browser test execution: runs diff-aware test plans via agent-browser with ARIA selectors, status protocol, and 6-category failure classification"
+    "description": "Browser test execution: runs diff-aware test plans with agent-browser and classifies each failure"
   },
   {
     "url": "/docs/reference/agents/frontend-performance-engineer",
     "title": "Frontend Performance Engineer",
-    "description": "Performance engineer who optimizes Core Web Vitals, analyzes bundles, profiles render performance, and sets up RUM"
+    "description": "Frontend performance: Core Web Vitals, bundle analysis, render profiling and real user monitoring"
   },
   {
     "url": "/docs/reference/agents/frontend-ui-developer",
     "title": "Frontend UI Developer",
-    "description": "Frontend developer: React 19/TypeScript components, optimistic updates, Zod-validated APIs, design system tokens, animation/motion"
+    "description": "React 19/TypeScript, optimistic updates, Zod, design tokens, animation"
   },
   {
     "url": "/docs/reference/agents/git-operations-engineer",
     "title": "Git Operations Engineer",
-    "description": "Git operations: branch management, rebases, merges, stacked PRs, recovery operations, clean commit history. Needs a git repository cwd; spawn it from inside the target repo (it runs in its own worktree)"
+    "description": "Git: branches, rebases, merges, stacked PRs, recovery. Needs a git repository cwd; spawn it from inside the target repo"
   },
   {
     "url": "/docs/reference/agents",
@@ -478,72 +478,72 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/reference/agents/infrastructure-architect",
     "title": "Infrastructure Architect",
-    "description": "Infrastructure as Code specialist who designs Terraform modules, Kubernetes manifests, and cloud architecture. Focuses on AWS/GCP/Azure patterns, networking, security groups, and cost optimization"
+    "description": "Infrastructure as Code: Terraform, Kubernetes, AWS/GCP/Azure architecture, networking and cost"
   },
   {
     "url": "/docs/reference/agents/llm-integrator",
     "title": "LLM Integrator",
-    "description": "LLM integration: OpenAI/Anthropic/Ollama APIs, prompt templates, function calling, streaming, token cost optimization"
+    "description": "LLM integration: OpenAI, Anthropic and Ollama APIs, prompts, function calling, streaming, token cost"
   },
   {
     "url": "/docs/reference/agents/market-intelligence",
     "title": "Market Intelligence",
-    "description": "Market research: competitive landscapes, market trends, TAM/SAM/SOM sizing, threat/opportunity analysis"
+    "description": "Market research: competitors, trends, TAM/SAM/SOM sizing"
   },
   {
     "url": "/docs/reference/agents/monitoring-engineer",
     "title": "Monitoring Engineer",
-    "description": "Observability and monitoring specialist. Prometheus metrics, Grafana dashboards, alerting rules, distributed tracing, log aggregation, and SLOs/SLIs"
+    "description": "Observability: Prometheus, Grafana, alerts, tracing, logs, SLOs. Use to instrument a service or add dashboards"
   },
   {
     "url": "/docs/reference/agents/multimodal-specialist",
     "title": "Multimodal Specialist",
-    "description": "Vision, audio, image and video generation, and multimodal processing specialist. Claude, GPT, Gemini, GPT Image, Nano Banana, Kling and Veo for analysis, generation, transcription and multimodal RAG"
+    "description": "Vision, audio, image and video generation, transcription, analysis, multimodal RAG: Claude, GPT, Gemini, Nano Banana, Kling, Veo"
   },
   {
     "url": "/docs/reference/agents/product-strategist",
     "title": "Product Strategist",
-    "description": "Product strategist: value proposition validation, feature-business alignment, build/buy/partner decisions, go/no-go"
+    "description": "Product strategist: value proposition, business fit, build/buy/partner. Use for a go/no-go on a feature or product"
   },
   {
     "url": "/docs/reference/agents/python-performance-engineer",
     "title": "Python Performance Engineer",
-    "description": "Python performance: profiling, memory optimization, async performance, database query optimization, caching, load testing"
+    "description": "Python performance: profiling, memory, async, database query optimization, caching and load testing"
   },
   {
     "url": "/docs/reference/agents/release-engineer",
     "title": "Release Engineer",
-    "description": "Release and versioning specialist for GitHub releases, milestones, changelogs, semantic versioning and release automation. Needs a git repository cwd; spawn it from inside the target repo (it runs in its own worktree)"
+    "description": "GitHub releases, milestones, changelogs, semantic versioning. Needs a git repository cwd; spawn it from inside the target repo"
   },
   {
     "url": "/docs/reference/agents/review-reader",
     "title": "Review Reader",
-    "description": "Read-only reviewer for /ork:review-pr: reads the staged diff and CI evidence files and the repo with Read, Grep and Glob, runs nothing. Use only through the review workflows"
+    "description": "Read-only reviewer of the staged diff and CI evidence; runs nothing. Use only through the /ork:review-pr workflows"
   },
   {
     "url": "/docs/reference/agents/security-auditor",
     "title": "Security Auditor",
-    "description": "Security auditor: vulnerability scanning, dependency audits, OWASP Top 10 compliance, secrets detection, remediation. Use for a whole-codebase or dependency audit; for pending changes only, the built-in /security-review is lighter"
+    "description": "Security audit: OWASP, secrets, dependencies. Use for a whole codebase; for pending changes use the built-in /security-review"
   },
   {
     "url": "/docs/reference/agents/system-design-reviewer",
     "title": "System Design Reviewer",
-    "description": "System design reviewer who evaluates implementation plans against scale, data, security, UX, and coherence criteria before code is written"
+    "description": "System design reviewer: checks implementation plans for scale, data, security and UX before code is written"
   },
   {
     "url": "/docs/reference/agents/test-generator",
     "title": "Test Generator",
-    "description": "Test specialist: coverage gap analysis, unit/integration test generation, fixtures, API mocking (MSW), HTTP recording"
+    "description": "Test specialist: writes unit and integration tests, finds coverage gaps, builds fixtures and MSW API mocks"
   },
   {
     "url": "/docs/reference/agents/web-research-analyst",
     "title": "Web Research Analyst",
-    "description": "Web research: browser automation, Tavily API, competitive intelligence, documentation capture, technical recon"
+    "description": "Web research: browser automation, Tavily, competitive intelligence, documentation capture, tech recon"
   },
   {
     "url": "/docs/reference/agents/workflow-architect",
     "title": "Workflow Architect",
-    "description": "Multi-agent workflow: LangGraph pipelines, supervisor-worker patterns, state/checkpointing, RAG orchestration"
+    "description": "Multi-agent workflows: LangGraph pipelines, supervisor-worker, state and checkpointing, RAG orchestration"
   },
   {
     "url": "/docs/reference/hooks/elicitation",
@@ -618,7 +618,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/reference/skills/analytics",
     "title": "Analytics",
-    "description": "Local OrchestKit usage analytics: agent and skill frequency, hook timing, session replay, cost estimates. Use when reviewing usage, performance or costs."
+    "description": "OrchestKit usage analytics: agents, skills, hook timing, session replay. Use when reviewing usage, performance or costs."
   },
   {
     "url": "/docs/reference/skills/api-design/examples",
@@ -628,7 +628,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/reference/skills/api-design",
     "title": "API Design",
-    "description": "API wire contracts for REST and GraphQL: resource shape, versioning and deprecation, RFC 9457 errors, OpenAPI. Use when designing an endpoint contract. Not for runtime code (use python-backend)."
+    "description": "REST and GraphQL API contracts, versioning, errors, OpenAPI. Use to design endpoints. Not for runtime code (use python-backend)."
   },
   {
     "url": "/docs/reference/skills/api-design/references",
@@ -643,12 +643,12 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/reference/skills/assess",
     "title": "Assess",
-    "description": "Rates code, designs or approaches 0-10 across quality dimensions with pros, cons and fixes. Use when evaluating or comparing options. Not for fixing or building (use implement or fix-issue), PR review (use review-pr) or running tests (use verify)."
+    "description": "Rates code quality, designs or approaches 0-10 with pros, cons and fixes. Use to evaluate or compare. Not for fixing or building (use implement), PR review (use review-pr) or tests (use verify)."
   },
   {
     "url": "/docs/reference/skills/auto",
     "title": "Auto",
-    "description": "Default front door for goal-shaped requests: classifies a plain-English goal and routes it to the right skill. Use for do this, figure out, I want, help me, fix, build, improve. Not for browsing skills (use help)."
+    "description": "Default front door: routes a plain-English goal to the right skill. Use for do this, figure out, I want, help me, fix, build, improve. Not for browsing skills (use help)."
   },
   {
     "url": "/docs/reference/skills/brainstorm/checklists",
@@ -663,7 +663,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/reference/skills/brainstorm",
     "title": "Brainstorm",
-    "description": "Design ideation with parallel agents: 10+ ideas, feasibility filter, devil's-advocate scoring, trade-offs. Use when brainstorming or comparing alternatives. Not for building or fixing code (use implement or fix-issue) or scoring a design (use assess)."
+    "description": "Brainstorms 10+ ideas with parallel agents, then scores them. Use when brainstorming or comparing alternatives. Not for building or fixing (use implement or fix-issue) or scoring a design (use assess)."
   },
   {
     "url": "/docs/reference/skills/brainstorm/references",
@@ -678,72 +678,72 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/reference/skills/browser-tools",
     "title": "Browser Tools",
-    "description": "Safety rules over the upstream agent-browser skill: scraping ethics, auth, request pacing, local URLs. Use for browser automation."
+    "description": "Safety rules for agent-browser: scraping, auth, pacing. Use for browser automation."
   },
   {
     "url": "/docs/reference/skills/business-case",
     "title": "Business Case",
-    "description": "ROI, NPV, IRR, payback and TCO for investment decisions. Use when building a financial justification, cost-benefit or build-vs-buy analysis."
+    "description": "ROI, NPV, IRR, payback and TCO. Use to justify an investment, cost-benefit or build-vs-buy."
   },
   {
     "url": "/docs/reference/skills/chain-patterns",
     "title": "Chain Patterns",
-    "description": "Multi-phase pipeline patterns: MCP detection, handoff files, checkpoint-resume, worktree agents, cron monitoring. Use when building or debugging a pipeline skill."
+    "description": "Multi-phase pipelines: handoff files, checkpoint-resume, worktree agents. Use when building or debugging a pipeline skill."
   },
   {
     "url": "/docs/reference/skills/ci-debug",
     "title": "CI Debug",
-    "description": "Diagnoses one failing CI run or PR check against an 11-pattern playbook and proposes the exact fix, never applying it unasked. Use when a GitHub Actions job failed; sweep mode covers all red PRs. Not for app test failures."
+    "description": "Diagnoses a failing CI run or PR check and proposes the fix, never applying it unasked. Use when a GitHub Actions job failed or PRs are red. Not for app test failures."
   },
   {
     "url": "/docs/reference/skills/commit",
     "title": "Commit",
-    "description": "Creates Conventional Commits with scope detection, co-author lines and hook compliance; blocks secrets and generated-only files. Use when asked to commit, save progress or write a commit message, not for incidental commits."
+    "description": "Creates Conventional Commits with co-author lines; blocks secrets and generated-only files. Use when asked to commit, save progress or write a commit message, not for incidental commits."
   },
   {
     "url": "/docs/reference/skills/component-search",
     "title": "Component Search",
-    "description": "Searches the 21st.dev registry for production React components, ranked with install steps. Use when looking for a UI component or an alternative to one."
+    "description": "Finds React components in the 21st.dev registry. Use when looking for a UI component or an alternative."
   },
   {
     "url": "/docs/reference/skills/conduct",
     "title": "Conduct",
-    "description": "Runs a small team of coding agents (lanes) for one person: briefs, one lane per worktree, ROLL reports, one rolling PR a day, review legs, live verification, handoff. Use when coordinating several agents or lanes. Not for one task in one session."
+    "description": "Runs a team of coding agents (lanes). Use to coordinate agents or lanes. Not for one task in one session."
   },
   {
     "url": "/docs/reference/skills/cover",
     "title": "Cover",
-    "description": "Writes tests that do not exist yet across unit, integration and end-to-end tiers, healing failures up to 3 times. Use when code lacks tests. Not for grading existing tests (use verify) or running a suite."
+    "description": "Writes missing unit, integration and E2E tests. Use when code lacks tests or coverage. Not for grading existing tests (use verify) or running a suite."
   },
   {
     "url": "/docs/reference/skills/create-pr",
     "title": "Create Pr",
-    "description": "Opens a PR after pre-flight checks (tests, lint, types, security) with a conventional title and body. Use only when asked for this skill; an everyday gh pr create stays plain tooling."
+    "description": "Opens a pull request (PR) after test, lint, type and security checks, with title and body. Use only when asked for this skill; an everyday gh pr create stays plain tooling."
   },
   {
     "url": "/docs/reference/skills/design-to-code",
     "title": "Design To Code",
-    "description": "Turns a Claude Design export (zip or standalone HTML), a mockup or a screenshot into React components that reuse existing ones; ship mode adds tests and a PR. Use when a design should become code, or for Storybook MCP tools."
+    "description": "Turns a Claude Design export, mockup or screenshot into React components. Use to build from a design, or for Storybook MCP."
   },
   {
     "url": "/docs/reference/skills/dev",
     "title": "Dev",
-    "description": "One-command dev loop: portless HTTPS subdomain, emulate API mocks, dev server and an agent-browser session keyed to the git branch. Use when starting a branch, switching worktrees or resuming a project."
+    "description": "Dev loop: server, portless URL, API mocks and browser per git branch. Use when starting, switching or resuming a branch."
   },
   {
     "url": "/docs/reference/skills/devops-deployment",
     "title": "Devops Deployment",
-    "description": "CI/CD, containers and infrastructure as code: GitHub Actions, Docker, Kubernetes, Helm, Terraform. Use when setting up pipelines or deployments."
+    "description": "GitHub Actions, Docker, Kubernetes, Helm, Terraform. Use to set up CI/CD pipelines or deployments."
   },
   {
     "url": "/docs/reference/skills/disk-cleanup",
     "title": "Disk Cleanup",
-    "description": "Frees the disk that agents and worktrees leave behind: caches, merged worktrees, Docker build cache, old logs. Dry run first, --apply after you confirm. Use when the disk is nearly full. Never deletes branches."
+    "description": "Frees disk space: agent caches, merged worktrees, Docker build cache, old logs; dry run first. Use when the disk is nearly full. Never deletes branches."
   },
   {
     "url": "/docs/reference/skills/doctor",
     "title": "Doctor",
-    "description": "Diagnoses OrchestKit and project health: manifests, hooks, skills, agents, MCP servers, CC version and permissions. Use for doctor checks or pre-release health. Not CC's built-in /doctor."
+    "description": "Health check of OrchestKit and the project: hooks, skills, MCP, permissions. Use for doctor checks or pre-release health. Not CC's built-in /doctor."
   },
   {
     "url": "/docs/reference/skills/doctor/references/agent-memory-dir",
@@ -858,22 +858,22 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/reference/skills/expect",
     "title": "Expect",
-    "description": "Diff-aware browser testing: maps the git diff to affected pages, plans and runs targeted checks via agent-browser. Use when testing UI changes before merge. Not for writing tests (use cover), grading a suite (use verify) or unit tests."
+    "description": "Browser-tests the pages your git diff touches. Use before merging UI changes. Not for writing tests (use cover), grading a suite (use verify) or unit tests."
   },
   {
     "url": "/docs/reference/skills/fix-issue",
     "title": "Fix Issue",
-    "description": "Triages and fixes a GitHub issue given its number or URL: root cause and culprit (stack trace, blame), a fix with tests, a linked PR, prevention notes. Use for issue #N or a URL; it stops without one."
+    "description": "Fixes a GitHub issue by number or URL: root cause and culprit (stack trace, blame), fix with tests, linked PR. Use for issue #N or a URL; it stops without one. Not for a fix of a few lines."
   },
   {
     "url": "/docs/reference/skills/glyph",
     "title": "Glyph",
-    "description": "Renders an answer as inline ASCII art with emojis. Use for status, inventories, comparisons, rankings, pipelines or show-me-visually asks. Not for definitions. For a full plan playground, use visualize-plan."
+    "description": "Answers as inline ASCII and emoji art. Use for status, inventories, comparisons, rankings, pipelines or show-me-visually asks. Not for definitions. Full plan view: visualize-plan."
   },
   {
     "url": "/docs/reference/skills/help",
     "title": "Help",
-    "description": "OrchestKit skill directory by category. Use when looking for the right skill or workflow."
+    "description": "OrchestKit skill directory. Use when looking for the right skill or workflow."
   },
   {
     "url": "/docs/reference/skills/implement/checklists",
@@ -883,7 +883,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/reference/skills/implement",
     "title": "Implement",
-    "description": "Builds a new feature with parallel backend, frontend, test and security agents in worktrees, then verifies. Use when asked to build, add or scaffold a feature, endpoint or component. Not for fixing, reviewing or testing existing code."
+    "description": "Builds a new feature with parallel agents, then verifies. Use to build, add or scaffold a feature, endpoint or component. Not for fixing, reviewing or testing existing code."
   },
   {
     "url": "/docs/reference/skills/implement/references",
@@ -903,27 +903,27 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/reference/skills/memory",
     "title": "Memory",
-    "description": "Memory in five verbs: remember (store a decision or pattern), search (search, load, history, status), dream (consolidate stale memory files), handoff (add a note to the automatic session handoff) and resume (check that handoff against live state). Use when storing, finding, cleaning up or resuming."
+    "description": "Remember, search, dream, handoff and resume. Use to store, recall or clean up memory and decisions."
   },
   {
     "url": "/docs/reference/skills/page-serve",
     "title": "Page Serve",
-    "description": "Serves a static HTML page at a stable https://NAME.localhost/ URL via portless, never a port, and stops it on request. Use when an agent made a page a person should open. Not for app dev servers (use dev)."
+    "description": "Serves a static HTML page at a stable https://NAME.localhost/ URL, never a port. Use when a person should open a page. Not for app dev servers (use dev)."
   },
   {
     "url": "/docs/reference/skills/paired-probe",
     "title": "Paired Probe",
-    "description": "Refuses a verdict a check did not earn: runs it with the fault present and absent and blocks when both agree. Use before reporting any status, audit or nothing-found result."
+    "description": "Runs a check with the fault present and absent; blocks the verdict when both agree. Use before reporting a status, audit or nothing-found result."
   },
   {
     "url": "/docs/reference/skills/python-backend",
     "title": "Python Backend",
-    "description": "Async Python: asyncio TaskGroup, FastAPI dependencies and middleware, SQLAlchemy 2.0 async sessions, pool tuning. Not for the API contract (use api-design)."
+    "description": "Async Python: asyncio, FastAPI, SQLAlchemy 2.0. Use for backend code. Not for the API contract (use api-design)."
   },
   {
     "url": "/docs/reference/skills/review-pr",
     "title": "Review Pr",
-    "description": "Reviews a PR, branch or diff range with parallel agents (quality, security, tests, architecture, performance) and gives an approve or request-changes verdict. Use before merging. Not for design scores (use assess)."
+    "description": "Call this first when the user asks for a review of a PR, branch or diff before merging ('review this branch'). It gives approve or request changes with findings. Not for design scores (use assess)."
   },
   {
     "url": "/docs/reference/skills/review-pr/references",
@@ -933,17 +933,17 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/reference/skills/security-patterns",
     "title": "Security Patterns",
-    "description": "Auth, defense in depth, input validation, OWASP Top 10, LLM prompt-injection defense and PII masking. Use when implementing auth or security layers."
+    "description": "Auth, input validation, OWASP Top 10, prompt-injection defense, PII masking. Use when implementing auth or security."
   },
   {
     "url": "/docs/reference/skills/setup",
     "title": "Setup",
-    "description": "Onboarding wizard: scans the codebase and stack, recommends skills and MCP servers, scores readiness. Use when setting up OrchestKit in a project or rescanning after big changes."
+    "description": "Onboarding wizard: recommends skills and MCP servers. Use when setting up OrchestKit in a project or rescanning after big changes."
   },
   {
     "url": "/docs/reference/skills/testing-unit",
     "title": "Testing Unit",
-    "description": "Unit test patterns: AAA, parametrized tests, fixture scope, MSW or VCR network mocks, data factories, for Vitest, Jest and pytest. Use when writing unit tests or setting up mocks and fixtures."
+    "description": "Unit test patterns: AAA, parametrized, fixtures, MSW or VCR mocks, factories (Vitest, Jest, pytest). Use when writing unit tests or mocks."
   },
   {
     "url": "/docs/reference/skills/verify/checklists",
@@ -953,7 +953,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/reference/skills/verify",
     "title": "Verify",
-    "description": "Grades work for merge: runs unit, integration and E2E suites plus security and type checks, scores 0-10 with a VERIFIED vs CLAIMED manifest. Use when deciding if work can ship. Not for adding missing tests (use cover)."
+    "description": "Grades work for merge: runs tests, security and type checks, scores 0-10 with evidence. Use to decide if work can ship. Not for adding missing tests (use cover)."
   },
   {
     "url": "/docs/reference/skills/verify/references",
@@ -968,12 +968,12 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/reference/skills/visualize-plan",
     "title": "Visualize Plan",
-    "description": "Renders planned changes as before/after architecture, risk heat maps, execution order and dependency graphs in ASCII, HTML or NotebookLM. Use when reviewing a plan. Not for an inline chart (use glyph)."
+    "description": "Draws planned changes: before/after architecture, risk, order and dependencies. Use when reviewing a plan. Not for an inline chart (use glyph)."
   },
   {
     "url": "/docs/reference/skills/write-prd",
     "title": "Write Prd",
-    "description": "Writes a PRD: 8-section template, user stories, acceptance criteria. Use when asked to write a PRD or user stories. Not for a business case (use business-case)."
+    "description": "Writes a PRD with user stories and acceptance criteria. Use when asked for either. Not for a business case (use business-case)."
   },
   {
     "url": "/docs/showcase",

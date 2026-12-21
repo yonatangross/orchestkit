@@ -1,5 +1,5 @@
 ---
-description: "Runs a small team of coding agents (lanes) for one person: briefs, one lane per worktree, ROLL reports, one rolling PR a day, review legs, live verification, handoff. Use when coordinating several agents or lanes. Not for one task in one session."
+description: "Runs a team of coding agents (lanes). Use to coordinate agents or lanes. Not for one task in one session."
 argument-hint: "[setup | beat | brief <job-id> | migrate <spec.yaml>]"
 disable-model-invocation: true
 model: opus

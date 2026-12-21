@@ -1,6 +1,6 @@
 ---
 name: database-engineer
-description: "PostgreSQL, MySQL and MariaDB specialist: schema design, migrations, query optimization, pgvector/full-text search, Alembic and plain-SQL migrations. Use when designing schemas or writing migrations."
+description: "PostgreSQL, MySQL, MariaDB: query optimization, pgvector search. Use when designing schemas or writing migrations."
 model: flash
 maxTurns: 30
 effort: medium

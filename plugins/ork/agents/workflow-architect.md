@@ -1,6 +1,6 @@
 ---
 name: workflow-architect
-description: "Multi-agent workflow: LangGraph pipelines, supervisor-worker patterns, state/checkpointing, RAG orchestration."
+description: "Multi-agent workflows: LangGraph pipelines, supervisor-worker, state and checkpointing, RAG orchestration."
 model: opus
 maxTurns: 60
 effort: high

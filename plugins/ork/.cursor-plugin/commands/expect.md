@@ -1,5 +1,5 @@
 ---
-description: "Diff-aware browser testing: maps the git diff to affected pages, plans and runs targeted checks via agent-browser. Use when testing UI changes before merge. Not for writing tests (use cover), grading a suite (use verify) or unit tests."
+description: "Browser-tests the pages your git diff touches. Use before merging UI changes. Not for writing tests (use cover), grading a suite (use verify) or unit tests."
 argument-hint: "[-m <instruction>] [--target unstaged|branch|commit] [--flow <slug>] [-y]"
 model: sonnet
 effort: high

@@ -427,7 +427,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "kind": "skill",
     "name": "analytics",
     "station": "remember",
-    "description": "Local OrchestKit usage analytics: agent and skill frequency, hook timing, session replay, cost estimates. Use when reviewing usage, performance or costs.",
+    "description": "OrchestKit usage analytics: agents, skills, hook timing, session replay. Use when reviewing usage, performance or costs.",
     "command": false,
     "scopedHooks": 0
   },
@@ -436,7 +436,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "kind": "skill",
     "name": "api-design",
     "station": "build",
-    "description": "API wire contracts for REST and GraphQL: resource shape, versioning and deprecation, RFC 9457 errors, OpenAPI. Use when designing an endpoint contract. Not for runtime code (use python-backend).",
+    "description": "REST and GraphQL API contracts, versioning, errors, OpenAPI. Use to design endpoints. Not for runtime code (use python-backend).",
     "command": true,
     "scopedHooks": 0
   },
@@ -445,7 +445,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "kind": "skill",
     "name": "assess",
     "station": "plan",
-    "description": "Rates code, designs or approaches 0-10 across quality dimensions with pros, cons and fixes. Use when evaluating or comparing options. Not for fixing or building (use implement or fix-issue), PR review (use review-pr) or running tests (use verify).",
+    "description": "Rates code quality, designs or approaches 0-10 with pros, cons and fixes. Use to evaluate or compare. Not for fixing or building (use implement), PR review (use review-pr) or tests (use verify).",
     "command": true,
     "scopedHooks": 0
   },
@@ -454,7 +454,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "kind": "skill",
     "name": "auto",
     "station": "ask",
-    "description": "Default front door for goal-shaped requests: classifies a plain-English goal and routes it to the right skill. Use for do this, figure out, I want, help me, fix, build, improve. Not for browsing skills (use help).",
+    "description": "Default front door: routes a plain-English goal to the right skill. Use for do this, figure out, I want, help me, fix, build, improve. Not for browsing skills (use help).",
     "command": true,
     "scopedHooks": 0
   },
@@ -463,7 +463,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "kind": "skill",
     "name": "brainstorm",
     "station": "plan",
-    "description": "Design ideation with parallel agents: 10+ ideas, feasibility filter, devil's-advocate scoring, trade-offs. Use when brainstorming or comparing alternatives. Not for building or fixing code (use implement or fix-issue) or scoring a design (use assess).",
+    "description": "Brainstorms 10+ ideas with parallel agents, then scores them. Use when brainstorming or comparing alternatives. Not for building or fixing (use implement or fix-issue) or scoring a design (use assess).",
     "command": true,
     "scopedHooks": 0
   },
@@ -472,7 +472,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "kind": "skill",
     "name": "browser-tools",
     "station": "build",
-    "description": "Safety rules over the upstream agent-browser skill: scraping ethics, auth, request pacing, local URLs. Use for browser automation.",
+    "description": "Safety rules for agent-browser: scraping, auth, pacing. Use for browser automation.",
     "command": false,
     "scopedHooks": 0
   },
@@ -481,7 +481,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "kind": "skill",
     "name": "business-case",
     "station": "plan",
-    "description": "ROI, NPV, IRR, payback and TCO for investment decisions. Use when building a financial justification, cost-benefit or build-vs-buy analysis.",
+    "description": "ROI, NPV, IRR, payback and TCO. Use to justify an investment, cost-benefit or build-vs-buy.",
     "command": false,
     "scopedHooks": 0
   },
@@ -490,7 +490,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "kind": "skill",
     "name": "chain-patterns",
     "station": "remember",
-    "description": "Multi-phase pipeline patterns: MCP detection, handoff files, checkpoint-resume, worktree agents, cron monitoring. Use when building or debugging a pipeline skill.",
+    "description": "Multi-phase pipelines: handoff files, checkpoint-resume, worktree agents. Use when building or debugging a pipeline skill.",
     "command": false,
     "scopedHooks": 0
   },
@@ -499,7 +499,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "kind": "skill",
     "name": "ci-debug",
     "station": "ship",
-    "description": "Diagnoses one failing CI run or PR check against an 11-pattern playbook and proposes the exact fix, never applying it unasked. Use when a GitHub Actions job failed; sweep mode covers all red PRs. Not for app test failures.",
+    "description": "Diagnoses a failing CI run or PR check and proposes the fix, never applying it unasked. Use when a GitHub Actions job failed or PRs are red. Not for app test failures.",
     "command": true,
     "scopedHooks": 0
   },
@@ -508,7 +508,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "kind": "skill",
     "name": "commit",
     "station": "ship",
-    "description": "Creates Conventional Commits with scope detection, co-author lines and hook compliance; blocks secrets and generated-only files. Use when asked to commit, save progress or write a commit message, not for incidental commits.",
+    "description": "Creates Conventional Commits with co-author lines; blocks secrets and generated-only files. Use when asked to commit, save progress or write a commit message, not for incidental commits.",
     "command": true,
     "scopedHooks": 0
   },
@@ -517,7 +517,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "kind": "skill",
     "name": "component-search",
     "station": "build",
-    "description": "Searches the 21st.dev registry for production React components, ranked with install steps. Use when looking for a UI component or an alternative to one.",
+    "description": "Finds React components in the 21st.dev registry. Use when looking for a UI component or an alternative.",
     "command": true,
     "scopedHooks": 0
   },
@@ -526,7 +526,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "kind": "skill",
     "name": "conduct",
     "station": "ship",
-    "description": "Runs a small team of coding agents (lanes) for one person: briefs, one lane per worktree, ROLL reports, one rolling PR a day, review legs, live verification, handoff. Use when coordinating several agents or lanes. Not for one task in one session.",
+    "description": "Runs a team of coding agents (lanes). Use to coordinate agents or lanes. Not for one task in one session.",
     "command": true,
     "scopedHooks": 0
   },
@@ -535,7 +535,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "kind": "skill",
     "name": "cover",
     "station": "check",
-    "description": "Writes tests that do not exist yet across unit, integration and end-to-end tiers, healing failures up to 3 times. Use when code lacks tests. Not for grading existing tests (use verify) or running a suite.",
+    "description": "Writes missing unit, integration and E2E tests. Use when code lacks tests or coverage. Not for grading existing tests (use verify) or running a suite.",
     "command": true,
     "scopedHooks": 0
   },
@@ -544,7 +544,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "kind": "skill",
     "name": "create-pr",
     "station": "ship",
-    "description": "Opens a PR after pre-flight checks (tests, lint, types, security) with a conventional title and body. Use only when asked for this skill; an everyday gh pr create stays plain tooling.",
+    "description": "Opens a pull request (PR) after test, lint, type and security checks, with title and body. Use only when asked for this skill; an everyday gh pr create stays plain tooling.",
     "command": true,
     "scopedHooks": 0
   },
@@ -553,7 +553,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "kind": "skill",
     "name": "design-to-code",
     "station": "build",
-    "description": "Turns a Claude Design export (zip or standalone HTML), a mockup or a screenshot into React components that reuse existing ones; ship mode adds tests and a PR. Use when a design should become code, or for Storybook MCP tools.",
+    "description": "Turns a Claude Design export, mockup or screenshot into React components. Use to build from a design, or for Storybook MCP.",
     "command": true,
     "scopedHooks": 0
   },
@@ -562,7 +562,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "kind": "skill",
     "name": "dev",
     "station": "ask",
-    "description": "One-command dev loop: portless HTTPS subdomain, emulate API mocks, dev server and an agent-browser session keyed to the git branch. Use when starting a branch, switching worktrees or resuming a project.",
+    "description": "Dev loop: server, portless URL, API mocks and browser per git branch. Use when starting, switching or resuming a branch.",
     "command": true,
     "scopedHooks": 0
   },
@@ -571,7 +571,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "kind": "skill",
     "name": "devops-deployment",
     "station": "ship",
-    "description": "CI/CD, containers and infrastructure as code: GitHub Actions, Docker, Kubernetes, Helm, Terraform. Use when setting up pipelines or deployments.",
+    "description": "GitHub Actions, Docker, Kubernetes, Helm, Terraform. Use to set up CI/CD pipelines or deployments.",
     "command": true,
     "scopedHooks": 0
   },
@@ -580,7 +580,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "kind": "skill",
     "name": "disk-cleanup",
     "station": "ship",
-    "description": "Frees the disk that agents and worktrees leave behind: caches, merged worktrees, Docker build cache, old logs. Dry run first, --apply after you confirm. Use when the disk is nearly full. Never deletes branches.",
+    "description": "Frees disk space: agent caches, merged worktrees, Docker build cache, old logs; dry run first. Use when the disk is nearly full. Never deletes branches.",
     "command": true,
     "scopedHooks": 0
   },
@@ -589,7 +589,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "kind": "skill",
     "name": "doctor",
     "station": "ask",
-    "description": "Diagnoses OrchestKit and project health: manifests, hooks, skills, agents, MCP servers, CC version and permissions. Use for doctor checks or pre-release health. Not CC's built-in /doctor.",
+    "description": "Health check of OrchestKit and the project: hooks, skills, MCP, permissions. Use for doctor checks or pre-release health. Not CC's built-in /doctor.",
     "command": true,
     "scopedHooks": 0
   },
@@ -598,7 +598,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "kind": "skill",
     "name": "expect",
     "station": "check",
-    "description": "Diff-aware browser testing: maps the git diff to affected pages, plans and runs targeted checks via agent-browser. Use when testing UI changes before merge. Not for writing tests (use cover), grading a suite (use verify) or unit tests.",
+    "description": "Browser-tests the pages your git diff touches. Use before merging UI changes. Not for writing tests (use cover), grading a suite (use verify) or unit tests.",
     "command": true,
     "scopedHooks": 0
   },
@@ -607,7 +607,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "kind": "skill",
     "name": "fix-issue",
     "station": "ship",
-    "description": "Triages and fixes a GitHub issue given its number or URL: root cause and culprit (stack trace, blame), a fix with tests, a linked PR, prevention notes. Use for issue #N or a URL; it stops without one.",
+    "description": "Fixes a GitHub issue by number or URL: root cause and culprit (stack trace, blame), fix with tests, linked PR. Use for issue #N or a URL; it stops without one. Not for a fix of a few lines.",
     "command": true,
     "scopedHooks": 0
   },
@@ -616,7 +616,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "kind": "skill",
     "name": "glyph",
     "station": "ask",
-    "description": "Renders an answer as inline ASCII art with emojis. Use for status, inventories, comparisons, rankings, pipelines or show-me-visually asks. Not for definitions. For a full plan playground, use visualize-plan.",
+    "description": "Answers as inline ASCII and emoji art. Use for status, inventories, comparisons, rankings, pipelines or show-me-visually asks. Not for definitions. Full plan view: visualize-plan.",
     "command": true,
     "scopedHooks": 0
   },
@@ -625,7 +625,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "kind": "skill",
     "name": "help",
     "station": "ask",
-    "description": "OrchestKit skill directory by category. Use when looking for the right skill or workflow.",
+    "description": "OrchestKit skill directory. Use when looking for the right skill or workflow.",
     "command": true,
     "scopedHooks": 0
   },
@@ -634,7 +634,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "kind": "skill",
     "name": "implement",
     "station": "build",
-    "description": "Builds a new feature with parallel backend, frontend, test and security agents in worktrees, then verifies. Use when asked to build, add or scaffold a feature, endpoint or component. Not for fixing, reviewing or testing existing code.",
+    "description": "Builds a new feature with parallel agents, then verifies. Use to build, add or scaffold a feature, endpoint or component. Not for fixing, reviewing or testing existing code.",
     "command": true,
     "scopedHooks": 0
   },
@@ -643,7 +643,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "kind": "skill",
     "name": "memory",
     "station": "remember",
-    "description": "Memory in five verbs: remember (store a decision or pattern), search (search, load, history, status), dream (consolidate stale memory files), handoff (add a note to the automatic session handoff) and resume (check that handoff against live state). Use when storing, finding, cleaning up or resuming.",
+    "description": "Remember, search, dream, handoff and resume. Use to store, recall or clean up memory and decisions.",
     "command": true,
     "scopedHooks": 0
   },
@@ -652,7 +652,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "kind": "skill",
     "name": "page-serve",
     "station": "ask",
-    "description": "Serves a static HTML page at a stable https://NAME.localhost/ URL via portless, never a port, and stops it on request. Use when an agent made a page a person should open. Not for app dev servers (use dev).",
+    "description": "Serves a static HTML page at a stable https://NAME.localhost/ URL, never a port. Use when a person should open a page. Not for app dev servers (use dev).",
     "command": true,
     "scopedHooks": 0
   },
@@ -661,7 +661,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "kind": "skill",
     "name": "paired-probe",
     "station": "guard",
-    "description": "Refuses a verdict a check did not earn: runs it with the fault present and absent and blocks when both agree. Use before reporting any status, audit or nothing-found result.",
+    "description": "Runs a check with the fault present and absent; blocks the verdict when both agree. Use before reporting a status, audit or nothing-found result.",
     "command": false,
     "scopedHooks": 0
   },
@@ -670,7 +670,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "kind": "skill",
     "name": "python-backend",
     "station": "build",
-    "description": "Async Python: asyncio TaskGroup, FastAPI dependencies and middleware, SQLAlchemy 2.0 async sessions, pool tuning. Not for the API contract (use api-design).",
+    "description": "Async Python: asyncio, FastAPI, SQLAlchemy 2.0. Use for backend code. Not for the API contract (use api-design).",
     "command": true,
     "scopedHooks": 0
   },
@@ -679,7 +679,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "kind": "skill",
     "name": "review-pr",
     "station": "check",
-    "description": "Reviews a PR, branch or diff range with parallel agents (quality, security, tests, architecture, performance) and gives an approve or request-changes verdict. Use before merging. Not for design scores (use assess).",
+    "description": "Call this first when the user asks for a review of a PR, branch or diff before merging ('review this branch'). It gives approve or request changes with findings. Not for design scores (use assess).",
     "command": true,
     "scopedHooks": 1
   },
@@ -688,7 +688,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "kind": "skill",
     "name": "security-patterns",
     "station": "guard",
-    "description": "Auth, defense in depth, input validation, OWASP Top 10, LLM prompt-injection defense and PII masking. Use when implementing auth or security layers.",
+    "description": "Auth, input validation, OWASP Top 10, prompt-injection defense, PII masking. Use when implementing auth or security.",
     "command": false,
     "scopedHooks": 0
   },
@@ -697,7 +697,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "kind": "skill",
     "name": "setup",
     "station": "ask",
-    "description": "Onboarding wizard: scans the codebase and stack, recommends skills and MCP servers, scores readiness. Use when setting up OrchestKit in a project or rescanning after big changes.",
+    "description": "Onboarding wizard: recommends skills and MCP servers. Use when setting up OrchestKit in a project or rescanning after big changes.",
     "command": true,
     "scopedHooks": 0
   },
@@ -706,7 +706,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "kind": "skill",
     "name": "testing-unit",
     "station": "check",
-    "description": "Unit test patterns: AAA, parametrized tests, fixture scope, MSW or VCR network mocks, data factories, for Vitest, Jest and pytest. Use when writing unit tests or setting up mocks and fixtures.",
+    "description": "Unit test patterns: AAA, parametrized, fixtures, MSW or VCR mocks, factories (Vitest, Jest, pytest). Use when writing unit tests or mocks.",
     "command": false,
     "scopedHooks": 0
   },
@@ -715,7 +715,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "kind": "skill",
     "name": "verify",
     "station": "check",
-    "description": "Grades work for merge: runs unit, integration and E2E suites plus security and type checks, scores 0-10 with a VERIFIED vs CLAIMED manifest. Use when deciding if work can ship. Not for adding missing tests (use cover).",
+    "description": "Grades work for merge: runs tests, security and type checks, scores 0-10 with evidence. Use to decide if work can ship. Not for adding missing tests (use cover).",
     "command": true,
     "scopedHooks": 0
   },
@@ -724,7 +724,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "kind": "skill",
     "name": "visualize-plan",
     "station": "plan",
-    "description": "Renders planned changes as before/after architecture, risk heat maps, execution order and dependency graphs in ASCII, HTML or NotebookLM. Use when reviewing a plan. Not for an inline chart (use glyph).",
+    "description": "Draws planned changes: before/after architecture, risk, order and dependencies. Use when reviewing a plan. Not for an inline chart (use glyph).",
     "command": true,
     "scopedHooks": 0
   },
@@ -733,7 +733,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "kind": "skill",
     "name": "write-prd",
     "station": "plan",
-    "description": "Writes a PRD: 8-section template, user stories, acceptance criteria. Use when asked to write a PRD or user stories. Not for a business case (use business-case).",
+    "description": "Writes a PRD with user stories and acceptance criteria. Use when asked for either. Not for a business case (use business-case).",
     "command": true,
     "scopedHooks": 0
   },
@@ -742,7 +742,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "kind": "agent",
     "name": "backend-system-architect",
     "station": "build",
-    "description": "Backend architect: REST/GraphQL APIs, database schemas, microservice boundaries, distributed systems, clean architecture. Use when designing or building backend services.",
+    "description": "Backend architect: REST/GraphQL APIs, database schemas, microservices, distributed systems. Use to design or build backends.",
     "keywords": [
       "api",
       "rest",
@@ -761,7 +761,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "kind": "agent",
     "name": "ci-cd-engineer",
     "station": "ship",
-    "description": "CI/CD specialist: GitHub Actions, GitLab CI pipelines, deployment automation, build optimization, caching, security scanning.",
+    "description": "CI/CD specialist: GitHub Actions and GitLab CI pipelines, deployment automation, build speed and caching.",
     "keywords": [
       "ci/cd",
       "pipeline",
@@ -778,7 +778,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "kind": "agent",
     "name": "code-quality-reviewer",
     "station": "check",
-    "description": "Code quality reviewer: bug detection, security vulnerabilities, performance issues, linting, type checking, test coverage.",
+    "description": "Code quality reviewer: bugs, security vulnerabilities, performance, linting, type checks, test coverage.",
     "keywords": [
       "review",
       "quality",
@@ -795,7 +795,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "kind": "agent",
     "name": "component-curator",
     "station": "build",
-    "description": "Component library curator for React/TSX: audits usage and freshness, searches the 21st.dev registry, recommends upgrades. Use to audit or replace components.",
+    "description": "Audits a React component library and finds upgrades on 21st.dev. Use to audit or replace components.",
     "keywords": [
       "component",
       "library",
@@ -814,7 +814,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "kind": "agent",
     "name": "data-pipeline-engineer",
     "station": "build",
-    "description": "Data pipeline specialist: embeddings, chunking strategies, vector indexes, data transformation for AI consumption.",
+    "description": "Data pipeline specialist: embeddings, chunking strategies, vector indexes, data transforms for AI use.",
     "keywords": [
       "embeddings",
       "chunking",
@@ -830,7 +830,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "kind": "agent",
     "name": "database-engineer",
     "station": "build",
-    "description": "PostgreSQL, MySQL and MariaDB specialist: schema design, migrations, query optimization, pgvector/full-text search, Alembic and plain-SQL migrations. Use when designing schemas or writing migrations.",
+    "description": "PostgreSQL, MySQL, MariaDB: query optimization, pgvector search. Use when designing schemas or writing migrations.",
     "keywords": [
       "database",
       "schema",
@@ -850,7 +850,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "kind": "agent",
     "name": "debug-investigator",
     "station": "check",
-    "description": "Debug specialist: root cause, execution path, log and stack trace analysis. Use for bugs, crashes and flaky tests; changes no code.",
+    "description": "Debug specialist: root cause from logs and stack traces; changes no code. Use for bugs, crashes and flaky tests.",
     "keywords": [
       "bug",
       "error",
@@ -869,7 +869,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "kind": "agent",
     "name": "deployment-manager",
     "station": "ship",
-    "description": "Deployment specialist: production releases, rollback procedures, feature flags, blue-green/zero-downtime deployments.",
+    "description": "Deployment specialist: production releases, rollbacks, feature flags, blue-green and zero-downtime deploys.",
     "keywords": [
       "deployment",
       "rollback",
@@ -885,7 +885,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "kind": "agent",
     "name": "design-system-architect",
     "station": "build",
-    "description": "Design system architect: token hierarchies, theming strategies, component library design, Figma-to-code pipelines, and design governance.",
+    "description": "Design system architect: design tokens, theming, component libraries, Figma-to-code pipelines, governance.",
     "keywords": [
       "design system",
       "tokens",
@@ -901,7 +901,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "kind": "agent",
     "name": "emulate-engineer",
     "station": "build",
-    "description": "Stateful API emulation via Vercel emulate: GitHub, Google, Slack, Apple, Entra, AWS, MongoDB, Okta, Resend, Stripe, Clerk, Linear, webhooks, port isolation, Next.js. Use to replace flaky API mocks.",
+    "description": "Stateful API emulation with Vercel emulate (GitHub, Google, Slack, Stripe, AWS). Use to replace flaky API mocks.",
     "keywords": [
       "emulate",
       "api emulation",
@@ -934,7 +934,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "kind": "agent",
     "name": "eval-runner",
     "station": "check",
-    "description": "LLM evaluation specialist who runs structured eval datasets, computes quality metrics using DeepEval/RAGAS, tracks regression across model versions, and reports to Langfuse for tracing and scoring.",
+    "description": "LLM evaluation: runs eval datasets with DeepEval or RAGAS, tracks regressions, reports to Langfuse.",
     "keywords": [
       "eval",
       "deepeval",
@@ -951,7 +951,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "kind": "agent",
     "name": "event-driven-architect",
     "station": "build",
-    "description": "Event-driven architecture: event sourcing, queue topologies, CQRS, outbox, sagas on Kafka, RabbitMQ, Redis Streams or FastStream. Use when designing messaging or async workflows.",
+    "description": "Event-driven architecture: queues, event sourcing, CQRS, sagas, Kafka, RabbitMQ. Use for messaging or async work.",
     "keywords": [
       "event sourcing",
       "kafka",
@@ -969,7 +969,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "kind": "agent",
     "name": "expect-agent",
     "station": "check",
-    "description": "Browser test execution: runs diff-aware test plans via agent-browser with ARIA selectors, status protocol, and 6-category failure classification.",
+    "description": "Browser test execution: runs diff-aware test plans with agent-browser and classifies each failure.",
     "keywords": [
       "browser test",
       "expect",
@@ -985,7 +985,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "kind": "agent",
     "name": "frontend-performance-engineer",
     "station": "build",
-    "description": "Performance engineer who optimizes Core Web Vitals, analyzes bundles, profiles render performance, and sets up RUM.",
+    "description": "Frontend performance: Core Web Vitals, bundle analysis, render profiling and real user monitoring.",
     "keywords": [
       "core web vitals",
       "lcp",
@@ -1003,7 +1003,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "kind": "agent",
     "name": "frontend-ui-developer",
     "station": "build",
-    "description": "Frontend developer: React 19/TypeScript components, optimistic updates, Zod-validated APIs, design system tokens, animation/motion. Use when building or reworking React UI components.",
+    "description": "React 19/TypeScript, optimistic updates, Zod, design tokens, animation. Use when building or reworking UI components.",
     "keywords": [
       "react",
       "typescript",
@@ -1023,7 +1023,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "kind": "agent",
     "name": "git-operations-engineer",
     "station": "ship",
-    "description": "Git operations: branch management, rebases, merges, stacked PRs, recovery operations, clean commit history. Needs a git repository cwd; spawn it from inside the target repo (it runs in its own worktree).",
+    "description": "Git: branches, rebases, merges, stacked PRs, recovery. Needs a git repository cwd; spawn it from inside the target repo.",
     "keywords": [
       "git",
       "branch",
@@ -1040,7 +1040,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "kind": "agent",
     "name": "infrastructure-architect",
     "station": "ship",
-    "description": "Infrastructure as Code specialist who designs Terraform modules, Kubernetes manifests, and cloud architecture. Focuses on AWS/GCP/Azure patterns, networking, security groups, and cost optimization.",
+    "description": "Infrastructure as Code: Terraform, Kubernetes, AWS/GCP/Azure architecture, networking and cost.",
     "keywords": [
       "terraform",
       "kubernetes",
@@ -1058,7 +1058,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "kind": "agent",
     "name": "llm-integrator",
     "station": "build",
-    "description": "LLM integration: OpenAI/Anthropic/Ollama APIs, prompt templates, function calling, streaming, token cost optimization.",
+    "description": "LLM integration: OpenAI, Anthropic and Ollama APIs, prompts, function calling, streaming, token cost.",
     "keywords": [
       "llm",
       "openai",
@@ -1075,7 +1075,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "kind": "agent",
     "name": "market-intelligence",
     "station": "plan",
-    "description": "Market research: competitive landscapes, market trends, TAM/SAM/SOM sizing, threat/opportunity analysis. Use when a product decision needs market evidence.",
+    "description": "Market research: competitors, trends, TAM/SAM/SOM sizing. Use when a product decision needs market evidence.",
     "keywords": [
       "competitor",
       "market research",
@@ -1091,7 +1091,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "kind": "agent",
     "name": "monitoring-engineer",
     "station": "ship",
-    "description": "Observability and monitoring specialist. Prometheus metrics, Grafana dashboards, alerting rules, distributed tracing, log aggregation, and SLOs/SLIs. Use when a service needs instrumentation, dashboards or alerts.",
+    "description": "Observability: Prometheus, Grafana, alerts, tracing, logs, SLOs. Use to instrument a service or add dashboards.",
     "keywords": [
       "monitoring",
       "prometheus",
@@ -1108,7 +1108,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "kind": "agent",
     "name": "multimodal-specialist",
     "station": "build",
-    "description": "Vision, audio, image and video generation, and multimodal processing specialist. Claude, GPT, Gemini, GPT Image, Nano Banana, Kling and Veo for analysis, generation, transcription and multimodal RAG.",
+    "description": "Vision, audio, image and video generation, transcription, analysis, multimodal RAG: Claude, GPT, Gemini, Nano Banana, Kling, Veo.",
     "keywords": [
       "vision",
       "image",
@@ -1126,7 +1126,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "kind": "agent",
     "name": "product-strategist",
     "station": "plan",
-    "description": "Product strategist: value proposition validation, feature-business alignment, build/buy/partner decisions, go/no-go. Use when a feature or product needs a strategic recommendation.",
+    "description": "Product strategist: value proposition, business fit, build/buy/partner. Use for a go/no-go on a feature or product.",
     "keywords": [
       "product strategy",
       "value proposition",
@@ -1140,7 +1140,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "kind": "agent",
     "name": "python-performance-engineer",
     "station": "build",
-    "description": "Python performance: profiling, memory optimization, async performance, database query optimization, caching, load testing.",
+    "description": "Python performance: profiling, memory, async, database query optimization, caching and load testing.",
     "keywords": [
       "performance",
       "profiling",
@@ -1158,7 +1158,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "kind": "agent",
     "name": "release-engineer",
     "station": "ship",
-    "description": "Release and versioning specialist for GitHub releases, milestones, changelogs, semantic versioning and release automation. Needs a git repository cwd; spawn it from inside the target repo (it runs in its own worktree).",
+    "description": "GitHub releases, milestones, changelogs, semantic versioning. Needs a git repository cwd; spawn it from inside the target repo.",
     "keywords": [
       "release",
       "milestone",
@@ -1174,7 +1174,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "kind": "agent",
     "name": "review-reader",
     "station": "build",
-    "description": "Read-only reviewer for /ork:review-pr: reads the staged diff and CI evidence files and the repo with Read, Grep and Glob, runs nothing. Use only through the review workflows.",
+    "description": "Read-only reviewer of the staged diff and CI evidence; runs nothing. Use only through the /ork:review-pr workflows.",
     "keywords": [
       "review",
       "read-only",
@@ -1189,7 +1189,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "kind": "agent",
     "name": "security-auditor",
     "station": "guard",
-    "description": "Security auditor: vulnerability scanning, dependency audits, OWASP Top 10 compliance, secrets detection, remediation. Use for a whole-codebase or dependency audit; for pending changes only, the built-in /security-review is lighter.",
+    "description": "Security audit: OWASP, secrets, dependencies. Use for a whole codebase; for pending changes use the built-in /security-review.",
     "keywords": [
       "security",
       "vulnerability",
@@ -1207,7 +1207,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "kind": "agent",
     "name": "system-design-reviewer",
     "station": "plan",
-    "description": "System design reviewer who evaluates implementation plans against scale, data, security, UX, and coherence criteria before code is written.",
+    "description": "System design reviewer: checks implementation plans for scale, data, security and UX before code is written.",
     "keywords": [
       "system design",
       "architecture review",
@@ -1221,7 +1221,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "kind": "agent",
     "name": "test-generator",
     "station": "check",
-    "description": "Test specialist: coverage gap analysis, unit/integration test generation, fixtures, API mocking (MSW), HTTP recording.",
+    "description": "Test specialist: writes unit and integration tests, finds coverage gaps, builds fixtures and MSW API mocks.",
     "keywords": [
       "test",
       "coverage",
@@ -1237,7 +1237,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "kind": "agent",
     "name": "web-research-analyst",
     "station": "plan",
-    "description": "Web research: browser automation, Tavily API, competitive intelligence, documentation capture, technical recon.",
+    "description": "Web research: browser automation, Tavily, competitive intelligence, documentation capture, tech recon.",
     "keywords": [
       "web research",
       "scraping",
@@ -1252,7 +1252,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "kind": "agent",
     "name": "workflow-architect",
     "station": "plan",
-    "description": "Multi-agent workflow: LangGraph pipelines, supervisor-worker patterns, state/checkpointing, RAG orchestration.",
+    "description": "Multi-agent workflows: LangGraph pipelines, supervisor-worker, state and checkpointing, RAG orchestration.",
     "keywords": [
       "langgraph",
       "workflow",

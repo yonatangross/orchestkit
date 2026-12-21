@@ -1,6 +1,6 @@
 ---
 name: review-reader
-description: "Read-only reviewer for /ork:review-pr: reads the staged diff and CI evidence files and the repo with Read, Grep and Glob, runs nothing. Use only through the review workflows."
+description: "Read-only reviewer of the staged diff and CI evidence; runs nothing. Use only through the /ork:review-pr workflows."
 model: inherit
 maxTurns: 40
 effort: high

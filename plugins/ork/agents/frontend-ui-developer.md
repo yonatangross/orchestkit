@@ -1,6 +1,6 @@
 ---
 name: frontend-ui-developer
-description: "Frontend developer: React 19/TypeScript components, optimistic updates, Zod-validated APIs, design system tokens, animation/motion. Use when building or reworking React UI components."
+description: "React 19/TypeScript, optimistic updates, Zod, design tokens, animation. Use when building or reworking UI components."
 model: inherit
 maxTurns: 85
 effort: medium

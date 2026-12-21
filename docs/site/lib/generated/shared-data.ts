@@ -18,7 +18,7 @@ export const MIN_CC_VERSION = "2.1.350";
 export const AGENTS: AgentSummary[] = [
   {
     "name": "backend-system-architect",
-    "description": "Backend architect: REST/GraphQL APIs, database schemas, microservice boundaries, distributed systems, clean architecture. Use when designing or building backend services.",
+    "description": "Backend architect: REST/GraphQL APIs, database schemas, microservices, distributed systems. Use to design or build backends.",
     "plugins": [
       "ork"
     ],
@@ -27,7 +27,7 @@ export const AGENTS: AgentSummary[] = [
   },
   {
     "name": "ci-cd-engineer",
-    "description": "CI/CD specialist: GitHub Actions, GitLab CI pipelines, deployment automation, build optimization, caching, security scanning.",
+    "description": "CI/CD specialist: GitHub Actions and GitLab CI pipelines, deployment automation, build speed and caching.",
     "plugins": [
       "ork"
     ],
@@ -36,7 +36,7 @@ export const AGENTS: AgentSummary[] = [
   },
   {
     "name": "code-quality-reviewer",
-    "description": "Code quality reviewer: bug detection, security vulnerabilities, performance issues, linting, type checking, test coverage.",
+    "description": "Code quality reviewer: bugs, security vulnerabilities, performance, linting, type checks, test coverage.",
     "plugins": [
       "ork"
     ],
@@ -45,7 +45,7 @@ export const AGENTS: AgentSummary[] = [
   },
   {
     "name": "component-curator",
-    "description": "Component library curator for React/TSX: audits usage and freshness, searches the 21st.dev registry, recommends upgrades. Use to audit or replace components.",
+    "description": "Audits a React component library and finds upgrades on 21st.dev. Use to audit or replace components.",
     "plugins": [
       "ork"
     ],
@@ -54,7 +54,7 @@ export const AGENTS: AgentSummary[] = [
   },
   {
     "name": "data-pipeline-engineer",
-    "description": "Data pipeline specialist: embeddings, chunking strategies, vector indexes, data transformation for AI consumption.",
+    "description": "Data pipeline specialist: embeddings, chunking strategies, vector indexes, data transforms for AI use.",
     "plugins": [
       "ork"
     ],
@@ -63,7 +63,7 @@ export const AGENTS: AgentSummary[] = [
   },
   {
     "name": "database-engineer",
-    "description": "PostgreSQL, MySQL and MariaDB specialist: schema design, migrations, query optimization, pgvector/full-text search, Alembic and plain-SQL migrations. Use when designing schemas or writing migrations.",
+    "description": "PostgreSQL, MySQL, MariaDB: query optimization, pgvector search. Use when designing schemas or writing migrations.",
     "plugins": [
       "ork"
     ],
@@ -72,7 +72,7 @@ export const AGENTS: AgentSummary[] = [
   },
   {
     "name": "debug-investigator",
-    "description": "Debug specialist: root cause, execution path, log and stack trace analysis. Use for bugs, crashes and flaky tests; changes no code.",
+    "description": "Debug specialist: root cause from logs and stack traces; changes no code. Use for bugs, crashes and flaky tests.",
     "plugins": [
       "ork"
     ],
@@ -81,7 +81,7 @@ export const AGENTS: AgentSummary[] = [
   },
   {
     "name": "deployment-manager",
-    "description": "Deployment specialist: production releases, rollback procedures, feature flags, blue-green/zero-downtime deployments.",
+    "description": "Deployment specialist: production releases, rollbacks, feature flags, blue-green and zero-downtime deploys.",
     "plugins": [
       "ork"
     ],
@@ -90,7 +90,7 @@ export const AGENTS: AgentSummary[] = [
   },
   {
     "name": "design-system-architect",
-    "description": "Design system architect: token hierarchies, theming strategies, component library design, Figma-to-code pipelines, and design governance.",
+    "description": "Design system architect: design tokens, theming, component libraries, Figma-to-code pipelines, governance.",
     "plugins": [
       "ork"
     ],
@@ -99,7 +99,7 @@ export const AGENTS: AgentSummary[] = [
   },
   {
     "name": "emulate-engineer",
-    "description": "Stateful API emulation via Vercel emulate: GitHub, Google, Slack, Apple, Entra, AWS, MongoDB, Okta, Resend, Stripe, Clerk, Linear, webhooks, port isolation, Next.js. Use to replace flaky API mocks.",
+    "description": "Stateful API emulation with Vercel emulate (GitHub, Google, Slack, Stripe, AWS). Use to replace flaky API mocks.",
     "plugins": [
       "ork"
     ],
@@ -108,7 +108,7 @@ export const AGENTS: AgentSummary[] = [
   },
   {
     "name": "eval-runner",
-    "description": "LLM evaluation specialist who runs structured eval datasets, computes quality metrics using DeepEval/RAGAS, tracks regression across model versions, and reports to Langfuse for tracing and scoring.",
+    "description": "LLM evaluation: runs eval datasets with DeepEval or RAGAS, tracks regressions, reports to Langfuse.",
     "plugins": [
       "ork"
     ],
@@ -117,7 +117,7 @@ export const AGENTS: AgentSummary[] = [
   },
   {
     "name": "event-driven-architect",
-    "description": "Event-driven architecture: event sourcing, queue topologies, CQRS, outbox, sagas on Kafka, RabbitMQ, Redis Streams or FastStream. Use when designing messaging or async workflows.",
+    "description": "Event-driven architecture: queues, event sourcing, CQRS, sagas, Kafka, RabbitMQ. Use for messaging or async work.",
     "plugins": [
       "ork"
     ],
@@ -126,7 +126,7 @@ export const AGENTS: AgentSummary[] = [
   },
   {
     "name": "expect-agent",
-    "description": "Browser test execution: runs diff-aware test plans via agent-browser with ARIA selectors, status protocol, and 6-category failure classification.",
+    "description": "Browser test execution: runs diff-aware test plans with agent-browser and classifies each failure.",
     "plugins": [
       "ork"
     ],
@@ -135,7 +135,7 @@ export const AGENTS: AgentSummary[] = [
   },
   {
     "name": "frontend-performance-engineer",
-    "description": "Performance engineer who optimizes Core Web Vitals, analyzes bundles, profiles render performance, and sets up RUM.",
+    "description": "Frontend performance: Core Web Vitals, bundle analysis, render profiling and real user monitoring.",
     "plugins": [
       "ork"
     ],
@@ -144,7 +144,7 @@ export const AGENTS: AgentSummary[] = [
   },
   {
     "name": "frontend-ui-developer",
-    "description": "Frontend developer: React 19/TypeScript components, optimistic updates, Zod-validated APIs, design system tokens, animation/motion. Use when building or reworking React UI components.",
+    "description": "React 19/TypeScript, optimistic updates, Zod, design tokens, animation. Use when building or reworking UI components.",
     "plugins": [
       "ork"
     ],
@@ -153,7 +153,7 @@ export const AGENTS: AgentSummary[] = [
   },
   {
     "name": "git-operations-engineer",
-    "description": "Git operations: branch management, rebases, merges, stacked PRs, recovery operations, clean commit history. Needs a git repository cwd; spawn it from inside the target repo (it runs in its own worktree).",
+    "description": "Git: branches, rebases, merges, stacked PRs, recovery. Needs a git repository cwd; spawn it from inside the target repo.",
     "plugins": [
       "ork"
     ],
@@ -162,7 +162,7 @@ export const AGENTS: AgentSummary[] = [
   },
   {
     "name": "infrastructure-architect",
-    "description": "Infrastructure as Code specialist who designs Terraform modules, Kubernetes manifests, and cloud architecture. Focuses on AWS/GCP/Azure patterns, networking, security groups, and cost optimization.",
+    "description": "Infrastructure as Code: Terraform, Kubernetes, AWS/GCP/Azure architecture, networking and cost.",
     "plugins": [
       "ork"
     ],
@@ -171,7 +171,7 @@ export const AGENTS: AgentSummary[] = [
   },
   {
     "name": "llm-integrator",
-    "description": "LLM integration: OpenAI/Anthropic/Ollama APIs, prompt templates, function calling, streaming, token cost optimization.",
+    "description": "LLM integration: OpenAI, Anthropic and Ollama APIs, prompts, function calling, streaming, token cost.",
     "plugins": [
       "ork"
     ],
@@ -180,7 +180,7 @@ export const AGENTS: AgentSummary[] = [
   },
   {
     "name": "market-intelligence",
-    "description": "Market research: competitive landscapes, market trends, TAM/SAM/SOM sizing, threat/opportunity analysis. Use when a product decision needs market evidence.",
+    "description": "Market research: competitors, trends, TAM/SAM/SOM sizing. Use when a product decision needs market evidence.",
     "plugins": [
       "ork"
     ],
@@ -189,7 +189,7 @@ export const AGENTS: AgentSummary[] = [
   },
   {
     "name": "monitoring-engineer",
-    "description": "Observability and monitoring specialist. Prometheus metrics, Grafana dashboards, alerting rules, distributed tracing, log aggregation, and SLOs/SLIs. Use when a service needs instrumentation, dashboards or alerts.",
+    "description": "Observability: Prometheus, Grafana, alerts, tracing, logs, SLOs. Use to instrument a service or add dashboards.",
     "plugins": [
       "ork"
     ],
@@ -198,7 +198,7 @@ export const AGENTS: AgentSummary[] = [
   },
   {
     "name": "multimodal-specialist",
-    "description": "Vision, audio, image and video generation, and multimodal processing specialist. Claude, GPT, Gemini, GPT Image, Nano Banana, Kling and Veo for analysis, generation, transcription and multimodal RAG.",
+    "description": "Vision, audio, image and video generation, transcription, analysis, multimodal RAG: Claude, GPT, Gemini, Nano Banana, Kling, Veo.",
     "plugins": [
       "ork"
     ],
@@ -207,7 +207,7 @@ export const AGENTS: AgentSummary[] = [
   },
   {
     "name": "product-strategist",
-    "description": "Product strategist: value proposition validation, feature-business alignment, build/buy/partner decisions, go/no-go. Use when a feature or product needs a strategic recommendation.",
+    "description": "Product strategist: value proposition, business fit, build/buy/partner. Use for a go/no-go on a feature or product.",
     "plugins": [
       "ork"
     ],
@@ -216,7 +216,7 @@ export const AGENTS: AgentSummary[] = [
   },
   {
     "name": "python-performance-engineer",
-    "description": "Python performance: profiling, memory optimization, async performance, database query optimization, caching, load testing.",
+    "description": "Python performance: profiling, memory, async, database query optimization, caching and load testing.",
     "plugins": [
       "ork"
     ],
@@ -225,7 +225,7 @@ export const AGENTS: AgentSummary[] = [
   },
   {
     "name": "release-engineer",
-    "description": "Release and versioning specialist for GitHub releases, milestones, changelogs, semantic versioning and release automation. Needs a git repository cwd; spawn it from inside the target repo (it runs in its own worktree).",
+    "description": "GitHub releases, milestones, changelogs, semantic versioning. Needs a git repository cwd; spawn it from inside the target repo.",
     "plugins": [
       "ork"
     ],
@@ -234,7 +234,7 @@ export const AGENTS: AgentSummary[] = [
   },
   {
     "name": "review-reader",
-    "description": "Read-only reviewer for /ork:review-pr: reads the staged diff and CI evidence files and the repo with Read, Grep and Glob, runs nothing. Use only through the review workflows.",
+    "description": "Read-only reviewer of the staged diff and CI evidence; runs nothing. Use only through the /ork:review-pr workflows.",
     "plugins": [
       "ork"
     ],
@@ -243,7 +243,7 @@ export const AGENTS: AgentSummary[] = [
   },
   {
     "name": "security-auditor",
-    "description": "Security auditor: vulnerability scanning, dependency audits, OWASP Top 10 compliance, secrets detection, remediation. Use for a whole-codebase or dependency audit; for pending changes only, the built-in /security-review is lighter.",
+    "description": "Security audit: OWASP, secrets, dependencies. Use for a whole codebase; for pending changes use the built-in /security-review.",
     "plugins": [
       "ork"
     ],
@@ -252,7 +252,7 @@ export const AGENTS: AgentSummary[] = [
   },
   {
     "name": "system-design-reviewer",
-    "description": "System design reviewer who evaluates implementation plans against scale, data, security, UX, and coherence criteria before code is written.",
+    "description": "System design reviewer: checks implementation plans for scale, data, security and UX before code is written.",
     "plugins": [
       "ork"
     ],
@@ -261,7 +261,7 @@ export const AGENTS: AgentSummary[] = [
   },
   {
     "name": "test-generator",
-    "description": "Test specialist: coverage gap analysis, unit/integration test generation, fixtures, API mocking (MSW), HTTP recording.",
+    "description": "Test specialist: writes unit and integration tests, finds coverage gaps, builds fixtures and MSW API mocks.",
     "plugins": [
       "ork"
     ],
@@ -270,7 +270,7 @@ export const AGENTS: AgentSummary[] = [
   },
   {
     "name": "web-research-analyst",
-    "description": "Web research: browser automation, Tavily API, competitive intelligence, documentation capture, technical recon.",
+    "description": "Web research: browser automation, Tavily, competitive intelligence, documentation capture, tech recon.",
     "plugins": [
       "ork"
     ],
@@ -279,7 +279,7 @@ export const AGENTS: AgentSummary[] = [
   },
   {
     "name": "workflow-architect",
-    "description": "Multi-agent workflow: LangGraph pipelines, supervisor-worker patterns, state/checkpointing, RAG orchestration.",
+    "description": "Multi-agent workflows: LangGraph pipelines, supervisor-worker, state and checkpointing, RAG orchestration.",
     "plugins": [
       "ork"
     ],

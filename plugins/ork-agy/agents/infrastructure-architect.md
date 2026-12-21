@@ -1,6 +1,6 @@
 ---
 name: infrastructure-architect
-description: Infrastructure as Code specialist who designs Terraform modules, Kubernetes manifests, and cloud architecture. Focuses on AWS/GCP/Azure patterns, networking, security groups, and cost optimization.
+description: "Infrastructure as Code: Terraform, Kubernetes, AWS/GCP/Azure architecture, networking and cost."
 model: inherit
 maxTurns: 50
 effort: medium

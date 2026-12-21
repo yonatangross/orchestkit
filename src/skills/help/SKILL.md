@@ -2,7 +2,7 @@
 name: help
 license: MIT
 compatibility: "Claude Code 2.1.350+."
-description: "OrchestKit skill directory by category. Use when looking for the right skill or workflow."
+description: "OrchestKit skill directory. Use when looking for the right skill or workflow."
 argument-hint: "[category]"
 context: inherit
 user-invocable: true

@@ -1,6 +1,6 @@
 ---
 name: eval-runner
-description: "LLM evaluation specialist who runs structured eval datasets, computes quality metrics using DeepEval/RAGAS, tracks regression across model versions, and reports to Langfuse for tracing and scoring."
+description: "LLM evaluation: runs eval datasets with DeepEval or RAGAS, tracks regressions, reports to Langfuse."
 model: flash_lite
 experimental:
   # Per-agent prompt-cache TTL, used when no subagentPromptCacheTtl setting is

@@ -1,7 +1,7 @@
 ---
 name: dev
 compatibility: "Claude Code 2.1.350+"
-description: "One-command dev loop: portless HTTPS subdomain, emulate API mocks, dev server and an agent-browser session keyed to the git branch. Use when starting a branch, switching worktrees or resuming a project."
+description: "Dev loop: server, portless URL, API mocks and browser per git branch. Use when starting, switching or resuming a branch."
 argument-hint: "[start|stop|status|seed] [--share|--funnel|--live H|--auto]"
 user-invocable: true
 disable-model-invocation: true

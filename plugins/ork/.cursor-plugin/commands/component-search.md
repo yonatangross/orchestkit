@@ -1,5 +1,5 @@
 ---
-description: "Searches the 21st.dev registry for production React components, ranked with install steps. Use when looking for a UI component or an alternative to one."
+description: "Finds React components in the 21st.dev registry. Use when looking for a UI component or an alternative."
 argument-hint: "[component description]"
 model: sonnet
 effort: low

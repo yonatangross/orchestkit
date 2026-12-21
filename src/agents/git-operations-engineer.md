@@ -1,6 +1,6 @@
 ---
 name: git-operations-engineer
-description: "Git operations: branch management, rebases, merges, stacked PRs, recovery operations, clean commit history. Needs a git repository cwd; spawn it from inside the target repo (it runs in its own worktree)."
+description: "Git: branches, rebases, merges, stacked PRs, recovery. Needs a git repository cwd; spawn it from inside the target repo."
 model: sonnet
 maxTurns: 20
 effort: low

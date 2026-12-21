@@ -1,6 +1,6 @@
 ---
 name: llm-integrator
-description: "LLM integration: OpenAI/Anthropic/Ollama APIs, prompt templates, function calling, streaming, token cost optimization."
+description: "LLM integration: OpenAI, Anthropic and Ollama APIs, prompts, function calling, streaming, token cost."
 model: sonnet
 maxTurns: 30
 effort: medium

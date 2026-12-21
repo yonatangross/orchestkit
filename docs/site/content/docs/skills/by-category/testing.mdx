@@ -9,16 +9,16 @@ description: "Unit, integration, E2E, performance, and LLM testing patterns."
 
 | Skill | Type | Complexity | Description |
 |-------|------|------------|-------------|
-| [Assess](/docs/reference/skills/assess) | Command | high | Rates code, designs or approaches 0-10 across quality dimensions with pros, cons and fixes. Use when evaluating or co... |
-| [CI Debug](/docs/reference/skills/ci-debug) | Command | medium | Diagnoses one failing CI run or PR check against an 11-pattern playbook and proposes the exact fix, never applying it... |
-| [Cover](/docs/reference/skills/cover) | Command | high | Writes tests that do not exist yet across unit, integration and end-to-end tiers, healing failures up to 3 times. Use... |
-| [Create Pr](/docs/reference/skills/create-pr) | Command | medium | Opens a PR after pre-flight checks (tests, lint, types, security) with a conventional title and body. Use only when a... |
-| [Expect](/docs/reference/skills/expect) | Command | high | Diff-aware browser testing: maps the git diff to affected pages, plans and runs targeted checks via agent-browser. Us... |
-| [Fix Issue](/docs/reference/skills/fix-issue) | Command | medium | Triages and fixes a GitHub issue given its number or URL: root cause and culprit (stack trace, blame), a fix with tes... |
-| [Paired Probe](/docs/reference/skills/paired-probe) | Reference | low | Refuses a verdict a check did not earn: runs it with the fault present and absent and blocks when both agree. Use bef... |
-| [Review Pr](/docs/reference/skills/review-pr) | Command | medium | Reviews a PR, branch or diff range with parallel agents (quality, security, tests, architecture, performance) and giv... |
-| [Testing Unit](/docs/reference/skills/testing-unit) | Reference | medium | Unit test patterns: AAA, parametrized tests, fixture scope, MSW or VCR network mocks, data factories, for Vitest, Jes... |
-| [Verify](/docs/reference/skills/verify) | Command | high | Grades work for merge: runs unit, integration and E2E suites plus security and type checks, scores 0-10 with a VERIFI... |
+| [Assess](/docs/reference/skills/assess) | Command | high | Rates code quality, designs or approaches 0-10 with pros, cons and fixes. Use to evaluate or compare. Not for fixing ... |
+| [CI Debug](/docs/reference/skills/ci-debug) | Command | medium | Diagnoses a failing CI run or PR check and proposes the fix, never applying it unasked. Use when a GitHub Actions job... |
+| [Cover](/docs/reference/skills/cover) | Command | high | Writes missing unit, integration and E2E tests. Use when code lacks tests or coverage. Not for grading existing tests... |
+| [Create Pr](/docs/reference/skills/create-pr) | Command | medium | Opens a pull request (PR) after test, lint, type and security checks, with title and body. Use only when asked for th... |
+| [Expect](/docs/reference/skills/expect) | Command | high | Browser-tests the pages your git diff touches. Use before merging UI changes. Not for writing tests (use cover), grad... |
+| [Fix Issue](/docs/reference/skills/fix-issue) | Command | medium | Fixes a GitHub issue by number or URL: root cause and culprit (stack trace, blame), fix with tests, linked PR. Use fo... |
+| [Paired Probe](/docs/reference/skills/paired-probe) | Reference | low | Runs a check with the fault present and absent; blocks the verdict when both agree. Use before reporting a status, au... |
+| [Review Pr](/docs/reference/skills/review-pr) | Command | medium | Call this first when the user asks for a review of a PR, branch or diff before merging ('review this branch'). It giv... |
+| [Testing Unit](/docs/reference/skills/testing-unit) | Reference | medium | Unit test patterns: AAA, parametrized, fixtures, MSW or VCR mocks, factories (Vitest, Jest, pytest). Use when writing... |
+| [Verify](/docs/reference/skills/verify) | Command | high | Grades work for merge: runs tests, security and type checks, scores 0-10 with evidence. Use to decide if work can shi... |
 
 ## Related Agents
 

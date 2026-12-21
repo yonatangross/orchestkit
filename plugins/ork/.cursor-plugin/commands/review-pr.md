@@ -1,5 +1,5 @@
 ---
-description: "Reviews a PR, branch or diff range with parallel agents (quality, security, tests, architecture, performance) and gives an approve or request-changes verdict. Use before merging. Not for design scores (use assess)."
+description: "Call this first when the user asks for a review of a PR, branch or diff before merging ('review this branch'). It gives approve or request changes with findings. Not for design scores (use assess)."
 argument-hint: "[pr-number-or-branch] [--post] [--post-verdict] | --done"
 user-invocable: true
 name: review-pr

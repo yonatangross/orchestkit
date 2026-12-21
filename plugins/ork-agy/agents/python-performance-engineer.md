@@ -1,6 +1,6 @@
 ---
 name: python-performance-engineer
-description: "Python performance: profiling, memory optimization, async performance, database query optimization, caching, load testing."
+description: "Python performance: profiling, memory, async, database query optimization, caching and load testing."
 model: flash
 maxTurns: 50
 effort: medium

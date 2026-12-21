@@ -1,5 +1,5 @@
 ---
-description: "Async Python: asyncio TaskGroup, FastAPI dependencies and middleware, SQLAlchemy 2.0 async sessions, pool tuning. Not for the API contract (use api-design)."
+description: "Async Python: asyncio, FastAPI, SQLAlchemy 2.0. Use for backend code. Not for the API contract (use api-design)."
 argument-hint: "[topic or question]"
 disable-model-invocation: true
 user-invocable: true

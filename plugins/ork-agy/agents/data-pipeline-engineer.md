@@ -1,6 +1,6 @@
 ---
 name: data-pipeline-engineer
-description: "Data pipeline specialist: embeddings, chunking strategies, vector indexes, data transformation for AI consumption."
+description: "Data pipeline specialist: embeddings, chunking strategies, vector indexes, data transforms for AI use."
 model: flash
 maxTurns: 20
 effort: low

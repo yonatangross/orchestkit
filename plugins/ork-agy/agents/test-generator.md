@@ -1,6 +1,6 @@
 ---
 name: test-generator
-description: "Test specialist: coverage gap analysis, unit/integration test generation, fixtures, API mocking (MSW), HTTP recording."
+description: "Test specialist: writes unit and integration tests, finds coverage gaps, builds fixtures and MSW API mocks."
 model: flash
 maxTurns: 50
 effort: medium

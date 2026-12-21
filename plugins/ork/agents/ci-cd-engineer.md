@@ -1,6 +1,6 @@
 ---
 name: ci-cd-engineer
-description: "CI/CD specialist: GitHub Actions, GitLab CI pipelines, deployment automation, build optimization, caching, security scanning."
+description: "CI/CD specialist: GitHub Actions and GitLab CI pipelines, deployment automation, build speed and caching."
 model: sonnet
 experimental:
   # Per-agent prompt-cache TTL, used when no subagentPromptCacheTtl setting is

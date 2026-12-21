@@ -3,7 +3,7 @@ name: browser-tools
 disable-model-invocation: true
 license: MIT
 compatibility: "Claude Code 2.1.350+. Requires network access."
-description: "Safety rules over the upstream agent-browser skill: scraping ethics, auth, request pacing, local URLs. Use for browser automation."
+description: "Safety rules for agent-browser: scraping, auth, pacing. Use for browser automation."
 user-invocable: false
 metadata:
   owner-agent: "web-research-analyst"

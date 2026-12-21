@@ -1,6 +1,6 @@
 ---
 name: release-engineer
-description: Release and versioning specialist for GitHub releases, milestones, changelogs, semantic versioning and release automation. Needs a git repository cwd; spawn it from inside the target repo (it runs in its own worktree).
+description: "GitHub releases, milestones, changelogs, semantic versioning. Needs a git repository cwd; spawn it from inside the target repo."
 model: flash_lite
 background: true
 initialPrompt: "Check TaskList for pending release tasks. Analyze commits since last tag to determine version bump type."

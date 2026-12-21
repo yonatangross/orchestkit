@@ -124,7 +124,7 @@ description: "Cursor-based pagination patterns for large datasets. Use when impl
 description: "Pagination stuff."
 ```
 
-**`tags`**: Keywords for search and auto-suggest. Include technology names, pattern names, and problem domains.
+**`tags`**: Keywords for search. Include technology names, pattern names, and problem domains.
 
 ```yaml
 tags: [pagination, cursor, offset, api, performance, database]
@@ -293,21 +293,6 @@ For skills that modify code, offer a "Plan first" option that uses `EnterPlanMod
 
 When selected, call `EnterPlanMode`, do read-only research (Read, Grep, Glob), then `ExitPlanMode` with a plan for user approval before implementing.
 
-### Add a Capability Details Section
-
-For reference skills, a `Capability Details` section at the end helps the auto-suggest hook match prompts:
-
-```markdown
-## Capability Details
-
-### cursor-pagination
-**Keywords:** pagination, cursor, offset, limit, next page
-**Solves:**
-- How do I paginate large result sets?
-- Cursor vs offset pagination
-- Keyset pagination patterns
-```
-
 ---
 
 ## Adding to a Manifest
@@ -352,7 +337,7 @@ After writing a skill, verify it works end-to-end:
 
 1. **Build the plugin:** `npm run build`
 2. **Check the output:** Verify your skill appears in `plugins/ork/skills/my-new-skill/SKILL.md`.
-3. **Test auto-suggest:** Type a prompt containing your skill's keywords and check if it gets suggested.
+3. **Test that it opens:** Ask for the task in your own words, without naming the skill, and check that Claude opens it.
 4. **Test the fork.** If you set `agent`, invoke the skill and verify the expected agent starts without a fallback notice.
 
 ---

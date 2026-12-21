@@ -1,5 +1,5 @@
 ---
-description: "Writes a PRD: 8-section template, user stories, acceptance criteria. Use when asked to write a PRD or user stories. Not for a business case (use business-case)."
+description: "Writes a PRD with user stories and acceptance criteria. Use when asked for either. Not for a business case (use business-case)."
 argument-hint: "product name or feature"
 context: fork
 user-invocable: true

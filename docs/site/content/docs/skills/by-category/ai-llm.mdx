@@ -9,14 +9,14 @@ description: "LLM integration, RAG, agent orchestration, MCP, embeddings."
 
 | Skill | Type | Complexity | Description |
 |-------|------|------------|-------------|
-| [Auto](/docs/reference/skills/auto) | Command | medium | Default front door for goal-shaped requests: classifies a plain-English goal and routes it to the right skill. Use fo... |
-| [Chain Patterns](/docs/reference/skills/chain-patterns) | Reference | medium | Multi-phase pipeline patterns: MCP detection, handoff files, checkpoint-resume, worktree agents, cron monitoring. Use... |
-| [Conduct](/docs/reference/skills/conduct) | Command | high | Runs a small team of coding agents (lanes) for one person: briefs, one lane per worktree, ROLL reports, one rolling P... |
-| [Design To Code](/docs/reference/skills/design-to-code) | Command | complex | Turns a Claude Design export (zip or standalone HTML), a mockup or a screenshot into React components that reuse exis... |
-| [Doctor](/docs/reference/skills/doctor) | Command | low | Diagnoses OrchestKit and project health: manifests, hooks, skills, agents, MCP servers, CC version and permissions. U... |
-| [Memory](/docs/reference/skills/memory) | Command | medium | Memory in five verbs: remember (store a decision or pattern), search (search, load, history, status), dream (consolid... |
-| [Setup](/docs/reference/skills/setup) | Command | medium | Onboarding wizard: scans the codebase and stack, recommends skills and MCP servers, scores readiness. Use when settin... |
-| [Visualize Plan](/docs/reference/skills/visualize-plan) | Command | medium | Renders planned changes as before/after architecture, risk heat maps, execution order and dependency graphs in ASCII,... |
+| [Auto](/docs/reference/skills/auto) | Command | medium | Default front door: routes a plain-English goal to the right skill. Use for do this, figure out, I want, help me, fix... |
+| [Chain Patterns](/docs/reference/skills/chain-patterns) | Reference | medium | Multi-phase pipelines: handoff files, checkpoint-resume, worktree agents. Use when building or debugging a pipeline s... |
+| [Conduct](/docs/reference/skills/conduct) | Command | high | Runs a team of coding agents (lanes). Use to coordinate agents or lanes. Not for one task in one session. |
+| [Design To Code](/docs/reference/skills/design-to-code) | Command | complex | Turns a Claude Design export, mockup or screenshot into React components. Use to build from a design, or for Storyboo... |
+| [Doctor](/docs/reference/skills/doctor) | Command | low | Health check of OrchestKit and the project: hooks, skills, MCP, permissions. Use for doctor checks or pre-release hea... |
+| [Memory](/docs/reference/skills/memory) | Command | medium | Remember, search, dream, handoff and resume. Use to store, recall or clean up memory and decisions. |
+| [Setup](/docs/reference/skills/setup) | Command | medium | Onboarding wizard: recommends skills and MCP servers. Use when setting up OrchestKit in a project or rescanning after... |
+| [Visualize Plan](/docs/reference/skills/visualize-plan) | Command | medium | Draws planned changes: before/after architecture, risk, order and dependencies. Use when reviewing a plan. Not for an... |
 
 ## Related Agents
 

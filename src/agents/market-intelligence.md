@@ -1,6 +1,6 @@
 ---
 name: market-intelligence
-description: "Market research: competitive landscapes, market trends, TAM/SAM/SOM sizing, threat/opportunity analysis. Use when a product decision needs market evidence."
+description: "Market research: competitors, trends, TAM/SAM/SOM sizing. Use when a product decision needs market evidence."
 model: sonnet
 maxTurns: 20
 effort: low

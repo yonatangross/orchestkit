@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Less text added to every session</title>
+<meta name="description" content="OrchestKit's skill and agent descriptions are shorter, so the plugin adds fewer tokens to each session.">
+<style>
+:root{font:17px/1.55 system-ui,sans-serif;color:#172b32;background:#f8faf8}
+main{max-width:700px;margin:auto;padding:5vw 4vw}h1{font-size:clamp(1.8rem,5vw,2.6rem);line-height:1.1;letter-spacing:-.03em}
+th,td{padding:.7rem;text-align:left;border-bottom:1px solid #c8d5d6}table{border-collapse:collapse;width:100%}
+code{background:#e1efe9;padding:.15rem .3rem}
+.bar{height:1.2rem;background:#06694e;border-radius:.2rem;margin:.2rem 0 1rem}
+</style>
+<main>
+<h1>Less text added to every session</h1>
+<p>Claude Code reads the name and description of every skill and agent when a session starts. Those descriptions are now shorter. All 35 skills and 30 agents keep their names and visibility.</p>
+<p>Before: about 4,583 tokens</p><div class="bar" style="width:100%"></div>
+<p>After: about 3,491 tokens</p><div class="bar" style="width:76.3%"></div>
+<table>
+<tr><th>Measure</th><th>Before</th><th>After</th></tr>
+<tr><td>Always-on estimate</td><td>4,583</td><td>3,491</td></tr>
+<tr><td>Description characters</td><td>11,571</td><td>8,209</td></tr>
+</table>
+<p>On real runs, the first call carried about 1,000 fewer tokens than with version 12.2.1, out of about 8,800 the plugin added. That was measured on a draft; the final text is slightly longer, so expect about 900.</p>
+<p>The estimate comes from <code>claude plugin details ork</code> in Claude Code 2.1.354. It is an estimate, so your count may differ. A test now fails if the description text grows more than 3 percent.</p>
+</main>
+</html>

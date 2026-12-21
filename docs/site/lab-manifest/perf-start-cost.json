@@ -1,0 +1,8 @@
+{
+  "slug": "perf-start-cost",
+  "source": "docs/perf--start-cost/index.html",
+  "title": "Less text added to every session",
+  "description": "Compare the plugin's always-on token estimate before and after shorter skill and agent descriptions.",
+  "tags": ["plugin", "tokens"],
+  "date": "2026-12-21"
+}

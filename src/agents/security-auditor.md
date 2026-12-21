@@ -1,6 +1,6 @@
 ---
 name: security-auditor
-description: "Security auditor: vulnerability scanning, dependency audits, OWASP Top 10 compliance, secrets detection, remediation. Use for a whole-codebase or dependency audit; for pending changes only, the built-in /security-review is lighter."
+description: "Security audit: OWASP, secrets, dependencies. Use for a whole codebase; for pending changes use the built-in /security-review."
 model: opus
 experimental:
   # Per-agent prompt-cache TTL, used when no subagentPromptCacheTtl setting is
