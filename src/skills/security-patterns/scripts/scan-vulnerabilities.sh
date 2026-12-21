@@ -8,7 +8,7 @@
 # Usage: ./scan-vulnerabilities.sh [OPTIONS]
 #
 # Options:
-#   --fix     Auto-apply safe patches where possible
+#   --fix     Also print the command that applies safe patches (never runs it)
 #   --help    Show this help message
 #
 # Supported scanners (auto-detected):
@@ -27,7 +27,7 @@ set -euo pipefail
 # CONFIGURATION
 # =============================================================================
 
-AUTO_FIX=""
+SHOW_FIX=""
 VULN_FOUND=0
 
 # =============================================================================
@@ -37,7 +37,7 @@ VULN_FOUND=0
 while [[ $# -gt 0 ]]; do
     case "$1" in
         --fix)
-            AUTO_FIX="true"
+            SHOW_FIX="true"
             shift
             ;;
         --help|-h)
@@ -46,7 +46,7 @@ while [[ $# -gt 0 ]]; do
             echo "Usage: $0 [OPTIONS]"
             echo ""
             echo "Options:"
-            echo "  --fix     Auto-apply safe patches where possible"
+            echo "  --fix     Also print the command that applies safe patches (never runs it)"
             echo "  --help    Show this help message"
             echo ""
             echo "Supported scanners (auto-detected):"
@@ -99,9 +99,8 @@ run_npm_audit() {
 
     print_header "npm audit"
 
-    if [[ -n "$AUTO_FIX" ]]; then
-        echo "Running npm audit fix..."
-        npm audit fix 2>/dev/null || true
+    if [[ -n "$SHOW_FIX" ]]; then
+        echo "To apply safe patches, run: npm audit fix"
         echo ""
     fi
 
@@ -169,11 +168,13 @@ run_pip_audit() {
 
     print_header "pip-audit"
 
-    local -a pip_args=()
-    [[ -n "$AUTO_FIX" ]] && pip_args+=(--fix)
+    if [[ -n "$SHOW_FIX" ]]; then
+        echo "To apply safe patches, run: pip-audit --fix"
+        echo ""
+    fi
 
     local audit_output
-    audit_output=$(pip-audit "${pip_args[@]}" 2>/dev/null || true)
+    audit_output=$(pip-audit 2>/dev/null || true)
 
     if [[ -z "$audit_output" || "$audit_output" == *"No known vulnerabilities"* ]]; then
         echo "  No vulnerabilities found"

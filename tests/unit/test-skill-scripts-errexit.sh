@@ -416,8 +416,9 @@ EOF
 #!/usr/bin/env bash
 [[ "${!#}" == "https://dev.localhost" ]] || exit 1
 printf 'x' >> "${CLAUDE_PROJECT_DIR}/curl-calls"
-[[ "${STUB_CURL_OK_AFTER}" != never ]] || exit 22
-(( $(wc -c < "${CLAUDE_PROJECT_DIR}/curl-calls") > STUB_CURL_OK_AFTER )) || exit 22
+[[ "${STUB_CURL_OK_AFTER}" != never ]] || exit 7
+(( $(wc -c < "${CLAUDE_PROJECT_DIR}/curl-calls") > STUB_CURL_OK_AFTER )) || exit 7
+printf 200
 EOF
   chmod +x "$bin/npx" "$bin/curl"
   : > "$PIDS_FILE"
@@ -431,6 +432,68 @@ EOF
     log_pass "boot.sh: curl fallback, server up after $1 failed polls: exit $2, no package launcher"
   else
     log_fail "boot.sh fallback (rc=$rc): ${out:0:400}"
+  fi
+}
+
+# The curl fallback against real HTTP answers. $2 of each case is the expected
+# exit code, and no case may outlive its 2 second limit by more than a second.
+test_wait_with_curl_http() {
+  local dir="${TMP_BASE}/http" port case path want limit rc start took bad=""
+  mkdir -p "$dir"
+  cat > "$dir/server.py" <<'EOF'
+import http.server, sys, time
+class H(http.server.BaseHTTPRequestHandler):
+    def do_GET(self):
+        code, headers, wait = {
+            "/ok": (200, {}, 0), "/moved": (302, {"Location": "/ok"}, 0),
+            "/bare302": (302, {}, 0), "/unchanged": (304, {}, 0),
+            "/missing": (404, {}, 0), "/broken": (500, {}, 0),
+            "/late": (200, {}, 4), "/loop": (302, {"Location": "/loop"}, 0),
+        }[self.path]
+        time.sleep(wait)
+        self.send_response(code)
+        for k, v in headers.items(): self.send_header(k, v)
+        self.send_header("Content-Length", "0"); self.end_headers()
+    def log_message(self, *a): pass
+server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), H)
+open(sys.argv[1], "w").write(str(server.server_port))
+server.serve_forever()
+EOF
+  sed -n '/^wait_with_curl()/,/^}/p' "$BOOT_SH" > "$dir/wait.sh"
+  python3 "$dir/server.py" "$dir/port" >/dev/null 2>&1 &
+  local server=$!
+  for _ in $(seq 50); do [[ -s "$dir/port" ]] && break; sleep 0.1; done
+  port=$(cat "$dir/port")
+  for case in /ok:0 /moved:0 /bare302:1 /unchanged:1 /missing:1 /broken:1 /late:1 /loop:1 refused:1; do
+    path="${case%:*}" want="${case#*:}" rc=0 start=$SECONDS
+    if [[ "$path" == refused ]]; then path="http://127.0.0.1:1/"; else path="http://127.0.0.1:${port}${path}"; fi
+    /bin/bash -c 'set -euo pipefail; source "$1"; wait_with_curl "$2" 2000' _ "$dir/wait.sh" "$path" 2>/dev/null || rc=$?
+    took=$((SECONDS - start))
+    [[ "$rc" == "$want" && "$took" -le 3 ]] || bad+=" ${case}(rc=${rc},${took}s)"
+  done
+  kill "$server" 2>/dev/null || true
+  if [[ -s "$dir/wait.sh" && -n "$port" && -z "$bad" ]]; then
+    log_pass "boot.sh: curl fallback accepts only a final 2xx and keeps its time limit"
+  else
+    log_fail "boot.sh curl fallback over HTTP:${bad:- setup failed}"
+  fi
+}
+
+# --fix names the patch command and never runs it.
+test_scan_fix_runs_nothing() {
+  local dir="${TMP_BASE}/scan" out rc=0
+  mkdir -p "$dir/bin"
+  : > "$dir/package-lock.json"; : > "$dir/requirements.txt"
+  for tool in npm pip-audit; do
+    printf '#!/usr/bin/env bash\nprintf "%%s\\n" "%s $*" >> "%s/calls"\n' "$tool" "$dir" > "$dir/bin/$tool"
+    chmod +x "$dir/bin/$tool"
+  done
+  out=$(cd "$dir" && PATH="$dir/bin:$PATH" /bin/bash "$PROJECT_ROOT/src/skills/security-patterns/scripts/scan-vulnerabilities.sh" --fix 2>&1) || rc=$?
+  if [[ "$rc" == 0 && "$(cat "$dir/calls")" == $'npm audit --json\npip-audit ' &&
+        "$out" == *"run: npm audit fix"* && "$out" == *"run: pip-audit --fix"* ]]; then
+    log_pass "scan-vulnerabilities.sh: --fix prints both patch commands and installs nothing"
+  else
+    log_fail "scan-vulnerabilities.sh --fix (rc=$rc): $(cat "$dir/calls" 2>/dev/null) ${out:0:300}"
   fi
 }
 
@@ -481,6 +544,8 @@ test_boot_wait_failure 1.5 120 1
 test_boot_wait_failure invalid 120 1
 test_boot_curl_fallback 1 0
 test_boot_curl_fallback never 1
+test_wait_with_curl_http
+test_scan_fix_runs_nothing
 test_boot_monorepo_list_failure
 
 echo ""
