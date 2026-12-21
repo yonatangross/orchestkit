@@ -3,7 +3,10 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 # pwd -P: the scanner reports clean paths, TMPDIR on a Mac ends in a slash.
-tmp=$(cd "$(mktemp -d "${TMPDIR:-/tmp}/ork-gitleaks.XXXXXX")" && pwd -P)
+# Two steps: in Bash 3.2 `cd ""` succeeds, so a failed mktemp inside one line
+# would leave the trap below pointing at the checkout.
+tmp=$(mktemp -d "${TMPDIR:-/tmp}/ork-gitleaks.XXXXXX")
+tmp=$(cd "$tmp" && pwd -P)
 trap 'rm -rf "$tmp"' EXIT
 
 # The secret-scanning action installs its binary in a different job. Follow
