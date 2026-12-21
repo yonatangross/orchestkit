@@ -397,29 +397,106 @@ test_boot_wait_failure() {
 }
 
 # Limit PATH to fixture tools so a globally installed wait-on cannot hide the fallback.
-test_boot_pinned_fallback() {
-  local proj="${TMP_BASE}/fallback" bin="${TMP_BASE}/fallback-bin" tool out rc=0
+# $1 = answer (0-based call number from which curl succeeds, or "never"), $2 = expected exit code.
+test_boot_curl_fallback() {
+  local proj="${TMP_BASE}/fallback-$1" bin="${TMP_BASE}/fallback-bin-$1" tool out rc=0 calls state=absent want=absent
   mkdir -p "$proj" "$bin"
   echo '{"name":"x"}' > "$proj/package.json"
-  for tool in bash dirname mkdir jq git tr cut grep head seq sleep date mv touch; do
+  for tool in bash dirname mkdir jq git tr cut grep head seq sleep date mv touch wc; do
     ln -s "$(command -v "$tool")" "$bin/$tool"
   done
   ln -s "$STUB_DIR/agent-browser" "$bin/agent-browser"
   ln -s "$STUB_DIR/portless" "$bin/portless"
+  # Any launcher call is a failure: boot must not download a package.
   cat > "$bin/npx" <<'EOF'
 #!/usr/bin/env bash
-[[ "$*" == "-y wait-on@9.5.1 --timeout 120000 https://dev.localhost" ]] || exit 1
 touch "${CLAUDE_PROJECT_DIR}/used-npx"
 EOF
-  chmod +x "$bin/npx"
+  cat > "$bin/curl" <<'EOF'
+#!/usr/bin/env bash
+[[ "${!#}" == "https://dev.localhost" ]] || exit 1
+printf 'x' >> "${CLAUDE_PROJECT_DIR}/curl-calls"
+[[ "${STUB_CURL_OK_AFTER}" != never ]] || exit 7
+(( $(wc -c < "${CLAUDE_PROJECT_DIR}/curl-calls") > STUB_CURL_OK_AFTER )) || exit 7
+printf 200
+EOF
+  chmod +x "$bin/npx" "$bin/curl"
   : > "$PIDS_FILE"
-  out=$(env -u CI -u GITHUB_ACTIONS PATH="$bin" STUB_PIDS="$PIDS_FILE" \
-        CLAUDE_PROJECT_DIR="$proj" bash "$BOOT_SH" 2>&1) || rc=$?
+  out=$(env -u CI -u GITHUB_ACTIONS PATH="$bin" STUB_PIDS="$PIDS_FILE" STUB_CURL_OK_AFTER="$1" \
+        ORK_DEV_WAIT_SECONDS=3 CLAUDE_PROJECT_DIR="$proj" bash "$BOOT_SH" 2>&1) || rc=$?
   kill_stub_pids
-  if [[ "$rc" == 0 && -f "$proj/used-npx" && -f "$proj/.claude/state/dev-stack.json" ]]; then
-    log_pass "boot.sh: pinned npx fallback when wait-on is absent"
+  calls=$(wc -c < "$proj/curl-calls" 2>/dev/null || echo 0)
+  [[ -f "$proj/.claude/state/dev-stack.json" ]] && state=written
+  [[ "$2" == 0 ]] && want=written
+  if [[ "$rc" == "$2" && "$state" == "$want" && "$calls" -ge 2 && ! -e "$proj/used-npx" ]]; then
+    log_pass "boot.sh: curl fallback, server up after $1 failed polls: exit $2, no package launcher"
   else
     log_fail "boot.sh fallback (rc=$rc): ${out:0:400}"
+  fi
+}
+
+# The curl fallback against real HTTP answers. $2 of each case is the expected
+# exit code. A failing case must stop within one second of its 2 second limit,
+# also when the server only answers late on a retry.
+test_wait_with_curl_http() {
+  local dir="${TMP_BASE}/http" port case path want limit rc start took bad=""
+  mkdir -p "$dir"
+  cat > "$dir/server.py" <<'EOF'
+import http.server, sys, time
+class H(http.server.BaseHTTPRequestHandler):
+    tried = False
+    def do_GET(self):
+        code, headers, wait = {
+            "/ok": (200, {}, 0), "/moved": (302, {"Location": "/ok"}, 0),
+            "/bare302": (302, {}, 0), "/unchanged": (304, {}, 0),
+            "/missing": (404, {}, 0), "/broken": (500, {}, 0),
+            "/late": (200, {}, 4), "/retry": (200, {}, 4) if H.tried else (503, {}, 0.62), "/loop": (302, {"Location": "/loop"}, 0),
+        }[self.path]
+        if self.path == "/retry": H.tried = True
+        time.sleep(wait)
+        self.send_response(code)
+        for k, v in headers.items(): self.send_header(k, v)
+        self.send_header("Content-Length", "0"); self.end_headers()
+    def log_message(self, *a): pass
+server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), H)
+open(sys.argv[1], "w").write(str(server.server_port))
+server.serve_forever()
+EOF
+  sed -n '/^wait_with_curl()/,/^}/p' "$BOOT_SH" > "$dir/wait.sh"
+  python3 "$dir/server.py" "$dir/port" >/dev/null 2>&1 &
+  local server=$!
+  for _ in $(seq 50); do [[ -s "$dir/port" ]] && break; sleep 0.1; done
+  port=$(cat "$dir/port")
+  for case in /ok:0 /moved:0 /bare302:1 /unchanged:1 /missing:1 /broken:1 /late:1 /retry:1 /loop:1 refused:1; do
+    path="${case%:*}" want="${case#*:}" rc=0 start=$SECONDS
+    if [[ "$path" == refused ]]; then path="http://127.0.0.1:1/"; else path="http://127.0.0.1:${port}${path}"; fi
+    /bin/bash -c 'set -euo pipefail; source "$1"; wait_with_curl "$2" 2000' _ "$dir/wait.sh" "$path" 2>/dev/null || rc=$?
+    took=$((SECONDS - start))
+    [[ "$rc" == "$want" && "$took" -le 3 ]] || bad+=" ${case}(rc=${rc},${took}s)"
+  done
+  kill "$server" 2>/dev/null || true
+  if [[ -s "$dir/wait.sh" && -n "$port" && -z "$bad" ]]; then
+    log_pass "boot.sh: curl fallback accepts only a final 2xx and keeps its time limit"
+  else
+    log_fail "boot.sh curl fallback over HTTP:${bad:- setup failed}"
+  fi
+}
+
+# --fix names the patch command and never runs it.
+test_scan_fix_runs_nothing() {
+  local dir="${TMP_BASE}/scan" out rc=0
+  mkdir -p "$dir/bin"
+  : > "$dir/package-lock.json"; : > "$dir/requirements.txt"
+  for tool in npm pip-audit; do
+    printf '#!/usr/bin/env bash\nprintf "%%s\\n" "%s $*" >> "%s/calls"\n' "$tool" "$dir" > "$dir/bin/$tool"
+    chmod +x "$dir/bin/$tool"
+  done
+  out=$(cd "$dir" && PATH="$dir/bin:$PATH" /bin/bash "$PROJECT_ROOT/src/skills/security-patterns/scripts/scan-vulnerabilities.sh" --fix 2>&1) || rc=$?
+  if [[ "$rc" == 0 && "$(cat "$dir/calls")" == $'npm audit --json\npip-audit ' &&
+        "$out" == *"run: npm audit fix"* && "$out" == *"run: pip-audit --fix"* ]]; then
+    log_pass "scan-vulnerabilities.sh: --fix prints both patch commands and installs nothing"
+  else
+    log_fail "scan-vulnerabilities.sh --fix (rc=$rc): $(cat "$dir/calls" 2>/dev/null) ${out:0:300}"
   fi
 }
 
@@ -468,7 +545,10 @@ test_boot_wait_failure 008 8 0
 test_boot_wait_failure 0 120 1
 test_boot_wait_failure 1.5 120 1
 test_boot_wait_failure invalid 120 1
-test_boot_pinned_fallback
+test_boot_curl_fallback 1 0
+test_boot_curl_fallback never 1
+test_wait_with_curl_http
+test_scan_fix_runs_nothing
 test_boot_monorepo_list_failure
 
 echo ""

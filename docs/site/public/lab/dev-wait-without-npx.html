@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dev server check without a download</title><!-- ork-lab-head:start --><meta property="og:type" content="website"><meta property="og:site_name" content="OrchestKit"><meta property="og:title" content="Dev server check without a download"><meta property="og:description" content="See how the dev skill waits for a server when wait-on is missing: before it fetched a package, now it polls with curl. Pick a setup and compare the steps."><meta property="og:url" content="https://orchestkit.dev/lab/dev-wait-without-npx.html"><meta property="og:image" content="https://orchestkit.dev/opengraph-image"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Dev server check without a download"><meta name="twitter:description" content="See how the dev skill waits for a server when wait-on is missing: before it fetched a package, now it polls with curl. Pick a setup and compare the steps."><meta name="twitter:image" content="https://orchestkit.dev/opengraph-image"><!-- ork-lab-head:end -->
+<style>
+:root{color-scheme:light;font:16px/1.55 system-ui,sans-serif;color:#172b32;background:#f8faf8}
+main{max-width:760px;margin:auto;padding:5vw 4vw}h1{font-size:clamp(1.8rem,5vw,2.8rem);line-height:1.1;letter-spacing:-.03em}
+fieldset{border:1px solid #c8d5d6;border-radius:6px;margin:1.5rem 0;padding:1rem}label{display:block;padding:.25rem 0}
+table{border-collapse:collapse;width:100%}th,td{border-top:1px solid #c8d5d6;padding:.6rem;text-align:left;vertical-align:top}
+code{font-size:.9rem;overflow-wrap:anywhere}output{font-weight:650;color:#06694e}
+</style>
+<main>
+<h1>Dev server check without a download</h1>
+<p>The dev skill starts your server, then waits for a 2xx answer. If wait-on was missing, the script fetched it from npm. Now it polls with curl.</p>
+<fieldset><legend>What is installed?</legend>
+<label><input type="radio" name="s" value="project" checked> wait-on in the project</label>
+<label><input type="radio" name="s" value="path"> wait-on on PATH</label>
+<label><input type="radio" name="s" value="none"> no wait-on</label></fieldset>
+<table><tr><th>Before</th><td><output id="before"></output></td></tr><tr><th>Now</th><td><output id="after"></output></td></tr></table>
+<table><tr><th>Measure</th><th>Before</th><th>Now</th></tr>
+<tr><td>Published scripts that download packages</td><td>2</td><td>0</td></tr>
+<tr><td>Time limit</td><td>120 seconds</td><td>120 seconds</td></tr>
+<tr><td>What counts as ready</td><td>2xx after redirects</td><td>2xx after redirects</td></tr></table>
+<p>The second script was the vulnerability scan: its fix option now prints the patch commands instead of running them.</p>
+<p>The Claude plugin directory accepts an exact version in text, but asks scripts not to download packages. See its <a href="https://claude.com/docs/plugins/pre-submission-checklist">checklist</a>.</p>
+</main>
+<script>
+const steps = {
+  project: ['node_modules/.bin/wait-on', 'node_modules/.bin/wait-on'],
+  path: ['wait-on', 'wait-on'],
+  none: ['npx -y wait-on@9.5.1 (download)', 'curl, once a second (no download)'],
+};
+function show() {
+  const [before, after] = steps[document.querySelector('input[name=s]:checked').value];
+  document.getElementById('before').textContent = before;
+  document.getElementById('after').textContent = after;
+}
+document.querySelectorAll('input[name=s]').forEach(i => i.addEventListener('change', show));
+show();
+</script>
+</html>
+<!-- ork-lab-chrome:start --><footer id="ork-lab-chrome" style="position:relative;z-index:2147483000;clear:both;box-sizing:border-box;width:100%;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 24px;margin:48px 0 0;padding:16px 24px;border:0;border-top:1px solid rgba(148,163,184,.25);background:#0d1017;color:#cbd5e1;font:14px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;text-align:left"><a href="/" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0;color:#f8fafc;font-weight:700">OrchestKit</a><nav aria-label="OrchestKit site" style="display:flex;flex-wrap:wrap;gap:8px 20px;margin:0;padding:0"><a href="/docs" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">Read the docs</a><a href="/docs/getting-started/installation" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">Install</a><a href="/docs/showcase/lab" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">More playgrounds</a><a href="https://github.com/yonatangross/orchestkit" rel="noopener" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">GitHub</a></nav></footer><script>(function(){var f=document.getElementById("ork-lab-chrome"),framed;try{framed=window.self!==window.top}catch(e){framed=true}if(framed){if(f)f.remove();return}var h=location.hostname;if(h==="localhost"||h==="127.0.0.1")return;function dc(s){return s.replace(/(?:%[0-9A-Fa-f]{2})+/g,function(r){try{return decodeURIComponent(r)}catch(e){return r.replace(/%([0-7][0-9A-Fa-f])/g,function(m,h){return String.fromCharCode(parseInt(h,16))})}})}function bad(s){var i,r,j;for(i=s.indexOf("%");i>=0;i=s.indexOf("%",i+1)){if(!/^%[0-9A-Fa-f]{2}$/.test(s.slice(i,i+3)))return true}r=s.match(/(?:%[0-9A-Fa-f]{2})+/g)||[];for(j=0;j<r.length;j++){try{decodeURIComponent(r[j])}catch(e){return true}}return false}function cs(s){if(!/[@%\uFF20\uFE6B]/.test(s))return[s,0];if(s.indexOf("%")>=0&&bad(s))return[":bad",1];var d=s,i,n;for(i=0;i<5;i++){n=dc(d);if(n===d)break;d=n}if(dc(d)!==d)return[":bad",1];d=d.replace(/[\uFF20\uFE6B]/g,"@");var m=d.search(/[?#]/),h=m>=0?d.slice(0,m):d,a=h.lastIndexOf("@");if(a<=0&&m<0)return[s,0];return[(a>0?h.slice(a+1):h).replace(/\//g,"%2F"),m>=0?1:0]}function ap(p){if(!/[@%\uFF20\uFE6B]/.test(p))return p;var a=p.split("/"),o=[],i,r;for(i=0;i<a.length;i++){r=cs(a[i]);o.push(r[0]);if(r[1])break}return o.join("/")}function ar(r){try{var u=new URL(r);if(u.origin!=="null")return u.origin+ap(u.pathname)}catch(e){}return ap(r.split(/[?#]/)[0])}try{var b=JSON.stringify({project_id:"orchestkit",events:[{name:"page_view",path:ap(location.pathname),referrer:ar(document.referrer||""),timestamp:new Date().toISOString()}]});fetch("/api/analytics",{method:"POST",headers:{"Content-Type":"application/json"},body:b,keepalive:true,referrerPolicy:"no-referrer",credentials:"omit"}).catch(function(){return null});}catch(e){return null}})();</script><!-- ork-lab-chrome:end -->

@@ -34,7 +34,7 @@ require portless && require agent-browser && require jq || {
 - Exit with code 1 if a prerequisite is missing
 - Show the install command for each missing prerequisite.
 - Honor `CI=1` env var: skip boot entirely (CI doesn't need a dev server)
-- Leave prerequisite installation to the user. For the single-project readiness check, prefer local wait-on, then PATH, then `npx -y wait-on@9.5.1` if neither is installed.
+- Leave prerequisite installation to the user. For the single-project readiness check, prefer local wait-on, then PATH, then a `curl` poll if neither is installed. Never download a package during boot.
 
 ## Optional prerequisites (M127 #1561)
 
