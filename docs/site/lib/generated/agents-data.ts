@@ -742,7 +742,7 @@ export const AGENTS: Agent[] = [
   {
     "id": "multimodal-specialist",
     "name": "Multimodal Specialist",
-    "description": "Vision, audio, image and video generation, and multimodal processing specialist. Integrates Claude Opus 5.6, GPT-5, Gemini 2.5/3, GPT Image 2, Nano Banana Pro, Kling 3.0 and Veo 3.1 for analysis, generation, transcription and multimodal RAG.",
+    "description": "Vision, audio, image and video generation, and multimodal processing specialist. Claude, GPT, Gemini, GPT Image, Nano Banana, Kling and Veo for analysis, generation, transcription and multimodal RAG.",
     "category": "ai",
     "model": "sonnet",
     "taskTypes": [

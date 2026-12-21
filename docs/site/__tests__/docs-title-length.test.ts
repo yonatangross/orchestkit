@@ -39,3 +39,14 @@ describe("reference page titles", () => {
 		});
 	}
 });
+
+it.each([
+	["skill-preapproval", "Managed skill pre-approval"],
+	["mcp-pinning-check", "MCP Pinning Check"],
+])("renders a complete Doctor reference title for %s", (file, expected) => {
+	const slug = ["reference", "skills", "doctor", "references", file];
+	const src = readFileSync(join(REFERENCE, ...slug.slice(1)) + ".mdx", "utf8");
+	const title = /^title: "(.+)"$/m.exec(src)?.[1];
+	expect(title).toBe(`Doctor: ${expected}`);
+	expect(docsSearchTitle(slug, title!)).toBe(`${expected} | OrchestKit`);
+});

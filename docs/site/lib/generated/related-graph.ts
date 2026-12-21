@@ -626,7 +626,7 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "inbound": 1
     },
     "/docs/reference/skills/doctor/references/mcp-pinning-check": {
-      "title": "Doctor: MCP Pinning Check (Category 12 sub-check)",
+      "title": "Doctor: MCP Pinning Check",
       "inbound": 1
     },
     "/docs/reference/skills/doctor/references/mcp-version-matrix": {
@@ -662,7 +662,7 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "inbound": 1
     },
     "/docs/reference/skills/doctor/references/skill-preapproval": {
-      "title": "Doctor: Skill pre-approval under managed `allowManagedPermissionRulesOnly` (CC 2.1.282, 2.1.284)",
+      "title": "Doctor: Managed skill pre-approval",
       "inbound": 1
     },
     "/docs/reference/skills/doctor/references/skills-validation": {

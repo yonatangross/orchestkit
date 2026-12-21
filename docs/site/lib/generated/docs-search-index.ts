@@ -498,7 +498,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/reference/agents/multimodal-specialist",
     "title": "Multimodal Specialist",
-    "description": "Vision, audio, image and video generation, and multimodal processing specialist. Integrates Claude Opus 5.6, GPT-5, Gemini 2.5/3, GPT Image 2, Nano Banana Pro, Kling 3.0 and Veo 3.1 for analysis, generation, transcription and multimodal RAG"
+    "description": "Vision, audio, image and video generation, and multimodal processing specialist. Claude, GPT, Gemini, GPT Image, Nano Banana, Kling and Veo for analysis, generation, transcription and multimodal RAG"
   },
   {
     "url": "/docs/reference/agents/product-strategist",
@@ -772,7 +772,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   },
   {
     "url": "/docs/reference/skills/doctor/references/mcp-pinning-check",
-    "title": "Doctor: MCP Pinning Check (Category 12 sub-check)",
+    "title": "Doctor: MCP Pinning Check",
     "description": "Warns when .mcp.json resolves HIGH-tier MCP servers to @latest."
   },
   {
@@ -817,7 +817,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   },
   {
     "url": "/docs/reference/skills/doctor/references/skill-preapproval",
-    "title": "Doctor: Skill pre-approval under managed `allowManagedPermissionRulesOnly` (CC 2.1.282, 2.1.284)",
+    "title": "Doctor: Managed skill pre-approval",
     "description": "A skill's allowed-tools pre-grants the listed tools while the skill runs, so they do not prompt."
   },
   {

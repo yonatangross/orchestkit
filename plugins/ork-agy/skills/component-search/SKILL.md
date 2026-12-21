@@ -113,9 +113,9 @@ mcp__21st-dev-magic__get_component(id=<demo id from the chosen result>)
 
 - If the user only needs to know *whether* something exists, or wants the install
   command, **stop after step 1** — search already answered it.
-- `search` returns an `installCommand` containing `?api_key=$API_KEY_21ST`. That
-  is a **different env var** from the MCP's `TWENTY_FIRST_API_KEY`; if
-  `npx -y shadcn@4.24.1 add` fails auth, that variable is missing from the environment.
+- If the returned `installCommand` fails authentication, check the installer's
+  `API_KEY_21ST` setting separately from the MCP server's `TWENTY_FIRST_API_KEY`.
+  Keep the resolved command out of logs.
 
 ### Tier — check it, do not assume it
 
