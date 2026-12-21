@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OrchestKit in Cursor</title>
+<style>
+:root{color-scheme:light;font:17px/1.55 system-ui,sans-serif;color:#142d39;background:#f8f9f4}
+main{max-width:760px;margin:auto;padding:7vw 5vw}
+small{font-weight:700;color:#146354;letter-spacing:.12em;text-transform:uppercase}
+h1{font-size:clamp(2.2rem,6vw,4.3rem);letter-spacing:-.055em;line-height:1.05;margin:.4em 0}
+p{max-width:62ch}
+table{width:100%;border-collapse:collapse;margin:2rem 0;font-variant-numeric:tabular-nums}
+th,td{text-align:right;padding:.8em .25em;border-bottom:1px solid #b7c6bf}
+th:first-child{text-align:left;font-weight:500}
+td:last-child,th:last-child{color:#086248;font-weight:750}
+summary{cursor:pointer;padding:.9em 0;font-weight:650}
+details{border-bottom:1px solid #b7c6bf}
+code{font-size:.92em;overflow-wrap:anywhere}
+</style>
+<main>
+<small>OrchestKit / Plugin packaging</small>
+<h1>What runs in Cursor?</h1>
+<p>The old listing described Claude Code hooks. Cursor never ran them. The new listing describes the skills and agents you can use and includes a setup guide with three examples.</p>
+<table>
+<thead><tr><th scope="col">Cursor package</th><th scope="col">Before</th><th scope="col">After</th></tr></thead>
+<tbody>
+<tr><th scope="row">Hooks advertised</th><td>9</td><td>0</td></tr>
+<tr><th scope="row">Hooks registered</th><td>0</td><td>0</td></tr>
+<tr><th scope="row">README and licence files</th><td>0</td><td>2</td></tr>
+<tr><th scope="row">Listing logos</th><td>0</td><td>1</td></tr>
+</tbody></table>
+<details open><summary>Try a command in Cursor</summary>
+<p>In Settings, open Plugins, add <code>yonatangross/orchestkit</code> and enable <strong>ork</strong>. Open a new chat and try <code>/brainstorm How could we make search work offline?</code></p></details>
+<details><summary>What happens to the Claude Code mirror?</summary>
+<p>The mirror keeps its own README and licence. A test builds the mirror twice, with and without the Cursor files, and compares both documents byte for byte.</p></details>
+<details><summary>Which package checks changed?</summary>
+<p>The scanner now flags two more ways to download dependencies outside a lockfile or exact version pin. It checks the short dependency flag in uv and late package options in npm exec.</p></details>
+</main>
+</html>

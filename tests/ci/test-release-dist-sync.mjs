@@ -545,10 +545,26 @@ await check('prerelease version: skipped with exit 3 and no API call', async () 
   }
 });
 
-await check('missing .claude-plugin/plugin.json or a README.md collision is refused before any write', async () => {
+await check('Cursor listing files leave the mirror README and LICENSE byte-identical', async () => {
+  const outputs = [{}, {
+    'plugins/ork/README.md': 'Cursor usage\n',
+    'plugins/ork/LICENSE': 'Cursor licence\n',
+  }].map(extra => {
+    const src = makeSource({ extra });
+    const out = join(tmp('ork-dist-listing-'), 'tree');
+    const child = spawnSyncNode([script, '--version', '1.2.3', '--out-dir', out], src.dir);
+    assert.equal(child.status, 0, child.out);
+    return ['README.md', 'LICENSE'].map(name => readFileSync(join(out, name)));
+  });
+  assert.deepEqual(outputs[1], outputs[0]);
+});
+
+await check('missing .claude-plugin/plugin.json or a mirror path collision is refused before any write', async () => {
   for (const [opts, re] of [
     [{ withPluginJson: false }, /plugin\.json is missing/],
-    [{ extra: { 'plugins/ork/README.md': 'x\n' } }, /would collide/],
+    [{ extra: { 'plugins/ork/README.md/file': 'x\n' } }, /would collide/],
+    [{ extra: { 'plugins/ork/LICENSE/file': 'x\n' } }, /would collide/],
+    [{ extra: { 'plugins/ork/Readme.md': 'x\n' } }, /would collide/],
   ]) {
     const src = makeSource(opts);
     const gh = await fakeGitHub();

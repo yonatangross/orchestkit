@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OrchestKit in Cursor</title><!-- ork-lab-head:start --><meta property="og:type" content="website"><meta property="og:site_name" content="OrchestKit"><meta property="og:title" content="OrchestKit in Cursor"><meta property="og:description" content="Compare the Cursor listing before and after packaging the setup guide and MIT licence. Check what runs in Cursor and what stays in Claude Code."><meta property="og:url" content="https://orchestkit.dev/lab/directory-cursor-pack.html"><meta property="og:image" content="https://orchestkit.dev/opengraph-image"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="OrchestKit in Cursor"><meta name="twitter:description" content="Compare the Cursor listing before and after packaging the setup guide and MIT licence. Check what runs in Cursor and what stays in Claude Code."><meta name="twitter:image" content="https://orchestkit.dev/opengraph-image"><!-- ork-lab-head:end -->
+<style>
+:root{color-scheme:light;font:17px/1.55 system-ui,sans-serif;color:#142d39;background:#f8f9f4}
+main{max-width:760px;margin:auto;padding:7vw 5vw}
+small{font-weight:700;color:#146354;letter-spacing:.12em;text-transform:uppercase}
+h1{font-size:clamp(2.2rem,6vw,4.3rem);letter-spacing:-.055em;line-height:1.05;margin:.4em 0}
+p{max-width:62ch}
+table{width:100%;border-collapse:collapse;margin:2rem 0;font-variant-numeric:tabular-nums}
+th,td{text-align:right;padding:.8em .25em;border-bottom:1px solid #b7c6bf}
+th:first-child{text-align:left;font-weight:500}
+td:last-child,th:last-child{color:#086248;font-weight:750}
+summary{cursor:pointer;padding:.9em 0;font-weight:650}
+details{border-bottom:1px solid #b7c6bf}
+code{font-size:.92em;overflow-wrap:anywhere}
+</style>
+<main>
+<small>OrchestKit / Plugin packaging</small>
+<h1>What runs in Cursor?</h1>
+<p>The old listing described Claude Code hooks. Cursor never ran them. The new listing describes the skills and agents you can use and includes a setup guide with three examples.</p>
+<table>
+<thead><tr><th scope="col">Cursor package</th><th scope="col">Before</th><th scope="col">After</th></tr></thead>
+<tbody>
+<tr><th scope="row">Hooks advertised</th><td>9</td><td>0</td></tr>
+<tr><th scope="row">Hooks registered</th><td>0</td><td>0</td></tr>
+<tr><th scope="row">README and licence files</th><td>0</td><td>2</td></tr>
+<tr><th scope="row">Listing logos</th><td>0</td><td>1</td></tr>
+</tbody></table>
+<details open><summary>Try a command in Cursor</summary>
+<p>In Settings, open Plugins, add <code>yonatangross/orchestkit</code> and enable <strong>ork</strong>. Open a new chat and try <code>/brainstorm How could we make search work offline?</code></p></details>
+<details><summary>What happens to the Claude Code mirror?</summary>
+<p>The mirror keeps its own README and licence. A test builds the mirror twice, with and without the Cursor files, and compares both documents byte for byte.</p></details>
+<details><summary>Which package checks changed?</summary>
+<p>The scanner now flags two more ways to download dependencies outside a lockfile or exact version pin. It checks the short dependency flag in uv and late package options in npm exec.</p></details>
+</main>
+</html>
+<!-- ork-lab-chrome:start --><footer id="ork-lab-chrome" style="position:relative;z-index:2147483000;clear:both;box-sizing:border-box;width:100%;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 24px;margin:48px 0 0;padding:16px 24px;border:0;border-top:1px solid rgba(148,163,184,.25);background:#0d1017;color:#cbd5e1;font:14px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;text-align:left"><a href="/" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0;color:#f8fafc;font-weight:700">OrchestKit</a><nav aria-label="OrchestKit site" style="display:flex;flex-wrap:wrap;gap:8px 20px;margin:0;padding:0"><a href="/docs" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">Read the docs</a><a href="/docs/getting-started/installation" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">Install</a><a href="/docs/showcase/lab" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">More playgrounds</a><a href="https://github.com/yonatangross/orchestkit" rel="noopener" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">GitHub</a></nav></footer><script>(function(){var f=document.getElementById("ork-lab-chrome"),framed;try{framed=window.self!==window.top}catch(e){framed=true}if(framed){if(f)f.remove();return}var h=location.hostname;if(h==="localhost"||h==="127.0.0.1")return;function dc(s){return s.replace(/(?:%[0-9A-Fa-f]{2})+/g,function(r){try{return decodeURIComponent(r)}catch(e){return r.replace(/%([0-7][0-9A-Fa-f])/g,function(m,h){return String.fromCharCode(parseInt(h,16))})}})}function bad(s){var i,r,j;for(i=s.indexOf("%");i>=0;i=s.indexOf("%",i+1)){if(!/^%[0-9A-Fa-f]{2}$/.test(s.slice(i,i+3)))return true}r=s.match(/(?:%[0-9A-Fa-f]{2})+/g)||[];for(j=0;j<r.length;j++){try{decodeURIComponent(r[j])}catch(e){return true}}return false}function cs(s){if(!/[@%\uFF20\uFE6B]/.test(s))return[s,0];if(s.indexOf("%")>=0&&bad(s))return[":bad",1];var d=s,i,n;for(i=0;i<5;i++){n=dc(d);if(n===d)break;d=n}if(dc(d)!==d)return[":bad",1];d=d.replace(/[\uFF20\uFE6B]/g,"@");var m=d.search(/[?#]/),h=m>=0?d.slice(0,m):d,a=h.lastIndexOf("@");if(a<=0&&m<0)return[s,0];return[(a>0?h.slice(a+1):h).replace(/\//g,"%2F"),m>=0?1:0]}function ap(p){if(!/[@%\uFF20\uFE6B]/.test(p))return p;var a=p.split("/"),o=[],i,r;for(i=0;i<a.length;i++){r=cs(a[i]);o.push(r[0]);if(r[1])break}return o.join("/")}function ar(r){try{var u=new URL(r);if(u.origin!=="null")return u.origin+ap(u.pathname)}catch(e){}return ap(r.split(/[?#]/)[0])}try{var b=JSON.stringify({project_id:"orchestkit",events:[{name:"page_view",path:ap(location.pathname),referrer:ar(document.referrer||""),timestamp:new Date().toISOString()}]});fetch("/api/analytics",{method:"POST",headers:{"Content-Type":"application/json"},body:b,keepalive:true,referrerPolicy:"no-referrer",credentials:"omit"}).catch(function(){return null});}catch(e){return null}})();</script><!-- ork-lab-chrome:end -->
