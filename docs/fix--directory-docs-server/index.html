@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OrchestKit MCP tool titles</title>
+<style>
+:root{color-scheme:light;background:#faf9f5;color:#1c3238;font:17px/1.55 system-ui,sans-serif}
+main{max-width:48rem;margin:auto;padding:6vw 5vw}
+h1{font-size:clamp(2.2rem,6vw,4rem);letter-spacing:-.05em;line-height:1.08;margin:.35em 0}
+small,summary{font-weight:700;color:#086252}
+p{max-width:64ch}
+table{width:100%;border-collapse:collapse;margin:2rem 0;font-variant-numeric:tabular-nums}
+th,td{text-align:right;border-bottom:1px solid #becac7;padding:.7em .25em}
+th:first-child{text-align:left;font-weight:500}
+td:last-child{font-weight:700;color:#086252}
+details{border-bottom:1px solid #becac7;padding:.8rem 0}
+summary{cursor:pointer}
+code{overflow-wrap:anywhere;font-size:.9em}
+li{margin:.5em 0}
+</style>
+<main>
+<small>ORCHESTKIT / MCP DIRECTORY</small>
+<h1>See what a tool does before you run it</h1>
+<p>A client can now show “Search the docs” while calling <code>orchestkit_docs_search</code>. Both servers keep their existing tool names and read-only behavior.</p>
+<table>
+<thead><tr><th scope="col">Directory metadata</th><th scope="col">Before</th><th scope="col">After</th></tr></thead>
+<tbody>
+<tr><th scope="row">Docs tools with readable titles</th><td>0 of 3</td><td>3 of 3</td></tr>
+<tr><th scope="row">Actions tools with readable titles</th><td>0 of 3</td><td>3 of 3</td></tr>
+<tr><th scope="row">Additional titles in the pinned v1 catalog</th><td>0 of 2</td><td>2 of 2</td></tr>
+<tr><th scope="row">Public logo files for listings</th><td>0</td><td>2</td></tr>
+</tbody></table>
+<details open><summary>Compare names and titles</summary>
+<ul>
+<li><code>orchestkit_docs_search</code> → Search the docs</li>
+<li><code>orchestkit_docs_get</code> → Read a documentation page</li>
+<li><code>orchestkit_skill_get</code> → View a skill</li>
+<li><code>orchestkit_list_skills</code> → List available skills</li>
+<li><code>orchestkit_install_plan</code> → Plan an installation</li>
+<li><code>orchestkit_doctor_check</code> → Check a configuration</li>
+</ul>
+<p>The v1 catalog also lists <code>orchestkit_install</code> as “Show install instructions” and <code>orchestkit_host_support</code> as “Compare supported hosts”.</p></details>
+<details><summary>Choose a listing logo</summary>
+<p>Use <code>/logo.png</code> for 512 × 512 pixels or <code>/logo-400.png</code> for 400 × 400 pixels. Both use the existing site icon.</p></details>
+<details><summary>Install in Cursor</summary>
+<p>Open Customize → Plugins → Browse Marketplace → Add Marketplace → Import from GitHub. Paste <code>https://github.com/yonatangross/orchestkit</code>, choose User scope and import. Install <strong>ork</strong> and open a new chat.</p></details>
+<details><summary>Check the package scanner</summary>
+<p>In <code>uv run</code>, a bundled <code>-qw</code> before the command can add a dependency outside the lock. The scanner now catches it and leaves an application's own <code>-w</code> alone.</p></details>
+</main>
+</html>

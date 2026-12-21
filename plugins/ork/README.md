@@ -6,9 +6,10 @@ command or ask the agent to use a skill by name.
 
 ## Install
 
-1. Open Cursor Settings, select Plugins and add the marketplace `yonatangross/orchestkit`.
-2. Enable **ork**.
-3. Open a new chat in your project. Type `/` to find a command.
+1. Open **Customize → Plugins → Browse Marketplace → Add Marketplace → Import from GitHub**.
+2. Paste `https://github.com/yonatangross/orchestkit`.
+3. Choose **User** scope and import the marketplace. Install **ork**.
+4. Open a new chat in your project. Type `/` to find a command.
 
 No extra configuration or MCP server is required.
 
@@ -16,7 +17,7 @@ No extra configuration or MCP server is required.
 
 - `/brainstorm How can we add offline search without copying the whole database?`
 - `/implement Add a clear button to the search box and test keyboard focus.`
-- `/review-pr 123` reviews a pull request. Replace 123 with a PR number from your repository.
+- `/review-pr 123` reviews a pull request. Install the GitHub CLI (`gh`) and sign in with `gh auth login` first. Replace 123 with a PR number from your repository.
 
 ## What runs in Cursor
 

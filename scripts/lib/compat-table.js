@@ -24,7 +24,7 @@ const MARKERS = {
 // How each host installs it: a word or two, not a number, so it is kept here beside the ids.
 const ROUTE = {
   claude: 'plugin (CLI)',
-  cursor: 'plugin (Settings)',
+  cursor: 'plugin (Customize)',
   codex: 'ork-codex pack',
   devin: 'plugin (git)',
   opencode: 'skills.sh',

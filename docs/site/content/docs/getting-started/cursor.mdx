@@ -1,13 +1,13 @@
 ---
 title: Cursor
-description: Install OrchestKit in Cursor. Same ork plugin as Claude Code, minus Claude hook scripts. Marketplace yonatangross/orchestkit.
+description: Import OrchestKit from GitHub in Cursor’s Customize panel. Install the same ork plugin as Claude Code without Claude hook scripts.
 ---
 
 import { Callout } from 'fumadocs-ui/components/callout';
 import { Card, Cards } from 'fumadocs-ui/components/card';
 import { HostInstall } from '@/components/host-install';
 
-Cursor is an OrchestKit **host**, not a competing product. It loads [Agent Plugins](https://agent-plugins.org) and Cursor plugins. This repo already ships the Agent Plugins manifest at `plugins/ork/plugin.json`. There is no `cursor install` CLI for this repo. Copy the marketplace slug, paste it, enable **ork**.
+Cursor is an OrchestKit **host**, not a competing product. It loads [Agent Plugins](https://agent-plugins.org) and Cursor plugins. This repo already ships the Agent Plugins manifest at `plugins/ork/plugin.json`. There is no `cursor install` CLI for this repo. Copy the repository URL below and import it in **Customize**.
 
 <HostInstall host="cursor" />
 
@@ -23,7 +23,7 @@ Claude hook scripts are not registered in Cursor. They depend on `${CLAUDE_PLUGI
 
 Run `/ork:setup` in the new Cursor chat (the skill is in the plugin). Then [configure project knobs](/docs/getting-started/configuration#project-settings-wizard) if you want protected branches, commit scope, and the rest.
 
-Need skills only, without the Cursor marketplace plugin? Use the [skills.sh starter](/docs/getting-started/skills-sh).
+Need skills only, without installing the Cursor plugin? Use the [skills.sh starter](/docs/getting-started/skills-sh).
 
 <Cards>
   <Card title="Hosts" href="/docs/getting-started/hosts" description="Claude Code, Codex, Pi, Muse Code" />

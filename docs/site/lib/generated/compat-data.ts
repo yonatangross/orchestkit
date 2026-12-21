@@ -17,7 +17,7 @@ export const COMPAT_ROWS: CompatRow[] = [
   {
     "id": "cursor",
     "name": "Cursor",
-    "route": "plugin (Settings)",
+    "route": "plugin (Customize)",
     "minVersion": null,
     "roles": null,
     "hooksIssue": 4004,

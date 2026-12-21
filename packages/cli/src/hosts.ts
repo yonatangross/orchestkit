@@ -43,8 +43,8 @@ export const HOSTS: readonly Host[] = [
 		id: "cursor",
 		name: "Cursor",
 		bins: ["cursor", "cursor-agent"],
-		where: "Settings → Plugins. Paste the repo, enable ork, open a new chat.",
-		commands: ["yonatangross/orchestkit"],
+		where: "Customize → Plugins → Browse Marketplace → Add Marketplace → Import from GitHub. Paste the repo URL, choose User scope and import. Install ork and open a new chat.",
+		commands: ["https://github.com/yonatangross/orchestkit"],
 		then: "/ork:setup",
 	},
 	{

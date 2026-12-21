@@ -19,7 +19,7 @@ export type HostInstallSpec = {
 	 * Code is one command now, so display and copy match.
 	 */
 	copy?: string;
-	/** Show a `$` prefix. Off for marketplace slugs and slash commands. */
+	/** Show a `$` prefix. Off for repository URLs and slash commands. */
 	prompt: boolean;
 	then?: { label: string; commands: string[]; prompt: boolean };
 };
@@ -46,8 +46,8 @@ export const HOST_INSTALLS: readonly HostInstallSpec[] = [
 		name: "Cursor",
 		href: "/docs/getting-started/cursor",
 		what: "Same ork plugin. Claude hook scripts are not registered.",
-		where: "Settings → Plugins. Paste the repo, enable ork, open a new chat.",
-		commands: ["yonatangross/orchestkit"],
+		where: "Customize → Plugins → Browse Marketplace → Add Marketplace → Import from GitHub. Paste the repo URL, choose User scope and import. Install ork and open a new chat.",
+		commands: ["https://github.com/yonatangross/orchestkit"],
 		prompt: false,
 		then: {
 			label: "Then in a new chat",

@@ -105,6 +105,16 @@ describe("drift against docs/site/lib/host-installs.ts", () => {
 		}
 	});
 
+	it("each CLI host gives the same install directions as the site", () => {
+		for (const host of HOSTS) {
+			const block = site.split(`\n\t\tid: "${host.id}",`)[1]?.split("\n\t},")[0];
+			const where = /where:\s*"([^"]+)"/.exec(block ?? "")?.[1];
+			// The Devin guide adds an explanation of its plugin path after the instruction.
+			const instruction = host.id === "devin" ? where?.split(" The #plugins/ork")[0] : where;
+			expect(host.where, host.id).toBe(instruction);
+		}
+	});
+
 	it("the CLI knows every host id the site lists", () => {
 		// Only the HOST_INSTALLS array: the same file also lists STACK_HINTS ids.
 		const start = site.indexOf("export const HOST_INSTALLS");

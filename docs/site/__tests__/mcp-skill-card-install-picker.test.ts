@@ -229,13 +229,13 @@ describe("each host's install command equals the manifest text", () => {
 		]);
 	});
 
-	it("Cursor: the marketplace slug is the repo, and .cursor-plugin/marketplace.json ships ork", async () => {
+	it("Cursor: the marketplace URL is the repo, and .cursor-plugin/marketplace.json ships ork", async () => {
 		const m = readJson(".cursor-plugin/marketplace.json");
 		expect(m.plugins.map((p: { name: string }) => p.name)).toContain("ork");
 		expect(SITE.github).toBe("https://github.com/yonatangross/orchestkit");
 		const cursor = (await hostsFromTool()).cursor;
-		expect(cursor.commands).toEqual(["yonatangross/orchestkit"]);
-		expect(cursor.copy).toBe("yonatangross/orchestkit");
+		expect(cursor.commands).toEqual(["https://github.com/yonatangross/orchestkit"]);
+		expect(cursor.copy).toBe("https://github.com/yonatangross/orchestkit");
 	});
 
 	it("Codex: plugin and marketplace names come from .agents/plugins/marketplace.json", async () => {
@@ -459,21 +459,21 @@ describe("install picker renders", () => {
 		expect(fetchSpy).not.toHaveBeenCalled();
 	});
 
-	it("a repo name is labelled as a repo name, a shell command as a command", async () => {
+	it("a repo URL is labelled as a repo URL, a shell command as a command", async () => {
 		const call = await rpc("tools/call", { name: "orchestkit_install", arguments: {} });
 		const hosts = call.structuredContent.hosts as Array<{ id: string; copyLabel: string }>;
-		expect(hosts.find((h) => h.id === "cursor")!.copyLabel).toBe("Copy repo name");
+		expect(hosts.find((h) => h.id === "cursor")!.copyLabel).toBe("Copy repo URL");
 		// One command now, so the label is singular.
 		expect(hosts.find((h) => h.id === "claude")!.copyLabel).toBe("Copy command");
 		expect(hosts.find((h) => h.id === "codex")!.copyLabel).toBe("Copy both commands");
 		mount(await viewHtml(PICKER_URI), { ...call.structuredContent, selected: "cursor" });
-		expect(view().querySelector("button[data-copy]")?.getAttribute("aria-label")).toBe("Copy repo name");
+		expect(view().querySelector("button[data-copy]")?.getAttribute("aria-label")).toBe("Copy repo URL");
 	});
 
 	it("preselects the host the tool was asked for", async () => {
 		const call = await rpc("tools/call", { name: "orchestkit_install", arguments: { host: "cursor" } });
 		mount(await viewHtml(PICKER_URI), call.structuredContent);
 		expect((view().querySelector('input[value="cursor"]') as HTMLInputElement).checked).toBe(true);
-		expect(view().textContent).toContain("yonatangross/orchestkit");
+		expect(view().textContent).toContain("https://github.com/yonatangross/orchestkit");
 	});
 });

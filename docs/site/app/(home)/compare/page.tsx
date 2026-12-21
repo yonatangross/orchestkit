@@ -32,7 +32,7 @@ const COMPARE_FAQS = [
 	{
 		question: "Is OrchestKit better than Cursor or GitHub Copilot?",
 		answer:
-			"Cursor is an OrchestKit host: install the same ork plugin from the Cursor marketplace (yonatangross/orchestkit), then open a new chat. Muse Code (Meta) is also a host: it loads Agent Skills from .agents/skills, not a native ork-muse pack. GitHub Copilot is a different product (editor autocomplete) and does not load OrchestKit. Many people run Copilot for inline completion and OrchestKit on Claude Code, Cursor, Codex, or Muse Code for multi-step work.",
+			"In Cursor, import the OrchestKit marketplace from GitHub in Customize, install ork and open a new chat. Muse Code (Meta) is also a host: it loads Agent Skills from .agents/skills, not a native ork-muse pack. GitHub Copilot is a different product (editor autocomplete) and does not load OrchestKit. Many people run Copilot for inline completion and OrchestKit on Claude Code, Cursor, Codex, or Muse Code for multi-step work.",
 	},
 	{
 		question: "Is OrchestKit free and open source?",
@@ -106,9 +106,9 @@ export default function ComparePage() {
 
 			<h2>Cursor is a host</h2>
 			<p>
-				Install OrchestKit in Cursor the same way you install any Cursor plugin:
-				add marketplace <code>yonatangross/orchestkit</code>, enable{" "}
-				<strong>ork</strong>, open a new chat. That is the same plugin Claude
+				In Cursor, open Customize → Plugins → Browse Marketplace → Add Marketplace →
+				Import from GitHub. Paste <code>https://github.com/yonatangross/orchestkit</code>,
+				choose User scope and import. Install <strong>ork</strong> and open a new chat. That is the same plugin Claude
 				Code installs. Claude hook scripts are not registered in Cursor. Details:{" "}
 				<Link href="/docs/getting-started/cursor">Cursor install</Link>. Codex
 				uses a separate pack:{" "}
