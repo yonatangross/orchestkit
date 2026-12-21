@@ -5,6 +5,25 @@ All notable changes to the OrchestKit Claude Code Plugin will be documented in t
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [12.2.1](https://github.com/yonatangross/orchestkit/compare/v12.2.0...v12.2.1) (2026-12-21)
+
+
+### Bug Fixes
+
+* **docs-site:** state what each MCP tool does, without orders ([#5929](https://github.com/yonatangross/orchestkit/issues/5929)) [deploy] ([15a3df6](https://github.com/yonatangross/orchestkit/commit/15a3df6af4b4f81e2dca7c7c0f5e35eb2ff611bd))
+* **plugin:** use the short listing text ([#5930](https://github.com/yonatangross/orchestkit/issues/5930)) ([39e3dd4](https://github.com/yonatangross/orchestkit/commit/39e3dd438c1a2c2df018965e3f0b52226b2375ac))
+* **skills:** check the dev server without downloading a package ([#5927](https://github.com/yonatangross/orchestkit/issues/5927)) ([850ca32](https://github.com/yonatangross/orchestkit/commit/850ca32b914e6d294eb7288433b494d3371eed4e))
+
+
+### Miscellaneous
+
+* **scripts:** read the CC contract from SDK types and the pricing page ([#5931](https://github.com/yonatangross/orchestkit/issues/5931)) ([04407cd](https://github.com/yonatangross/orchestkit/commit/04407cdd0eba20f23b0b94c2daf5f279fff433f3))
+
+
+### Documentation
+
+* a higher Claude Code support floor ships in a minor release ([#5926](https://github.com/yonatangross/orchestkit/issues/5926)) ([71bcdde](https://github.com/yonatangross/orchestkit/commit/71bcddefefd00f04adb40c2479b265f5dcaf0d6d))
+
 ## [12.2.0](https://github.com/yonatangross/orchestkit/compare/v12.1.0...v12.2.0) (2026-12-21)
 
 
