@@ -599,6 +599,15 @@ See [CONTRIBUTING.md](./CONTRIBUTING.md) for details.
 <!-- AUTO-GENERATED from CHANGELOG.md by scripts/stamp-whats-new.mjs — do not hand-edit between the ork:whats-new markers. -->
 <!-- Regenerated on `npm run build`; CI (`--check`) fails if this is stale. Full history: [CHANGELOG.md](CHANGELOG.md). -->
 
+**[v12.2.0](https://github.com/yonatangross/orchestkit/compare/v12.1.0...v12.2.0)** · 2026-12-21
+
+- **hooks:** settle PreSkillShellCommand and PostCompact hook contract (#5894)
+- **codex:** build a skills-only directory package (#5907)
+- **conduct:** make lane completion an event and reconcile every run (#5874)
+- **conduct:** read every lane on the host before reporting it (#5897)
+- **conduct:** replace only ended lanes and run every review leg (#5899)
+- …and 20 more (see [CHANGELOG.md](CHANGELOG.md))
+
 **[v12.1.0](https://github.com/yonatangross/orchestkit/compare/v12.0.0...v12.1.0)** · 2026-12-20
 
 - **cc:** adopt Claude Code 2.1.347 (#5814)
@@ -650,11 +659,6 @@ See [CONTRIBUTING.md](./CONTRIBUTING.md) for details.
 - **ci:** link playgrounds at a commit sha until /lab/ is live (#5648)
 - **docs:** rewrite relative links in generated skill pages (#5652)
 - **deps:** weekly upstream pin sync (#5645)
-
-**[v10.25.3](https://github.com/yonatangross/orchestkit/compare/v10.25.2...v10.25.3)** · 2026-12-07
-
-- **ci:** File Guard passes new governed files (#5643)
-- **hooks:** stop writing the antipatterns rules file into projects (#5646), closes [#5571](https://github.com/yonatangross/orchestkit/issues/5571)
 
 _See [CHANGELOG.md](CHANGELOG.md) for the full release history._
 <!--/ork-->
