@@ -397,27 +397,38 @@ test_boot_wait_failure() {
 }
 
 # Limit PATH to fixture tools so a globally installed wait-on cannot hide the fallback.
-test_boot_pinned_fallback() {
-  local proj="${TMP_BASE}/fallback" bin="${TMP_BASE}/fallback-bin" tool out rc=0
+# $1 = answer (0-based call number from which curl succeeds, or "never"), $2 = expected exit code.
+test_boot_curl_fallback() {
+  local proj="${TMP_BASE}/fallback-$1" bin="${TMP_BASE}/fallback-bin-$1" tool out rc=0 calls state=absent want=absent
   mkdir -p "$proj" "$bin"
   echo '{"name":"x"}' > "$proj/package.json"
-  for tool in bash dirname mkdir jq git tr cut grep head seq sleep date mv touch; do
+  for tool in bash dirname mkdir jq git tr cut grep head seq sleep date mv touch wc; do
     ln -s "$(command -v "$tool")" "$bin/$tool"
   done
   ln -s "$STUB_DIR/agent-browser" "$bin/agent-browser"
   ln -s "$STUB_DIR/portless" "$bin/portless"
+  # Any launcher call is a failure: boot must not download a package.
   cat > "$bin/npx" <<'EOF'
 #!/usr/bin/env bash
-[[ "$*" == "-y wait-on@9.5.1 --timeout 120000 https://dev.localhost" ]] || exit 1
 touch "${CLAUDE_PROJECT_DIR}/used-npx"
 EOF
-  chmod +x "$bin/npx"
+  cat > "$bin/curl" <<'EOF'
+#!/usr/bin/env bash
+[[ "${!#}" == "https://dev.localhost" ]] || exit 1
+printf 'x' >> "${CLAUDE_PROJECT_DIR}/curl-calls"
+[[ "${STUB_CURL_OK_AFTER}" != never ]] || exit 22
+(( $(wc -c < "${CLAUDE_PROJECT_DIR}/curl-calls") > STUB_CURL_OK_AFTER )) || exit 22
+EOF
+  chmod +x "$bin/npx" "$bin/curl"
   : > "$PIDS_FILE"
-  out=$(env -u CI -u GITHUB_ACTIONS PATH="$bin" STUB_PIDS="$PIDS_FILE" \
-        CLAUDE_PROJECT_DIR="$proj" bash "$BOOT_SH" 2>&1) || rc=$?
+  out=$(env -u CI -u GITHUB_ACTIONS PATH="$bin" STUB_PIDS="$PIDS_FILE" STUB_CURL_OK_AFTER="$1" \
+        ORK_DEV_WAIT_SECONDS=3 CLAUDE_PROJECT_DIR="$proj" bash "$BOOT_SH" 2>&1) || rc=$?
   kill_stub_pids
-  if [[ "$rc" == 0 && -f "$proj/used-npx" && -f "$proj/.claude/state/dev-stack.json" ]]; then
-    log_pass "boot.sh: pinned npx fallback when wait-on is absent"
+  calls=$(wc -c < "$proj/curl-calls" 2>/dev/null || echo 0)
+  [[ -f "$proj/.claude/state/dev-stack.json" ]] && state=written
+  [[ "$2" == 0 ]] && want=written
+  if [[ "$rc" == "$2" && "$state" == "$want" && "$calls" -ge 2 && ! -e "$proj/used-npx" ]]; then
+    log_pass "boot.sh: curl fallback, server up after $1 failed polls: exit $2, no package launcher"
   else
     log_fail "boot.sh fallback (rc=$rc): ${out:0:400}"
   fi
@@ -468,7 +479,8 @@ test_boot_wait_failure 008 8 0
 test_boot_wait_failure 0 120 1
 test_boot_wait_failure 1.5 120 1
 test_boot_wait_failure invalid 120 1
-test_boot_pinned_fallback
+test_boot_curl_fallback 1 0
+test_boot_curl_fallback never 1
 test_boot_monorepo_list_failure
 
 echo ""

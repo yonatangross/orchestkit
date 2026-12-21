@@ -90,6 +90,23 @@ for (const dir of dirs) assert(files.some(file => file.startsWith(dir + '/')), '
 const problems = files.flatMap(file => violations(readFileSync(join(root, file), 'utf8')).map(cmd => file + ': ' + cmd));
 assert.deepEqual(problems, [], 'Pin registry packages or use installed project tools');
 
+// The directory accepts an exact version in prose, but not in a script that runs.
+// There only an installed project tool or the project lock may start.
+// Shell files only. A printed install hint is not a launcher and stays allowed.
+function scriptLaunchers(text) {
+  const code = text.replace(/^\s*#.*$/gm, '').replace(/\\\r?\n/g, ' ');
+  return [...code.matchAll(/\b(?:npx(?! +--no-install\b)|npm (?:exec|x)|bunx|bun x|uvx|pnpm dlx|yarn dlx|pipx run|uv tool run|uv run(?! +--locked\b)|pip3?\s+install)[ \t]+[^\n;&|]+/g)]
+    .map(m => m[0].trim());
+}
+const scripts = files.filter(file => /\.(?:sh|bash)$/.test(file));
+assert(scripts.length > 0, 'no shipped shell scripts found');
+const running = scripts.flatMap(file => scriptLaunchers(readFileSync(join(root, file), 'utf8')).map(cmd => file + ': ' + cmd));
+assert.deepEqual(running, [], 'Shipped scripts must not download a package, even at an exact version');
+for (const fault of ['npx -y wait-on@9.5.1 http://x', '  bunx tool@1.2.3', 'x=1 && npx tool', 'uv run tool', 'pip install a==1.0', 'npx \\\n  -y tool@1.2.3']) {
+  assert.equal(scriptLaunchers(fault).length, 1, fault);
+}
+assert.deepEqual(scriptLaunchers('# npx -y tool@1.2.3\nnpx --no-install jest\nuv run --locked pytest'), []);
+
 const faults = [
   'npx tool', 'npx -y @scope/tool@latest', 'npx --yes tool@^1.2.3', 'bunx tool@1',
   'pip install -r requirements.txt extra-package', 'pip install -r', 'pipx run tool',
@@ -120,4 +137,4 @@ assert.deepEqual(violations('uv run --locked pytest -w'), []);
 assert.deepEqual(violations('uv run --locked --quiet pytest -qw'), []);
 assert.deepEqual(violations('pip install -r requirements.txt && pip install --require-hashes -r deps.txt'), []);
 assert.deepEqual(violations('npx --no-install jest && npx -y @scope/pkg@1.2.3 | pip install a==1.0 b==2.0'), []);
-console.log(`PASS: ${files.length} shipped files checked, ${faults.length} planted faults rejected`);
+console.log(`PASS: ${files.length} shipped files checked, ${scripts.length} scripts download nothing, ${faults.length} planted faults rejected`);

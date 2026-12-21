@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dev server check without a download</title>
+<style>
+:root{color-scheme:light;font:16px/1.55 system-ui,sans-serif;color:#172b32;background:#f8faf8}
+main{max-width:760px;margin:auto;padding:5vw 4vw}h1{font-size:clamp(1.8rem,5vw,2.8rem);line-height:1.1;letter-spacing:-.03em}
+fieldset{border:1px solid #c8d5d6;border-radius:6px;margin:1.5rem 0;padding:1rem}label{display:block;padding:.25rem 0}
+table{border-collapse:collapse;width:100%}th,td{border-top:1px solid #c8d5d6;padding:.6rem;text-align:left;vertical-align:top}
+code{font-size:.9rem;overflow-wrap:anywhere}output{font-weight:650;color:#06694e}
+</style>
+<main>
+<h1>Dev server check without a download</h1>
+<p>The dev skill starts your server, then waits for a 2xx answer. If wait-on was missing, the script fetched it from npm. Now it polls with curl.</p>
+<fieldset><legend>What is installed?</legend>
+<label><input type="radio" name="s" value="project" checked> wait-on in the project</label>
+<label><input type="radio" name="s" value="path"> wait-on on PATH</label>
+<label><input type="radio" name="s" value="none"> no wait-on</label></fieldset>
+<table><tr><th>Before</th><td><output id="before"></output></td></tr><tr><th>Now</th><td><output id="after"></output></td></tr></table>
+<table><tr><th>Measure</th><th>Before</th><th>Now</th></tr>
+<tr><td>Shipped shell scripts that download a package</td><td>1</td><td>0</td></tr>
+<tr><td>Time limit</td><td>120 seconds</td><td>120 seconds</td></tr>
+<tr><td>What counts as ready</td><td>2xx after redirects</td><td>2xx after redirects</td></tr></table>
+<p>The Claude plugin directory accepts an exact version in text, but asks scripts not to download packages. See its <a href="https://claude.com/docs/plugins/pre-submission-checklist">checklist</a>.</p>
+</main>
+<script>
+const steps = {
+  project: ['node_modules/.bin/wait-on', 'node_modules/.bin/wait-on'],
+  path: ['wait-on', 'wait-on'],
+  none: ['npx -y wait-on@9.5.1 (download)', 'curl, once a second (no download)'],
+};
+function show() {
+  const [before, after] = steps[document.querySelector('input[name=s]:checked').value];
+  document.getElementById('before').textContent = before;
+  document.getElementById('after').textContent = after;
+}
+document.querySelectorAll('input[name=s]').forEach(i => i.addEventListener('change', show));
+show();
+</script>
+</html>

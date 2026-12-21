@@ -120,8 +120,26 @@ wait_for_server() {
   elif command -v wait-on >/dev/null 2>&1; then
     wait-on --timeout "$2" "$1"
   else
-    npx -y wait-on@9.5.1 --timeout "$2" "$1"
+    wait_with_curl "$1" "$2"
   fi
+}
+
+# No wait-on installed: poll with curl, so boot never downloads a package.
+# Same rules as wait-on: any 2xx after redirects counts, and the local proxy
+# certificate is not checked (-k). $1 = URL, $2 = timeout in milliseconds.
+wait_with_curl() {
+  local deadline=$((SECONDS + $2 / 1000))
+  if ! command -v curl >/dev/null 2>&1; then
+    printf 'Install wait-on or curl to check the dev server.\n' >&2
+    return 1
+  fi
+  while ! curl -fskL --max-time 5 -o /dev/null "$1"; do
+    if (( SECONDS >= deadline )); then
+      printf 'No 2xx answer from %s\n' "$1" >&2
+      return 1
+    fi
+    sleep 1
+  done
 }
 
 require() {

@@ -71,7 +71,7 @@ list subdomains via `portless list` or `dev status`.
 3. emulate --seed <yaml>        (sidecar, optional — only if emulate.config.yaml exists)
 4. portless <slug> <pkg-mgr> run dev   (FUSED — wrapper owns dev server's lifecycle)
 5. portless get <slug>          (poll up to 30s for the route to register)
-6. Poll the server for up to 120s with wait-on (project, PATH, then npx -y wait-on@9.5.1)
+6. Poll the server for up to 120s with wait-on (project, then PATH) or curl
 7. AGENT_BROWSER_SESSION=<slug> agent-browser open <baseUrl>   (warm + register session)
 8. atomic state write           (.claude/state/dev-stack.json via jq + temp + mv)
 9. print summary
@@ -379,7 +379,7 @@ require portless && require agent-browser && require jq || {
 - Exit with code 1 if a prerequisite is missing
 - Show the install command for each missing prerequisite.
 - Honor `CI=1` env var: skip boot entirely (CI doesn't need a dev server)
-- Leave prerequisite installation to the user. For the single-project readiness check, prefer local wait-on, then PATH, then `npx -y wait-on@9.5.1` if neither is installed.
+- Leave prerequisite installation to the user. For the single-project readiness check, prefer local wait-on, then PATH, then a `curl` poll if neither is installed. Never download a package during boot.
 
 ## Optional prerequisites (M127 #1561)
 
@@ -557,7 +557,7 @@ portless gives the child:
 Two-stage wait:
 
 1. Poll `portless get <slug>` for up to 30s, returns the canonical URL (with the proxy's actual port) once portless registers the route.
-2. Allow 120 seconds for the dev server to respond through the proxy (`wait-on --timeout 120000 <url>`). Set `ORK_DEV_WAIT_SECONDS` to a positive whole number of seconds to override this limit. Invalid values produce one warning and fall back to 120 seconds. Boot uses the project binary first, then wait-on on PATH. If neither exists, it runs `npx -y wait-on@9.5.1`. A failed check stops boot.
+2. Allow 120 seconds for the dev server to respond through the proxy (`wait-on --timeout 120000 <url>`). Set `ORK_DEV_WAIT_SECONDS` to a positive whole number of seconds to override this limit. Invalid values produce one warning and fall back to 120 seconds. Boot uses the project binary first, then wait-on on PATH. If neither exists, it polls the URL with `curl` and downloads nothing. A failed check stops boot.
 
 Skipping stage 1 risks racing portless's registration; skipping stage 2 races the dev server's startup.
 

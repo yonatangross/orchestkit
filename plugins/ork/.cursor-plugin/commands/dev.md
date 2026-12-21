@@ -112,7 +112,7 @@ list subdomains via `portless list` or `dev status`.
 3. emulate --seed <yaml>        (sidecar, optional — only if emulate.config.yaml exists)
 4. portless <slug> <pkg-mgr> run dev   (FUSED — wrapper owns dev server's lifecycle)
 5. portless get <slug>          (poll up to 30s for the route to register)
-6. Poll the server for up to 120s with wait-on (project, PATH, then npx -y wait-on@9.5.1)
+6. Poll the server for up to 120s with wait-on (project, then PATH) or curl
 7. AGENT_BROWSER_SESSION=<slug> agent-browser open <baseUrl>   (warm + register session)
 8. atomic state write           (.claude/state/dev-stack.json via jq + temp + mv)
 9. print summary

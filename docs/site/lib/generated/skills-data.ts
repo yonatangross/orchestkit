@@ -800,7 +800,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "dev",
     "description": "One-command dev loop: portless HTTPS subdomain, emulate API mocks, dev server and an agent-browser session keyed to the git branch. Use when starting a branch, switching worktrees or resuming a project.",
     "version": "1.1.0",
-    "sha256": "ded4eb80596835ad2586634af08a1ab02b2ade480eb11f0186c268fb52e52a3f",
+    "sha256": "39f4d95b01ca53e0e6611e9bf6ee22fb0111879d27682ecd2eaf48e8a267338f",
     "author": "OrchestKit",
     "tags": [
       "dev-loop",

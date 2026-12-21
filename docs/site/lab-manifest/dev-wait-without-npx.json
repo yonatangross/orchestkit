@@ -1,0 +1,8 @@
+{
+  "slug": "dev-wait-without-npx",
+  "source": "docs/fix--dev-wait-without-npx/index.html",
+  "title": "Dev server check without a download",
+  "description": "See how the dev skill waits for a server when wait-on is missing: before it fetched a package, now it polls with curl. Pick a setup and compare the steps.",
+  "tags": ["dev", "packaging", "plugins"],
+  "date": "2026-12-21"
+}
