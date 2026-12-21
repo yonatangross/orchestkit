@@ -111,7 +111,7 @@ portless gives the child:
 Two-stage wait:
 
 1. Poll `portless get <slug>` for up to 30s — returns the canonical URL (with the proxy's actual port) once portless registers the route.
-2. Run `wait-on --timeout 30000 <url>` to check the proxy. Single projects need wait-on in their dev dependencies or on PATH. Boot checks for it before starting services.
+2. Run `wait-on --timeout 30000 <url>` to check the proxy. Boot uses the project binary first, then wait-on on PATH. If neither exists, it runs `npx -y wait-on@9.5.1`. A failed check stops boot.
 
 Skipping stage 1 risks racing portless's registration; skipping stage 2 races the dev server's startup.
 

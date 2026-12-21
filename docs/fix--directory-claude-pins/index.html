@@ -18,8 +18,8 @@ figure{margin:1rem 0}figcaption{font-size:.9rem;color:#5b4731}
 <main>
 <header><small>OrchestKit / Release packaging</small>
 <h1>What runs when a skill calls a tool?</h1>
-<p>Project commands use installed tools. When an example downloads a package, it names an exact release. The dev server now checks for wait-on before it starts.</p>
-<dl><div><dt>Scanner matches</dt><dd>156 → <strong>0</strong></dd></div>
+<p>Package launchers use exact releases or installed tools. The dev server looks for wait-on in the project and then on PATH. If neither has it, npx fetches wait-on 9.5.1.</p>
+<dl><div><dt>Scanner matches</dt><dd>154 → <strong>0</strong></dd></div>
 <div><dt>Mirror files</dt><dd>772 → 770</dd></div>
 <div><dt>Skills retained</dt><dd>35 of 35</dd></div></dl>
 <p>The scan covers 753 files in skills, agents, shared content and workflows. Its original matches include prose and placeholders. The count measures text patterns, not actual downloads.</p></header>

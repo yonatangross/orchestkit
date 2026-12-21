@@ -115,7 +115,7 @@ Claude Code: 2.1.220 (OK)
 Claude Code: 2.1.44 (DEGRADED)
 - Minimum required: 2.1.220
 - Missing: last_assistant_message, added_dirs, Windows hooks, worktree discovery
-- Upgrade: npm install -g @anthropic-ai/claude-code@2.1.353
+- Upgrade: npm install -g @anthropic-ai/claude-code@latest
 ```
 
 ## External Dependencies
@@ -129,7 +129,7 @@ agent-browser: OK (chrome=128.0.6613.137, net=✓)
 **Older than the minimum (#5289), WARN, doctor keeps going:**
 ```
 External Dependencies:
-agent-browser: WARN 0.27.1 is older than the minimum 0.31.1. Upgrade: npm install -g agent-browser@0.45.1
+agent-browser: WARN 0.27.1 is older than the minimum 0.31.1. Upgrade: npm install -g agent-browser@latest (or: agent-browser upgrade)
 ```
 
 **Installed but degraded:**

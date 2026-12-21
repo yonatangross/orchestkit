@@ -89,7 +89,7 @@ check('0.27.1 flags with WARN, the version and the upgrade command', () => {
   assert.equal(rc, 1, out);
   assert.match(out, /WARN/);
   assert.match(out, /0\.27\.1/);
-  assert.match(out, /npm install -g agent-browser@0\.45\.1\s*$/);
+  assert.match(out, /npm install -g agent-browser@latest/);
 });
 
 check('0.43.0 (current release) is quiet', () => {

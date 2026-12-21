@@ -713,7 +713,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "design-to-code",
     "description": "Turns a Claude Design export (zip or standalone HTML), a mockup or a screenshot into React components that reuse existing ones; ship mode adds tests and a PR. Use when a design should become code, or for Storybook MCP tools.",
     "version": "2.0.0",
-    "sha256": "1be57e923dd8d46b02239d28051a40793bfeddc1101b1f0bbb1a4bb442b6ef5a",
+    "sha256": "01b0fb7b8b095d9a47622ce32180e2ce38d3bbe9dd91264637396cd5c933b043",
     "author": "OrchestKit",
     "tags": [
       "design-to-code",
@@ -793,7 +793,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "dev",
     "description": "One-command dev loop: portless HTTPS subdomain, emulate API mocks, dev server and an agent-browser session keyed to the git branch. Use when starting a branch, switching worktrees or resuming a project.",
     "version": "1.1.0",
-    "sha256": "b321b03db0d3e6415655dd98644195daddc1b73faaedd45c70e2be3bc7c14e5f",
+    "sha256": "8e9a9042ffb69898772fa1227ae57a4cb22b6766d5db9b1066c2a927d6e23977",
     "author": "OrchestKit",
     "tags": [
       "dev-loop",
@@ -996,7 +996,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "expect",
     "description": "Diff-aware browser testing: maps the git diff to affected pages, plans and runs targeted checks via agent-browser. Use when testing UI changes before merge. Not for writing tests (use cover), grading a suite (use verify) or unit tests.",
     "version": "1.2.0",
-    "sha256": "57eb4f57679f18713b988c4b906f0effcfa83d5ea0aa9580d90ad2f6e4c9af7f",
+    "sha256": "bfd1b0f6dae5949fdecf4e7ffda0c8e076cf166eaa589923f3a1a95c79ec7c9d",
     "author": "OrchestKit",
     "tags": [
       "testing",
@@ -1072,7 +1072,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "fix-issue",
     "description": "Triages and fixes a GitHub issue given its number or URL: root cause and culprit (stack trace, blame), a fix with tests, a linked PR, prevention notes. Use for issue #N or a URL; it stops without one.",
     "version": "2.6.0",
-    "sha256": "d0ee0fdb2b5c36d5c39bc8ff55e4a1f3844a3deeb95b68146cfb255a959566b9",
+    "sha256": "1f325a96a5dab6bc059c2fd68a7d04bd88fa10c25335821320f338de1150a766",
     "author": "OrchestKit",
     "tags": [
       "issue",

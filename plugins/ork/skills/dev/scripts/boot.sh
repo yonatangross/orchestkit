@@ -112,6 +112,18 @@ portless_url() {
   portless get "${sub}" 2>/dev/null | head -1 | tr -d '\r\n'
 }
 
+# Prefer the project version. A failed readiness check must not retry with a different tool.
+wait_for_server() {
+  local project_waiter="${PROJECT_DIR}/node_modules/.bin/wait-on"
+  if [[ -x "$project_waiter" ]]; then
+    "$project_waiter" --timeout 30000 "$1"
+  elif command -v wait-on >/dev/null 2>&1; then
+    wait-on --timeout 30000 "$1"
+  else
+    npx -y wait-on@9.5.1 --timeout 30000 "$1"
+  fi
+}
+
 require() {
   local cmd="$1" install="$2"
   if ! command -v "${cmd}" >/dev/null 2>&1; then
@@ -149,19 +161,11 @@ main() {
 
   printf 'ork:dev — checking prerequisites…\n' >&2
   local missing=0
-  require portless      "npm i -g portless@0.19.0"      || missing=1
-  require agent-browser "npm i -g agent-browser@0.45.1" || missing=1
-  local waiter="wait-on"
-  if ! is_monorepo; then
-    if [[ -x "${PROJECT_DIR}/node_modules/.bin/wait-on" ]]; then
-      waiter="${PROJECT_DIR}/node_modules/.bin/wait-on"
-    else
-      require wait-on "npm install -D wait-on@9.5.1" || missing=1
-    fi
-  fi
+  require portless      "npm i -g portless"      || missing=1
+  require agent-browser "npm i -g agent-browser" || missing=1
   require jq            "brew install jq"        || missing=1
   if [[ -f "${PROJECT_DIR}/emulate.config.yaml" ]]; then
-    require emulate "npm i -g emulate@0.15.0" || missing=1
+    require emulate "npm i -g emulate" || missing=1
   fi
   # Tailscale is OPTIONAL — only required when --share / --funnel / --live used.
   if [[ -n "${share_mode}" ]]; then
@@ -279,7 +283,7 @@ main() {
       exit 1
     fi
     printf '[5] route registered: %s — waiting for dev server to respond\n' "${base_url}" >&2
-    if ! "${waiter}" --timeout 30000 "${base_url}" 2>>"${LOG_FILE}"; then
+    if ! wait_for_server "${base_url}" 2>>"${LOG_FILE}"; then
       printf '✗ %s did not respond in 30s (see %s)\n' "${base_url}" "${LOG_FILE}" >&2
       kill "${wrap_pid}" 2>/dev/null || true  # silent: post-cleanup
       [[ "${e_pid}" != "0" ]] && kill "${e_pid}" 2>/dev/null || true  # silent: post-cleanup

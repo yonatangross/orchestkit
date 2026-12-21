@@ -75,7 +75,7 @@ Complete reference for `railway.json` schema — the primary way to configure bu
   "$schema": "https://railway.com/railway.schema.json",
   "build": {
     "builder": "NIXPACKS",
-    "buildCommand": "pip install --require-hashes -r requirements.txt"
+    "buildCommand": "pip install -r requirements.txt"
   },
   "deploy": {
     "startCommand": "uvicorn main:app --host 0.0.0.0 --port $PORT",

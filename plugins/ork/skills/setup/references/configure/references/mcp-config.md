@@ -294,7 +294,7 @@ Agents fall back to WebFetch (Haiku-summarized) → agent-browser (full headless
 | context7 | None |
 | sequential-thinking | None |
 | tavily | 1Password: `op read 'op://<vault>/<item>/<field>'` (free: https://app.tavily.com) |
-| notebooklm-mcp | `uv tool install notebooklm-mcp-cli==0.21.0` + `nlm login` + `nlm setup add claude-code` |
+| notebooklm-mcp | `uv tool install notebooklm-mcp-cli` + `nlm login` + `nlm setup add claude-code` |
 | stitch | API key from [stitch.withgoogle.com/settings](https://stitch.withgoogle.com/settings). Add via: `claude mcp add stitch --transport http https://stitch.googleapis.com/mcp --header "X-Goog-Api-Key: YOUR-KEY" -s user` |
 | 21st-dev-magic | Use a current API key from https://21st.dev/mcp. Legacy Magic keys were reset. Set `TWENTYFIRST_DEV_API_KEY` env var |
 | storybook-mcp | Storybook 10.3+ with `@storybook/addon-mcp`. Setup: `npx --no-install storybook add @storybook/addon-mcp && npx -y mcp-add@0.2.4 --name storybook --type http --url "http://localhost:6006/mcp" --scope project`. Requires Vite builder + running Storybook |

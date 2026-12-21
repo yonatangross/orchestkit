@@ -28,7 +28,8 @@
 set -euo pipefail
 
 MIN_VERSION="0.31.1"
-UPGRADE_CMD="npm install -g agent-browser@0.45.1"
+UPGRADE_CMD="npm install -g agent-browser@latest"
+UPGRADE_ALT="agent-browser upgrade"
 
 OUTPUT_FORMAT="text"
 while [[ $# -gt 0 ]]; do
@@ -88,7 +89,7 @@ elif (( 10#$i_major == 10#$m_major )); then
 fi
 
 if (( outdated )); then
-    emit "OUTDATED" "$installed" "agent-browser: WARN $installed is older than the minimum $MIN_VERSION. Upgrade: $UPGRADE_CMD"
+    emit "OUTDATED" "$installed" "agent-browser: WARN $installed is older than the minimum $MIN_VERSION. Upgrade: $UPGRADE_CMD (or: $UPGRADE_ALT)"
     exit 1
 fi
 

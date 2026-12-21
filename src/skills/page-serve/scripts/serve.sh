@@ -91,7 +91,7 @@ STATE_FILE="${STATE_DIR}/${NAME}.json"
 
 # ── 2. Prerequisites, fail loud ──────────────────────────────────────────────
 if ! command -v portless >/dev/null 2>&1; then
-  printf 'serve.sh: portless is not installed. Install: npm i -g portless@0.19.0   (then: portless service install)\n' >&2
+  printf 'serve.sh: portless is not installed. Install: npm i -g portless   (then: portless service install)\n' >&2
   exit 2
 fi
 svc_rc=0; svc_out="$(portless service status 2>&1)" || svc_rc=$?

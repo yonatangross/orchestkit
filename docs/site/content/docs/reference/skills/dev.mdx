@@ -71,7 +71,7 @@ list subdomains via `portless list` or `dev status`.
 3. emulate --seed <yaml>        (sidecar, optional — only if emulate.config.yaml exists)
 4. portless <slug> <pkg-mgr> run dev   (FUSED — wrapper owns dev server's lifecycle)
 5. portless get <slug>          (poll up to 30s for the route to register)
-6. wait-on --timeout 30000 <baseUrl>  (single projects only)
+6. Poll the server for 30s with wait-on (project, PATH, then npx -y wait-on@9.5.1)
 7. AGENT_BROWSER_SESSION=<slug> agent-browser open <baseUrl>   (warm + register session)
 8. atomic state write           (.claude/state/dev-stack.json via jq + temp + mv)
 9. print summary
@@ -131,8 +131,7 @@ $ dev
 [1] slug       feat-m125-lane-b
 
 # OR with a missing prereq:
-✗ wait-on not found.    Install: npm install -D wait-on@9.5.1 (single projects only)
-✗ portless not found.   Install: npm i -g portless@0.19.0
+✗ portless not found.   Install: npm i -g portless
 
 Skipping boot — install missing tools and re-run.
 ```
@@ -351,7 +350,7 @@ Reference: `main()` in `src/skills/dev/scripts/boot.sh`, `status.sh --quiet`
 
 ## Lab-Stack Prerequisites
 
-Check prerequisites before starting services. Portless, agent-browser and jq must be on PATH. A single project also needs wait-on in its dev dependencies or on PATH. Check for emulate when the project has an emulator config.
+Check prerequisites before starting services. Portless, agent-browser and jq must be on PATH. Check for emulate when the project has an emulator config.
 
 **Incorrect:**
 ```bash
@@ -376,9 +375,9 @@ require portless && require agent-browser && require jq || {
 **Key rules:**
 - Check the prerequisites for the selected mode before starting services
 - Exit with code 1 if a prerequisite is missing
-- Show the exact install command for each missing binary. Single projects also need wait-on in dev dependencies or on PATH.
+- Show the install command for each missing prerequisite.
 - Honor `CI=1` env var: skip boot entirely (CI doesn't need a dev server)
-- Don't auto-install, let the user decide
+- Leave prerequisite installation to the user. For the single-project readiness check, prefer local wait-on, then PATH, then `npx -y wait-on@9.5.1` if neither is installed.
 
 ## Optional prerequisites (M127 #1561)
 
@@ -556,7 +555,7 @@ portless gives the child:
 Two-stage wait:
 
 1. Poll `portless get <slug>` for up to 30s, returns the canonical URL (with the proxy's actual port) once portless registers the route.
-2. Run `wait-on --timeout 30000 <url>` to check the proxy. Single projects need wait-on in their dev dependencies or on PATH. Boot checks for it before starting services.
+2. Run `wait-on --timeout 30000 <url>` to check the proxy. Boot uses the project binary first, then wait-on on PATH. If neither exists, it runs `npx -y wait-on@9.5.1`. A failed check stops boot.
 
 Skipping stage 1 risks racing portless's registration; skipping stage 2 races the dev server's startup.
 

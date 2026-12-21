@@ -109,7 +109,8 @@ chmod +x "${STUB_DIR}/tailscale"
 
 cat > "${STUB_DIR}/wait-on" <<'EOF'
 #!/usr/bin/env bash
-[[ "$1" == "--timeout" && "$2" == 30000 && -n "$3" ]]
+[[ "$1" == "--timeout" && "$2" == 30000 && -n "$3" ]] || exit 1
+touch "${CLAUDE_PROJECT_DIR}/used-path"
 EOF
 chmod +x "${STUB_DIR}/wait-on"
 
@@ -327,7 +328,7 @@ test_boot_live_no_value_defaults() {
     ts=$(jq -r '.share.tailscaleUrl // ""' "${sf}")
   fi
   kill_stub_pids
-  if [[ "${rc}" == "0" && "${mode}" == "funnel" && -n "${exp}" && -z "${ts}" ]]; then
+  if [[ "${rc}" == "0" && "${mode}" == "funnel" && -n "${exp}" && -z "${ts}" && -f "${proj}/used-path" ]]; then
     log_pass "boot.sh: '--live' alone boots, defaults 4h, survives tailscale down"
   else
     log_fail "boot.sh --live (rc=${rc}, state=$([[ -f ${sf} ]] && echo written || echo missing), mode=${mode}, exp=${exp:-none}): ${out:0:300}"
@@ -372,6 +373,33 @@ PY
   fi
 }
 
+# Limit PATH to fixture tools so a globally installed wait-on cannot hide the fallback.
+test_boot_pinned_fallback() {
+  local proj="${TMP_BASE}/fallback" bin="${TMP_BASE}/fallback-bin" tool out rc=0
+  mkdir -p "$proj" "$bin"
+  echo '{"name":"x"}' > "$proj/package.json"
+  for tool in bash dirname mkdir jq git tr cut grep head seq sleep date mv touch; do
+    ln -s "$(command -v "$tool")" "$bin/$tool"
+  done
+  ln -s "$STUB_DIR/agent-browser" "$bin/agent-browser"
+  ln -s "$STUB_DIR/portless" "$bin/portless"
+  cat > "$bin/npx" <<'EOF'
+#!/usr/bin/env bash
+[[ "$*" == "-y wait-on@9.5.1 --timeout 30000 https://dev.localhost" ]] || exit 1
+touch "${CLAUDE_PROJECT_DIR}/used-npx"
+EOF
+  chmod +x "$bin/npx"
+  : > "$PIDS_FILE"
+  out=$(env -u CI -u GITHUB_ACTIONS PATH="$bin" STUB_PIDS="$PIDS_FILE" \
+        CLAUDE_PROJECT_DIR="$proj" bash "$BOOT_SH" 2>&1) || rc=$?
+  kill_stub_pids
+  if [[ "$rc" == 0 && -f "$proj/used-npx" && -f "$proj/.claude/state/dev-stack.json" ]]; then
+    log_pass "boot.sh: pinned npx fallback when wait-on is absent"
+  else
+    log_fail "boot.sh fallback (rc=$rc): ${out:0:400}"
+  fi
+}
+
 # Monorepo mode: `portless list` failing at the subdomain-map capture must not
 # abort the boot after the wrapper started (state file must still be written).
 test_boot_monorepo_list_failure() {
@@ -413,6 +441,7 @@ test_cleanup_dirty_confirmed_removes
 
 test_boot_live_no_value_defaults
 test_boot_live_explicit_value
+test_boot_pinned_fallback
 test_boot_monorepo_list_failure
 
 echo ""

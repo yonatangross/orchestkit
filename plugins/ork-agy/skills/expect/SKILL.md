@@ -23,7 +23,7 @@ metadata:
   tags: "testing, browser, e2e, diff-aware, regression, visual, accessibility, ai-testing"
 paths: [".expect/**", "**/*.test.{ts,tsx}", "agent-browser.json"]
 invocation_hooks:
-  - "command -v agent-browser >/dev/null 2>&1 || echo 'Warning: agent-browser not installed — run npm install -g agent-browser@0.45.1'"
+  - "command -v agent-browser >/dev/null 2>&1 || echo 'Warning: agent-browser not installed — run npm install -g agent-browser'"
 ---
 
 # Expect — Diff-Aware AI Browser Testing
@@ -83,7 +83,7 @@ if '-y' in raw.split():
 ```python
 # Verify agent-browser is available (Rust-native, no Playwright)
 Bash("agent-browser --version")
-# If missing: "Install agent-browser: npm i -g agent-browser@0.45.1"
+# If missing: "Install agent-browser: npm i -g agent-browser"
 
 # Load agent-browser's version-matched workflow guide (ships with the CLI).
 # NOT `skills get agent-browser` — that resolves but returns only the thin

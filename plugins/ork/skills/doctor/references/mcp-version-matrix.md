@@ -24,7 +24,7 @@ Tracks OrchestKit's integrated MCP servers against upstream latest. Sourced from
 
 | MCP server | Package | Referenced by | Note |
 |---|---|---|---|
-| **notebooklm-mcp** | `notebooklm-mcp-cli` (PyPI, **0.21.0**, 2026-12-21) — installed via `uv tool install notebooklm-mcp-cli==0.21.0`; ships both `nlm` CLI and `notebooklm-mcp` MCP server. NOTE: the npm `notebooklm-mcp@1.2.1` (2025-12-27) is a separate, stale package — do NOT use it. | `src/skills/notebooklm/SKILL.md` | Configured user-level in `~/.claude.json`; `release-sync` assumes availability |
+| **notebooklm-mcp** | `notebooklm-mcp-cli` (PyPI, **0.21.0**, 2026-12-21) — installed via `uv tool install notebooklm-mcp-cli`; ships both `nlm` CLI and `notebooklm-mcp` MCP server. NOTE: the npm `notebooklm-mcp@1.2.1` (2025-12-27) is a separate, stale package — do NOT use it. | `src/skills/notebooklm/SKILL.md` | Configured user-level in `~/.claude.json`; `release-sync` assumes availability |
 
 ## Reading the audit
 

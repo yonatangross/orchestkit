@@ -11,12 +11,13 @@ const npmPin = /^(?:@[\w.-]+\/)?[\w.-]+@\d+\.\d+\.\d+(?:-[\w.-]+)?$/;
 const pythonPin = /^[\w.-]+(?:\[[\w.,-]+\])?==\d+(?:\.\d+)+$/;
 
 function check(launcher, args) {
-  if (launcher === 'uvx') return false; // Directory requires a locked project even for exact versions.
+  if (launcher === 'uvx' || launcher === 'pipx run') return false; // Directory requires a locked project even for exact versions.
   if (launcher === 'uv run') return ['--locked', '--frozen'].includes(args[0]);
   if (launcher.startsWith('pip')) {
-    // Local editable project and hashed requirements are not bare registry installs.
+    // Local editable project and requirements files are not bare registry installs.
     if (args[0] === '-e' && /^\.(?:\[[\w.,-]+\])?$/.test(args[1]) && args.length === 2) return true;
-    if (args[0] === '--require-hashes' && args[1] === '-r' && args.length === 3) return true;
+    const requirements = args[0] === '--require-hashes' ? args.slice(1) : args;
+    if (requirements[0] === '-r') return requirements.length === 2 && /^[^-]/.test(requirements[1]);
     const packages = args.filter(a => !['--user', '--upgrade', '-U', '-q', '--quiet'].includes(a));
     return packages.length > 0 && packages.every(a => pythonPin.test(a));
   }
@@ -29,7 +30,7 @@ function violations(text) {
   // Normalize MCP command/args examples and sandbox.runCommand calls.
   const commands = text.replace(/"(npx|bunx|uvx)"\s*,\s*(?:"args"\s*:\s*)?\[([^\]]*)\]/g,
     (_, name, args) => name + ' ' + [...args.matchAll(/"([^"]*)"/g)].map(m => m[1]).join(' ') + ';');
-  const pattern = /\b(npx|bunx|uvx|pnpm dlx|yarn dlx|uv run|pip3?\s+install)[ \t]+([^\n`;&|#)]+)/g;
+  const pattern = /\b(npx|bunx|uvx|pnpm dlx|yarn dlx|pipx run|uv run|pip3?\s+install)[ \t]+([^\n`;&|#)]+)/g;
   for (const m of commands.replace(/\\\r?\n/g, ' ').matchAll(pattern)) {
     const args = m[2].split(/\s+\d*>|["']\],?/)[0].trim().split(/\s+/).map(a => a.replace(/^['"]|['"]$/g, ''));
     if (m[1] === 'uvx' && /^\d*>/.test(args[0]) && /\bwhich $/.test(m.input.slice(0, m.index))) continue;
@@ -49,10 +50,12 @@ assert.deepEqual(problems, [], 'Pin registry packages or use installed project t
 
 const faults = [
   'npx tool', 'npx -y @scope/tool@latest', 'npx --yes tool@^1.2.3', 'bunx tool@1',
+  'pip install -r requirements.txt extra-package', 'pip install -r', 'pipx run tool',
   'uvx tool', 'uvx tool==1.2.3', 'uv run tool', 'pip install requests', 'pip3 install -U foo>=1',
   'pip install good==1.0 bad', 'pip install good==1.0 \\\n bad', 'pnpm dlx tool',
   '"command": "npx",\n"args": ["-y", "tool"]', 'runCommand("npx", ["tool", "install"])',
 ];
 for (const fault of faults) assert.equal(violations(fault).length, 1, fault);
+assert.deepEqual(violations('pip install -r requirements.txt && pip install --require-hashes -r deps.txt'), []);
 assert.deepEqual(violations('npx --no-install jest && npx -y @scope/pkg@1.2.3 | pip install a==1.0 b==2.0'), []);
 console.log(`PASS: ${files.length} shipped files checked, ${faults.length} planted faults rejected`);

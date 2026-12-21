@@ -7,7 +7,7 @@ tags: [prerequisites, boot, all-or-nothing]
 
 ## Lab-Stack Prerequisites
 
-Check prerequisites before starting services. Portless, agent-browser and jq must be on PATH. A single project also needs wait-on in its dev dependencies or on PATH. Check for emulate when the project has an emulator config.
+Check prerequisites before starting services. Portless, agent-browser and jq must be on PATH. Check for emulate when the project has an emulator config.
 
 **Incorrect:**
 ```bash
@@ -32,9 +32,9 @@ require portless && require agent-browser && require jq || {
 **Key rules:**
 - Check the prerequisites for the selected mode before starting services
 - Exit with code 1 if a prerequisite is missing
-- Show the exact install command for each missing binary. Single projects also need wait-on in dev dependencies or on PATH.
+- Show the install command for each missing prerequisite.
 - Honor `CI=1` env var: skip boot entirely (CI doesn't need a dev server)
-- Don't auto-install — let the user decide
+- Leave prerequisite installation to the user. For the single-project readiness check, prefer local wait-on, then PATH, then `npx -y wait-on@9.5.1` if neither is installed.
 
 ## Optional prerequisites (M127 #1561)
 

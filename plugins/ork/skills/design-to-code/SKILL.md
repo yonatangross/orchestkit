@@ -368,10 +368,11 @@ Use the Storybook MCP server (`@storybook/addon-mcp`) to give agents awareness o
 ### Prerequisites
 
 ```bash
-# Storybook 10.3+ with Vite builder (no webpack)
-npx --no-install storybook --version
+# For Vite projects on Storybook 10 or 11.0.0 through 11.0.6,
+# review migrations before upgrading. Upgrade older projects one major at a time.
+npx -y storybook@11.0.7 upgrade
 
-# Use the addon release matching your installed Storybook version
+# Use the project CLI to add the matching addon after the upgrade
 npx --no-install storybook add @storybook/addon-mcp
 
 # Enable docs toolset (required for component discovery)

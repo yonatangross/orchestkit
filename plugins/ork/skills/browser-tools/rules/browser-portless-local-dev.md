@@ -76,4 +76,4 @@ portless get app  # → https://app.localhost
 - Use `portless get <name>` (v0.6+) to programmatically retrieve URLs in scripts
 - If Portless is not installed, fall back to `lsof -iTCP -sTCP:LISTEN -nP` to discover ports
 - Nothing in OrchestKit blocks `*.localhost` (the agent-browser safety hook was retired 2026-08-31); with the sandbox network allow list on, list the local host names in `allowedDomains`
-- Install Portless globally: `npm i -g portless@0.19.0`
+- Install Portless globally: `npm i -g portless`

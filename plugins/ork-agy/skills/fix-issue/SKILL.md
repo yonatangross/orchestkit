@@ -237,7 +237,7 @@ agent-browser network log                          # inspect failed API calls
 agent-browser get text @error-banner               # extract error messages
 ```
 
-Use Portless named URLs (`*.localhost`) in all investigation steps — they're stable, self-documenting, and eliminate port-guessing failures. Install with `npm i -g portless@0.19.0`.
+Use Portless named URLs (`*.localhost`) in all investigation steps — they're stable, self-documenting, and eliminate port-guessing failures. Install with `npm i -g portless`.
 
 ## Workflow Overview
 

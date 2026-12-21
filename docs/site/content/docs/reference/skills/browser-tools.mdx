@@ -547,7 +547,7 @@ portless get app  # → https://app.localhost
 - Use `portless get <name>` (v0.6+) to programmatically retrieve URLs in scripts
 - If Portless is not installed, fall back to `lsof -iTCP -sTCP:LISTEN -nP` to discover ports
 - Nothing in OrchestKit blocks `*.localhost` (the agent-browser safety hook was retired 2026-08-31); with the sandbox network allow list on, list the local host names in `allowedDomains`
-- Install Portless globally: `npm i -g portless@0.19.0`
+- Install Portless globally: `npm i -g portless`
 
 
 ### Throttle browser requests to avoid 429 blocks, IP bans, and unreliable results: HIGH
@@ -1847,7 +1847,7 @@ echo "See activity.png, dms.png, and unreads.png for full details"
 
 Fast browser automation CLI for AI agents. Chrome/Chromium via CDP with accessibility-tree snapshots and compact `@eN` element refs.
 
-Install: `npm i -g agent-browser@0.45.1 && agent-browser install`
+Install: `npm i -g agent-browser && agent-browser install`
 
 ## Start here
 
