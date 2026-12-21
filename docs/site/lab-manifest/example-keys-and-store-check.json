@@ -1,0 +1,8 @@
+{
+  "slug": "example-keys-and-store-check",
+  "source": "docs/fix--example-keys-and-store-check/index.html",
+  "title": "Which examples and pnpm stores pass the checks?",
+  "description": "See how example requests differ from setup instructions and why disk cleanup keeps some pnpm stores intact.",
+  "tags": ["plugins", "security", "skills"],
+  "date": "2026-12-21"
+}

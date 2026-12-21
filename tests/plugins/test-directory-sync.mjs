@@ -7,6 +7,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 const vendor = "vendor/vercel-skills";
+for (const [path, expected] of [[".sync.abcd/stage", 0], ["manifest.json", 1]]) {
+  const result = spawnSync("git", ["check-ignore", "--no-index", "-q", vendor + "/" + path]);
+  assert.equal(result.status, expected, path);
+}
 const mapping = JSON.parse(readFileSync(vendor + "/mapping.json"));
 const manifest = JSON.parse(readFileSync(vendor + "/manifest.json"));
 const refs = mapping.refs.filter(r => /^upstream-(sandbox|github|google|vercel)\.md$/.test(r.ref_filename));

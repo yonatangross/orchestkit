@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Which examples and pnpm stores pass the checks?</title>
+<style>
+:root{font:17px/1.55 system-ui,sans-serif;color:#172b32;background:#f8faf8}
+main{max-width:700px;margin:auto;padding:5vw 4vw}h1{font-size:clamp(1.8rem,5vw,2.6rem);line-height:1.1;letter-spacing:-.03em}
+th,td{padding:.7rem;text-align:left;border-bottom:1px solid #c8d5d6}table{border-collapse:collapse;width:100%}
+code{background:#e1efe9;padding:.15rem .3rem}a{color:#06694e}
+</style>
+<main>
+<h1>Which examples and pnpm stores pass the checks?</h1>
+<h2>Where does the key go?</h2>
+<p>A setup guide can tell readers where to set a key. A request in that guide should work as a demonstration without sending a reader’s credentials.</p>
+<table>
+<tr><th scope="col">Example</th><th scope="col">Result</th></tr>
+<tr><td>Set <code>$API_KEY</code> in your shell.</td><td>Passes as prose</td></tr>
+<tr><td><code>apiKey: process.env.X</code></td><td>Flagged because the field identifies a credential</td></tr>
+<tr><td><code>"API_KEY": "${K}"</code> in an MCP server’s environment</td><td>Passes as a variable reference</td></tr>
+</table>
+<h2>Why did cleanup keep my pnpm store?</h2>
+<p>A tool can depend on a directory inside the store. Cleanup checks again before clearing it, in case a tool was installed after the scan.</p>
+<p>Each directory directly under <code>files</code> must have a two-digit hexadecimal name such as <code>0a</code>. A nonempty <code>tmp</code>, a tarball directory or an unfamiliar layout keeps the entire store intact.</p>
+<a href="https://github.com/yonatangross/orchestkit/blob/main/src/skills/disk-cleanup/scripts/disk_cleanup.py">Read the cleanup checks</a>
+</main>

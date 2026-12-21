@@ -281,3 +281,6 @@ evals/results/
 
 # scripts/export-gemini-skills.mjs output (zips for a manual Gemini app upload)
 /dist/gemini-skills/
+
+# Interrupted Vercel skill syncs can leave staging directories behind.
+/vendor/vercel-skills/.sync.*/
