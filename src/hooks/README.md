@@ -20,6 +20,12 @@ A report or a refused start leaves the gate on. A release survives compaction on
 
 A guard denies only what it has read: a Bash line it cannot parse is blocked, never silently allowed. A guard that cannot run (bundle missing, broken, or without its handler) blocks, exit 2.
 
+### Guard timing and timeout check
+
+The guard chain shares a two second deadline, including the final parse. The runner can already spend five seconds reading input before the ten second hook timeout. A timeout denies the call. The shorter limits on each tree walk still apply. A synchronous operating system call can delay interruption until it returns, so the registration also sets `onFailure` to `block`.
+
+To measure the host timeout separately, use a disposable trusted project with no other hooks and record `claude --version`. In `.claude/settings.json` register one `PreToolUse` entry matching `Bash`. Use a command hook with `command` set to `node`, `args` set to `["-e","setTimeout(() => process.exit(0), 12000)"]`, `timeout` set to 10 and `onFailure` set to `block`. Start a fresh session and request exactly one Bash call, `echo ORK_TIMEOUT_CONTROL`. Capture the hook trace, elapsed time, tool result and whether a Bash output line appeared. Repeat in fresh sessions with a 10 ms delay as a success control and with the 12000 ms delay but no `onFailure` field to measure the host default. Compare tool results, since the model can repeat the marker without running Bash. These are probe instructions, not measured outcomes.
+
 ## Threat model
 
 The security hooks defend against tool input, model output and fetched content. They do not defend against a repository that controls its own Claude settings. A project `.claude/settings.json` can set `env` (including `NODE_OPTIONS` and `PATH`, which the hook process inherits, so code can run before the runner starts) and can define its own project hooks. A plugin cannot close that. A project `.mcp.json` can also start MCP servers in a default `-p` run.

@@ -6,10 +6,10 @@ import { join } from 'node:path';
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { LIMITS } from '../../lib/shell-runs.js';
 import { headlessDefer } from '../../permission/headless-defer.js';
-import { guards } from '../../pretool/guards.js';
+import { guards, GUARDS } from '../../pretool/guards.js';
 import type { HookInput } from '../../types.js';
 import pins from '../fixtures/first-reading-pins.json' with { type: 'json' };
-import { longScripts, NEAR_LIMIT_WORDS, nearWorkLimit } from '../fixtures/near-limit-commands.js';
+import { guardBudgetCases, longScripts, NEAR_LIMIT_WORDS, nearWorkLimit } from '../fixtures/near-limit-commands.js';
 import { SHELL_SHAPES } from '../fixtures/shell-shape-corpus.js';
 
 // A worktree outside every temp directory, so `~` is a home outside the worktree, as in guards.test.ts.
@@ -38,6 +38,37 @@ function cpuMs(body: () => void): number {
 }
 /** For the long commands: a loaded machine under coverage may need more wall time than the default of 5 s. */
 const ROOM = 30_000;
+
+describe('one budget for the guard chain (#5898)', () => {
+  it('interrupts a synchronous check and denies even if the check would pass', () => {
+    let finished = false;
+    const slow = vi.spyOn(GUARDS[0], 'fn').mockImplementation(() => {
+      const end = performance.now() + 150;
+      while (performance.now() < end) { /* synchronous work, no event loop turn */ }
+      finished = true;
+      return { continue: true };
+    });
+    try {
+      const result = guards(input('echo ok'), undefined, 20);
+      expect(result.hookSpecificOutput?.permissionDecision).toBe('deny');
+      expect(result.hookSpecificOutput?.permissionDecisionReason).toContain('time budget');
+      expect(slow).toHaveBeenCalledOnce();
+      expect(finished).toBe(false);
+    } finally {
+      slow.mockRestore();
+    }
+  });
+
+  it.each(guardBudgetCases().map(({ name, command }) => [name, command] as const))('finishes near the input cap with %s', (_name, command) => {
+    vi.stubEnv('CLAUDE_CODE_ENTRYPOINT', 'sdk-cli');
+    const payload = input(command);
+    expect(Buffer.byteLength(JSON.stringify(payload))).toBeLessThan(512 * 1024);
+    let decision: string | undefined;
+    const spent = cpuMs(() => (decision = guards(payload).hookSpecificOutput?.permissionDecision));
+    expect(spent).toBeLessThan(2000);
+    expect(['deny', 'defer']).toContain(decision);
+  }, 120_000);
+});
 
 describe('shell shape corpus (#5688)', () => {
   it.each(SHELL_SHAPES.map((shape) => [shape.name, shape] as const))('%s', (_name, shape) => {

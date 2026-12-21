@@ -158,10 +158,12 @@ function judgeRefused(text: string, limits: Limits, depth: number, extended: boo
   if (!segments) return UNREAD;
   const end = limits.now() + limits.deadline;
   const { charge } = meter(limits);
+  // Do not rescan the padding of a long command for every segment.
+  const whole = text.trim();
   for (const [at, seg] of segments.entries()) {
     if (!segmentOnScreen(segments, at)) continue;
     const source = text.slice(seg.start, seg.end);
-    const part = segments.length > 1 && source.trim() !== text.trim();
+    const part = segments.length > 1 && source.trim() !== whole;
     let scripts = part ? [source] : scriptsIn(seg.words).map(asWritten);
     if (extended && !part) {
       // A second shell reads the script after this one expanded it: the extended reading judges both forms.

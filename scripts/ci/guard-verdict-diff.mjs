@@ -273,7 +273,7 @@ let head;
 try {
   base = await load(checkout(baseRef, 'base'), 'base-bundle');
   // The fixtures are this checkout's, also when --head names another commit.
-  const fixtures = ['near-limit-commands', 'shell-shape-corpus'].map((file) => `\nexport * from ${JSON.stringify(join(HOOKS, `src/__tests__/fixtures/${file}.ts`))};`).join('');
+  const fixtures = ['near-limit-commands', 'shell-shape-corpus', 'egress-deny-commands'].map((file) => `\nexport * from ${JSON.stringify(join(HOOKS, `src/__tests__/fixtures/${file}.ts`))};`).join('');
   head = await load(headRef ? checkout(headRef, 'head') : join(HOOKS, 'src'), 'head-bundle', fixtures);
 } catch (error) {
   console.error(`could not compare: ${String(error.stderr ?? error.message ?? error).slice(0, 400)}`);
@@ -310,7 +310,10 @@ if (process.argv.includes('--write-pins')) {
 
 const commands = new Set(readerForms());
 for (const { command } of head.SHELL_SHAPES) commands.add(command);
-if (strict) Object.assign(GUARDS, { egress: 'networkEgressGuard', combined: 'guards' });
+if (strict) {
+  Object.assign(GUARDS, { egress: 'networkEgressGuard', combined: 'guards' });
+  for (const { command } of head.EGRESS_DENY_CASES) commands.add(command);
+}
 // Long ones first, so they are in every set: near the work limit, and up to what the hook reads.
 for (let words = 12_000; words <= 14_000; words += 50) commands.add(head.nearWorkLimit(words));
 const long = [4_000, 64_000, 256_000, 500_000].flatMap((length) => head.longScripts(length));
@@ -342,7 +345,7 @@ for (const command of commands) {
 base.LIMITS.deadline = head.LIMITS.deadline = deadline;
 const slow = [];
 let slowest = 0;
-const timed = [...long, { name: '16,000 stages', command: `cat <<E${' | cat'.repeat(16_000)} | bash\necho ok\nE` }, { name: 'near the work limit', command: head.nearWorkLimit(13_000) }];
+const timed = [...head.guardBudgetCases(), ...long, { name: '16,000 stages', command: `cat <<E${' | cat'.repeat(16_000)} | bash\necho ok\nE` }, { name: 'near the work limit', command: head.nearWorkLimit(13_000) }];
 for (const { name, command } of timed) {
   const started = process.cpuUsage();
   decide(head.guards, command);

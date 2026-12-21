@@ -7,6 +7,7 @@
  * (neither guard could judge it).
  */
 
+import { Script } from 'node:vm';
 import type { HookContext, HookInput, HookResult } from '../types.js';
 import { outputDeny, outputSilentSuccess } from '../lib/common.js';
 import { readCommand } from '../lib/shell-words.js';
@@ -29,7 +30,27 @@ export const GUARDS: ReadonlyArray<{ name: string; fn: Guard; bashOnly: boolean 
   { name: 'headless-defer', fn: headlessDefer, bashOnly: true },
 ];
 
-export function guards(input: HookInput, ctx: HookContext = NOOP_CTX): HookResult {
+// The runner may already have spent 5 s reading stdin. Leave room for startup
+// and printing the verdict inside the hook's 10 s timeout. The individual walk
+// limits still apply, but cannot extend this one deadline.
+const BUDGET_MS = 2000;
+// An event loop timer cannot interrupt synchronous JS or a single slow regexp.
+// Only this fixed call runs in the VM. Command text stays data in the closure.
+const check = new Script('judge()');
+
+export function guards(input: HookInput, ctx: HookContext = NOOP_CTX, budgetMs = BUDGET_MS): HookResult {
+  const end = performance.now() + budgetMs;
+  try {
+    const result: HookResult = check.runInNewContext({ judge: () => judge(input, ctx) }, { timeout: budgetMs });
+    // A synchronous native call may return only after the deadline.
+    if (performance.now() < end) return result;
+  } catch {
+    // This includes a timeout and failure to start the check. Never echo the input.
+  }
+  return outputDeny('The security checks could not finish within their time budget. Split the call into smaller steps and try again.');
+}
+
+function judge(input: HookInput, ctx: HookContext): HookResult {
   if (input.tool_name === 'Bash' && typeof input.tool_input?.command !== 'string') {
     return outputDeny('This Bash call has no command text, so the security check could not run. Blocked because a check that cannot decide must not allow the call.');
   }
