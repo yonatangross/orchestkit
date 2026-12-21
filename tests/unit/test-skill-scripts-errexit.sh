@@ -436,20 +436,23 @@ EOF
 }
 
 # The curl fallback against real HTTP answers. $2 of each case is the expected
-# exit code, and no case may outlive its 2 second limit by more than a second.
+# exit code. A failing case must stop within one second of its 2 second limit,
+# also when the server only answers late on a retry.
 test_wait_with_curl_http() {
   local dir="${TMP_BASE}/http" port case path want limit rc start took bad=""
   mkdir -p "$dir"
   cat > "$dir/server.py" <<'EOF'
 import http.server, sys, time
 class H(http.server.BaseHTTPRequestHandler):
+    tried = False
     def do_GET(self):
         code, headers, wait = {
             "/ok": (200, {}, 0), "/moved": (302, {"Location": "/ok"}, 0),
             "/bare302": (302, {}, 0), "/unchanged": (304, {}, 0),
             "/missing": (404, {}, 0), "/broken": (500, {}, 0),
-            "/late": (200, {}, 4), "/loop": (302, {"Location": "/loop"}, 0),
+            "/late": (200, {}, 4), "/retry": (200, {}, 4) if H.tried else (503, {}, 0), "/loop": (302, {"Location": "/loop"}, 0),
         }[self.path]
+        if self.path == "/retry": H.tried = True
         time.sleep(wait)
         self.send_response(code)
         for k, v in headers.items(): self.send_header(k, v)
@@ -464,7 +467,7 @@ EOF
   local server=$!
   for _ in $(seq 50); do [[ -s "$dir/port" ]] && break; sleep 0.1; done
   port=$(cat "$dir/port")
-  for case in /ok:0 /moved:0 /bare302:1 /unchanged:1 /missing:1 /broken:1 /late:1 /loop:1 refused:1; do
+  for case in /ok:0 /moved:0 /bare302:1 /unchanged:1 /missing:1 /broken:1 /late:1 /retry:1 /loop:1 refused:1; do
     path="${case%:*}" want="${case#*:}" rc=0 start=$SECONDS
     if [[ "$path" == refused ]]; then path="http://127.0.0.1:1/"; else path="http://127.0.0.1:${port}${path}"; fi
     /bin/bash -c 'set -euo pipefail; source "$1"; wait_with_curl "$2" 2000' _ "$dir/wait.sh" "$path" 2>/dev/null || rc=$?

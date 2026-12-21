@@ -95,8 +95,8 @@ assert.deepEqual(problems, [], 'Pin registry packages or use installed project t
 // commands, not text: a launcher counts where a shell would run it, so a printed
 // install hint is fine. Gap: a launcher held in a variable or built at run time.
 const launcher = String.raw`(?:npx(?!["']?\s+--no-install\b)|npm\s+(?:exec|x|install|i|add|ci|update|audit\s+fix)|bunx|bun\s+(?:x|add|install)|pnpm\s+(?:dlx|add|install|i)|yarn\s+(?:dlx|add|install)|uvx|uv\s+(?:tool\s+(?:run|install)|add|sync|pip\s+install|run(?!\s+--(?:locked|frozen)\b))|pipx\s+(?:run|install)|(?:python3?\s+-m\s+)?pip3?\s+install|pip-audit\s+[^\n;&|]*--fix|brew\s+install|git\s+clone|(?:cargo|gem|go)\s+install)`;
-const wrapper = String.raw`(?:command|exec|eval|env|time|nohup|sudo|nice|then|do|else|if|while|until)`;
-const shellStart = String.raw`(?:^|[;&|(!{` + '`' + String.raw`])\s*(?:${wrapper}\s+(?:-\S+\s+)*|\w+=\S*\s+)*["']?`;
+const wrapper = String.raw`(?:(?:/\S*/)?(?:ba|z|da)?sh\s+-\w*c|timeout(?:\s+-\S+)*\s+[\d.]+[smhd]?|xargs|command|exec|eval|env|time|nohup|sudo|nice|then|do|else|if|while|until)`;
+const shellStart = String.raw`(?:^|[;&|(!{` + '`' + String.raw`])\s*(?:${wrapper}\s+["']?(?:-\S+\s+)*|\w+=\S*\s+)*["']?`;
 function scriptLaunchers(text) {
   const code = text.replace(/^\s*#.*$/gm, '').replace(/\\\r?\n/g, ' ').replace(/(["'])([\w-]+)\1/g, '$2');
   return [...code.matchAll(new RegExp(shellStart + launcher + String.raw`(?=["'\s;&|)]|$)[^\n;&|]*`, 'gm'))].map(m => m[0].trim());
@@ -106,6 +106,12 @@ function moduleLaunchers(text) {
   const calls = /\b(?:spawn|exec|execFile)(?:Sync)?\(\s*(["'`])([^"'`]*)\1(?:\s*,\s*\[([^\]]*)\])?/g;
   return [...text.matchAll(calls)].flatMap(m => scriptLaunchers([m[2], ...[...(m[3] ?? '').matchAll(/(["'])(.*?)\1/g)].map(a => a[2])].join(' ')));
 }
+// Hook manifest: every command string, with its args when it has them.
+function manifestLaunchers(value) {
+  if (value === null || typeof value !== 'object') return [];
+  const own = typeof value.command === 'string' ? scriptLaunchers([value.command, ...(value.args ?? [])].join(' ')) : [];
+  return own.concat(...Object.values(value).map(manifestLaunchers));
+}
 const runnable = execFileSync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard'],
   { cwd: root, encoding: 'utf8' }).split('\0').filter(file => /\.(?:sh|bash|mjs|cjs|js)$/.test(file) && !isDistExcluded(file));
 const shell = runnable.filter(file => /\.(?:sh|bash)$/.test(file));
@@ -113,15 +119,23 @@ assert(shell.length > 0 && runnable.some(file => file.startsWith('hooks/bin/')),
 const running = runnable.flatMap(file => (shell.includes(file) ? scriptLaunchers : moduleLaunchers)(readFileSync(join(root, file), 'utf8'))
   .map(cmd => file + ': ' + cmd));
 assert.deepEqual(running, [], 'Published scripts must not download a package, even at an exact version');
+assert.deepEqual(manifestLaunchers(JSON.parse(readFileSync(join(root, 'hooks/hooks.json'), 'utf8'))), [], 'hooks/hooks.json must not download a package');
 const scriptFaults = [
   'npx -y wait-on@9.5.1 http://x', '  bunx tool@1.2.3', 'x=1 && npx tool', 'uv run tool', 'pip install a==1.0',
   'npx \\\n  -y tool@1.2.3', '"npx" tool@1.2.3', "'npx' tool@1.2.3", 'npm install tool@1.2.3', 'npm audit fix 2>/dev/null || true',
   'pip-audit --fix', 'command npx tool@1.2.3', 'exec npx tool@1.2.3', 'FOO=1 npx tool@1.2.3', 'out=$(npx tool@1.2.3)',
   'if npx tool@1.2.3; then :; fi', 'foo | npx tool@1.2.3', 'python3 -m pip install a==1.0', 'git clone https://x/y', 'env -i npx tool@1.2.3',
+  "bash -c 'npx -y tool@1.2.3'", 'sh -c "npm install tool"', "/bin/bash -lc 'npx tool@1.2.3'", 'timeout 5 bash -c "npx tool@1.2.3"',
 ];
 for (const fault of scriptFaults) assert.equal(scriptLaunchers(fault).length, 1, fault);
-const moduleFaults = ["spawn('npx', ['-y', 'tool@1.2.3'])", 'execSync("npm install tool@1.2.3")', "execFileSync('npm', ['ci'])"];
+const moduleFaults = ["spawn('npx', ['-y', 'tool@1.2.3'])", 'execSync("npm install tool@1.2.3")', "execFileSync('npm', ['ci'])", "spawn('bash', ['-c', 'npx tool@1.2.3'])"];
 for (const fault of moduleFaults) assert.equal(moduleLaunchers(fault).length, 1, fault);
+const manifestFaults = [
+  { hooks: { SessionStart: [{ hooks: [{ type: 'command', command: 'npx -y tool@1.2.3' }] }] } },
+  { hooks: { Stop: [{ hooks: [{ command: 'npx', args: ['-y', 'tool@1.2.3'] }] }] } },
+  { hooks: { Stop: [{ hooks: [{ command: 'node a.mjs || npx tool@1.2.3' }] }] } },
+];
+for (const fault of manifestFaults) assert.equal(manifestLaunchers(fault).length, 1, JSON.stringify(fault));
 for (const fine of [
   '# npx -y tool@1.2.3', 'npx --no-install jest', 'uv run --locked pytest', 'npm audit --json', 'pip-audit',
   'require portless "npm i -g portless"', "printf 'Install: npm i -g portless\\n'", 'echo "To apply safe patches, run: npm audit fix"',
@@ -158,4 +172,4 @@ assert.deepEqual(violations('uv run --locked pytest -w'), []);
 assert.deepEqual(violations('uv run --locked --quiet pytest -qw'), []);
 assert.deepEqual(violations('pip install -r requirements.txt && pip install --require-hashes -r deps.txt'), []);
 assert.deepEqual(violations('npx --no-install jest && npx -y @scope/pkg@1.2.3 | pip install a==1.0 b==2.0'), []);
-console.log(`PASS: ${files.length} shipped files checked, ${runnable.length} scripts download nothing, ${scriptFaults.length + moduleFaults.length} script faults and ${faults.length} planted faults rejected`);
+console.log(`PASS: ${files.length} shipped files checked, ${runnable.length} scripts download nothing, ${scriptFaults.length + moduleFaults.length + manifestFaults.length} script faults and ${faults.length} planted faults rejected`);

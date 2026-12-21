@@ -127,6 +127,7 @@ wait_for_server() {
 # No wait-on installed: poll with curl, so boot never downloads a package.
 # Same rules as wait-on: only a final 2xx after redirects counts, and the local
 # proxy certificate is not checked (-k). Each request gets at most the time left.
+# The limit counts whole seconds, so it can end up to one second early or late.
 # $1 = URL, $2 = timeout in milliseconds.
 wait_with_curl() {
   local deadline=$((SECONDS + $2 / 1000)) left code
@@ -138,7 +139,7 @@ wait_with_curl() {
     if code="$(curl -skL --max-time "$left" -o /dev/null -w '%{http_code}' "$1")" && [[ "$code" == 2?? ]]; then
       return 0
     fi
-    if (( deadline - SECONDS > 1 )); then sleep 1; else break; fi
+    sleep 1
   done
   printf 'No 2xx answer from %s\n' "$1" >&2
   return 1
