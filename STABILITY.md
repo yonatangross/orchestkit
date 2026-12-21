@@ -33,9 +33,9 @@ raise would hide the changes that break your own work. Instead, the release note
 minimum version.
 
 The floor lives in `shared/cc-support.json` (`supported_floor`) and is stamped into every
-derived declaration by `scripts/stamp-cc-support.mjs`. When it rises, the SessionStart version
-check warns users below it, and all skill `compatibility:` floors move, which
-`tests/manifests/test-cc-version-floor.sh` enforces.
+derived declaration by `scripts/stamp-cc-support.mjs`, including every skill's `compatibility:`
+line. `tests/manifests/test-cc-version-floor.sh` fails when one of them drifts. Nothing warns you
+at the start of a session, so check the release notes or run `claude --version`.
 
 For maintainers: land a floor raise as `feat(cc): raise the Claude Code support floor to <version>`,
 also when the automatic pull request suggests a `chore(cc):` title. That gives the minor bump and
