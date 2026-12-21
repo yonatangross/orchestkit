@@ -5,6 +5,8 @@ description: Create one Conventional Commit of the intended changes on a feature
 
 # Ork Commit
 
+Confirm Git and the working tree are available. Otherwise provide a draft and report the missing access.
+
 Refuse to commit on the default branch (`main`, `master`, `dev`, or what `origin/HEAD` names); ask for a feature branch instead. Read `git status` and `git diff --staged` first, and stage only the files that belong to the change. Never stage secrets, `.env` files, credentials, or a diff that is only generated output.
 
 Write the message as `type(scope): subject`, with type one of feat, fix, docs, refactor, test, chore, perf, ci, build. Keep the subject under 72 characters and match the type to what the diff does. Reference the issue number (`#N`) when the branch names one. Add a short body that says why when the subject cannot.

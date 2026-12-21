@@ -19,14 +19,16 @@
   "mcpServers": "./mcp.json",
   "interface": {
     "displayName": "OrchestKit for Codex",
-    "shortDescription": "Evidence-first orchestration workflows for Codex.",
-    "longDescription": "A small, Codex-native OrchestKit pack for deliberate planning, codebase exploration, scoped implementation, assessment, verification, and pull-request review. It uses Codex skills and subagents without Claude-only commands or hooks.",
+    "shortDescription": "Plan, review and verify code",
+    "longDescription": "Nine workflows help developers compare designs, trace code, implement changes, assess risks, verify results, review pull requests, draw diagrams, commit changes and prepare pull requests. Repository operations require a connected workspace. Publishing requires authorized access to the repository host.",
     "developerName": "Yonatan Gross",
     "category": "Productivity",
     "capabilities": [
       "Read",
       "Write"
     ],
-    "defaultPrompt": "Use $ork-brainstorm to compare approaches before I implement a change."
+    "defaultPrompt": "Use $ork-brainstorm to compare approaches before I implement a change.",
+    "logo": "./assets/logo.png",
+    "composerIcon": "./assets/logo.png"
   }
 }
