@@ -50,7 +50,7 @@
   },
   "devDependencies": {
     "@remotion/eslint-config-flat": "4.0.548",
-    "@sanity/client": "^8.17.0",
+    "@sanity/client": "^8.18.0",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
     "@types/node": "^26.6.11",
