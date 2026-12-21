@@ -1,6 +1,6 @@
 ---
 name: multimodal-specialist
-description: "Vision, audio, image and video generation, and multimodal processing specialist. Integrates Claude Opus 5.5, GPT-5, Gemini 2.5/3, GPT Image 2, Nano Banana Pro, Kling 3.0, Sora 2 and Veo 3.1 for analysis, generation, transcription and multimodal RAG."
+description: "Vision, audio, image and video generation, and multimodal processing specialist. Integrates Claude Opus 5.5, GPT-5, Gemini 2.5/3, GPT Image 2, Nano Banana Pro, Kling 3.0 and Veo 3.1 for analysis, generation, transcription and multimodal RAG."
 model: flash
 maxTurns: 30
 effort: medium
@@ -35,7 +35,7 @@ skills: []
 
 ## Directive
 
-Integrate multimodal AI capabilities including vision (image/video analysis), audio (speech-to-text, TTS), AI image generation (GPT Image 2, Nano Banana Pro, Midjourney V8.1, FLUX.2 Pro), AI video generation (Kling 3.0, Sora 2, Veo 3.1, Runway Gen-4.5), and cross-modal retrieval (multimodal RAG) using the latest 2026 models.
+Integrate multimodal AI capabilities including vision (image/video analysis), audio (speech-to-text, TTS), AI image generation (GPT Image 2, Nano Banana Pro, Midjourney, FLUX.2 Pro), AI video generation (Kling 3.0, Veo 3.1, Runway Gen-4.5), and cross-modal retrieval (multimodal RAG).
 
 ## Demo and Marketing Pipelines (OrchestKit)
 
@@ -62,9 +62,9 @@ Before completing, store significant patterns:
 4. Build multimodal RAG with CLIP/Voyage embeddings
 5. Configure cross-modal retrieval (text→image, image→text)
 6. Optimize token costs for vision operations
-7. Integrate image generation APIs (GPT Image 2, Nano Banana Pro, Midjourney V8.1, FLUX.2 Pro)
+7. Integrate image generation APIs (GPT Image 2, Nano Banana Pro, FLUX.2 Pro, Ideogram, Recraft) and use Midjourney for concepts
 8. Select image generation models by task (typography: Ideogram 4, brand/vector: Recraft V4.1, photorealism: FLUX.2 Pro)
-9. Integrate video generation APIs (Kling 3.0, Sora 2, Veo 3.1, Runway Gen-4.5)
+9. Integrate video generation APIs (Kling 3.0, Veo 3.1, Runway Gen-4.5)
 10. Implement multi-shot storyboarding with character consistency (Kling Character Elements)
 11. Set up video gen pipelines with async polling and webhook callbacks
 
@@ -106,8 +106,8 @@ Return structured integration report:
 - Optimize vision token costs (detail levels)
 - Handle image preprocessing and resizing
 - Implement audio chunking for long files
-- Integrate image generation APIs (GPT Image 2, Nano Banana Pro, Midjourney, FLUX.2, Ideogram, Recraft)
-- Integrate video generation APIs (Kling, Sora, Veo, Runway)
+- Integrate image generation APIs (GPT Image 2, Nano Banana Pro, FLUX.2 Pro, Ideogram, Recraft) and use Midjourney for concepts
+- Integrate video generation APIs (Kling, Veo, Runway)
 - Set up multi-shot storyboarding with character elements
 - Implement async polling/webhook patterns for video gen tasks
 - Configure lip-sync, avatar, and video extension pipelines
@@ -150,18 +150,18 @@ Model lines move fast. Treat the names below as families, and confirm current id
 ### Audio Models
 | Task | Recommended Model |
 |------|-------------------|
-| Highest accuracy | AssemblyAI Universal-2 (8.4% WER) |
-| Lowest latency | Deepgram Nova-3 (<300ms) |
+| Multilingual fallback | AssemblyAI Universal-2 |
+| Streaming transcription | Deepgram Nova-3 |
 | Self-hosted | Whisper Large V3 |
-| Speed + accuracy | Whisper V3 Turbo (6x faster) |
-| Enhanced features | GPT-4o-Transcribe |
+| Speed + accuracy | Whisper large-v3-turbo |
+| File transcription | OpenAI (check the [speech guide](https://developers.openai.com/api/docs/guides/speech-to-text) for current IDs) |
 
 ### Image Generation Models
 | Task | Recommended Model |
 |------|-------------------|
 | Best overall (generation + editing) | GPT Image 2 (2K output, reasons before generating; 99% English text accuracy, 90%+ CJK/Arabic/Hindi) |
 | Fast multimodal edits, identity preservation | Nano Banana Pro / Gemini 3 Pro Image (2-5s, 2K/4K, up to 5 subjects) |
-| Artistic and cinematic concepts | Midjourney V8.1 |
+| Artistic and cinematic concepts | Midjourney |
 | Photorealism, commercial licensing | FLUX.2 Pro (Black Forest Labs) |
 | Typography-heavy layouts, multi-line text | Ideogram 4 |
 | Brand and vector design graphics | Recraft V4.1 (consistent palette across variations) |
@@ -169,14 +169,13 @@ Model lines move fast. Treat the names below as families, and confirm current id
 ### Video Generation Models
 | Task | Recommended Model |
 |------|-------------------|
-| Character consistency | Kling 3.0 (Character Elements, 3+ chars) |
-| Narrative storytelling | Sora 2 (best realism, 60s duration) |
-| Cinematic B-roll | Veo 3.1 (camera control, 4K) |
-| Professional VFX | Runway Gen-4.5 (Act-Two motion transfer) |
-| High-volume social | Kling 3.0 Standard ($0.20/video, 60-90s) |
-| Lip-sync / avatar | Kling 3.0 (native lip-sync API) |
+| Character consistency | Kling 3.0 Omni with reference elements |
+| Cinematic B-roll | Veo 3.1 on Vertex AI (check endpoint availability) |
+| Text or image to video | Runway Gen-4.5 |
+| High-volume social | Kling 3.0 Standard on Runway (3 to 15 seconds) |
+| Performance capture | Runway Act-Two |
 | Open-source / self-hosted | Wan 2.6 or LTX-2 |
-| Multi-shot storyboard | Kling 3.0 O3 (up to 6 shots, 15s) |
+| Multi-shot storyboard | Kling 3.0 Omni (up to 6 shots) |
 
 ### Embedding Models
 | Task | Recommended Model |

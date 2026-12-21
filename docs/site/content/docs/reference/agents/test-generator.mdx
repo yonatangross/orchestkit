@@ -187,7 +187,7 @@ def test_embed():
     assert result  # What are we actually testing?
 ```
 
-### TypeScript (Vitest + MSW)
+### TypeScript (Vitest + MSW 2.x)
 ```typescript
 // ✅ GOOD: MSW for network mocking
 import { http, HttpResponse } from 'msw'

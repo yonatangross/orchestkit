@@ -1,0 +1,8 @@
+{
+  "slug": "stale-vendor-facts",
+  "source": "docs/fix--stale-vendor-facts/index.html",
+  "title": "Vendor reference updates",
+  "description": "Compare seven changes to model selection, testing, edge deployment and Storybook discovery against the vendor references.",
+  "tags": ["agents", "skills", "testing"],
+  "date": "2026-12-21"
+}

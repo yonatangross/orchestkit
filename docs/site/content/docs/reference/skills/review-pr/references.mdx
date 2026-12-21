@@ -138,7 +138,7 @@ House posture (mirrors the network-egress guard #2533): the skill must not own c
 
 Every cross-model artifact is stamped so a wrong call is traceable:
 
-- each refuted finding gains `refuter_model` (e.g. `"gpt-5-codex"`) + `refuter_lane: "cross-model"` (same-model gets `"same-model"`); the report renders a `🔀 cross-model` tag and a footer (`Refuters: 4 same-model, 2 cross-model (gpt-5-codex)`); the engine §10 ledger carries `refuter_model`/`refuter_lane` per vote.
+- each refuted finding gains `refuter_model` (the actual model ID reported by the runner, checked against the [model catalog](https://developers.openai.com/api/docs/models)) + `refuter_lane: "cross-model"` (same-model gets `"same-model"`); the report renders a `🔀 cross-model` tag and a footer (`Refuters: 4 same-model, 2 cross-model (<refuter_model>)`); the engine §10 ledger carries `refuter_model`/`refuter_lane` per vote.
 
 **Honesty:** `refuter_model` is **best-effort attribution derived from the CLI's output, NOT a verified trust boundary**, a wrapper can emit any banner it likes. Do not treat the label as proof of which model ran. The actual gaming protection is the citation-verify gate + zero-weight-on-agreement + no-auto-flip (see Anti-gaming), which hold *regardless* of the label.
 

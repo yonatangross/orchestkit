@@ -11,7 +11,7 @@ background: false
 user-invocable: true
 effort: high
 model: sonnet
-allowed-tools: "Read Write Edit Glob Grep Bash WebFetch WebSearch ToolSearch AskUserQuestion Agent TaskCreate TaskUpdate TaskList mcp__21st-dev-magic__search mcp__21st-dev-magic__search_picker mcp__21st-dev-magic__get_component mcp__21st-dev-magic__get_theme mcp__21st-dev-magic__get_usage mcp__stitch__list_projects mcp__plugin_hq-ext_stitch__list_projects mcp__stitch__get_project mcp__plugin_hq-ext_stitch__get_project mcp__stitch__list_screens mcp__plugin_hq-ext_stitch__list_screens mcp__stitch__get_screen mcp__plugin_hq-ext_stitch__get_screen mcp__stitch__generate_screen_from_text mcp__plugin_hq-ext_stitch__generate_screen_from_text mcp__storybook-mcp__get-storybook-story-instructions mcp__storybook-mcp__list-all-documentation mcp__storybook-mcp__get-documentation mcp__storybook-mcp__get-documentation-for-story mcp__storybook-mcp__preview-stories mcp__storybook-mcp__run-story-tests"
+allowed-tools: "Read Write Edit Glob Grep Bash WebFetch WebSearch ToolSearch AskUserQuestion Agent TaskCreate TaskUpdate TaskList mcp__21st-dev-magic__search mcp__21st-dev-magic__search_picker mcp__21st-dev-magic__get_component mcp__21st-dev-magic__get_theme mcp__21st-dev-magic__get_usage mcp__stitch__list_projects mcp__plugin_hq-ext_stitch__list_projects mcp__stitch__get_project mcp__plugin_hq-ext_stitch__get_project mcp__stitch__list_screens mcp__plugin_hq-ext_stitch__list_screens mcp__stitch__get_screen mcp__plugin_hq-ext_stitch__get_screen mcp__stitch__generate_screen_from_text mcp__plugin_hq-ext_stitch__generate_screen_from_text mcp__storybook-mcp__get-storybook-story-instructions mcp__storybook-mcp__list-all-documentation mcp__storybook-mcp__get-documentation mcp__storybook-mcp__get-documentation-for-story mcp__storybook-mcp__preview-stories mcp__storybook-mcp__run-story-tests mcp__storybook-mcp__docs-list mcp__storybook-mcp__docs-show mcp__storybook-mcp__docs-show-story mcp__storybook-mcp__stories-preview mcp__storybook-mcp__stories-changed mcp__storybook-mcp__stories-find-by-component mcp__storybook-mcp__test-run"
   # "Priority 2: Search 21st.dev" (below) named the server but granted none of
   # its tools, so that whole branch was unreachable. Read-only surface only.
   # search/search_picker/metadata are unmetered; get_component is the only metered
@@ -20,7 +20,7 @@ allowed-tools: "Read Write Edit Glob Grep Bash WebFetch WebSearch ToolSearch Ask
   # Stitch: body names these five (live stitch.googleapis.com/mcp roster).
   # Grant BOTH prefixes: standalone stitch (mcp__stitch__*) and hq-ext plugin
   # (mcp__plugin_hq-ext_stitch__*). See https://code.claude.com/docs/en/mcp-servers
-  # Storybook MCP: all six tools of the Storybook mode quick reference.
+  # Storybook MCP: current and legacy lookups, previews and tests. Publishing needs approval.
 skills:
   - component-search
 metadata:
@@ -220,6 +220,8 @@ Extract and produce:
 
 ## Stage 2: Match Components (Storybook-First)
 
+Map the legacy calls below through the Storybook mode quick reference before use.
+
 **Priority 1: check the project's own Storybook (if storybook-mcp available):**
 ```python
 # Search the project's existing component library first
@@ -353,7 +355,7 @@ The skill ALWAYS produces output regardless of MCP availability. Storybook MCP a
 
 Use the Storybook MCP server (`@storybook/addon-mcp`) to give agents awareness of a project's actual component library: props, stories, tests, and live previews. Formerly the `storybook-mcp-integration` skill; agents that work on existing components preload this section.
 
-**Version floor:** the tool list below is written against Storybook 10.6.1 or newer. On an older Storybook, run `get-storybook-story-instructions` first and treat any tool the server does not list as unavailable.
+Check the project's `/mcp` page and [Storybook reference](https://storybook.js.org/docs/ai/reference/mcp-server) first. Use the names and input schemas the server advertises. The examples and rules use legacy names for compatibility. On older servers, `get-storybook-story-instructions` may also provide authoring guidance.
 
 ### When to Use
 
@@ -362,16 +364,19 @@ Use the Storybook MCP server (`@storybook/addon-mcp`) to give agents awareness o
 - **Visual verification**: embed story previews in chat for user confirmation
 - **Component auditing**: inventory components with full metadata via MCP
 
-### Quick Reference: 6 Tools, 3 Toolsets
+### Quick Reference
 
-| Toolset | Tool | Purpose | Key Inputs |
-|---------|------|---------|------------|
-| **dev** | `get-storybook-story-instructions` | Guidance on writing stories + interaction tests | none |
-| **dev** | `preview-stories` | Returns preview URLs for stories (embeddable) | `stories[]: {storyId}` or `{absoluteStoryPath, exportName}` |
-| **docs** | `list-all-documentation` | Full component + docs manifest index | none |
-| **docs** | `get-documentation` | Props, first 3 stories, story index, docs | `id` (required), `storybookId` (optional) |
-| **docs** | `get-documentation-for-story` | Full story source + component docs | `componentId`, `storyName` (required) |
-| **testing** | `run-story-tests` | Run component + a11y tests, pass/fail + violations | `stories[]` (optional), `a11y` boolean (default true) |
+| Current tool | Legacy example | Purpose and requirements |
+|--------------|----------------|--------------------------|
+| `stories-preview` | `preview-stories` | Link to a story |
+| `stories-changed` | | Find stories affected by uncommitted edits with a module graph builder such as Vite |
+| `stories-find-by-component` | | Find stories using a component with the same builder support |
+| `docs-list` | `list-all-documentation` | Inventory components from the components manifest |
+| `docs-show` | `get-documentation` | Read component docs from the manifest |
+| `docs-show-story` | `get-documentation-for-story` | Read story docs from the manifest |
+| `test-run` | `run-story-tests` | Run Vitest addon tests and configured accessibility checks |
+
+**Publishing is separate.** Storybook also lists review-create. It publishes a review and requires explicit approval, so this skill leaves it out of the automatic grants.
 
 ### Prerequisites
 
@@ -405,7 +410,7 @@ Before using Storybook MCP tools, check availability:
 
 ```python
 # Probe for storybook-mcp tools
-ToolSearch(query="+storybook list-all-documentation")
+ToolSearch(query="+storybook")
 
 # If tools found → Storybook MCP is available
 # If not found → fallback to filesystem-based component discovery
