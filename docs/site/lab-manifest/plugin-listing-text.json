@@ -1,0 +1,8 @@
+{
+  "slug": "plugin-listing-text",
+  "source": "docs/fix--plugin-listing-text/index.html",
+  "title": "The plugin's listing text",
+  "description": "Compare the short text people now see before they install OrchestKit with the long one it replaces, and see where each detail about the hooks lives.",
+  "tags": ["plugins", "listing", "privacy"],
+  "date": "2026-12-21"
+}
