@@ -2,7 +2,11 @@
 // Created: 2026-07-31
 
 import { describe, expect, it } from "vitest";
-import { mcpTelemetryEvents } from "@/lib/mcp-telemetry";
+import type { ServerEventProps } from "@/lib/analytics-server";
+import { mcpTelemetryEvents as events_, type RpcPair } from "@/lib/mcp-telemetry";
+
+const TOOLS = new Set(["orchestkit_docs_search", "orchestkit_docs_get"]);
+const mcpTelemetryEvents = (pairs: readonly RpcPair[], audience?: ServerEventProps) => events_(pairs, TOOLS, audience);
 
 describe("mcpTelemetryEvents", () => {
 	it("records the handshake, including which agent implementation connected", () => {
@@ -60,7 +64,7 @@ describe("mcpTelemetryEvents", () => {
 		expect(events[0].properties.query).toBeUndefined();
 	});
 
-	it("sends the raw (truncated) query ONLY on a zero-result call", () => {
+	it("keeps the question out of the event when nothing matched, too", () => {
 		const events = mcpTelemetryEvents([
 			{
 				request: {
@@ -74,7 +78,8 @@ describe("mcpTelemetryEvents", () => {
 			},
 		]);
 		expect(events[0].properties.result_count).toBe(0);
-		expect(events[0].properties.query).toBe("kubernetes operator");
+		expect(events[0].properties.query_len).toBe(23);
+		expect(JSON.stringify(events)).not.toContain("kubernetes");
 	});
 
 	it("flags a tool-level failure (isError) as an error", () => {
@@ -91,7 +96,7 @@ describe("mcpTelemetryEvents", () => {
 		expect(events[0].properties.tool).toBe("orchestkit_docs_get");
 	});
 
-	it("flags a JSON-RPC error, and keeps the unknown tool name it was called with", () => {
+	it("flags a JSON-RPC error, and counts a name the server does not know as unknown", () => {
 		const events = mcpTelemetryEvents([
 			{
 				request: { method: "tools/call", params: { name: "search_docs" } },
@@ -101,7 +106,7 @@ describe("mcpTelemetryEvents", () => {
 			},
 		]);
 		expect(events[0].properties).toMatchObject({
-			tool: "search_docs",
+			tool: "unknown",
 			is_error: true,
 			error_code: -32602,
 		});
@@ -153,16 +158,33 @@ describe("mcpTelemetryEvents", () => {
 		).toHaveLength(1); // only the tools/call, with tool: "unknown"
 	});
 
-	it("caps agent-supplied names so a hostile client cannot blow up cardinality", () => {
+	it("no text a caller controls enters an event", () => {
+		const secret = "bob@example.com";
 		const events = mcpTelemetryEvents([
 			{
-				request: {
-					method: "tools/call",
-					params: { name: "z".repeat(500) },
-				},
+				request: { method: "initialize", params: { protocolVersion: secret, clientInfo: { name: `Client of ${secret}` } } },
 				response: { result: {} },
 			},
+			{ request: { method: "tools/call", params: { name: secret } }, response: { error: { code: -32602, message: secret } } },
+			...["orchestkit_docs_search", "orchestkit_docs_get"].map((name) => ({
+				request: { method: "tools/call", params: { name, arguments: { query: secret, path: `/docs/${secret}` } } },
+				response: { result: { content: [{ type: "text", text: secret }], structuredContent: { results: [] } } },
+			})),
 		]);
-		expect(String(events[0].properties.tool)).toHaveLength(64);
+		expect(events).toHaveLength(4);
+		expect(JSON.stringify(events)).not.toContain("example.com");
+		expect(events[0].properties).toMatchObject({ client_name: "other", protocol_version: "other" });
+	});
+
+	it.each([
+		["claude-code", "claude-code"],
+		["Claude Desktop", "claude"],
+		["Visual Studio Code", "vscode"],
+		["codex-mcp-client", "codex"],
+	])("labels the client %s as %s", (name, label) => {
+		const [event] = mcpTelemetryEvents([
+			{ request: { method: "initialize", params: { clientInfo: { name } } }, response: { result: {} } },
+		]);
+		expect(event.properties.client_name).toBe(label);
 	});
 });

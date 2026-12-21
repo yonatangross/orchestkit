@@ -13,7 +13,7 @@
 // as a POST to the same path.
 
 import type { ServerEvent, ServerEventProps } from "@/lib/analytics-server";
-import { truncateQuery } from "@/lib/search-relevance";
+import { SUPPORTED_PROTOCOL_VERSIONS } from "@/lib/mcp-protocol";
 
 const MCP_PATH = "/api/mcp";
 const MAX_NAME = 64;
@@ -25,6 +25,33 @@ const REPORTED_METHODS: ReadonlySet<string> = new Set([
 	"tools/list",
 	"tools/call",
 ]);
+
+// Text a caller controls never enters an event as written: it could hold a name
+// or an address. Each value below becomes one of a fixed set of labels.
+const CLIENTS: ReadonlyArray<readonly [string, string]> = [
+	["claude-code", "claude-code"],
+	["claude", "claude"],
+	["anthropic", "claude"],
+	["cursor", "cursor"],
+	["codex", "codex"],
+	["chatgpt", "openai"],
+	["openai", "openai"],
+	["visual studio code", "vscode"],
+	["vscode", "vscode"],
+	["copilot", "vscode"],
+	["windsurf", "windsurf"],
+	["gemini", "gemini"],
+	["inspector", "mcp-inspector"],
+];
+
+function clientLabel(name: string): string {
+	const value = name.toLowerCase();
+	return CLIENTS.find(([needle]) => value.includes(needle))?.[1] ?? "other";
+}
+
+function versionLabel(version: string): string {
+	return SUPPORTED_PROTOCOL_VERSIONS.find((supported) => supported === version) ?? "other";
+}
 
 function asRecord(value: unknown): Record<string, unknown> | null {
 	return typeof value === "object" && value !== null && !Array.isArray(value)
@@ -41,11 +68,13 @@ function asString(value: unknown, max: number): string | null {
 export type RpcPair = { request: unknown; response: unknown };
 
 /**
+ * @param toolNames the server's own tool names; any other name is "unknown".
  * @param audience bounded per-request properties (ua family, accept family)
  *                 shared by every event in the batch.
  */
 export function mcpTelemetryEvents(
 	pairs: readonly RpcPair[],
+	toolNames: ReadonlySet<string>,
 	audience: ServerEventProps = {},
 ): ServerEvent[] {
 	const events: ServerEvent[] = [];
@@ -73,30 +102,24 @@ export function mcpTelemetryEvents(
 
 		if (method === "initialize") {
 			const version = asString(params?.protocolVersion, MAX_NAME);
-			if (version) properties.protocol_version = version;
+			if (version) properties.protocol_version = versionLabel(version);
 			// Answers "which agent implementations have ever handshaked with us",
-			// which today has no answer at all. Client names are a small closed set
-			// in practice; capped anyway.
+			// as a label from the list above.
 			const clientName = asString(asRecord(params?.clientInfo)?.name, MAX_NAME);
-			if (clientName) properties.client_name = clientName;
+			if (clientName) properties.client_name = clientLabel(clientName);
 		}
 
 		if (method === "tools/call") {
-			properties.tool = asString(params?.name, MAX_NAME) ?? "unknown";
+			const name = asString(params?.name, MAX_NAME);
+			properties.tool = name !== null && toolNames.has(name) ? name : "unknown";
 			const args = asRecord(params?.arguments);
 			const query = typeof args?.query === "string" ? args.query : null;
+			// The length only. The text of a question never enters an event.
 			if (query !== null) properties.query_len = query.length;
 
 			const results = asRecord(result?.structuredContent)?.results;
 			if (Array.isArray(results)) {
 				properties.result_count = results.length;
-				// Raw text only on a zero-result call — the same rule the browser
-				// beacon follows. A query that matched nothing IS the content-gap
-				// backlog; every other call carries only its length.
-				if (results.length === 0 && query) {
-					const truncated = truncateQuery(query);
-					if (truncated) properties.query = truncated;
-				}
 			}
 		}
 
