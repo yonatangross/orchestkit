@@ -2,64 +2,27 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Which images ship with OrchestKit?</title><!-- ork-lab-head:start --><meta property="og:type" content="website"><meta property="og:site_name" content="OrchestKit"><meta property="og:title" content="Which images ship with OrchestKit?"><meta property="og:description" content="Trace image paths in the plugin and distinguish the packaged icon from screenshots and sample inputs."><meta property="og:url" content="https://orchestkit.dev/lab/directory-examples-and-texts.html"><meta property="og:image" content="https://orchestkit.dev/opengraph-image"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Which images ship with OrchestKit?"><meta name="twitter:description" content="Trace image paths in the plugin and distinguish the packaged icon from screenshots and sample inputs."><meta name="twitter:image" content="https://orchestkit.dev/opengraph-image"><!-- ork-lab-head:end -->
+<title>Safer credentials in the examples</title><!-- ork-lab-head:start --><meta property="og:type" content="website"><meta property="og:site_name" content="OrchestKit"><meta property="og:title" content="Safer credentials in the examples"><meta property="og:description" content="See how the examples in OrchestKit use test values and manual sign in instead of real tokens from your environment."><meta property="og:url" content="https://orchestkit.dev/lab/directory-examples-and-texts.html"><meta property="og:image" content="https://orchestkit.dev/opengraph-image"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Safer credentials in the examples"><meta name="twitter:description" content="See how the examples in OrchestKit use test values and manual sign in instead of real tokens from your environment."><meta name="twitter:image" content="https://orchestkit.dev/opengraph-image"><!-- ork-lab-head:end -->
 <style>
 :root{font:17px/1.55 system-ui,sans-serif;color:#172b32;background:#f8faf8}
-main{max-width:860px;margin:auto;padding:5vw 4vw}h1{font-size:clamp(1.8rem,5vw,2.6rem);line-height:1.1;letter-spacing:-.03em}
-th,td{padding:.6rem;text-align:left;border-bottom:1px solid #c8d5d6;vertical-align:top}table{border-collapse:collapse;width:100%;table-layout:fixed}
-th:first-child{width:65%}code{font-size:.88em;overflow-wrap:anywhere}a{color:#06694e}p{max-width:72ch}
+main{max-width:760px;margin:auto;padding:5vw 4vw}h1{font-size:clamp(1.8rem,5vw,2.6rem);line-height:1.1;letter-spacing:-.03em}h2{margin-top:2.2rem;font-size:1.25rem}
+pre{background:#e1efe9;padding:.9rem 1rem;overflow-x:auto;border-radius:6px;font-size:.92rem}p{max-width:68ch}a{color:#06694e}
 </style>
 <main>
-<h1>Which images ship with OrchestKit?</h1>
-<p>The package contains one PNG and no fonts. Claude Code uses the PNG as its icon and Cursor uses the same file as its logo. Both point to <code>.claude-plugin/icon.png</code>.</p>
-<p>The directory validator reported six references without giving their locations. Only the two manifest fields name the packaged file. The report also names <code>plugin.json</code> for an uninspected binary, but the manifest itself is text. The evidence cannot identify six offending lines.</p>
-<h2>What the other paths mean</h2>
-<p>Browser commands save screenshots or compare them with previous runs. The design examples take user files as input. The API examples use sample URLs and upload names. The page server creates and removes its own screenshots.</p>
-<p>The export inspector lists file extensions at line 215, including font formats. It does not load a bundled font. The decision router uses <code>.ico</code> and <code>.svg</code> as CSS classes or object properties.</p>
-<table>
-<caption>Image paths in the rebuilt package, relative to <code>plugins/ork/</code></caption>
-<thead><tr><th scope="col">File</th><th scope="col">Line numbers</th></tr></thead>
-<tbody>
-<tr><td><code>.claude-plugin/plugin.json</code></td><td>25</td></tr>
-<tr><td><code>.cursor-plugin/commands/design-to-code.md</code></td><td>68</td></tr>
-<tr><td><code>.cursor-plugin/commands/expect.md</code></td><td>237, 298</td></tr>
-<tr><td><code>.cursor-plugin/commands/fix-issue.md</code></td><td>269</td></tr>
-<tr><td><code>.cursor-plugin/plugin.json</code></td><td>23</td></tr>
-<tr><td><code>agents/debug-investigator.md</code></td><td>176, 249</td></tr>
-<tr><td><code>agents/design-system-architect.md</code></td><td>112, 116, 119</td></tr>
-<tr><td><code>agents/frontend-performance-engineer.md</code></td><td>56, 58</td></tr>
-<tr><td><code>agents/python-performance-engineer.md</code></td><td>117, 364</td></tr>
-<tr><td><code>agents/web-research-analyst.md</code></td><td>73, 109</td></tr>
-<tr><td><code>skills/api-design/assets/openapi-template.yaml</code></td><td>308, 344, 370</td></tr>
-<tr><td><code>skills/api-design/references/telegram-bot-api.md</code></td><td>119</td></tr>
-<tr><td><code>skills/api-design/references/whatsapp-waha.md</code></td><td>78, 79</td></tr>
-<tr><td><code>skills/api-design/scripts/fastapi-versioned-router.py</code></td><td>154</td></tr>
-<tr><td><code>skills/browser-tools/references/upstream-dogfood.md</code></td><td>86, 108, 136, 140, 149, 165</td></tr>
-<tr><td><code>skills/browser-tools/references/upstream-electron.md</code></td><td>28, 124, 147, 148, 149</td></tr>
-<tr><td><code>skills/browser-tools/references/upstream-slack.md</code></td><td>42, 64, 68, 73, 86, 98, 120, 124, 133, 136, 242, 260, 267, 273, 277</td></tr>
-<tr><td><code>skills/browser-tools/rules/browser-mobile-testing.md</code></td><td>17, 43, 45, 57</td></tr>
-<tr><td><code>skills/browser-tools/rules/browser-portless-local-dev.md</code></td><td>21, 35, 44</td></tr>
-<tr><td><code>skills/cover/references/testing-e2e/checklists/a11y-testing-checklist.md</code></td><td>246, 249</td></tr>
-<tr><td><code>skills/cover/references/testing-e2e/guide.md</code></td><td>180</td></tr>
-<tr><td><code>skills/cover/references/testing-e2e/references/playwright-setup.md</code></td><td>135</td></tr>
-<tr><td><code>skills/cover/references/testing-e2e/rules/e2e-page-objects.md</code></td><td>50</td></tr>
-<tr><td><code>skills/design-to-code/SKILL.md</code></td><td>50</td></tr>
-<tr><td><code>skills/design-to-code/references/design-context-extract/guide.md</code></td><td>7, 69, 112</td></tr>
-<tr><td><code>skills/dev/references/emulate-seed/references/upstream-vercel.md</code></td><td>359</td></tr>
-<tr><td><code>skills/expect/SKILL.md</code></td><td>249, 310</td></tr>
-<tr><td><code>skills/expect/references/report.md</code></td><td>25, 46, 82</td></tr>
-<tr><td><code>skills/expect/rules/artifact-storage.md</code></td><td>15, 17, 32, 33</td></tr>
-<tr><td><code>skills/fix-issue/SKILL.md</code></td><td>234</td></tr>
-<tr><td><code>skills/implement/references/agent-phases.md</code></td><td>551</td></tr>
-<tr><td><code>skills/implement/references/e2e-verification.md</code></td><td>11, 12</td></tr>
-<tr><td><code>skills/page-serve/scripts/serve.sh</code></td><td>209</td></tr>
-<tr><td><code>skills/page-serve/scripts/stop.sh</code></td><td>63</td></tr>
-<tr><td><code>skills/verify/references/visual-capture.md</code></td><td>126, 255</td></tr>
-</tbody>
-</table>
-<h2>Trying the examples</h2>
-<p>Use the emulator's seeded account or replace the test placeholder with a token issued by the local emulator. For browser tasks, sign in before recording and protect the saved login state.</p>
-<a href="https://claude.com/docs/plugins/pre-submission-checklist">Read the plugin directory checklist</a>
+<h1>Safer credentials in the examples</h1>
+<p>An example gets copied. If it reads a real token from your environment, the copy sends that token too. The examples in OrchestKit now use test values, placeholders or a manual sign in.</p>
+<h2>A call to the local GitHub emulator</h2>
+<p>Before, the command took whatever <code>TOKEN</code> held in your shell.</p>
+<pre>curl -H "Authorization: Bearer $TOKEN" http://localhost:4001/user</pre>
+<p>Now it carries the emulator's own test value.</p>
+<pre>curl -H "Authorization: Bearer test_token_admin" http://localhost:4001/user</pre>
+<h2>Signing in to a site under test</h2>
+<p>Before, a script typed a password from the environment. Now you sign in yourself with a test account, and the browser session is saved for later runs.</p>
+<pre>AGENT_BROWSER_HEADED=1 agent-browser open https://app.example.com/login
+agent-browser wait --url "**/dashboard"</pre>
+<h2>Guides copied from other projects</h2>
+<p>Four guides come from Vercel's repositories. The sync script changes their credential lines as it copies them. If the original text changes, the sync stops until a person has looked at it.</p>
+<a href="https://github.com/yonatangross/orchestkit/blob/main/scripts/rewrite-vercel-examples.mjs">Read the rewrite step</a>
 </main>
 </html>
 <!-- ork-lab-chrome:start --><footer id="ork-lab-chrome" style="position:relative;z-index:2147483000;clear:both;box-sizing:border-box;width:100%;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 24px;margin:48px 0 0;padding:16px 24px;border:0;border-top:1px solid rgba(148,163,184,.25);background:#0d1017;color:#cbd5e1;font:14px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;text-align:left"><a href="/" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0;color:#f8fafc;font-weight:700">OrchestKit</a><nav aria-label="OrchestKit site" style="display:flex;flex-wrap:wrap;gap:8px 20px;margin:0;padding:0"><a href="/docs" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">Read the docs</a><a href="/docs/getting-started/installation" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">Install</a><a href="/docs/showcase/lab" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">More playgrounds</a><a href="https://github.com/yonatangross/orchestkit" rel="noopener" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">GitHub</a></nav></footer><script>(function(){var f=document.getElementById("ork-lab-chrome"),framed;try{framed=window.self!==window.top}catch(e){framed=true}if(framed){if(f)f.remove();return}var h=location.hostname;if(h==="localhost"||h==="127.0.0.1")return;function dc(s){return s.replace(/(?:%[0-9A-Fa-f]{2})+/g,function(r){try{return decodeURIComponent(r)}catch(e){return r.replace(/%([0-7][0-9A-Fa-f])/g,function(m,h){return String.fromCharCode(parseInt(h,16))})}})}function bad(s){var i,r,j;for(i=s.indexOf("%");i>=0;i=s.indexOf("%",i+1)){if(!/^%[0-9A-Fa-f]{2}$/.test(s.slice(i,i+3)))return true}r=s.match(/(?:%[0-9A-Fa-f]{2})+/g)||[];for(j=0;j<r.length;j++){try{decodeURIComponent(r[j])}catch(e){return true}}return false}function cs(s){if(!/[@%\uFF20\uFE6B]/.test(s))return[s,0];if(s.indexOf("%")>=0&&bad(s))return[":bad",1];var d=s,i,n;for(i=0;i<5;i++){n=dc(d);if(n===d)break;d=n}if(dc(d)!==d)return[":bad",1];d=d.replace(/[\uFF20\uFE6B]/g,"@");var m=d.search(/[?#]/),h=m>=0?d.slice(0,m):d,a=h.lastIndexOf("@");if(a<=0&&m<0)return[s,0];return[(a>0?h.slice(a+1):h).replace(/\//g,"%2F"),m>=0?1:0]}function ap(p){if(!/[@%\uFF20\uFE6B]/.test(p))return p;var a=p.split("/"),o=[],i,r;for(i=0;i<a.length;i++){r=cs(a[i]);o.push(r[0]);if(r[1])break}return o.join("/")}function ar(r){try{var u=new URL(r);if(u.origin!=="null")return u.origin+ap(u.pathname)}catch(e){}return ap(r.split(/[?#]/)[0])}try{var b=JSON.stringify({project_id:"orchestkit",events:[{name:"page_view",path:ap(location.pathname),referrer:ar(document.referrer||""),timestamp:new Date().toISOString()}]});fetch("/api/analytics",{method:"POST",headers:{"Content-Type":"application/json"},body:b,keepalive:true,referrerPolicy:"no-referrer",credentials:"omit"}).catch(function(){return null});}catch(e){return null}})();</script><!-- ork-lab-chrome:end -->

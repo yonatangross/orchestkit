@@ -1,8 +1,8 @@
 {
   "slug": "directory-examples-and-texts",
   "source": "docs/fix--directory-examples-and-texts/index.html",
-  "title": "Which images ship with OrchestKit?",
-  "description": "Trace image paths in the plugin and distinguish the packaged icon from screenshots and sample inputs.",
-  "tags": ["plugins", "cursor", "docs"],
+  "title": "Safer credentials in the examples",
+  "description": "See how the examples in OrchestKit use test values and manual sign in instead of real tokens from your environment.",
+  "tags": ["security", "skills", "docs"],
   "date": "2026-12-21"
 }
