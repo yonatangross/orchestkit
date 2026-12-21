@@ -18,14 +18,14 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const CHANGELOG_PATH = resolve(__dirname, "..", "CHANGELOG.md");
-const MANIFEST_PATH = resolve(__dirname, "..", "manifests", "ork.json");
+const MARKETPLACE_PATH = resolve(__dirname, "..", ".claude-plugin", "marketplace.json");
 
 // ---------- Component counts ----------
 
 /**
- * Current component counts, read from the ork manifest description — the same
- * string `bin/validate-counts.sh` asserts against the filesystem, so if CI is
- * green these numbers are correct by construction.
+ * Current component counts, read from the marketplace description, the one text
+ * that states all three. CI checks each against the tree (bin/validate-counts.sh
+ * the hooks, scripts/stamp-counts.sh --check all three).
  *
  * Why not the changelog: statsBefore/statsAfter used to default to {0,0,0} and
  * were only ever populated by a `Skill count: 197 → 199` regex that
@@ -34,12 +34,12 @@ const MANIFEST_PATH = resolve(__dirname, "..", "manifests", "ork.json");
  * (release-video.yml feeds on this script). `agents` looked right only by
  * accident, via a "most frequent N agents" scan of the whole changelog.
  *
- * Returns nulls (never zeros) if the manifest can't be read, so a caller can
+ * Returns nulls (never zeros) if the marketplace file can't be read, so a caller can
  * tell "unknown" from "genuinely zero".
  */
 function readDeclaredCounts() {
   try {
-    const { description = "" } = JSON.parse(readFileSync(MANIFEST_PATH, "utf8"));
+    const { description = "" } = JSON.parse(readFileSync(MARKETPLACE_PATH, "utf8"));
     const grab = (re) => {
       const m = description.match(re);
       return m ? parseInt(m[1], 10) : null;
@@ -50,7 +50,7 @@ function readDeclaredCounts() {
       hooks: grab(/(\d+)\s+(?:TypeScript\s+)?hooks/i),
     };
   } catch (e) {
-    console.error(`[changelog-to-props] manifest counts unavailable: ${e.message}`);
+    console.error(`[changelog-to-props] marketplace counts unavailable: ${e.message}`);
     return { skills: null, agents: null, hooks: null };
   }
 }
