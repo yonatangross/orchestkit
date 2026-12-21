@@ -156,18 +156,67 @@ def render(r: dict) -> str:
 
 # Historical .claude-plugin/marketplace.json names, minus active listings.
 # Only emit commands for known names. An old doctor may see newer plugins.
-LEGACY_PLUGINS = """
-ai-development backend complete devops-security frontend orchestkit-complete ork-accessibility
-ork-ai-observability ork-api ork-architecture ork-async ork-backend-advanced
-ork-backend-patterns ork-cicd ork-context ork-core ork-creative ork-data-engineering
-ork-database ork-devops ork-evaluation ork-extras ork-fastapi ork-frontend
-ork-frontend-advanced ork-frontend-performance ork-git ork-graphql ork-infrastructure
-ork-langgraph ork-langgraph-advanced ork-langgraph-core ork-llm ork-llm-advanced ork-llm-core
-ork-mcp ork-memory ork-memory-fabric ork-memory-graph ork-memory-mem0 ork-product ork-rag
-ork-rag-advanced ork-react-core ork-security ork-testing ork-testing-core ork-testing-e2e
-ork-ui-design ork-video ork-workflows ork-workflows-advanced ork-workflows-core orkl
-process-planning quality-testing skf skillforge skillforge-complete
-""".split()
+LEGACY_PLUGINS = [
+    "ai-development",
+    "backend",
+    "complete",
+    "devops-security",
+    "frontend",
+    "orchestkit-complete",
+    "ork-accessibility",
+    "ork-ai-observability",
+    "ork-api",
+    "ork-architecture",
+    "ork-async",
+    "ork-backend-advanced",
+    "ork-backend-patterns",
+    "ork-cicd",
+    "ork-context",
+    "ork-core",
+    "ork-creative",
+    "ork-data-engineering",
+    "ork-database",
+    "ork-devops",
+    "ork-evaluation",
+    "ork-extras",
+    "ork-fastapi",
+    "ork-frontend",
+    "ork-frontend-advanced",
+    "ork-frontend-performance",
+    "ork-git",
+    "ork-graphql",
+    "ork-infrastructure",
+    "ork-langgraph",
+    "ork-langgraph-advanced",
+    "ork-langgraph-core",
+    "ork-llm",
+    "ork-llm-advanced",
+    "ork-llm-core",
+    "ork-mcp",
+    "ork-memory",
+    "ork-memory-fabric",
+    "ork-memory-graph",
+    "ork-memory-mem0",
+    "ork-product",
+    "ork-rag",
+    "ork-rag-advanced",
+    "ork-react-core",
+    "ork-security",
+    "ork-testing",
+    "ork-testing-core",
+    "ork-testing-e2e",
+    "ork-ui-design",
+    "ork-video",
+    "ork-workflows",
+    "ork-workflows-advanced",
+    "ork-workflows-core",
+    "orkl",
+    "process-planning",
+    "quality-testing",
+    "skf",
+    "skillforge",
+    "skillforge-complete",
+]
 RETIRED = {**dict.fromkeys(LEGACY_PLUGINS, "ork"), "lesson-cards": "none", "promote-lights": "none"}
 
 
