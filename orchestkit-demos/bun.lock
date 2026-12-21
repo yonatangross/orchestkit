@@ -27,7 +27,7 @@
         "@remotion/three": "4.0.548",
         "@remotion/transitions": "4.0.548",
         "@remotion/zod-types": "4.0.548",
-        "@rive-app/react-canvas": "^4.41.0",
+        "@rive-app/react-canvas": "^4.42.0",
         "dotenv": "^18.0.10",
         "react": "19.2.9",
         "react-dom": "19.2.9",
@@ -318,11 +318,11 @@
 
     "@remotion/zod-types": ["@remotion/zod-types@4.0.548", "", { "dependencies": { "remotion": "4.0.548" } }, "sha512-xakoYGpxP5f6fAmRC05UEjAFTnhY5AB3L5FeX0K0Od6dM3+9wvH7hw8qSME5m616Hb0C/5JG30gf2EB0yJBScQ=="],
 
-    "@rive-app/canvas": ["@rive-app/canvas@2.54.0", "", {}, "sha512-W1ZwZ7qj2r/aDBIt4ekXhmLL9vyRmj9D7UU29w5NcL0WlROSjxmm4qsZQzucRUqD1cPp6PRAwaO4dL2j8eQaiw=="],
+    "@rive-app/canvas": ["@rive-app/canvas@2.61.0", "", {}, "sha512-a1d3cMYO811NdU4JBT+G/IHlhbzkM5v43tyYc3gfz16sbXqhrO8+fV3dR6UHNceUR1m81klZLqjnnEI+vit6IQ=="],
 
     "@rive-app/canvas-advanced": ["@rive-app/canvas-advanced@2.31.5", "", {}, "sha512-zwqLIc5wRF+zFKgDSTJn21+r4N4KWqAe6iVrjDGFzfxxeKDoESrwK7GQ9qVyS6UH2W4SsDRzO6q6jrlw33+yIg=="],
 
-    "@rive-app/react-canvas": ["@rive-app/react-canvas@4.41.0", "", { "dependencies": { "@rive-app/canvas": "2.54.0" }, "peerDependencies": { "react": "^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0" } }, "sha512-djqBM8WV2NRD2GDxVb4l9eVNw+s88vD8FIuvH1f5Ro7qFvtWyw0sgibnIo8tBwMJTZS9a0A5QwQVQ4+YoVHJWg=="],
+    "@rive-app/react-canvas": ["@rive-app/react-canvas@4.45.0", "", { "dependencies": { "@rive-app/canvas": "2.61.0" }, "peerDependencies": { "react": "^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0" } }, "sha512-VouFqWRUnNKHOd+ita7QGm8aMqF80mpKbYARccRRjRA1jDpE0l0jcqWD/AqaoQQ/J5r0+ehlvwGFGhje0gSfEg=="],
 
     "@rolldown/binding-android-arm-eabi": ["@rolldown/binding-android-arm-eabi@1.3.4", "", { "os": "android", "cpu": "arm" }, "sha512-xCW8CkL/ualx/SbYqeG9iK87lJCZGDQ0soE+kaORJ0Bd+pHALyE4qK7BStmEAyYWLEzZ3/biSIpA6/7GDFvzIg=="],
 
