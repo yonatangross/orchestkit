@@ -35,9 +35,16 @@ tools:
   - mcp__context7__resolve-library-id
   - mcp__context7__query-docs
   # storybook-mcp grant (F12).
-  # Full storybook-mcp surface (dev + docs + testing) from design-to-code, Storybook mode.
+  # Storybook lookups, previews and tests from design-to-code, Storybook mode.
   - mcp__storybook-mcp__get-storybook-story-instructions
   - mcp__storybook-mcp__preview-stories
+  - mcp__storybook-mcp__docs-list
+  - mcp__storybook-mcp__docs-show
+  - mcp__storybook-mcp__docs-show-story
+  - mcp__storybook-mcp__stories-preview
+  - mcp__storybook-mcp__stories-changed
+  - mcp__storybook-mcp__stories-find-by-component
+  - mcp__storybook-mcp__test-run
   - mcp__storybook-mcp__list-all-documentation
   - mcp__storybook-mcp__get-documentation
   - mcp__storybook-mcp__get-documentation-for-story
@@ -323,7 +330,7 @@ function AnalysisLink({ id }: { id: string }) {
 ```
 
 ## Testing
-Mock at the network level with MSW rather than mocking `fetch` directly.
+Mock at the network level with MSW 2.x.
 ```typescript
 import { setupServer } from 'msw/node'
 import { http, HttpResponse } from 'msw'

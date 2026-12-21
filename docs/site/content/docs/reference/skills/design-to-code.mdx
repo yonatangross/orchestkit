@@ -186,6 +186,8 @@ Extract and produce:
 
 ## Stage 2: Match Components (Storybook-First)
 
+Map the legacy calls below through the Storybook mode quick reference before use.
+
 **Priority 1: check the project's own Storybook (if storybook-mcp available):**
 ```python
 # Search the project's existing component library first
@@ -319,7 +321,7 @@ The skill ALWAYS produces output regardless of MCP availability. Storybook MCP a
 
 Use the Storybook MCP server (`@storybook/addon-mcp`) to give agents awareness of a project's actual component library: props, stories, tests, and live previews. Formerly the `storybook-mcp-integration` skill; agents that work on existing components preload this section.
 
-**Version floor:** the tool list below is written against Storybook 10.6.1 or newer. On an older Storybook, run `get-storybook-story-instructions` first and treat any tool the server does not list as unavailable.
+Check the project's `/mcp` page and [Storybook reference](https://storybook.js.org/docs/ai/reference/mcp-server) first. Use the names and input schemas the server advertises. The examples and rules use legacy names for compatibility. On older servers, `get-storybook-story-instructions` may also provide authoring guidance.
 
 ### When to Use
 
@@ -328,16 +330,19 @@ Use the Storybook MCP server (`@storybook/addon-mcp`) to give agents awareness o
 - **Visual verification**: embed story previews in chat for user confirmation
 - **Component auditing**: inventory components with full metadata via MCP
 
-### Quick Reference: 6 Tools, 3 Toolsets
+### Quick Reference
 
-| Toolset | Tool | Purpose | Key Inputs |
-|---------|------|---------|------------|
-| **dev** | `get-storybook-story-instructions` | Guidance on writing stories + interaction tests | none |
-| **dev** | `preview-stories` | Returns preview URLs for stories (embeddable) | `stories[]: {storyId}` or `{absoluteStoryPath, exportName}` |
-| **docs** | `list-all-documentation` | Full component + docs manifest index | none |
-| **docs** | `get-documentation` | Props, first 3 stories, story index, docs | `id` (required), `storybookId` (optional) |
-| **docs** | `get-documentation-for-story` | Full story source + component docs | `componentId`, `storyName` (required) |
-| **testing** | `run-story-tests` | Run component + a11y tests, pass/fail + violations | `stories[]` (optional), `a11y` boolean (default true) |
+| Current tool | Legacy example | Purpose and requirements |
+|--------------|----------------|--------------------------|
+| `stories-preview` | `preview-stories` | Link to a story |
+| `stories-changed` | | Find stories affected by uncommitted edits with a module graph builder such as Vite |
+| `stories-find-by-component` | | Find stories using a component with the same builder support |
+| `docs-list` | `list-all-documentation` | Inventory components from the components manifest |
+| `docs-show` | `get-documentation` | Read component docs from the manifest |
+| `docs-show-story` | `get-documentation-for-story` | Read story docs from the manifest |
+| `test-run` | `run-story-tests` | Run Vitest addon tests and configured accessibility checks |
+
+**Publishing is separate.** Storybook also lists review-create. It publishes a review and requires explicit approval, so this skill leaves it out of the automatic grants.
 
 ### Prerequisites
 
@@ -371,7 +376,7 @@ Before using Storybook MCP tools, check availability:
 
 ```python
 # Probe for storybook-mcp tools
-ToolSearch(query="+storybook list-all-documentation")
+ToolSearch(query="+storybook")
 
 # If tools found → Storybook MCP is available
 # If not found → fallback to filesystem-based component discovery

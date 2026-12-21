@@ -25,6 +25,9 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from enum import Enum
 
+# Check the current fast model ID at https://developers.openai.com/api/docs/models before use.
+OPENAI_FAST_MODEL = "gpt-5.4-mini"
+
 logger = logging.getLogger(__name__)
 
 
@@ -104,7 +107,7 @@ class TokenCounter:
     MODEL_ENCODINGS = {
         "gpt-4": "cl100k_base",
         "gpt-5.5": "o200k_base",
-        "gpt-5-mini": "o200k_base",
+        OPENAI_FAST_MODEL: "o200k_base",
         "text-embedding-3-small": "cl100k_base",
         "text-embedding-3-large": "cl100k_base",
     }
@@ -413,8 +416,9 @@ class TokenBudgetGuard:
             "claude-sonnet-5": {"input": 2.0, "output": 10.0},
             "claude-sonnet-4-6": {"input": 3.0, "output": 15.0},
             "claude-haiku-4-5-20251001": {"input": 1.0, "output": 5.0},
-            "gpt-5.5": {"input": 2.5, "output": 10.0},
-            "gpt-5-mini": {"input": 0.15, "output": 0.60},
+            # Standard text rates per million tokens. Check https://developers.openai.com/api/docs/pricing
+            "gpt-5.5": {"input": 5.0, "output": 30.0},
+            OPENAI_FAST_MODEL: {"input": 0.75, "output": 4.50},
         }
 
         # A prompt over the limit bills the whole request, output included, on the higher card.
