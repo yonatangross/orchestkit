@@ -35,12 +35,12 @@ export const GUARDS: ReadonlyArray<{ name: string; fn: Guard; bashOnly: boolean 
 // The wall watchdog interrupts synchronous JS, a regexp or a blocking wait when
 // no CPU checkpoint can run. Leave two seconds for the host to receive the reply.
 const check = new Script('judge()');
-export const WALK_TIMEOUT_REASON = `A shell walk reached its ${LIMITS.deadline} ms CPU limit. Review the command before running it.`;
+export const WALK_TIMEOUT_REASON = `A shell walk reached its ${LIMITS.deadline} ms CPU limit.`;
 const TIMEOUT = new Error('guard time budget');
-const timedOut = () => outputDeny('The security checks reached their time budget. The command was blocked. Please retry.');
+const wallTimeout = () => outputDeny('The watchdog stopped the security checks at the elapsed time limit.');
 
 export function guards(input: HookInput, ctx: HookContext = NOOP_CTX, budgetMs = 2000, wallMs = 8000): HookResult {
-  if (wallMs < 1) return timedOut();
+  if (wallMs < 1) return wallTimeout();
   const wallEnd = performance.now() + wallMs;
   try {
     const end = LIMITS.now() + budgetMs;
@@ -58,16 +58,15 @@ export function guards(input: HookInput, ctx: HookContext = NOOP_CTX, budgetMs =
     };
     const result: HookResult = check.runInNewContext({ judge: () => judge(input, ctx, limits) }, { timeout: Math.floor(wallMs) });
     limits.now(); // include the final parse and the return from a native call
-    if (performance.now() >= wallEnd) return timedOut();
+    if (performance.now() >= wallEnd) return wallTimeout();
     const decision = result.hookSpecificOutput?.permissionDecision;
     if (!walkTimedOut || decision === 'deny') return result;
     return decision === 'defer' ? outputDefer(WALK_TIMEOUT_REASON) : outputAsk(WALK_TIMEOUT_REASON);
   } catch (error) {
-    if (error !== TIMEOUT && (error as NodeJS.ErrnoException)?.code !== 'ERR_SCRIPT_EXECUTION_TIMEOUT') {
-      return outputDeny('The security checks could not run. The command was blocked.');
-    }
+    if (error === TIMEOUT) return outputDeny(`The security checks reached their shared ${budgetMs} ms CPU limit.`);
+    if ((error as NodeJS.ErrnoException)?.code === 'ERR_SCRIPT_EXECUTION_TIMEOUT') return wallTimeout();
+    return outputDeny('The security checks could not run. The command was blocked.');
   }
-  return timedOut();
 }
 
 function judge(input: HookInput, ctx: HookContext, limits: Limits): HookResult {

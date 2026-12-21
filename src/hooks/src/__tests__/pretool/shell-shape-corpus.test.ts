@@ -93,7 +93,7 @@ describe('one budget for the guard chain (#5898)', () => {
     try {
       const answer = guards(input('git status'), undefined, 1000);
       expect(answer.hookSpecificOutput?.permissionDecision).toBe('deny');
-      expect(answer.hookSpecificOutput?.permissionDecisionReason).toMatch(/time budget/);
+      expect(answer.hookSpecificOutput?.permissionDecisionReason).toContain('shared 1000 ms CPU limit');
       expect(checks[4]).not.toHaveBeenCalled();
     } finally {
       for (const check of checks) check.mockRestore();
@@ -118,7 +118,7 @@ describe('one budget for the guard chain (#5898)', () => {
     try {
       const result = guards(input('echo ok'), undefined, 2000, 40);
       expect(result.hookSpecificOutput?.permissionDecision).toBe('deny');
-      expect(result.hookSpecificOutput?.permissionDecisionReason).toContain('time budget');
+      expect(result.hookSpecificOutput?.permissionDecisionReason).toContain('watchdog');
       expect(result.hookSpecificOutput?.permissionDecisionReason).not.toMatch(/approval|split/i);
       expect(slow).toHaveBeenCalledOnce();
       expect(finished).toBe(false);
@@ -127,21 +127,35 @@ describe('one budget for the guard chain (#5898)', () => {
     }
   });
 
+  const padded = guardBudgetCases().find(c => c.name === 'padded segments')!.command;
+  const withWrite = padded.replace(/terraform apply$/, 'echo x > .env.prod');
+
   it('passes the complete padded command interactively and still reads its last segment', () => {
     vi.stubEnv('CLAUDE_CODE_ENTRYPOINT', 'cli');
-    const { command } = guardBudgetCases().find(c => c.name === 'padded segments')!;
-    expect(command).toHaveLength(496_017);
+    expect(padded).toHaveLength(496_017);
     // Isolate complete parsing from runner speed, including under coverage.
     const clock = vi.spyOn(LIMITS, 'now').mockReturnValue(0);
     try {
-      expect(guards(input(command)).hookSpecificOutput).toBeUndefined();
-      const changed = command.replace(/terraform apply$/, 'echo x > .env.prod');
-      expect(guards(input(changed)).hookSpecificOutput?.permissionDecision).toBe('ask');
-      let elapsed = 0;
-      clock.mockImplementation(() => (elapsed += LIMITS.deadline + 1));
+      expect(guards(input(padded)).hookSpecificOutput).toBeUndefined();
+      expect(guards(input(withWrite)).hookSpecificOutput?.permissionDecision).toBe('ask');
+    } finally {
+      clock.mockRestore();
+    }
+  }, ROOM);
+
+  it.each([
+    ['cli', 'apply', padded, 'ask'],
+    ['cli', 'write', withWrite, 'ask'],
+    ['sdk-cli', 'apply', padded, 'defer'],
+    ['sdk-cli', 'write', withWrite, 'defer'],
+  ])('holds the padded %s command ending in %s when a walk times out', (mode, _ending, command, decision) => {
+    vi.stubEnv('CLAUDE_CODE_ENTRYPOINT', mode);
+    let elapsed = 0;
+    const clock = vi.spyOn(LIMITS, 'now').mockImplementation(() => (elapsed += LIMITS.deadline + 1));
+    try {
       const stopped = guards(input(command), undefined, 100_000).hookSpecificOutput;
-      expect(stopped?.permissionDecision).toBe('ask');
-      expect(stopped?.permissionDecisionReason).toContain('300 ms CPU');
+      expect(stopped?.permissionDecision).toBe(decision);
+      expect(stopped?.permissionDecisionReason).toBe('A shell walk reached its 300 ms CPU limit.');
     } finally {
       clock.mockRestore();
     }
