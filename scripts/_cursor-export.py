@@ -2,7 +2,7 @@
 """Cursor export: plugin-relative paths in the command wrappers, plus a rules export.
 
 Called from scripts/build-plugins.sh after the command wrappers are generated.
-Two jobs, one script, because both need the same path rewriter.
+The full build also supplies counts for the Cursor listing and README.
 
 WHY (#3941): a command wrapper is written to
 `plugins/ork/.cursor-plugin/commands/<skill>.md`, outside the skill directory the
@@ -44,6 +44,7 @@ The exported set is `src/rules/` (host-neutral engineering rules) and
 
 from __future__ import annotations
 
+import json
 import re
 import shutil
 import sys
@@ -389,16 +390,42 @@ def export_commands(plugin_dir: Path) -> int:
     return count
 
 
+def export_listing(plugin_dir: Path, src_dir: Path, skills: int, agents: int) -> None:
+    cursor = plugin_dir / ".cursor-plugin"
+    cursor.mkdir(exist_ok=True)
+    claude = json.loads((plugin_dir / ".claude-plugin/plugin.json").read_text(encoding="utf-8"))
+    # Only copy shared metadata. Claude hook configuration stays host-specific.
+    fields = ("name", "version", "author", "homepage", "repository", "license", "keywords", "skills")
+    manifest = {key: claude[key] for key in fields if key in claude}
+    manifest["description"] = (
+        f"{skills} skills and {agents} agents for planning, building, reviewing and shipping "
+        "software in Cursor. Free and open source, MIT licence."
+    )
+    if "icon" in claude:
+        manifest["logo"] = claude["icon"]
+    if (plugin_dir / "agents").is_dir():
+        manifest["agents"] = "./agents/"
+    for component in ("commands", "rules"):
+        if (cursor / component).is_dir():
+            manifest[component] = f"./.cursor-plugin/{component}/"
+    (cursor / "plugin.json").write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    template = (src_dir / "README.cursor.md").read_text(encoding="utf-8")
+    (plugin_dir / "README.md").write_text(template.format(skills=skills, agents=agents), encoding="utf-8")
+    shutil.copyfile(src_dir.parent / "LICENSE", plugin_dir / "LICENSE")
+
+
 def main(argv: list[str]) -> int:
     args = argv[1:]
-    if len(args) != 2:
-        print("usage: _cursor-export.py <plugin_dir> <src_dir>", file=sys.stderr)
+    if len(args) not in (2, 4):
+        print("usage: _cursor-export.py <plugin_dir> <src_dir> [skills agents]", file=sys.stderr)
         return 2
     plugin_dir = Path(args[0]).resolve()
     src_dir = Path(args[1]).resolve()
 
     commands = export_commands(plugin_dir)
     rules = export_rules(plugin_dir, src_dir)
+    if len(args) == 4:
+        export_listing(plugin_dir, src_dir, int(args[2]), int(args[3]))
     print(f"  Cursor export: {commands} command wrappers rewritten, {rules} rules emitted")
     return 0
 

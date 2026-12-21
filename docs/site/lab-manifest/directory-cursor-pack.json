@@ -1,0 +1,8 @@
+{
+  "slug": "directory-cursor-pack",
+  "source": "docs/fix--directory-cursor-pack/index.html",
+  "title": "OrchestKit in Cursor",
+  "description": "Compare the Cursor listing before and after packaging the setup guide and MIT licence. Check what runs in Cursor and what stays in Claude Code.",
+  "tags": ["plugins", "packaging", "cursor"],
+  "date": "2026-12-21"
+}

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -44,6 +45,29 @@ def test_cursor_manifest_is_the_full_plugin() -> None:
     assert built == src, sorted(built ^ src)
 
 
+def test_cursor_listing() -> None:
+    cursor = json.loads((PLUGIN / ".cursor-plugin" / "plugin.json").read_text(encoding="utf-8"))
+    skills = len(list((PLUGIN / "skills").glob("*/SKILL.md")))
+    agents = len(list((PLUGIN / "agents").glob("*.md")))
+    counts = f"{skills} skills and {agents} agents"
+    assert not re.search(r"hook|block|mask", cursor["description"], re.I)
+    assert cursor["description"] == (
+        f"{counts} for planning, building, reviewing and shipping software in Cursor. "
+        "Free and open source, MIT licence."
+    )
+    assert (PLUGIN / cursor["logo"]).is_file()
+    assert cursor["license"] == "MIT"
+    assert (PLUGIN / "LICENSE").read_bytes() == (ROOT / "LICENSE").read_bytes()
+    readme = (PLUGIN / "README.md").read_text(encoding="utf-8")
+    assert counts in readme
+    assert len(re.sub(r"```.*?```|`[^`]*`", "", readme, flags=re.S).split()) >= 40
+    assert "hooks do not run in Cursor" in readme
+    examples = set(re.findall(r"`/([a-z-]+)", readme))
+    assert len(examples) >= 3
+    for name in examples:
+        assert (PLUGIN / ".cursor-plugin" / "commands" / f"{name}.md").is_file(), name
+
+
 def test_no_thin_cursor_fork() -> None:
     assert not (ROOT / "plugins" / "ork-cursor").exists()
     assert not (ROOT / "src" / "cursor").exists()
@@ -52,5 +76,6 @@ def test_no_thin_cursor_fork() -> None:
 if __name__ == "__main__":
     test_marketplace_points_at_ork()
     test_cursor_manifest_is_the_full_plugin()
+    test_cursor_listing()
     test_no_thin_cursor_fork()
     print("PASS: Cursor marketplace loads the full ork plugin")

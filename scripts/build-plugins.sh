@@ -338,21 +338,6 @@ for manifest in "$MANIFESTS_DIR"/*.json; do
         done
     fi
 
-    # Cursor export (#3941, #4003): rewrite every wrapper path to plugin-relative
-    # and emit the rules directory. Runs AFTER the wrappers exist and BEFORE the
-    # Cursor manifest is written below, which conditions its `rules` key on the
-    # directory this step creates.
-    #
-    # Hard-fail, deliberately. A warn-and-continue here ships a Cursor plugin
-    # whose command palette is full of paths nobody can open, and the build still
-    # prints BUILD COMPLETE, the same shape #2360 fixed for stale hook bundles.
-    if [[ -d "$PLUGIN_DIR/.cursor-plugin/commands" ]]; then
-        python3 "$SCRIPT_DIR/_cursor-export.py" "$PLUGIN_DIR" "$SRC_DIR" || {
-            echo -e "${RED}  ERROR: Cursor export failed, aborting (#3941)${NC}"
-            exit 1
-        }
-    fi
-
     # Copy agents
     if [[ "$AGENTS_MODE" == "all" ]]; then
         cp -R "$SRC_DIR/agents" "$PLUGIN_DIR/"
@@ -556,15 +541,11 @@ for manifest in "$MANIFESTS_DIR"/*.json; do
     # `fc = [".md", ".mdc", ".markdown"]`. Claude Code's manifest has no such key
     # (its rules are a repo convention, not a plugin surface), so this stays a
     # Cursor-only addition rather than a field added to both.
-    mkdir -p "$PLUGIN_DIR/.cursor-plugin"
-    jq --argjson has_agents "$([[ -d "$PLUGIN_DIR/agents" ]] && echo true || echo false)" \
-       --argjson has_commands "$([[ -d "$PLUGIN_DIR/.cursor-plugin/commands" ]] && echo true || echo false)" \
-       --argjson has_rules "$([[ -d "$PLUGIN_DIR/.cursor-plugin/rules" ]] && echo true || echo false)" \
-      'del(.workflows, .dependencies, .userConfig, .icon, .documentationUrl, .supportUrl, .privacyPolicyUrl) + (if $has_agents then {agents: "./agents/"} else {} end)
-                       + (if $has_commands then {commands: "./.cursor-plugin/commands/"} else {} end)
-                       + (if $has_rules then {rules: "./.cursor-plugin/rules/"} else {} end)' \
-      "$PLUGIN_DIR/.claude-plugin/plugin.json" \
-      > "$PLUGIN_DIR/.cursor-plugin/plugin.json"
+    # Export after copying agents so the listing uses the final build counts.
+    python3 "$SCRIPT_DIR/_cursor-export.py" "$PLUGIN_DIR" "$SRC_DIR" "$skill_count" "$agent_count" || {
+        echo -e "${RED}  ERROR: Cursor export failed, aborting (#3941)${NC}"
+        exit 1
+    }
 
     # Generate the Agent Plugins manifest at the PLUGIN ROOT.
     #
