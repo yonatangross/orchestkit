@@ -346,17 +346,17 @@ for (const rel of [...handWritten, 'README.md']) {
 }
 
 // ── 5b. Plugin manifest description ──────────────────────────────────────────
-// The directory listing shows this line. Its count triple must be the tree's, and it must
-// carry one (an edit that drops the counts would otherwise pass every check above).
+// The directory listing shows this line. Its counts must be the tree's, and it must carry
+// them (an edit that drops the counts would otherwise pass every check above). It names
+// skills and agents; the hook count lives in the marketplace description (section 6).
 {
   const MANIFEST = 'manifests/ork.json';
   const desc = JSON.parse(read(MANIFEST)).description ?? '';
-  // All three numbers required here, in either the "agents, K hooks" or "agents and K hooks" form.
-  const triples = [...desc.matchAll(/(\d+)\s+skills?,\s*(\d+)\s+agents?,?\s+(?:and\s+)?(\d+)\s+hooks?/g)];
-  if (triples.length === 0) fail(`${MANIFEST} description states no "N skills, M agents and K hooks" count`);
-  for (const m of triples) {
-    const [s, a, h] = [Number(m[1]), Number(m[2]), Number(m[3])];
-    if (s !== facts.skills.total || a !== facts.agents.total || h !== facts.hooks.total) {
+  const counts = [...desc.matchAll(/(\d+)\s+skills?(?:,|\s+and)\s+(\d+)\s+agents?(?:,?\s+(?:and\s+)?(\d+)\s+hooks?)?/g)];
+  if (counts.length === 0) fail(`${MANIFEST} description states no "N skills and M agents" count`);
+  for (const m of counts) {
+    const [s, a, h] = [Number(m[1]), Number(m[2]), m[3] === undefined ? null : Number(m[3])];
+    if (s !== facts.skills.total || a !== facts.agents.total || (h !== null && h !== facts.hooks.total)) {
       fail(`${MANIFEST} description states "${m[0]}"; the tree has ${facts.skills.total} skills, ${facts.agents.total} agents, ${facts.hooks.total} hooks`);
     }
   }
@@ -366,6 +366,9 @@ for (const rel of [...handWritten, 'README.md']) {
 const MARKETPLACE = '.claude-plugin/marketplace.json';
 if (existsSync(path.join(ROOT, MARKETPLACE))) {
   const desc = JSON.parse(read(MARKETPLACE)).description ?? '';
+  const hooks = desc.match(/(\d+)\s+hooks?/);
+  if (!hooks) fail(`${MARKETPLACE} description states no hook count`);
+  else if (Number(hooks[1]) !== facts.hooks.total) fail(`${MARKETPLACE} description states "${hooks[0]}"; the tree has ${facts.hooks.total} hooks`);
   const cmd = desc.match(/\d+\s+commands?/);
   if (cmd) fail(`${MARKETPLACE} description states "${cmd[0]}"; the plugin ships no commands`);
 }

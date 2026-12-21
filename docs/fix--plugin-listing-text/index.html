@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The plugin's listing text</title>
+<style>
+:root{color-scheme:light;font:16px/1.55 system-ui,sans-serif;color:#172b32;background:#f8faf8}
+main{max-width:760px;margin:auto;padding:5vw 4vw}h1{font-size:clamp(1.8rem,5vw,2.8rem);line-height:1.1;letter-spacing:-.03em}
+button{font:inherit;padding:.5rem 1rem;margin-right:.5rem;border:1px solid #207161;border-radius:6px;background:#fff;color:#06694e;cursor:pointer}
+button[aria-pressed=true]{background:#207161;color:#fff}blockquote{margin:1.2rem 0;padding:1rem 1.2rem;border-left:4px solid #207161;background:#fff}
+table{border-collapse:collapse;width:100%}th,td{border-top:1px solid #c8d5d6;padding:.6rem;text-align:left}
+</style>
+<main>
+<h1>The plugin's listing text</h1>
+<p>Plugin directories and the install screen show the description in <code>plugin.json</code>. It is now short enough to read before you install.</p>
+<button type="button" data-text="now" aria-pressed="true">Now</button><button type="button" data-text="before" aria-pressed="false">Before</button>
+<blockquote id="text" aria-live="polite"></blockquote><p id="size"></p>
+<h2>Where the details are</h2>
+<table><tr><th>Detail</th><th>Read it in</th></tr>
+<tr><td>What each hook checks</td><td><a href="https://github.com/yonatangross/orchestkit-plugin#readme">Plugin README</a>, "What it runs"</td></tr>
+<tr><td>Files kept on your machine</td><td>Plugin README, "What it stores and sends", and the <a href="https://orchestkit.dev/privacy">privacy page</a></td></tr>
+<tr><td>Turning the session handoff off</td><td>Plugin README: set <code>ORK_HANDOFF=0</code></td></tr>
+<tr><td>MCP output redaction</td><td>The plugin's own option, off by default</td></tr></table>
+</main>
+<script>
+const texts = {
+  now: 'Free, open source plugin for Claude Code: 35 skills and 30 agents for code review, testing, security and memory, with checks that run before a risky command. MIT licence, no account.',
+  before: '35 skills, 30 agents and 9 hooks for planning, building, reviewing and shipping software. The hooks run on your machine and make no network call: they block secrets, destructive commands and fetch-and-run commands in Bash, Write and Edit, mask known secret formats in Read, Bash, Grep and Glob output, and write a session handoff note (ork-handoff.md in the git directory; ORK_HANDOFF=0 turns it off). They keep local logs under ~/.claude and .claude/ in your project, listed at orchestkit.dev/privacy. MCP output redaction is off until you turn it on. Open source, MIT.',
+};
+const buttons = document.querySelectorAll('button');
+function show(key) {
+  document.getElementById('text').textContent = texts[key];
+  document.getElementById('size').textContent = texts[key].length + ' characters';
+  buttons.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.text === key)));
+}
+buttons.forEach(b => b.addEventListener('click', () => show(b.dataset.text)));
+show('now');
+</script>
+</html>

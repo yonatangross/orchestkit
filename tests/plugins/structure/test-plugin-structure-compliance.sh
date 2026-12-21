@@ -172,12 +172,12 @@ if [[ -f "$PROJECT_ROOT/src/hooks/hooks.json" ]] && [[ -f "$PLUGIN_JSON" ]]; the
     eval "$("$PROJECT_ROOT/bin/count-hooks.sh")"
     ACTUAL_HOOK_COUNT=$TOTAL
 
-    # Get declared count from plugin.json description
-    DESCRIPTION=$(jq -r '.description' "$PLUGIN_JSON" 2>/dev/null)
+    # The plugin.json listing text names no hook count; the marketplace description does
+    DESCRIPTION=$(jq -r '.description' "$PROJECT_ROOT/.claude-plugin/marketplace.json" 2>/dev/null)
     DECLARED_HOOK_COUNT=$(echo "$DESCRIPTION" | grep -oE '[0-9]+ hooks' | head -1 | grep -oE '[0-9]+' || echo "0")
 
     if [[ "$DECLARED_HOOK_COUNT" -eq 0 ]]; then
-        warn "No hook count in plugin.json description - add 'N hooks' to description"
+        warn "No hook count in marketplace.json description - add 'N hooks' to description"
     elif [[ "$ACTUAL_HOOK_COUNT" -eq "$DECLARED_HOOK_COUNT" ]]; then
         pass "Hook count matches declaration: $ACTUAL_HOOK_COUNT"
     else

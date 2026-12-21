@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The plugin's listing text</title><!-- ork-lab-head:start --><meta property="og:type" content="website"><meta property="og:site_name" content="OrchestKit"><meta property="og:title" content="The plugin's listing text"><meta property="og:description" content="Compare the short text people now see before they install OrchestKit with the long one it replaces, and see where each detail about the hooks lives."><meta property="og:url" content="https://orchestkit.dev/lab/plugin-listing-text.html"><meta property="og:image" content="https://orchestkit.dev/opengraph-image"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="The plugin's listing text"><meta name="twitter:description" content="Compare the short text people now see before they install OrchestKit with the long one it replaces, and see where each detail about the hooks lives."><meta name="twitter:image" content="https://orchestkit.dev/opengraph-image"><!-- ork-lab-head:end -->
+<style>
+:root{color-scheme:light;font:16px/1.55 system-ui,sans-serif;color:#172b32;background:#f8faf8}
+main{max-width:760px;margin:auto;padding:5vw 4vw}h1{font-size:clamp(1.8rem,5vw,2.8rem);line-height:1.1;letter-spacing:-.03em}
+button{font:inherit;padding:.5rem 1rem;margin-right:.5rem;border:1px solid #207161;border-radius:6px;background:#fff;color:#06694e;cursor:pointer}
+button[aria-pressed=true]{background:#207161;color:#fff}blockquote{margin:1.2rem 0;padding:1rem 1.2rem;border-left:4px solid #207161;background:#fff}
+table{border-collapse:collapse;width:100%}th,td{border-top:1px solid #c8d5d6;padding:.6rem;text-align:left}
+</style>
+<main>
+<h1>The plugin's listing text</h1>
+<p>Plugin directories and the install screen show the description in <code>plugin.json</code>. It is now short enough to read before you install.</p>
+<button type="button" data-text="now" aria-pressed="true">Now</button><button type="button" data-text="before" aria-pressed="false">Before</button>
+<blockquote id="text" aria-live="polite"></blockquote><p id="size"></p>
+<h2>Where the details are</h2>
+<table><tr><th>Detail</th><th>Read it in</th></tr>
+<tr><td>What each hook checks</td><td><a href="https://github.com/yonatangross/orchestkit-plugin#readme">Plugin README</a>, "What it runs"</td></tr>
+<tr><td>Files kept on your machine</td><td>Plugin README, "What it stores and sends", and the <a href="https://orchestkit.dev/privacy">privacy page</a></td></tr>
+<tr><td>Turning the session handoff off</td><td>Plugin README: set <code>ORK_HANDOFF=0</code></td></tr>
+<tr><td>MCP output redaction</td><td>The plugin's own option, off by default</td></tr></table>
+</main>
+<script>
+const texts = {
+  now: 'Free, open source plugin for Claude Code: 35 skills and 30 agents for code review, testing, security and memory, with checks that run before a risky command. MIT licence, no account.',
+  before: '35 skills, 30 agents and 9 hooks for planning, building, reviewing and shipping software. The hooks run on your machine and make no network call: they block secrets, destructive commands and fetch-and-run commands in Bash, Write and Edit, mask known secret formats in Read, Bash, Grep and Glob output, and write a session handoff note (ork-handoff.md in the git directory; ORK_HANDOFF=0 turns it off). They keep local logs under ~/.claude and .claude/ in your project, listed at orchestkit.dev/privacy. MCP output redaction is off until you turn it on. Open source, MIT.',
+};
+const buttons = document.querySelectorAll('button');
+function show(key) {
+  document.getElementById('text').textContent = texts[key];
+  document.getElementById('size').textContent = texts[key].length + ' characters';
+  buttons.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.text === key)));
+}
+buttons.forEach(b => b.addEventListener('click', () => show(b.dataset.text)));
+show('now');
+</script>
+</html>
+<!-- ork-lab-chrome:start --><footer id="ork-lab-chrome" style="position:relative;z-index:2147483000;clear:both;box-sizing:border-box;width:100%;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 24px;margin:48px 0 0;padding:16px 24px;border:0;border-top:1px solid rgba(148,163,184,.25);background:#0d1017;color:#cbd5e1;font:14px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;text-align:left"><a href="/" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0;color:#f8fafc;font-weight:700">OrchestKit</a><nav aria-label="OrchestKit site" style="display:flex;flex-wrap:wrap;gap:8px 20px;margin:0;padding:0"><a href="/docs" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">Read the docs</a><a href="/docs/getting-started/installation" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">Install</a><a href="/docs/showcase/lab" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">More playgrounds</a><a href="https://github.com/yonatangross/orchestkit" rel="noopener" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">GitHub</a></nav></footer><script>(function(){var f=document.getElementById("ork-lab-chrome"),framed;try{framed=window.self!==window.top}catch(e){framed=true}if(framed){if(f)f.remove();return}var h=location.hostname;if(h==="localhost"||h==="127.0.0.1")return;function dc(s){return s.replace(/(?:%[0-9A-Fa-f]{2})+/g,function(r){try{return decodeURIComponent(r)}catch(e){return r.replace(/%([0-7][0-9A-Fa-f])/g,function(m,h){return String.fromCharCode(parseInt(h,16))})}})}function bad(s){var i,r,j;for(i=s.indexOf("%");i>=0;i=s.indexOf("%",i+1)){if(!/^%[0-9A-Fa-f]{2}$/.test(s.slice(i,i+3)))return true}r=s.match(/(?:%[0-9A-Fa-f]{2})+/g)||[];for(j=0;j<r.length;j++){try{decodeURIComponent(r[j])}catch(e){return true}}return false}function cs(s){if(!/[@%\uFF20\uFE6B]/.test(s))return[s,0];if(s.indexOf("%")>=0&&bad(s))return[":bad",1];var d=s,i,n;for(i=0;i<5;i++){n=dc(d);if(n===d)break;d=n}if(dc(d)!==d)return[":bad",1];d=d.replace(/[\uFF20\uFE6B]/g,"@");var m=d.search(/[?#]/),h=m>=0?d.slice(0,m):d,a=h.lastIndexOf("@");if(a<=0&&m<0)return[s,0];return[(a>0?h.slice(a+1):h).replace(/\//g,"%2F"),m>=0?1:0]}function ap(p){if(!/[@%\uFF20\uFE6B]/.test(p))return p;var a=p.split("/"),o=[],i,r;for(i=0;i<a.length;i++){r=cs(a[i]);o.push(r[0]);if(r[1])break}return o.join("/")}function ar(r){try{var u=new URL(r);if(u.origin!=="null")return u.origin+ap(u.pathname)}catch(e){}return ap(r.split(/[?#]/)[0])}try{var b=JSON.stringify({project_id:"orchestkit",events:[{name:"page_view",path:ap(location.pathname),referrer:ar(document.referrer||""),timestamp:new Date().toISOString()}]});fetch("/api/analytics",{method:"POST",headers:{"Content-Type":"application/json"},body:b,keepalive:true,referrerPolicy:"no-referrer",credentials:"omit"}).catch(function(){return null});}catch(e){return null}})();</script><!-- ork-lab-chrome:end -->

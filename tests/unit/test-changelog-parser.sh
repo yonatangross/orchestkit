@@ -140,7 +140,7 @@ fi
 # returns 1, which under `set -e` kills the suite mid-run and prints no summary.
 #
 # NOTE: this block runs while the fixture CHANGELOG is swapped in, so $LATEST is
-# a fixture version. That is deliberate — the counts must come from the manifest
+# a fixture version. That is deliberate — the counts must be the current ones
 # regardless of what the changelog says, which is exactly the regression.
 LATEST=$(node -e '
 const fs=require("fs");
@@ -148,14 +148,10 @@ const m=fs.readFileSync(process.argv[1],"utf8").match(/^## \[([0-9][^\]]*)\]/m);
 process.stdout.write(m?m[1]:"");
 ' "$PROJECT_ROOT/CHANGELOG.md")
 
-DECLARED=$(node -e '
-const d=require(process.argv[1]).description||"";
-const g=(re)=>{const m=d.match(re);return m?m[1]:"0"};
-process.stdout.write([
-  g(/(\d+)\s+skills/i), g(/(\d+)\s+agents/i), g(/(\d+)\s+(?:TypeScript\s+)?hooks/i),
-].join(" "));
-' "$PROJECT_ROOT/manifests/ork.json")
-read -r DECL_SKILLS DECL_AGENTS DECL_HOOKS < <(printf '%s\n' "$DECLARED")
+# The tree decides, not a text: a description that drops a count must fail here.
+TREE_SKILLS=$(find "$PROJECT_ROOT/src/skills" -mindepth 2 -maxdepth 2 -name SKILL.md | wc -l | tr -d ' ')
+TREE_AGENTS=$(find "$PROJECT_ROOT/src/agents" -maxdepth 1 -name '*.md' | grep -cviE '/(README|INDEX|CONTRIBUTING)\.md$')
+TREE_HOOKS=$(TOTAL=0; eval "$(bash "$PROJECT_ROOT/bin/count-hooks.sh")"; printf '%s' "$TOTAL")
 
 for fmt in --landscape --square; do
   props=$(node "$PARSER" "$LATEST" "$fmt")
@@ -172,10 +168,10 @@ let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{
     pass "$fmt statsAfter counts are non-zero"
   fi
 
-  if [[ "$GOT_SKILLS" == "$DECL_SKILLS" && "$GOT_AGENTS" == "$DECL_AGENTS" && "$GOT_HOOKS" == "$DECL_HOOKS" ]]; then
-    pass "$fmt statsAfter matches manifest ($DECL_SKILLS/$DECL_AGENTS/$DECL_HOOKS)"
+  if [[ "$GOT_SKILLS" == "$TREE_SKILLS" && "$GOT_AGENTS" == "$TREE_AGENTS" && "$GOT_HOOKS" == "$TREE_HOOKS" ]]; then
+    pass "$fmt statsAfter matches the tree ($TREE_SKILLS/$TREE_AGENTS/$TREE_HOOKS)"
   else
-    fail "$fmt statsAfter $GOT_SKILLS/$GOT_AGENTS/$GOT_HOOKS != manifest $DECL_SKILLS/$DECL_AGENTS/$DECL_HOOKS"
+    fail "$fmt statsAfter $GOT_SKILLS/$GOT_AGENTS/$GOT_HOOKS != tree $TREE_SKILLS/$TREE_AGENTS/$TREE_HOOKS"
   fi
 done
 

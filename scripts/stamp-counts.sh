@@ -183,14 +183,14 @@ stamp_pyproject_description() {
 # plugins/ork/.claude-plugin/plugin.json, which bin/validate-counts.sh reads.
 # Retiring bin/update-counts.sh (#2606) removed the only stamper of this string,
 # leaving it to drift until the first count change (adding a skill) exposed it.
-ORK_DESCRIPTION_COUNTS="s/[0-9]+ skills, [0-9]+ agents(,? and |, )[0-9]+ hooks/${SKILLS} skills, ${AGENTS} agents\\1${HOOKS} hooks/g"
+ORK_DESCRIPTION_COUNTS="s/[0-9]+ skills, [0-9]+ agents(,? and |, )[0-9]+ hooks/${SKILLS} skills, ${AGENTS} agents\\1${HOOKS} hooks/g; s/[0-9]+ skills and [0-9]+ agents/${SKILLS} skills and ${AGENTS} agents/g"
 stamp_ork_manifest_description() {
   local file="$PROJECT_ROOT/manifests/ork.json"
   if [[ ! -f "$file" ]]; then return; fi
   local desc
   desc=$(jq -r '.description' "$file")
-  # "N skills, M agents, K hooks" or "N skills, M agents and K hooks" (the
-  # directory listing line); the separator before the hook count is kept as is.
+  # "N skills and M agents" (the directory listing line), or the older forms
+  # "N skills, M agents, K hooks" and "N skills, M agents and K hooks".
   local new
   new=$(printf '%s' "$desc" | sed -E "$ORK_DESCRIPTION_COUNTS")
   if [[ "$new" != "$desc" ]]; then
