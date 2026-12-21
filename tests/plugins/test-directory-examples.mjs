@@ -50,7 +50,9 @@ function unsafeMcpConfig(example) {
     return undefined; // Fall back to scanning the original lines.
   }
   if (!config?.mcpServers) return undefined;
-  const reference = /^\$\{[A-Za-z_]\w*(?::-[^{}]*)?\}$/;
+  // A default may be empty or made of placeholder words. Any other text could
+  // be a real key.
+  const reference = /^\$\{[A-Za-z_]\w*(?::-<?(?:(?:your|my|test|example|dummy|placeholder|changeme|default|api|access|key|token|secret|password|here)(?:[-_ ](?!>?\})|(?=>?\})))*>?)?\}$/i;
   for (const server of Object.values(config.mcpServers)) {
     const args = server?.args;
     if (Array.isArray(args)) {
@@ -128,7 +130,9 @@ for (const entry of [
   value => ({ env: { GH_PAT: value } }),
   value => ({ headers: { Authorization: "Bearer " + value } }),
 ]) {
-  for (const [value, unsafe] of [["literal", true], ["${K:-default}", false], ["${K:-default}extra", true]]) {
+  for (const [value, unsafe] of [["literal", true], ["${K:-default}", false], ["${K:-default}extra", true],
+    ["${K:-}", false], ["${K:-your-api-key}", false], ["${K:-<test token>}", false],
+    ["${K:-sk-live-invented}", true], ["${K:-test-4f9a8b7c}", true], ["${K:-keytoken}", true]]) {
     const example = JSON.stringify({ mcpServers: { demo: entry(value) } });
     test(example, () => assert.equal(unsafeMcpConfig(example), unsafe));
   }
