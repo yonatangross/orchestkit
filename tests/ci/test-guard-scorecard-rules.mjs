@@ -265,6 +265,13 @@ check("checkProblems: a shrunk case set fails, and a mutant kill drop fails only
 
 // ---------------------------------------------------------------- mutants still fit the guard source
 
+/** Rules in DENY_REGEX, by their label key, on one line or many. The type before `= [` and comments do not count. */
+function countDenyRules(source) {
+  const start = source.indexOf("= [", source.indexOf("const DENY_REGEX"));
+  const block = source.slice(start, source.indexOf("];", start)).replace(/^\s*\/\/.*$/gm, "");
+  return [...block.matchAll(/\blabel\s*:/g)].length;
+}
+
 // The mutants run only after a merge. A guard refactor that moves an edited line must fail here, on the PR.
 check("every mutant edit occurs exactly once in the guard source, and no guard lost a mutant", () => {
   const hooks = join(ROOT, "src/hooks");
@@ -279,10 +286,16 @@ check("every mutant edit occurs exactly once in the guard source, and no guard l
     assert.ok(counted >= card.guards[guard].mutants.n, `${guard}: ${counted} counted mutants, the committed card has ${card.guards[guard].mutants.n}`);
   }
   const source = readFileSync(join(hooks, lists.egress[0].file), "utf8");
-  const start = source.indexOf("const DENY_REGEX");
-  const labels = source.slice(start, source.indexOf("];", start)).match(/^\s+label: /gm).length;
   const rules = lists.egress.filter((m) => m.what.startsWith("deny rule ")).length;
-  assert.equal(rules, labels, "every deny rule of the egress guard has a mutant");
+  assert.equal(rules, countDenyRules(source), "every deny rule of the egress guard has a mutant");
+});
+
+check("countDenyRules counts a rule however it is laid out", () => {
+  const rules = (body) => `const DENY_REGEX: { re: RegExp; label: string }[] = [\n${body}\n];\n`;
+  const multi = "  {\n    re: /a/,\n    label: 'one',\n  },";
+  assert.equal(countDenyRules(rules(multi)), 1);
+  assert.equal(countDenyRules(rules(`${multi}\n  { re: new RegExp('example'), label: 'extra' },`)), 2);
+  assert.equal(countDenyRules(rules(`${multi}\n  // label: 'only a comment'`)), 1);
 });
 
 console.log(failed === 0 ? "\nAll guard scorecard rule checks passed" : `\n${failed} guard scorecard rule check(s) FAILED`);
