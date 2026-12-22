@@ -228,7 +228,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "brainstorm",
     "description": "Brainstorms 10+ ideas with parallel agents and scores the trade-offs. Use when brainstorming or comparing alternatives. Not for building or fixing (use implement or fix-issue) or scoring a design (use assess).",
     "version": "4.10.0",
-    "sha256": "248f2df6f6bbf0dab7d3440ad15b3bc91217c437abe32dd2ec080a48447eadf8",
+    "sha256": "03b17e66a7b86e9a05193af29bd75d8ccb2017c6e3a24bccbbc9eda851702108",
     "author": "OrchestKit",
     "tags": [
       "planning",
