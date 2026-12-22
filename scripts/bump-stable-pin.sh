@@ -158,6 +158,7 @@ for file in .claude-plugin/plugin.json hooks/hooks.json hooks/bin/run-hook.mjs h
         exit 1
     fi
 done
+node "$SCRIPT_DIR/ci/check-guard-tag.mjs" "$tag" || exit 1
 guard_manifest=$(git show "$tag:plugins/ork-guards/.claude-plugin/plugin.json")
 if ! jq -e --arg v "$VERSION" '.name == "ork-guards" and .version == $v and (.description | type == "string")' <<< "$guard_manifest" >/dev/null; then
     echo "bump-stable-pin: ork-guards manifest does not match v$VERSION." >&2

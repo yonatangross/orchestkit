@@ -78,6 +78,9 @@ def run(fixture: dict, version: str, omit: str = "") -> tuple[int, dict, str]:
             timeout=60,
         )
         ran += 1
+        if proc.returncode:
+            expect(mkt.read_text(encoding="utf-8") == json.dumps(fixture, indent=2) + "\n",
+                   "a refused pin modified marketplace bytes")
         out = json.loads(mkt.read_text(encoding="utf-8"))
         return proc.returncode, out, (proc.stdout + proc.stderr).strip()
     finally:
@@ -134,10 +137,16 @@ def case_first_listing() -> None:
     fixture = copy.deepcopy(BASE)
     fixture["plugins"] = [p for p in fixture["plugins"] if p["name"] != "ork-guards"]
     fixture["description"] = "Previous release"
-    for missing in (".claude-plugin/plugin.json", "hooks/dist/skill.mjs"):
+    for missing in (".claude-plugin/plugin.json", "hooks/dist/skill.mjs",
+                    "hooks/bin/normalize-input.mjs", "hooks/bin/cc-output-keys.generated.mjs",
+                    "hooks/bin/project-dir.mjs", "hooks/bin/bundle-map.mjs",
+                    "hooks/bin/output-guard.mjs", "hooks/bin/analytics-rotate.mjs"):
         rc, out, log = run(fixture, "13.0.0", missing)
         expect(rc == 1 and missing in log, f"incomplete tag: {log}")
         expect(out == fixture, "incomplete tag: the stable listing changed")
+    rc, out, log = run(fixture, "13.0.0", "bad-handler")
+    expect(rc == 1 and "pretool/absent" in log, f"unregistered handler: {log}")
+    expect(out == fixture, "bad handler: the stable listing changed")
     rc, out, log = run(fixture, "13.0.0")
     got = by_name(out)
     expect(rc == 0, f"first listing failed: {log}")
@@ -177,7 +186,7 @@ def main() -> int:
     case_first_listing()
     case_other_pinned()
     case_prerelease()
-    expect(ran == 8, f"harness: ran the script {ran} times, want 8")
+    expect(ran == 15, f"harness: ran the script {ran} times, want 15")
     if failures:
         print(f"FAIL test-bump-stable-pin: {len(failures)} problem(s)")
         for f in failures:

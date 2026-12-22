@@ -6,14 +6,20 @@ version=${2:?version}
 omit=${3:-}
 git init --bare -q "$repo"
 export GIT_DIR="$repo" GIT_INDEX_FILE="$repo/index"
-for file in .claude-plugin/plugin.json hooks/hooks.json hooks/bin/run-hook.mjs hooks/review-scripts.json \
-            hooks/dist/pretool.mjs hooks/dist/posttool.mjs hooks/dist/skill.mjs; do
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/plugins/ork-guards"
+# Use actual package bytes, including the runner's transitive imports.
+# Only the version is synthetic. The caller can remove or alter one file.
+cd "$root"
+for file in .claude-plugin/plugin.json hooks/hooks.json hooks/bin/*.mjs hooks/review-scripts.json hooks/dist/*.mjs; do
     [[ "$file" == "$omit" ]] && continue
-    data='fixture'
+    [[ -s "$file" ]] || { echo "Build ork-guards before testing the pin: $file missing" >&2; exit 1; }
     if [[ "$file" == .claude-plugin/plugin.json ]]; then
-        data=$(jq -nc --arg version "$version" '{name:"ork-guards",version:$version,description:"Optional checks."}')
+        oid=$(jq --arg version "$version" '.version = $version' "$file" | git hash-object -w --stdin)
+    elif [[ "$omit" == bad-handler && "$file" == hooks/hooks.json ]]; then
+        oid=$(jq '.hooks.PreToolUse[0].hooks[0].args[1] = "pretool/absent"' "$file" | git hash-object -w --stdin)
+    else
+        oid=$(git hash-object -w -- "$file")
     fi
-    oid=$(printf '%s' "$data" | git hash-object -w --stdin)
     git update-index --add --cacheinfo "100644,$oid,plugins/ork-guards/$file"
 done
 git update-ref "refs/tags/v$version" "$(git write-tree)"
