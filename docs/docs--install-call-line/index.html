@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>A way to talk to us from the install page</title>
+<meta name="description" content="The install page gets one line for people who want this in their company.">
+<style>
+:root{font:17px/1.55 system-ui,sans-serif;color:#172b32;background:#f8faf8}
+main{max-width:700px;margin:auto;padding:5vw 4vw}h1{font-size:clamp(1.8rem,5vw,2.6rem);line-height:1.1;letter-spacing:-.03em}
+button{font:inherit;padding:.5rem .8rem;margin:0 .4rem .5rem 0;border:1px solid #06694e;background:#fff;color:#172b32;border-radius:.3rem;cursor:pointer}
+button[aria-pressed=true]{background:#06694e;color:#fff}
+#out{border:1px solid #b9cdc5;border-left:4px solid #06694e;background:#fff;padding:1rem;border-radius:.3rem;min-height:3.5rem}
+#out a{color:#06694e}#out h2{font-size:1.15rem;margin:.4rem 0}
+</style>
+<main>
+<h1>A way to talk to us from the install page</h1>
+<p>Some readers install OrchestKit for themselves. Others want it in their company, and until now the install page gave them nothing to click. Switch between before and after.</p>
+<div><button id="before">Before</button><button id="after">After</button></div>
+<div id="out">
+<h2>After you install</h2>
+<p>Then run <code>/ork:setup</code>.</p>
+<p id="line">Want this in your company? <a href="https://yonyon.ai/book?utm_source=orchestkit&amp;utm_medium=docs&amp;utm_campaign=builders&amp;utm_content=install">Book a free 15-minute call</a>.</p>
+<h2>Prerelease channel (Claude Code)</h2>
+</div>
+</main>
+<script>
+const line = document.getElementById("line");
+const buttons = { before: document.getElementById("before"), after: document.getElementById("after") };
+function show(state) {
+  line.hidden = state === "before";
+  for (const [name, button] of Object.entries(buttons)) button.setAttribute("aria-pressed", name === state);
+}
+buttons.before.onclick = () => show("before");
+buttons.after.onclick = () => show("after");
+show("after");
+</script>
+</html>
