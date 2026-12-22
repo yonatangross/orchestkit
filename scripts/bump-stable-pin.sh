@@ -150,6 +150,10 @@ fi
 # The release job checks out main with full history. Publish only a tagged
 # package that carries its runner and all three release bundles.
 tag="refs/tags/v$VERSION"
+if ! git merge-base --is-ancestor "$tag" refs/remotes/origin/main 2>/dev/null; then
+    echo "bump-stable-pin: v$VERSION is missing or not on origin/main. Refusing to publish it." >&2
+    exit 1
+fi
 for file in .claude-plugin/plugin.json hooks/hooks.json hooks/bin/run-hook.mjs hooks/review-scripts.json \
             hooks/dist/pretool.mjs hooks/dist/posttool.mjs hooks/dist/skill.mjs; do
     object="$tag:plugins/ork-guards/$file"

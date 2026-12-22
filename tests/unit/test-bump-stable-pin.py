@@ -144,6 +144,14 @@ def case_first_listing() -> None:
         rc, out, log = run(fixture, "13.0.0", missing)
         expect(rc == 1 and missing in log, f"incomplete tag: {log}")
         expect(out == fixture, "incomplete tag: the stable listing changed")
+    for change, reason in (("off-main", "not on origin/main"), ("other-build", "different builds"),
+                           ("no-build-id", "different builds"), ("no-export", "does not export scopedReview"),
+                           ("fewer-hooks", "hooks.json differs"), ("other-ork", "ork is not version 13.0.0"),
+                           ("changed-script", "does not match plugins/ork"),
+                           ("added-script", "does not match plugins/ork"), ("bad-pins", "NOT JSON")):
+        rc, out, log = run(fixture, "13.0.0", change)
+        expect(rc == 1 and reason in log, f"{change}: exit {rc}, {log}")
+        expect(out == fixture, f"{change}: the stable listing changed")
     rc, out, log = run(fixture, "13.0.0", "bad-handler")
     expect(rc == 1 and "pretool/absent" in log, f"unregistered handler: {log}")
     expect(out == fixture, "bad handler: the stable listing changed")
@@ -186,7 +194,7 @@ def main() -> int:
     case_first_listing()
     case_other_pinned()
     case_prerelease()
-    expect(ran == 15, f"harness: ran the script {ran} times, want 15")
+    expect(ran == 24, f"harness: ran the script {ran} times, want 24")
     if failures:
         print(f"FAIL test-bump-stable-pin: {len(failures)} problem(s)")
         for f in failures:
