@@ -20,11 +20,11 @@ export function egressMutants(hooksDir) {
   const blockStart = orig.indexOf('const DENY_REGEX');
   const blockEnd = orig.indexOf('];', blockStart);
   const block = blockStart >= 0 && blockEnd > blockStart ? orig.slice(blockStart, blockEnd) : '';
-  const rules = [...block.matchAll(/^(\s+re: )(\/.*\/[a-z]*)(,)$/gm)];
+  // A rule is a regex literal, or an object with a test function when a plain regex is too slow.
+  const rules = [...block.matchAll(/^(\s+re: )(\/.*\/[a-z]*|\{ test: \w+ \})(,)$/gm)];
   const out = [];
   rules.forEach((m, i) => {
     const label = (block.slice(m.index + m[0].length).match(/label: '([^']*)'/) || [, ''])[1].slice(0, 40);
-    const find = m[2];
     out.push({
       id: `E${String(i + 1).padStart(2, '0')}`,
       what: `deny rule ${i + 1} off (${label})`,
@@ -40,7 +40,7 @@ export function egressMutants(hooksDir) {
     { id: id(1), what: 'deny loop skipped', file: EGRESS_SRC, find: 'for (const { re, label } of DENY_REGEX) {', replace: 'for (const { re, label } of [] as typeof DENY_REGEX) {' },
     { id: id(2), what: 'regex deny returns allow', file: EGRESS_SRC, find: 'return outputDeny(\n        `Blocked remote-code-execution pattern: ${label}', replace: 'return outputSilentSuccess(\n        `Blocked remote-code-execution pattern: ${label}' },
     { id: id(3), what: 'pipe scan deny returns allow', file: EGRESS_SRC, find: 'return outputDeny(\n      `Blocked remote-code-execution pattern: ${label}', replace: 'return outputSilentSuccess(\n      `Blocked remote-code-execution pattern: ${label}' },
-    { id: id(4), what: 'pipe scan off', file: EGRESS_SRC, find: 'if (scanFetcherInterpreterPipes(raw, baseCandidates)) {', replace: 'if (false && scanFetcherInterpreterPipes(raw, baseCandidates)) {' },
+    { id: id(4), what: 'pipe scan off', file: EGRESS_SRC, find: 'if (scanFetcherInterpreterPipes(raw, () => baseCandidates)) {', replace: 'if (false && scanFetcherInterpreterPipes(raw, () => baseCandidates)) {' },
     { id: id(5), what: 'scan view empty', file: EGRESS_SRC, find: 'const denyScan = normalizeSingle(egressDenyScanView(heredocBlanked));', replace: "const denyScan = '';" },
     { id: id(6), what: 'reason prefix changed', file: EGRESS_SRC, find: "Blocked remote-code-execution pattern: ${label}\\n\\n` +\n          'Fetching", replace: "Fetch-and-run pattern: ${label}\\n\\n` +\n          'Fetching" },
   );
