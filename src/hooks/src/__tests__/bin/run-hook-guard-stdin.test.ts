@@ -329,11 +329,13 @@ describe.each(['pipe', 'file'] as const)('guard input from a %s', mode => {
   it('blocks a read error', async () => {
     expect((await run(guard, allowed, mode === 'pipe' ? 'pipe-error' : 'file-error')).out).toEqual(block(guard, 'could not read'));
   }, 12000);
-  it('keeps the size limit for Bash and the large Write exception', async () => {
+  it('blocks a large Bash call and says that a large Write or Edit was not checked', async () => {
     const body = 'x'.repeat(700 * 1024);
     expect((await run(guard, bash(body), mode)).out).toEqual(block(guard, 'over the size limit'));
-    const write = JSON.stringify({ tool_name: 'Write', tool_input: { content: body } });
-    expect((await run(guard, write, mode)).out).toEqual(silent);
+    for (const [tool_name, field] of [['Write', 'content'], ['Edit', 'new_string']]) {
+      const call = JSON.stringify({ tool_name, tool_input: { [field]: body } });
+      expect((await run(guard, call, mode)).out).toEqual({ systemMessage: '[ork-guards] Guard did not run. This call was not checked.' });
+    }
   });
   it('masks a result whatever a retired override file says', async () => {
     mkdirSync(join(home, '.claude'));

@@ -786,7 +786,7 @@ function refuseOversized() {
     // The tool guards cannot judge a Bash call they could not read in full, and padding is
     // the obvious way to push one past the cap. Block it. A payload with no readable
     // tool_name in the first 512 KB is blocked too. Only a payload that names a tool other
-    // than Bash (a Write or Edit with a large body) keeps the old pass-through. The first
+    // than Bash (a Write or Edit with a large body) passes, with a notice. The first
     // "tool_name" key is read from what arrived; a quoted copy inside a string is
     // backslash-escaped and does not match.
     // Assumes tool_name comes before the large field, as Claude Code writes it; a payload
@@ -799,9 +799,8 @@ function refuseOversized() {
       const parsedInput = input.trim() ? JSON.parse(input) : {};
       runHook(normalizeInput(parsedInput));
     } catch {
-      // Keep the size policy above without dispatching a guard on a stand-in.
-      if (securityHook) silentExit();
-      if (resultCheck) unavailable('The input is over the 512 KiB size limit.');
+      // Never dispatch a check on a stand-in. Say that the call or the output was not checked.
+      if (securityHook || resultCheck) unavailable('The input is over the 512 KiB size limit.');
       process.stderr.write(`[orchestkit] WARNING: truncated JSON could not be parsed for hook "${hookName}" - running with empty input\n`);
       runHook(normalizeInput({}));
     }
