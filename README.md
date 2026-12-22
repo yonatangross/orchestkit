@@ -220,11 +220,11 @@ Skills install as files on your disk, but **don't hand-edit the installed copy**
 
 From 13.0.0, the separate plugin registers <!--ork:hooks-->8<!--/ork--> hooks. Choose the checks when enabling it or in `/config`. Each guard starts on. Both MCP options start off. A command embedded in a skill is refused if it needs approval.
 
-A trusted project's `enabledPlugins` can disable the entire plugin. Project `env` settings such as `PATH` and `NODE_OPTIONS` can prevent Node from starting. Unattended `claude -p` runs load them without a trust prompt. Enable the plugin at user scope and use `--setting-sources user` to exclude project and local settings. Managed policy still applies.
+A trusted project's `enabledPlugins` can disable the entire plugin. Its `disableAllHooks` can turn off all hooks. Its `env` settings such as `PATH` and `NODE_OPTIONS` can prevent Node from starting. Its own npm or Bun configuration can change what the install checks see. Unattended `claude -p` runs load them without a trust prompt. Enable the plugin at user scope and use `--setting-sources user` to exclude project and local settings. Managed policy still applies. The guards catch common mistakes. They are no sandbox.
 
 A disabled check still starts its process. The MCP result hook starts for every MCP call and exits early when redaction is off. A prompt starts one process for review scope. [See process counts by event](docs/migrating-to-13.md).
 
-During a review, the gate checks Bash, Write, Edit and every MCP tool on a server whose name contains GitHub, regardless of case. It does not cover other servers, agent launches, child sessions or gh invoked through other tools. A guard that denies a call still stops it, including a command it cannot parse. These checks do not replace a sandbox.
+During a review, the gate checks Bash, Write, Edit, NotebookEdit, PowerShell, Monitor, RemoteTrigger and every MCP tool on a server whose name contains GitHub, regardless of case. It does not cover other MCP servers, WebFetch, WebSearch, workflows, agent launches, child sessions or gh invoked through other tools. A guard that denies a call still stops it, including a command it cannot parse.
 
 | Hook | When it runs | What it does |
 |---|---|---|
@@ -233,9 +233,9 @@ During a review, the gate checks Bash, Write, Edit and every MCP tool on a serve
 | Network guard | before Bash | denies fetched code piped into a shell, a reverse shell, and executing fetched content; does not block or ask about uploads, file copies to other hosts, or a script downloaded and then run (`curl -o x.sh URL && sh x.sh`) (use the [sandbox network and file settings](src/skills/setup/references/configure/references/operator-scope-settings.md)) |
 | Clean-install guard | before Bash | denies `npm ci` where `node_modules` is a symlink to a shared tree (it would empty it) |
 | Bun install guard | before Bash | stops bun install through linked dependency trees |
-| Headless deferral | before Bash, only in headless runs | holds force pushes, publishes and deploys for a person to approve |
+| Headless deferral | before Bash, only in headless runs | holds a fixed list of force push, publish and deploy commands for a person to approve; other spellings can pass |
 | Elicitation guard | on an MCP elicitation | declines forms that ask for a secret |
-| Review post gate | during review | checks Bash, Write, Edit and all GitHub MCP tools in the parent session. Other servers, agents and other tools are outside its scope |
+| Review post gate | during review | checks Bash, Write, Edit, NotebookEdit, PowerShell, Monitor, RemoteTrigger and all GitHub MCP tools in the parent session. Other servers, agents and other tools are outside its scope |
 | Secret masker | after Read, Bash, Grep, Glob | replaces known key formats with `[REDACTED:...]` before the model reads them |
 | MCP redactor | after an MCP tool call | replaces emails and phone numbers with `[REDACTED]` and truncates results between 2K and 50K characters; exempt a tool with `ORK_MCP_REDACT_EXEMPT_TOOLS` |
 

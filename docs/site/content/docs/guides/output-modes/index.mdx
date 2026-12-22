@@ -67,6 +67,8 @@ The following variables apply to the optional `ork-guards` plugin. Choose secret
 | `ORK_MCP_REDACT_EXEMPT_TOOLS` | unset | comma-separated MCP tool names whose output keeps emails and phone numbers | `posttool/mcp-output-transform` |
 | `ORCHESTKIT_LOG_LEVEL` | `info` | how much the hooks write to their log file | `lib/env` |
 
+The first three count only when the `env` block of your user settings holds the same value. A project or a shell export alone has no effect.
+
 Upgrading: the display variables of earlier releases (notifications, context warnings,
 nudges and the picker fallback) went with their hooks and have no effect, so you can
 delete them from your shell.

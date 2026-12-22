@@ -1475,7 +1475,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "review-pr",
     "description": "Call this first when the user asks for a review of a PR, branch or diff before merging ('review this branch'). It gives approve or request changes with findings. Not for design scores (use assess).",
     "version": "1.9.0",
-    "sha256": "c1fffd02cf4bcf08baf732af1e35e7e522935eebf78aa797dc57f0c9f727655c",
+    "sha256": "3a6dd92dc9f61ff7bc58a591df50bfe77bcb541cacabd47e205135cde9acfea2",
     "author": "OrchestKit",
     "tags": [
       "code-review",

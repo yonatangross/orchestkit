@@ -57,7 +57,7 @@
     "headless_defer": {
       "type": "boolean",
       "title": "Pause unattended releases",
-      "description": "Pauses unattended pushes, deployments and releases for human approval.",
+      "description": "Pauses a fixed list of force push, publish and deploy commands in unattended runs for human approval. Other spellings can pass.",
       "default": true
     },
     "skill_shell_guard": {
@@ -81,7 +81,7 @@
     "review_post_gate": {
       "type": "boolean",
       "title": "Review posting",
-      "description": "Restricts Bash, Write, Edit and all MCP tools on servers named with GitHub during a review, excluding other servers, agent launches, child sessions and gh run through other tools.",
+      "description": "Restricts Bash, Write, Edit, NotebookEdit, PowerShell, Monitor, RemoteTrigger and all MCP tools on servers named with GitHub during a review, excluding other servers, web tools, workflows, agent launches, child sessions and gh run through other tools.",
       "default": true
     },
     "mcp_output_redaction": {

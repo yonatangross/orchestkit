@@ -3,6 +3,6 @@ title: "Hook Architecture"
 description: "How an OrchestKit hook call reaches its handler."
 ---
 
-`hooks.json` lists each hook once. `bin/run-hook.mjs` loads the one bundle that holds it, reads the call from stdin and prints the verdict. There are three bundles: pretool (the guards), posttool (redaction) and skill (the review-pr skill's gate, which runs only while that skill is active).
+`hooks.json` lists each hook once. `bin/run-hook.mjs` loads the bundle that holds it, reads the call from stdin and prints the verdict. There are three bundles: pretool (the guards), posttool (redaction) and skill (the gate and the session marker of review-pr). A Bash, Write or Edit call loads the skill bundle as well, to check whether a review is active.
 
-A denial is a structured response. A broken runner or missing bundle warns and exits with code 1. Claude Code continues under its own permission rules. Only the separate `ork-guards` plugin registers these hooks.
+A denial is a structured response. When the runner starts but a bundle is missing or broken, it prints a notice that the call or the output was not checked and exits with code 0. When Node or the runner itself cannot start, or the hook times out, you may see no notice. In both cases Claude Code continues under its own permission rules. Only the separate `ork-guards` plugin registers these hooks.

@@ -10,7 +10,7 @@ for installation, switches, failure behavior and processes per call.
 | PreToolUse | Bash, Write, Edit | Secrets and destructive changes. Bash also checks downloaded code, npm and Bun symlinks and unattended releases. The review gate checks all three tools. |
 | PreToolUse | Skill | Mark an ork review in this session. |
 | UserPromptSubmit | Typed review command | Start or release the session marker. |
-| PreToolUse | All GitHub MCP calls | Apply the posting gate during a review. |
+| PreToolUse | NotebookEdit, PowerShell, Monitor, RemoteTrigger, all GitHub MCP calls | Apply the posting gate during a review. |
 | PreSkillShellCommand | All | Apply enabled checks to Bash. |
 | Elicitation | All | Decline secret requests. |
 | PostToolUse | Read, Bash, Grep, Glob | Mask credentials. |
@@ -42,7 +42,9 @@ In separate fresh sessions invoke `/skill-probe` with the fixture printing `{}`,
 
 A guard turns off only when Claude Code passes `false` and your user settings save that choice for `ork-guards@orchestkit`. Each MCP option requires `true` in both places. A project environment variable alone cannot grant permission to store a credential. If the runner cannot verify a requested change, it writes one line to stderr and uses the default. This includes local plugin directories outside the marketplace cache.
 
-A trusted project's `enabledPlugins` can disable the entire plugin. Project `env` settings such as `PATH` and `NODE_OPTIONS` can prevent Node from starting. Unattended `claude -p` runs load them without a trust prompt. Enable the plugin at user scope and use `--setting-sources user` to exclude project and local settings. Managed policy still applies.
+`ORK_MCP_REDACT_EXEMPT_TOOLS`, `ORCHESTKIT_MCP_TRUNCATION_THRESHOLD` and `ORK_HEADROOM_REVERSIBLE` count only when the `env` block of your user settings holds the same value. A project or a shell export alone has no effect.
+
+A trusted project's `enabledPlugins` can disable the entire plugin. Its `disableAllHooks` can turn off all hooks. Its `env` settings such as `PATH` and `NODE_OPTIONS` can prevent Node from starting. Its own npm or Bun configuration can change what the install checks see. Unattended `claude -p` runs load them without a trust prompt. Enable the plugin at user scope and use `--setting-sources user` to exclude project and local settings. Managed policy still applies. The guards catch common mistakes. They are no sandbox.
 
 The security hooks defend against tool input, model output and fetched content. They do not defend against a repository that controls its own Claude settings. A project `.claude/settings.json` can set `env` (including `NODE_OPTIONS` and `PATH`, which the hook process inherits, so code can run before the runner starts) and can define its own project hooks. A plugin cannot close that. A project `.mcp.json` can also start MCP servers in a default `-p` run.
 
@@ -79,7 +81,7 @@ Gaps that are known and not closed. Each is a limit of what the hooks read, not 
   - an option after the arguments that the default patterns expect first: `git push origin main --force`, and a plus refspec such as `git push origin +main`;
   - a script file the command did not write itself (`bash deploy.sh`), a function or alias, and a program name that is a variable outside a nested command (`$GIT push --force`): the text that runs is not read.
 - The elicitation guard reads top-level properties only and misses `github_pat`, `pat`, `otp` and `pin` field names.
-- A Write or Edit with a body over 512 KiB passes the tool guards with no verdict, because the runner reads only the first 512 KiB. An oversized Bash call is blocked. An MCP result may pass unredacted when the hook input crosses 512 KiB. The limit is measured on the encoded hook input (JSON escaping and the other fields count), so a smaller result can cross it. The runner then stops reading, keeps the whole chunk that crossed the limit and tries to parse what it read: if that is the complete call, `posttool/mcp-output-transform` still sees the result; if it is cut short, the hook runs with empty input and the result passes as it came. The privacy page says the same.
+- A Write or Edit with a body over 512 KiB passes the tool guards with no verdict, because the runner reads only the first 512 KiB. An oversized Bash call is blocked. An MCP result may pass unredacted when the hook input crosses 512 KiB. The limit is measured on the encoded hook input (JSON escaping and the other fields count), so a smaller result can cross it. The runner then stops reading, keeps the whole chunk that crossed the limit and tries to parse what it read: if that is the complete call, `posttool/mcp-output-transform` still sees the result; if it is cut short, the result passes as it came, with a notice that it was not checked. The privacy page says the same.
 - `posttool/mcp-output-transform` takes one of several paths for each result, and redaction and masking differ between them; see "MCP result paths" below.
 - `secret-handler` masks only the output that a `PostToolUse` call receives (matcher `Read|Bash|Grep|Glob`). When Claude Code moves a running Bash command to the background, that call gets little or no output, so the hook masks nothing at that point. The output stays in the task's output file, and a later `Read`, `Bash`, `Grep` or `Glob` call that returns it is masked like any other result; the background task's report to Claude is not filtered by this hook. Measured once on Claude Code 2.1.353 (`claude -p`, an explicit `run_in_background` Bash call printing a fake key): the task notification carried only the task id, the output file path, a status and a summary line, and the model read the output file with `Read`, which this hook masked; a foreground control matched. Commands that Claude Code moves to the background on its own were not measured. A command can move to the background on every supported version: a message to a running background agent (2.1.317), the "Send now" button, and a slow commit or push when a subagent reports back (fixed in 2.1.348). 2.1.349 makes it happen to any command with a long `sleep` (at its timeout or when you send a message), and 2.1.352 to a command over a minute old when a subagent has a message (Bedrock, Vertex, Foundry or telemetry off; not in print mode or on self-hosted runners). `run_in_background` Bash behaves the same. `CLAUDE_CODE_DISABLE_BACKGROUND_TASKS=1` keeps every command in the foreground, and turns off all background tasks. For the `secrets-veil` mod see its README.
 - Headless detection reads `CLAUDE_CODE_ENTRYPOINT`, which is not in the public hook docs: a plain `claude -p` run sets `sdk-cli` (measured on 2.1.339 and again on 2.1.347 with a local Messages API stub) and an interactive session sets `cli`. `sdk-ts` and `sdk-py` are matched because the binary lists them with `sdk-cli`; they were not run. `CLAUDE_HEADLESS` and `CLAUDE_NONINTERACTIVE` still count when set.
@@ -90,24 +92,24 @@ Gaps that are known and not closed. Each is a limit of what the hooks read, not 
 
 This table covers `src/hooks/src/posttool/mcp-output-transform.ts` only: each branch that decides whether the transform cuts, masks or passes an MCP result, in the order they run. It was checked against every `return`, `if` and `catch` in `mcpOutputTransform`, `truncateOutput` and `stringifyOutput`. Code lines are in that file; tests are in `src/hooks/src/__tests__/posttool/mcp-output-transform.test.ts`. Line numbers are as of this section's last edit.
 
-Before the transform runs, the runner decides (`src/hooks/bin/run-hook.mjs`): with `mcp_output_redaction` off (the default) it exits before reading stdin; with a bundle that lacks `supportsMcpKeepSecretResults` and `mcp_keep_secret_results` off it replaces the result with the `[ork] MCP output withheld` notice; and a missing bundle or handler, an empty-input timeout, a read error or a disabled hook return the result unchanged. Input over 512 KiB is described in the limits above.
+Before the transform runs, the runner decides (`src/hooks/bin/run-hook.mjs`): with `mcp_output_redaction` off (the default) it exits before reading stdin; with a bundle that lacks `supportsMcpKeepSecretResults` and `mcp_keep_secret_results` off it replaces the result with the `[ork] MCP output withheld` notice; and a missing bundle or handler, input that does not complete in 2.75 seconds or a read error leave the result unchanged, with a notice that it was not checked. Input over 512 KiB is described in the limits above.
 
 Terms: PII redaction replaces emails and phone numbers. The split mask joins two adjacent text blocks and masks a `SECRET_PATTERNS` match that crosses the boundary within 512 characters on each side; it is computed in row 2, before any size check, and only for an array. Credential masking (`scrubSecrets`) masks every match of the shared list in `src/hooks/src/lib/secret-patterns.ts`, `CREDENTIAL_PARAM_RE` and the key and value pair mask (a flat object whose `key` or `name` field names a credential; nested braces are not read); rows 5 to 8 use it.
 
 | # | Path | When | What reaches Claude | Code | Test |
 |---|------|------|---------------------|------|------|
-| 1 | Not handled | tool name not `mcp__*`; output missing, empty, or an object `JSON.stringify` throws on | the result as it came | :533, :534, :546, :547, :479, :497, :498 | :77, :89, :95 |
-| 2 | Read the output | always | a string as it is; an object as its JSON; an array as its text blocks joined with a newline after the split mask, or its JSON when it has no text block (a throw there goes to the runner) | :478, :482 to :491, :496, :445 | :954, :972, :926, :939, :961 |
-| 3 | PII redaction | tool not exempt | emails and phones replaced, at any size | :560, :300 | :147, :1041 |
-| 4 | Exempt tool | exact name in `ORK_MCP_REDACT_EXEMPT_TOOLS` | no PII redaction; a result kept whole (rows 5 and 6) passes as it came; rows 7 to 12 unchanged | :559, :560, :568, :591 | :1113, :1123, :1178, :796 |
-| 5 | Kept large | a positive `_meta["anthropic/maxResultSizeChars"]` at any size, or output over 50,000 characters | kept in full, not cut, with credential masking and the split mask from row 2 | :555, :576, :578, :591 | :1025, :1041, :1052, :1064, :1085, :754, :763, :780 |
-| 6 | Short | 2,000 characters or fewer (`ORCHESTKIT_MCP_TRUNCATION_THRESHOLD`, read at load) | kept in full, not cut, masked as in row 5 | :350, :351, :587, :591 | :262, :653, :749, :771, :791 |
-| 7 | Credential, not kept | cut size, credential detected (`looksSecretBearing`), `mcp_keep_secret_results` off | the whole result masked, then head (1,200) and tail (600) with a "masked and not stored" notice; nothing written | :372, :379, :381 | :59, :902 |
-| 8 | Credential, kept | same, option on | full original in a 0600 session file, masked head and tail with its path. If the write throws (:395), the same masked, cut result as row 7 | :372, :389, :395, :398 | :447, :506, :546, :632 |
-| 9 | Reversible | cut size, no credential, `ORK_HEADROOM_REVERSIBLE=1` | head and tail with a `Read` pointer to the stashed redacted text. If `stashOriginal` throws (:416), row 10 runs; no credential is on this row | :411, :415, :416 | :322, :352 |
-| 10 | Lossy cut | cut size, none of rows 7 to 9 returned | head and tail with a "truncated" notice | :421, :423 | :269, :290 |
-| 11 | No change | not cut, no PII hit and nothing masked | the result as it came | :594, :595 | :101, :805 |
-| 12 | Replace | cut, a PII hit, or a mask on a result kept whole | the transformed text as `updatedToolOutput` | :619 | :995 |
+| 1 | Not handled | tool name not `mcp__*`; output missing, empty, or an object `JSON.stringify` throws on | the result as it came | :521, :522, :534, :535, :467, :485, :486 | :77, :89, :95 |
+| 2 | Read the output | always | a string as it is; an object as its JSON; an array as its text blocks joined with a newline after the split mask, or its JSON when it has no text block (a throw there goes to the runner) | :466, :470 to :479, :484, :433 | :954, :972, :926, :939, :961 |
+| 3 | PII redaction | tool not exempt | emails and phones replaced, at any size | :548, :288 | :147, :1041 |
+| 4 | Exempt tool | exact name in `ORK_MCP_REDACT_EXEMPT_TOOLS` | no PII redaction; a result kept whole (rows 5 and 6) passes as it came; rows 7 to 12 unchanged | :547, :548, :556, :579 | :1113, :1123, :1178, :796 |
+| 5 | Kept large | a positive `_meta["anthropic/maxResultSizeChars"]` at any size, or output over 50,000 characters | kept in full, not cut, with credential masking and the split mask from row 2 | :543, :564, :566, :579 | :1025, :1041, :1052, :1064, :1085, :754, :763, :780 |
+| 6 | Short | 2,000 characters or fewer (`ORCHESTKIT_MCP_TRUNCATION_THRESHOLD`, read at load) | kept in full, not cut, masked as in row 5 | :338, :339, :575, :579 | :262, :653, :749, :771, :791 |
+| 7 | Credential, not kept | cut size, credential detected (`looksSecretBearing`), `mcp_keep_secret_results` off | the whole result masked, then head (1,200) and tail (600) with a "masked and not stored" notice; nothing written | :360, :367, :369 | :59, :902 |
+| 8 | Credential, kept | same, option on | full original in a 0600 session file, masked head and tail with its path. If the write throws (:383), the same masked, cut result as row 7 | :360, :377, :383, :386 | :447, :506, :546, :632 |
+| 9 | Reversible | cut size, no credential, `ORK_HEADROOM_REVERSIBLE=1` | head and tail with a `Read` pointer to the stashed redacted text. If `stashOriginal` throws (:404), row 10 runs; no credential is on this row | :399, :403, :404 | :322, :352 |
+| 10 | Lossy cut | cut size, none of rows 7 to 9 returned | head and tail with a "truncated" notice | :409, :411 | :269, :290 |
+| 11 | No change | not cut, no PII hit and nothing masked | the result as it came | :582, :583 | :101, :805 |
+| 12 | Replace | cut, a PII hit, or a mask on a result kept whole | the transformed text as `updatedToolOutput` | :607 | :995 |
 
 ## Node version
 
@@ -143,7 +145,9 @@ Build and test `plugins/ork-guards/hooks` on feature branches. The release job c
 
 ## Registry changelog
 
-13.0 moves checks into ork-guards. Session notes are manual. During a review, the gate checks Bash, Write, Edit and every MCP tool on a server whose name contains GitHub, regardless of case. It does not cover other servers, agent launches, child sessions or gh invoked through other tools.
+(count unchanged, 13.0 review round 2) The posting gate entry also matches NotebookEdit, PowerShell, Monitor and RemoteTrigger. The result checks and the review marker wait for the complete input and give a notice when they did not run. Three MCP settings need the same value in the user settings.
+
+13.0 moves checks into ork-guards. Session notes are manual. During a review, the gate checks Bash, Write, Edit, NotebookEdit, PowerShell, Monitor, RemoteTrigger and every MCP tool on a server whose name contains GitHub, regardless of case. It does not cover other MCP servers, WebFetch, WebSearch, workflows, agent launches, child sessions or gh invoked through other tools.
 
 ### Historical behavior before 13.0
 

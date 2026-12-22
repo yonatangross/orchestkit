@@ -2,7 +2,7 @@
 
 Slash invoke: `/ork:review-pr`
 
-The optional ork-guards plugin watches for this skill in Claude Code. During a review, the gate checks Bash, Write, Edit and every MCP tool on a server whose name contains GitHub, regardless of case. It does not cover other servers, agent launches, child sessions or gh invoked through other tools. The skill registers no hooks.
+The optional ork-guards plugin watches for this skill in Claude Code. During a review, the gate checks Bash, Write, Edit, NotebookEdit, PowerShell, Monitor, RemoteTrigger and every MCP tool on a server whose name contains GitHub, regardless of case. It does not cover other MCP servers, WebFetch, WebSearch, workflows, agent launches, child sessions or gh invoked through other tools. The skill registers no hooks.
 
 Session chain files live at `.claude/chain/` (state.json, decisions.json, capabilities.json).
 Other hosts should persist equivalent run state in their own session store.

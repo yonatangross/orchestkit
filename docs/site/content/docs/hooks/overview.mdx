@@ -15,6 +15,7 @@ From 13.0.0, the base install has no hooks. Run `/plugin install ork-guards@orch
 | Bash | 0 | 2 | 2 |
 | Read, Grep or Glob | 0 | 1 | 1 |
 | Write or Edit | 0 | 1 | 1 |
+| NotebookEdit, PowerShell, Monitor or RemoteTrigger | 0 | 1 | 1 |
 | MCP on another server | 0 | 1 | 1 |
 | Any GitHub MCP call | 0 | 2 | 2 |
 | Prompt submission | 0 | 1 | 1 |
@@ -30,9 +31,9 @@ Bash and GitHub MCP calls start one process before the call and one after it. A 
 | Destructive guard | before Bash, Write, Edit | denies recursive `rm` outside the worktree and temp folders, `terraform destroy`, `op item delete` and removing a production env file; asks before editing one |
 | Network guard | before Bash | denies fetched code piped into a shell, a reverse shell, and executing fetched content; does not block or ask about uploads, file copies to other hosts, or a script downloaded and then run (`curl -o x.sh URL && sh x.sh`) (use the [sandbox network and file settings](/docs/reference/skills/setup)) |
 | Clean-install guard | before Bash | denies `npm ci` where `node_modules` is a symlink to a shared tree (it would empty it) |
-| Headless deferral | before Bash, only in headless runs | holds force pushes, publishes and deploys for a person to approve |
+| Headless deferral | before Bash, only in headless runs | holds a fixed list of force push, publish and deploy commands for a person to approve; other spellings can pass |
 | Elicitation guard | on an MCP elicitation | declines forms that ask for a secret |
-| Review post gate | during a review | checks Bash, Write, Edit and all GitHub MCP tools in the parent session |
+| Review post gate | during a review | checks Bash, Write, Edit, NotebookEdit, PowerShell, Monitor, RemoteTrigger and all GitHub MCP tools in the parent session |
 | Secret masker | after Read, Bash, Grep and Glob | masks credentials |
 | Bun install | before Bash | prevents writes through linked dependency trees |
 | Skill shell | while loading a skill | stops Bash commands that require approval |
@@ -42,7 +43,7 @@ Bash and GitHub MCP calls start one process before the call and one after it. A 
 
 A guard turns off only when Claude Code passes `false` and your user settings save that choice for `ork-guards@orchestkit`. Each MCP option requires `true` in both places. A project environment variable alone cannot grant permission to store a credential. If the runner cannot verify a requested change, it writes one line to stderr and uses the default. This includes local plugin directories outside the marketplace cache.
 
-A trusted project's `enabledPlugins` can disable the entire plugin. Project `env` settings such as `PATH` and `NODE_OPTIONS` can prevent Node from starting. Unattended `claude -p` runs load them without a trust prompt. Enable the plugin at user scope and use `--setting-sources user` to exclude project and local settings. Managed policy still applies.
+A trusted project's `enabledPlugins` can disable the entire plugin. Its `disableAllHooks` can turn off all hooks. Its `env` settings such as `PATH` and `NODE_OPTIONS` can prevent Node from starting. Its own npm or Bun configuration can change what the install checks see. Unattended `claude -p` runs load them without a trust prompt. Enable the plugin at user scope and use `--setting-sources user` to exclude project and local settings. Managed policy still applies. The guards catch common mistakes. They are no sandbox.
 
 Each guard starts on after installation. Turn checks off individually in `/config`. The MCP redactor and retention option start off. Old override files do nothing. Use regular permissions when possible. Startup failures and timeouts can leave a call unchecked without a warning. A denial still stops the call.
 
