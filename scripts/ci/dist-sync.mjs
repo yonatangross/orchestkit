@@ -166,6 +166,7 @@ export function readmeText(version) {
     '- `.claude/state/secret-audit.jsonl` in your project: secret pattern names and counts, not the secrets.',
     '- `~/.claude/logs/ork/`: hook messages and guard denials, which can name a path or a rule.',
     '- `ork-handoff.md` in the git directory: branch, commit, changed file names, recent commit subjects, open task titles, session id and transcript path.',
+    '- `guards-notice-13` in the plugin data folder: an empty file that remembers that you have seen the notice about 13.0.0.',
     '- `.instance/session-id.json` in your project, only when Claude Code supplies no session id.',
     '- Only with `mcp_output_redaction` on: `~/.claude/analytics/mcp-transforms.jsonl` (one row per changed MCP result). With `mcp_keep_secret_results` also on, a shortened MCP result that held a credential is kept in full in a `headroom` folder in the session temp folder, readable by your user only.',
     '',

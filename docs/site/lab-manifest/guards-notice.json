@@ -1,0 +1,8 @@
+{
+  "slug": "guards-notice",
+  "source": "docs/feat--guards-notice/index.html",
+  "title": "One notice before OrchestKit 13.0.0",
+  "description": "See which sessions show the line about the command guards moving to a separate plugin.",
+  "tags": ["plugin", "hooks"],
+  "date": "2026-12-22"
+}
