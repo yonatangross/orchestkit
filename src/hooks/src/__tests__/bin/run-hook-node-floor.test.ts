@@ -7,7 +7,7 @@
  * tests/hooks/node-floor-smoke.mjs on that Node.
  *
  * - The three places agree (read from the files, enforced here).
- * - On a Node below the floor a security hook warns (exit 1) and says why once, the other hooks
+ * - On a Node below the floor a security hook warns without deciding and says why once, the other hooks
  *   are skipped with the same message; an unreadable version is treated as too old. The old Node is faked
  *   through the process-global the test entry sets, so no second Node is needed.
  * - At the floor and above the runner decides normally.
@@ -15,6 +15,7 @@
  *   must not be able to make the runner skip a security hook by claiming an old Node.
  */
 
+import { expectGuardNotice } from './expect-guard-notice.js';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -127,10 +128,9 @@ describe('one floor, said in three places', () => {
 });
 
 describe('a Node below the floor (faked)', CASE_TIMEOUT, () => {
-  it.each(['pretool/guards', 'skill/review-post-gate', 'elicitation/elicitation-guard'])('%s warns (exit 1) with one clear message', (hook) => {
+  it.each(['pretool/guards', 'skill/review-post-gate', 'elicitation/elicitation-guard'])('%s warns without deciding with one clear message', (hook) => {
     const r = run(hook, DENY_PAYLOAD, '15.14.0');
-    expect(r.exit).toBe(1);
-    expect(r.stdout).toBe('');
+    expectGuardNotice({ code: r.exit, stdout: r.stdout });
     const lines = r.stderr.split('\n').filter((l) => l.includes('Node'));
     expect(lines).toHaveLength(1);
     expect(lines[0]).toContain('Guard did not run');
@@ -140,15 +140,14 @@ describe('a Node below the floor (faked)', CASE_TIMEOUT, () => {
 
   it('a hook that is not a guard is skipped with the same message, and the tool call goes on', () => {
     const r = run('posttool/secret-handler', MASK_PAYLOAD, '14.21.3');
-    expect(r.exit).toBe(1);
-    expect(r.stdout).toBe('');
+    expectGuardNotice({ code: r.exit, stdout: r.stdout });
     expect(r.stderr).toContain('needs Node 16 or newer');
   });
 
   it('a version that does not parse is treated as too old, not as new enough', () => {
     for (const bad of ['abc', 'v', '.', 'NaN.1.2']) {
       const r = run('pretool/guards', DENY_PAYLOAD, bad);
-      expect(r.exit, bad).toBe(1);
+      expectGuardNotice({ code: r.exit, stdout: r.stdout });
       expect(r.stderr, bad).toContain('needs Node 16 or newer');
     }
   });

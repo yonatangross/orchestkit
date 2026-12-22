@@ -181,12 +181,21 @@ function hasPreload(nodeOptions) {
   });
 }
 
-// Claude treats exit 1 as a visible, nonblocking failure. A guard verdict
-// is always returned as JSON with exit 0, including an explicit denial.
-function unavailable(reason) {
+// A message alone leaves the decision to Claude Code. Keep diagnostic
+// details on stderr, out of the notice. Never replace an existing verdict.
+function finishUnavailable() {
   warned = true;
+  if (!registeredGuard) process.exit(1);
+  if (!answered) {
+    console.log(JSON.stringify({ systemMessage: '[ork-guards] Guard did not run. Claude Code permissions still apply.' }));
+    answered = true;
+  }
+  process.exit(0);
+}
+
+function unavailable(reason) {
   process.stderr.write(`[ork-guards] Guard did not run: ${reason}\n`);
-  process.exit(1);
+  finishUnavailable();
 }
 
 const hookName = process.argv[2];
@@ -508,7 +517,7 @@ async function loadBundleFallback(hookName, optional = false) {
  * was exactly that for every hook. Three outputs, in order: one stderr line
  * naming the file and the error, a hook-timing row with its own verdict
  * (`bundle-error`, written synchronously so it lands before exit), and a
- * non-zero exit. Exit 1 warns without blocking the user. Nothing is written to stdout.
+ * message-only response for registered guards. No permission decision is supplied.
  * No session event is recorded: stdin has not been read, so the session id
  * is unknown, and the timing row carries no session id anyway.
  *
@@ -539,10 +548,9 @@ function failBundleLoad(failedHookName, err, tAfterImport, runnerModule = null) 
     const bundleMs = Number(tAfterImport - t0) / 1e6;
     appendFileSync(timingPath, JSON.stringify(timingRow(failedHookName, false, bundleMs, 'bundle-error', projectDir, { t_bundle_ms: bundleMs })) + '\n');
   } catch {
-    // The stderr line and the exit code are the load-bearing signals; telemetry is best-effort.
+    // Keep the diagnostic and notice independent of timing logs.
   }
-  warned = true;
-  process.exit(1);
+  finishUnavailable();
 }
 
 // Load the appropriate bundle

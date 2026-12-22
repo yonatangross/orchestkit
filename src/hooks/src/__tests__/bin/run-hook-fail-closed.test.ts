@@ -1,3 +1,4 @@
+import { expectGuardNotice } from './expect-guard-notice.js';
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -93,16 +94,16 @@ describe('review gate exit guidance when the runner blocks', () => {
 
 describe.each(['pretool/guards', 'skill/review-post-gate', 'elicitation/elicitation-guard'])('%s', (hook) => {
   it('warns when the bundle is missing', () => {
-    expect(run(hook).code).toBe(1);
+    expectGuardNotice(run(hook));
   });
   it('warns when the bundle cannot be loaded', () => {
     writeFileSync(join(dir, 'pretool.mjs'), 'throw new Error("boom");\n');
-    expect(run(hook).code).toBe(1);
+    expectGuardNotice(run(hook));
   });
   it('warns when the bundle has no handler for the hook', () => {
     writeFileSync(join(dir, 'pretool.mjs'), 'export const hooks = {};\n');
     const r = run(hook);
-    expect(r.code).toBe(1);
+    expectGuardNotice(r);
     expect(r.stderr).toContain('no handler');
   });
 });
@@ -126,8 +127,7 @@ describe.each(['pretool/guards', 'skill/review-post-gate', 'elicitation/elicitat
   it('warns without echoing the error text', () => {
     writeFileSync(join(dir, 'pretool.mjs'), `export const hooks = { ${asCode(hook)}: () => { throw new Error('CANARY_7C1D'); } };\n`);
     const r = run(hook);
-    expect(r.code).toBe(1);
-    expect(r.stdout).toBe('');
+    expectGuardNotice(r);
     expect(r.stderr).not.toContain('CANARY_7C1D');
     expect(r.stdout).not.toContain('CANARY_7C1D');
   });
@@ -176,7 +176,7 @@ describe.each([
 
 describe('output masking', () => {
   it('warns without blocking when its bundle is missing', () => {
-    expect(run('posttool/secret-handler').code).toBe(1);
+    expectGuardNotice(run('posttool/secret-handler'));
   });
 });
 
@@ -210,15 +210,14 @@ describe('skill/review-post-gate bundle choice', () => {
     writeFileSync(join(dir, 'pretool.mjs'), gate('from-pretool'));
     writeFileSync(join(dir, 'skill.mjs'), 'throw new Error("boom");\n');
     const r = run(hook);
-    expect(r.code).toBe(1);
-    expect(r.stdout).toBe('');
+    expectGuardNotice(r);
   });
 
   it('J. a skill.mjs with no gate handler warns even next to an old pretool.mjs that has it', () => {
     writeFileSync(join(dir, 'pretool.mjs'), gate('from-pretool'));
     writeFileSync(join(dir, 'skill.mjs'), 'export const hooks = {};\n');
     const r = run(hook);
-    expect(r.code).toBe(1);
+    expectGuardNotice(r);
     expect(r.stderr).toContain('no handler');
   });
 
@@ -226,8 +225,7 @@ describe('skill/review-post-gate bundle choice', () => {
     writeFileSync(join(dir, 'pretool.mjs'), gate('from-pretool', id('a')));
     writeFileSync(join(dir, 'skill.mjs'), gate('from-skill', id('b')));
     const r = run(hook);
-    expect(r.code).toBe(1);
-    expect(r.stdout).toBe('');
+    expectGuardNotice(r);
     expect(r.stderr).toContain('different builds');
     expect(r.stderr).toContain('skill.mjs bbbbbbbbbbbbbbbb');
     expect(r.stderr).toContain('pretool.mjs aaaaaaaaaaaaaaaa');
@@ -237,7 +235,7 @@ describe('skill/review-post-gate bundle choice', () => {
     writeFileSync(join(dir, 'pretool.mjs'), gate('from-pretool', id('a')));
     writeFileSync(join(dir, 'skill.mjs'), gate('from-skill'));
     const r = run(hook);
-    expect(r.code).toBe(1);
+    expectGuardNotice(r);
     expect(r.stderr).toContain('skill.mjs (no build id)');
   });
 
@@ -246,8 +244,7 @@ describe('skill/review-post-gate bundle choice', () => {
     writeFileSync(join(dir, 'pretool.mjs'), gate('from-pretool', damaged));
     writeFileSync(join(dir, 'skill.mjs'), gate('from-skill', damaged));
     const r = run(hook);
-    expect(r.code).toBe(1);
-    expect(r.stdout).toBe('');
+    expectGuardNotice(r);
     expect(r.stderr).toContain('different builds');
     expect(r.stderr).toContain('skill.mjs (unreadable build id)');
     expect(r.stderr).toContain('pretool.mjs (unreadable build id)');
@@ -257,7 +254,7 @@ describe('skill/review-post-gate bundle choice', () => {
     writeFileSync(join(dir, 'pretool.mjs'), gate('from-pretool', id('a')));
     writeFileSync(join(dir, 'skill.mjs'), gate('from-skill', '// ork-build-id: aaaa\n'));
     const r = run(hook);
-    expect(r.code).toBe(1);
+    expectGuardNotice(r);
     expect(r.stderr).toContain('skill.mjs (unreadable build id)');
   });
 
@@ -265,7 +262,7 @@ describe('skill/review-post-gate bundle choice', () => {
     writeFileSync(join(dir, 'pretool.mjs'), gate('from-pretool', id('a')));
     writeFileSync(join(dir, 'skill.mjs'), gate('from-skill', `// ork-build-id: aaaa\n${id('a')}`));
     const r = run(hook);
-    expect(r.code).toBe(1);
+    expectGuardNotice(r);
     expect(r.stderr).toContain('skill.mjs (unreadable build id)');
   });
 
@@ -274,7 +271,7 @@ describe('skill/review-post-gate bundle choice', () => {
     writeFileSync(join(dir, 'pretool.mjs'), gate('from-pretool', long));
     writeFileSync(join(dir, 'skill.mjs'), gate('from-skill', long));
     const r = run(hook);
-    expect(r.code).toBe(1);
+    expectGuardNotice(r);
     expect(r.stderr).toContain('pretool.mjs (unreadable build id)');
   });
 
@@ -284,7 +281,7 @@ describe('skill/review-post-gate bundle choice', () => {
     writeFileSync(join(dir, 'skill.mjs'), gate('from-skill', first + id('a')));
     expect(reasonOf(run(hook))).toBe('from-skill');
     writeFileSync(join(dir, 'skill.mjs'), gate('from-skill', `${first}// ork-build-id: ${'a'.repeat(17)}\n`));
-    expect(run(hook).code).toBe(1);
+    expectGuardNotice(run(hook));
   });
 
   it('K. runs skill.mjs when neither bundle has a build id line at all (dist before stamping)', () => {

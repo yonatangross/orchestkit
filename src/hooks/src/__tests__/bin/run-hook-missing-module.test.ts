@@ -1,3 +1,4 @@
+import { expectGuardNotice } from './expect-guard-notice.js';
 import { spawnSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -88,19 +89,17 @@ describe('control: an undamaged copy of the runner', () => {
 
 describe.each(REQUIRED)('%s cannot load because %s is damaged', (named, file) => {
   describe.each(DAMAGE)('%s', (_name, text) => {
-    it.each(SECURITY)('%s warns (exit 1, nothing on stdout)', (hook) => {
+    it.each(SECURITY)('%s returns only a notice', (hook) => {
       damageFile(file, text);
       const r = run(hook);
-      expect(r.code).toBe(1);
-      expect(r.stdout).toBe('');
+      expectGuardNotice(r);
       expect(r.stderr).toContain(named);
     });
 
     it('a hook that is not a security hook ends like one with a broken bundle', () => {
       damageFile(file, text);
       const r = run('posttool/secret-handler');
-      expect(r.code).toBe(1);
-      expect(r.stdout).toBe('');
+      expectGuardNotice(r);
       expect(r.stderr).toContain(named);
       expect(timingRows()).toEqual([expect.objectContaining({ hook: 'posttool/secret-handler', ok: false, verdict: 'bundle-error' })]);
     });
@@ -119,17 +118,17 @@ describe.each(DAMAGE)('analytics-rotate.mjs is damaged: %s', (_name, text) => {
 });
 
 describe('two modules damaged at once', () => {
-  it('still blocks and still writes the timing row', () => {
+  it('reports the failure and still writes the timing row', () => {
     damageFile('analytics-rotate.mjs', null);
     damageFile('bundle-map.mjs', null);
-    expect(run('pretool/guards').code).toBe(1);
+    expectGuardNotice(run('pretool/guards'));
     expect(timingRows()).toEqual([expect.objectContaining({ verdict: 'bundle-error' })]);
   });
 });
 
 // Node exits 13 when a top-level await never settles, and 0 when a handler never settles.
 describe('something that never settles', () => {
-  it.each(['analytics-rotate.mjs', 'bundle-map.mjs', 'output-guard.mjs', 'normalize-input.mjs', '../dist/pretool.mjs'])('%s: a security hook blocks, another hook does not', (file) => {
+  it.each(['analytics-rotate.mjs', 'bundle-map.mjs', 'output-guard.mjs', 'normalize-input.mjs', '../dist/pretool.mjs'])('%s: a security hook reports an incomplete run on exit', (file) => {
     damageFile(file, NEVER_SETTLES);
     const r = run('pretool/guards');
     expect(r.code).toBe(1);
@@ -179,7 +178,7 @@ describe('the exit code of a security hook follows its answer', () => {
     expect(r.stderr).not.toContain('ended without an answer');
   });
 
-  it('a handler that fails outside its own promise before it answers is blocked', () => {
+  it('a handler that fails before it answers exits unsuccessfully', () => {
     writeFileSync(
       join(root, 'hooks', 'dist', 'pretool.mjs'),
       "export const hooks = { 'pretool/guards': () => new Promise(() => { setTimeout(() => { throw new Error('early'); }, 10); }) };\n",
@@ -199,22 +198,20 @@ describe('the review gate keeps its exit guidance', () => {
 });
 
 describe('a bundle that throws a value that cannot be printed', () => {
-  it.each([['pretool/guards', 'pretool', 1], ['skill/review-post-gate', 'skill', 1], ['posttool/secret-handler', 'posttool', 1]] as const)('%s', (hook, bundle, code) => {
+  it.each([['pretool/guards', 'pretool'], ['skill/review-post-gate', 'skill'], ['posttool/secret-handler', 'posttool']] as const)('%s', (hook, bundle) => {
     writeFileSync(join(root, 'hooks', 'dist', `${bundle}.mjs`), 'throw Object.create(null);\n');
     const r = run(hook);
-    expect(r.code).toBe(code);
-    expect(r.stdout).toBe('');
+    expectGuardNotice(r);
     expect(r.stderr).toContain('unreadable error');
   });
 });
 
 // The load failed, whatever was thrown: `throw null` used to look like a bundle that is not built yet.
 describe.each(['null', 'undefined', '0', "''", 'false'])('a bundle that throws %s', (thrown) => {
-  it.each([['pretool/guards', 'pretool', 1], ['posttool/secret-handler', 'posttool', 1]] as const)('%s', (hook, bundle, code) => {
+  it.each([['pretool/guards', 'pretool'], ['posttool/secret-handler', 'posttool']] as const)('%s', (hook, bundle) => {
     writeFileSync(join(root, 'hooks', 'dist', `${bundle}.mjs`), `throw ${thrown};\n`);
     const r = run(hook);
-    expect(r.code).toBe(code);
-    expect(r.stdout).toBe('');
+    expectGuardNotice(r);
     expect(r.stderr).toContain(`${bundle}.mjs exists but failed to load`);
   });
 });
@@ -236,11 +233,10 @@ describe.each([
   ['a marker that is not a boolean', 'export function normalizeInput() { return { __orkEmptyPayload: "no" }; }\n'],
   ['a Promise', 'export async function normalizeInput(input) { input.__orkEmptyPayload = false; return input; }\n'],
 ])('a module whose normalizeInput returns %s', (_name, text) => {
-  it.each([...SECURITY.map((hook) => [hook, 1] as const), ['posttool/secret-handler', 1] as const])('%s exits %i', (hook, code) => {
+  it.each([...SECURITY, 'posttool/secret-handler'])('%s emits a notice', (hook) => {
     writeFileSync(join(bin, 'normalize-input.mjs'), text);
     const r = run(hook);
-    expect(r.code).toBe(code);
-    expect(r.stdout).toBe('');
+    expectGuardNotice(r);
     expect(r.stderr).toContain('normalizeInput returned no normalized payload');
   });
 });
