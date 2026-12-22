@@ -43,6 +43,10 @@ jobs:
         # step 3 (#1869); same class as the issue worked around in #1863.
         run: bun install --frozen-lockfile --ignore-scripts
 
+      - name: Install hook dependencies
+        working-directory: src/hooks
+        run: bun install --frozen-lockfile --ignore-scripts
+
       - name: Build plugins
         run: npm run build
 
@@ -271,7 +275,7 @@ jobs:
           echo "Checking all version files match $PR_VERSION..."
           MISMATCHED=""
 
-          for f in manifests/ork.json; do
+          for f in manifests/ork.json manifests/ork-guards.json; do
             if [ -f "$f" ]; then
               FILE_VERSION=$(jq -r '.version' "$f")
               if [ "$FILE_VERSION" != "$PR_VERSION" ]; then

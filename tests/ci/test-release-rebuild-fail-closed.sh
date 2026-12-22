@@ -141,7 +141,7 @@ EOF
 # npm: build writes src/hooks/dist only with
 # $RRFC_BUILD_CONTENT (set RRFC_BUILD_FAIL=1 to make the build itself fail).
 # The plugin copy is NOT pre-written: since #4183 the step produces
-# plugins/ork/hooks/dist by rsyncing src/hooks/dist, and pre-writing it here
+# plugins/ork-guards/hooks/dist by rsyncing src/hooks/dist, and pre-writing it here
 # would hide a broken rsync from every arm below. Paths go through RRFC_ROOT
 # because the step runs the build with cwd=src/hooks.
 # Bun move (step 4a): src/hooks installs with bun, so an npm ci or npm install
@@ -240,9 +240,9 @@ make_fixture() {
     git -C "$r" config user.email t@t
     git -C "$r" config user.name t
     git -C "$r" config commit.gpgsign false
-    mkdir -p "$r/src/hooks/dist" "$r/plugins/ork/hooks/dist"
+    mkdir -p "$r/src/hooks/dist" "$r/plugins/ork-guards/hooks/dist"
     printf 'a\n' > "$r/src/hooks/dist/a.mjs"
-    printf 'a\n' > "$r/plugins/ork/hooks/dist/a.mjs"
+    printf 'a\n' > "$r/plugins/ork-guards/hooks/dist/a.mjs"
     printf 'base\n' > "$r/README.md"
     git -C "$r" add -A
     git -C "$r" commit -qm base
@@ -377,7 +377,7 @@ D="$WORK/newbundle"; make_fixture "$D"
 rc=$(run_arm "$D" RRFC_BUILD_CONTENT=a RRFC_BUILD_NEW=1 RRFC_PUSH_OK=1)
 NEW_FILES="$(git -C "$D/repo" show --name-only --format= "$BRANCH" 2>/dev/null | sort | tr '\n' ' ')"
 if [ "$rc" = "0" ] && grep -q "::notice::Rebuilt hook bundles" "$D/step.out" \
-   && [ "$NEW_FILES" = "plugins/ork/hooks/dist/new.mjs src/hooks/dist/new.mjs " ]; then
+   && [ "$NEW_FILES" = "plugins/ork-guards/hooks/dist/new.mjs src/hooks/dist/new.mjs " ]; then
     ok "new bundle only rc=0, committed in both dist copies"
 else
     bad "new bundle only: rc=$rc committed='$NEW_FILES' $(tail -2 "$D/step.out")"
@@ -423,7 +423,7 @@ RSYNC_LINE="$(grep 'rsync -a' "$B" | head -1 | sed 's/^if ! //; s/; then$//')"
 if [ -z "$RSYNC_LINE" ]; then
     bad "shipped step carries no rsync line"
 else
-    D="$WORK/rsyncexec"; mkdir -p "$D/repo/src/hooks/dist" "$D/repo/plugins/ork/hooks/dist"
+    D="$WORK/rsyncexec"; mkdir -p "$D/repo/src/hooks/dist" "$D/repo/plugins/ork-guards/hooks/dist"
     # Distinct sizes and a backdated target model the CI reality: esbuild
     # writes fresh mtimes, the plugin copy is the committed file from before.
     # Same-size same-second files would trip rsync's size+mtime quick check
@@ -431,14 +431,17 @@ else
     printf 'new-content-longer\n' > "$D/repo/src/hooks/dist/a.mjs"
     printf 'map\n'  > "$D/repo/src/hooks/dist/a.mjs.map"
     printf 'dmts\n' > "$D/repo/src/hooks/dist/a.d.mts"
-    printf 'old\n'  > "$D/repo/plugins/ork/hooks/dist/a.mjs"
-    touch -t 202601010000 "$D/repo/plugins/ork/hooks/dist/a.mjs"
+    printf 'old\n'  > "$D/repo/plugins/ork-guards/hooks/dist/a.mjs"
+    touch -t 202601010000 "$D/repo/plugins/ork-guards/hooks/dist/a.mjs"
+    # A bundle that is no longer built must leave the package too.
+    printf 'old\n'  > "$D/repo/plugins/ork-guards/hooks/dist/retired.mjs"
     ( cd "$D/repo" && eval "$RSYNC_LINE" ) || true
     # silent: known-noise missing target is the assertion failure path below
-    if [ "$(cat "$D/repo/plugins/ork/hooks/dist/a.mjs" 2>/dev/null)" = "new-content-longer" ] \
-       && [ ! -d "$D/repo/plugins/ork/hooks/dist/dist" ] \
-       && [ ! -e "$D/repo/plugins/ork/hooks/dist/a.mjs.map" ] \
-       && [ ! -e "$D/repo/plugins/ork/hooks/dist/a.d.mts" ]; then
+    if [ "$(cat "$D/repo/plugins/ork-guards/hooks/dist/a.mjs" 2>/dev/null)" = "new-content-longer" ] \
+       && [ ! -e "$D/repo/plugins/ork-guards/hooks/dist/retired.mjs" ] \
+       && [ ! -d "$D/repo/plugins/ork-guards/hooks/dist/dist" ] \
+       && [ ! -e "$D/repo/plugins/ork-guards/hooks/dist/a.mjs.map" ] \
+       && [ ! -e "$D/repo/plugins/ork-guards/hooks/dist/a.d.mts" ]; then
         ok "shipped rsync line mirrors contents, excludes map/d.mts, no nested dist"
     else
         bad "shipped rsync line did not mirror contents (stale plugin copy, nested dist, or excluded files copied): $RSYNC_LINE"
@@ -447,11 +450,11 @@ else
     # Checksum round: same size (4 bytes), identical mtimes. Only --checksum
     # can see that the bytes differ.
     printf 'new\n' > "$D/repo/src/hooks/dist/a.mjs"
-    printf 'old\n' > "$D/repo/plugins/ork/hooks/dist/a.mjs"
-    touch -r "$D/repo/src/hooks/dist/a.mjs" "$D/repo/plugins/ork/hooks/dist/a.mjs"
+    printf 'old\n' > "$D/repo/plugins/ork-guards/hooks/dist/a.mjs"
+    touch -r "$D/repo/src/hooks/dist/a.mjs" "$D/repo/plugins/ork-guards/hooks/dist/a.mjs"
     ( cd "$D/repo" && eval "$RSYNC_LINE" ) || true
     # silent: known-noise missing target is the assertion failure path below
-    if [ "$(cat "$D/repo/plugins/ork/hooks/dist/a.mjs" 2>/dev/null)" = "new" ]; then
+    if [ "$(cat "$D/repo/plugins/ork-guards/hooks/dist/a.mjs" 2>/dev/null)" = "new" ]; then
         ok "shipped rsync line copies same-size same-mtime changes (--checksum)"
     else
         bad "shipped rsync line left a same-size same-mtime change uncopied (quick check beat content comparison): $RSYNC_LINE"
@@ -461,7 +464,7 @@ fi
 # ------------------------- 9. rsync failure fail-closed (#4207)
 # Exec arm 8 proves the rsync *line*; this arm proves the shipped *guard*:
 # non-zero rsync must be ::error:: + exit 1, and must not reach git commit
-# or git push on a stale plugins/ork/hooks/dist copy. RRFC_RSYNC_FAIL arms
+# or git push on a stale plugins/ork-guards/hooks/dist copy. RRFC_RSYNC_FAIL arms
 # the PATH shim (exit 23). RRFC_BUILD_CONTENT=b ensures src/hooks/dist
 # differs from the fixture plugin copy so a soft-continue mutant would still
 # have a dirty tree waiting for commit. Mutation check: downgrade the guard
@@ -474,7 +477,7 @@ branch_before="$(git -C "$D/repo" rev-parse "$BRANCH")"
 rc=$(run_arm "$D" RRFC_RSYNC_FAIL=1 RRFC_BUILD_CONTENT=b)
 branch_after="$(git -C "$D/repo" rev-parse "$BRANCH")"
 if [ "$rc" = "1" ] \
-   && grep -q "::error::rsync of src/hooks/dist into plugins/ork/hooks/dist failed" "$D/step.out" \
+   && grep -q "::error::rsync of src/hooks/dist into plugins/ork-guards/hooks/dist failed" "$D/step.out" \
    && ! grep -q "::notice::Rebuilt hook bundles" "$D/step.out" \
    && [ "$branch_before" = "$branch_after" ] \
    && [ ! -e "$D/repo/.rrfc-git-reached" ]; then

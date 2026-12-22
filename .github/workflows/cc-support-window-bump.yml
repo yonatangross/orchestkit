@@ -146,8 +146,11 @@ jobs:
           node docs/site/scripts/gen-related-graph.mjs
           node docs/site/scripts/gen-search-suggest-index.mjs
           # Release builds own the hook bundles.
-          git restore --worktree -- src/hooks/dist plugins/ork/hooks/dist
-          git clean -fdq -- src/hooks/dist plugins/ork/hooks/dist
+          git restore --worktree -- src/hooks/dist
+          if git ls-files --error-unmatch plugins/ork-guards/hooks/dist >/dev/null 2>&1; then
+            git restore --worktree -- plugins/ork-guards/hooks/dist
+          fi
+          git clean -fdq -- src/hooks/dist plugins/ork-guards/hooks/dist
 
       - name: Open bump PR
         if: steps.compute.outputs.skip != 'true'

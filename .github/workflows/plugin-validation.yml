@@ -37,6 +37,7 @@ jobs:
         uses: ./.github/actions/setup
         with:
           build-plugins: 'true'
+          install-hooks-deps: 'true'
           run-ci-setup: 'false'
 
       - name: Upload built plugins
@@ -371,6 +372,7 @@ jobs:
             echo "::warning::claude plugin validate reported issues"
             exit 1
           }
+          claude plugin validate ./plugins/ork-guards
           echo "Plugin validation passed!"
 
   # Job 6b: --restricted smoke lane (#3774, CC 2.1.248+)
@@ -419,7 +421,7 @@ jobs:
       - name: Run restricted smoke lane
         env:
           SMOKE_ARTIFACT_DIR: ${{ runner.temp }}/restricted-smoke
-        run: bash tests/ci/restricted-smoke/run-restricted-smoke.sh ./plugins/ork
+        run: bash tests/ci/restricted-smoke/run-restricted-smoke.sh ./plugins/ork-guards
 
       # #4764: the stub log shows which request offered Bash or WebFetch.
       - name: Upload restricted smoke logs

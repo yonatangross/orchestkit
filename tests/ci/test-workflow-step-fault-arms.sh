@@ -86,8 +86,8 @@ if assert_body "Check for uncommitted build changes" "$B"; then
     for arm in control fault fault2; do
         # The fixture mirrors the roster: every positive entry must exist, so a
         # roster addition (docs/site/public/lab/, #4049) is a fixture addition.
-        d="$WORK/drift/$arm"; mkdir -p "$d/plugins/ork/hooks/dist" "$d/docs/site/lib/generated" "$d/docs/site/public/lab"
-        echo r > "$d/README.md"; echo p > "$d/plugin.json"; echo g > "$d/docs/site/lib/generated/x.ts"; echo h > "$d/plugins/ork/hooks/dist/x.mjs"; echo l > "$d/docs/site/public/lab/x.html"
+        d="$WORK/drift/$arm"; mkdir -p "$d/plugins/ork-guards/hooks/dist" "$d/docs/site/lib/generated" "$d/docs/site/public/lab"
+        echo r > "$d/README.md"; echo p > "$d/plugin.json"; echo g > "$d/docs/site/lib/generated/x.ts"; echo h > "$d/plugins/ork-guards/hooks/dist/x.mjs"; echo l > "$d/docs/site/public/lab/x.html"
         git_init "$d"; git -C "$d" add -A; git -C "$d" commit -qm init
     done
     rm -rf "$WORK/drift/fault/docs/site/lib/generated"   # roster path gone, index unchanged? no: make it truly absent from both
@@ -102,8 +102,8 @@ fi
 B="$WORK/bundles.sh"; extract_step "$WF/ci.yml" "Check hook bundles are release-owned (#3578)" > "$B"
 if assert_body "Check hook bundles are release-owned (#3578)" "$B"; then
     for arm in control fault fault2; do
-        d="$WORK/bundles/$arm"; mkdir -p "$d/src/hooks/dist" "$d/plugins/ork/hooks/dist"
-        echo a > "$d/src/hooks/dist/a.mjs"; echo a > "$d/plugins/ork/hooks/dist/a.mjs"; echo r > "$d/README.md"
+        d="$WORK/bundles/$arm"; mkdir -p "$d/src/hooks/dist" "$d/plugins/ork-guards/hooks/dist"
+        echo a > "$d/src/hooks/dist/a.mjs"; echo a > "$d/plugins/ork-guards/hooks/dist/a.mjs"; echo r > "$d/README.md"
         git_init "$d"; git -C "$d" add -A; git -C "$d" commit -qm base
         # The step now fetches origin/$BASE_REF for the CURRENT base tip
         # instead of diffing the frozen base.sha, so the fixture publishes the
@@ -115,7 +115,7 @@ if assert_body "Check hook bundles are release-owned (#3578)" "$B"; then
         [[ $arm == fault2 ]] && echo b > "$d/src/hooks/dist/a.mjs"
         git -C "$d" add -A; git -C "$d" commit -qm feature
     done
-    rm -rf "$WORK/bundles/fault/src/hooks/dist" "$WORK/bundles/fault/plugins/ork/hooks/dist"
+    rm -rf "$WORK/bundles/fault/src/hooks/dist" "$WORK/bundles/fault/plugins/ork-guards/hooks/dist"
     for arm in control fault fault2; do
         d="$WORK/bundles/$arm"
         rc=$(run_step "$B" "-u" "$d" HEAD_REF=feat/x BASE_REF=main)

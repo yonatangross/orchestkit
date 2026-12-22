@@ -250,7 +250,7 @@ jobs:
           done
 
       # Rebuild the hook bundles on the release branch (#3578). Feature PRs no
-      # longer commit src/hooks/dist or plugins/ork/hooks/dist (ci.yml "Check
+      # longer commit src/hooks/dist or plugins/ork-guards/hooks/dist (ci.yml "Check
       # hook bundles are release-owned"), so main's bundles go stale between
       # releases and the release PR is the one place they are brought back in
       # sync. This runs on every push to main, so a release branch that
@@ -334,7 +334,7 @@ jobs:
           # The two Codex SOURCE manifests joined release-please's extra-files on
           # 2026-09-06 (#2528 close-out): they sat at 9.5.4 for 40 releases
           # because nothing stamped them, and the build now restamps them too.
-          ALLOWED='^(CHANGELOG\.md|\.release-please-manifest\.json|version\.txt|package\.json|\.claude-plugin/marketplace\.json|manifests/ork\.json|plugins/ork/\.claude-plugin/plugin\.json|plugins/ork/plugin\.json|plugins/ork-agy/plugin\.json|plugin\.json|\.devin-plugin/plugin\.json|server\.json|pyproject\.toml|CLAUDE\.md|README\.md|docs/site/lib/generated/(plugins-data|changelog-data)\.ts|plugins/ork/hooks/bin/stop-uncommitted-check\.mjs|plugins/ork-codex/\.codex-plugin/plugin\.json|plugins/ork/\.cursor-plugin/plugin\.json|manifests/codex/ork-codex\.json|src/codex/ork-codex/\.codex-plugin/plugin\.json|src/hooks/dist/.*|plugins/ork/hooks/dist/.*)$'
+          ALLOWED='^(CHANGELOG\.md|\.release-please-manifest\.json|version\.txt|package\.json|\.claude-plugin/marketplace\.json|manifests/ork\.json|manifests/ork-guards\.json|plugins/ork-guards/\.claude-plugin/plugin\.json|plugins/ork-guards/plugin\.json|plugins/ork/\.claude-plugin/plugin\.json|plugins/ork/plugin\.json|plugins/ork-agy/plugin\.json|plugin\.json|\.devin-plugin/plugin\.json|server\.json|pyproject\.toml|CLAUDE\.md|README\.md|docs/site/lib/generated/(plugins-data|changelog-data)\.ts|plugins/ork-codex/\.codex-plugin/plugin\.json|plugins/ork/\.cursor-plugin/plugin\.json|manifests/codex/ork-codex\.json|src/codex/ork-codex/\.codex-plugin/plugin\.json|src/hooks/dist/.*|plugins/ork-guards/hooks/dist/.*)$'
           # An unreadable diff is a failure, never an empty (allowed) one.
           if ! CHANGED=$(git diff --name-only "origin/main...origin/${BRANCH}"); then
             echo "::error::Could not diff ${BRANCH} against main; hook bundles not rebuilt."
@@ -390,12 +390,13 @@ jobs:
             echo "::error::Could not copy the built bundles onto ${BRANCH}; hook bundles not rebuilt."
             exit 1
           fi
-          if ! rsync -a --checksum --exclude='*.map' --exclude='*.d.mts' --exclude='*.d.ts' src/hooks/dist/ plugins/ork/hooks/dist/; then
-            echo "::error::rsync of src/hooks/dist into plugins/ork/hooks/dist failed on ${BRANCH}; hook bundles not rebuilt."
+          mkdir -p plugins/ork-guards/hooks/dist || exit 1
+          if ! rsync -a --checksum --delete --exclude='*.map' --exclude='*.d.mts' --exclude='*.d.ts' src/hooks/dist/ plugins/ork-guards/hooks/dist/; then
+            echo "::error::rsync of src/hooks/dist into plugins/ork-guards/hooks/dist failed on ${BRANCH}; hook bundles not rebuilt."
             exit 1
           fi
 
-          DIST=(src/hooks/dist plugins/ork/hooks/dist)
+          DIST=(src/hooks/dist plugins/ork-guards/hooks/dist)
           # status, not diff: git diff does not see untracked files, so a
           # release that only adds a new bundle would skip committing it (#5845).
           if [ -z "$(git status --porcelain -- "${DIST[@]}")" ]; then
