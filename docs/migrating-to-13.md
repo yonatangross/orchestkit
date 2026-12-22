@@ -14,7 +14,7 @@ Install the optional plugin separately. Claude Code asks for your choices on ena
 
 A guard turns off only when Claude Code passes `false` and your user settings save that choice for `ork-guards@orchestkit`. Each MCP option requires `true` in both places. A project environment variable alone cannot grant permission to store a credential. If the runner cannot verify a requested change, it writes one line to stderr and uses the default. This includes local plugin directories outside the marketplace cache.
 
-`ORK_MCP_REDACT_EXEMPT_TOOLS`, `ORCHESTKIT_MCP_TRUNCATION_THRESHOLD` and `ORK_HEADROOM_REVERSIBLE` count only when the `env` block of your user settings holds the same value. A project or a shell export alone has no effect.
+`ORK_MCP_REDACT_EXEMPT_TOOLS`, `ORCHESTKIT_MCP_TRUNCATION_THRESHOLD` and `ORK_HEADROOM_REVERSIBLE` count only when the `env` block of your user settings holds the same value. A project or a shell export alone has no effect. The same holds for `TMPDIR` as the place of kept credential results, which otherwise go to `/tmp`.
 
 A trusted project's `enabledPlugins` can disable the entire plugin. Its `disableAllHooks` can turn off all hooks. Its `env` settings such as `PATH` and `NODE_OPTIONS` can prevent Node from starting. Its own npm or Bun configuration can change what the install checks see. Unattended `claude -p` runs load them without a trust prompt. Enable the plugin at user scope and use `--setting-sources user` to exclude project and local settings. Managed policy still applies. The guards catch common mistakes. They are no sandbox.
 
@@ -23,16 +23,17 @@ A trusted project's `enabledPlugins` can disable the entire plugin. Its `disable
 | Bash | 0 | 2 | 2 |
 | Read, Grep or Glob | 0 | 1 | 1 |
 | Write or Edit | 0 | 1 | 1 |
-| NotebookEdit, PowerShell, Monitor or RemoteTrigger | 0 | 1 | 1 |
+| NotebookEdit, PowerShell or RemoteTrigger | 0 | 1 | 1 |
+| Monitor | 0 | 2 | 2 |
 | MCP on another server | 0 | 1 | 1 |
 | Any GitHub MCP call | 0 | 2 | 2 |
 | Prompt submission | 0 | 1 | 1 |
 | `Skill` tool call (processes per invocation) | 0 | 1 | 1 |
 
-Bash and GitHub MCP calls start one process before the call and one after it. A refused call skips the result hook. A switched off check still starts its process. When all checks for that entry are off, the process exits before loading a bundle. This includes the MCP result hook, which starts on every MCP call even with redaction off. Prompt and Skill hooks track when a review starts. No hook matches every tool.
+Bash and GitHub MCP calls start one process before the call and one after it. Monitor starts two before the call, because Claude Code also runs its Bash checks. A refused call skips the result hook. A switched off check still starts its process. When all checks for that entry are off, the process exits before loading a bundle. This includes the MCP result hook, which starts on every MCP call even with redaction off. Prompt and Skill hooks track when a review starts. No hook matches every tool.
 
-During a review, the gate checks Bash, Write, Edit, NotebookEdit, PowerShell, Monitor, RemoteTrigger and every MCP tool on a server whose name contains GitHub, regardless of case. It does not cover other MCP servers, WebFetch, WebSearch, workflows, agent launches, child sessions or gh invoked through other tools. Use the same release of both plugins and a read-only token. Plain resume keeps the session marker. A fork starts a new session, so start the review again there. Type `/ork:review-pr --done` to remove the marker, or `/ork-alpha:review-pr --done` on the alpha channel.
+During a review, the gate checks Bash, Write, Edit, NotebookEdit, PowerShell, Monitor, RemoteTrigger and every MCP tool on a server whose name contains GitHub, regardless of case. It does not cover other MCP servers, WebFetch, WebSearch, workflows, agent launches, child sessions or gh invoked through other tools. A Write or Edit over 512 KiB passes with a notice that it was not checked. In 12.x a review refused such a write. Use the same release of both plugins and a read-only token. Plain resume keeps the session marker. A fork starts a new session, so start the review again there. Type `/ork:review-pr --done` to remove the marker, or `/ork-alpha:review-pr --done` on the alpha channel.
 
-When the runner starts but a check cannot, you see `[ork-guards] Guard did not run.` and whether a call or an output was not checked. A denial still stops a call. Check Node and the plugin install after a failure. In unattended runs, add `--include-hook-events` to verbose streaming JSON output to see hook outcomes.
+When the runner starts but a check cannot, you see `[ork-guards] Guard did not run.` and whether a call or an output was not checked. If only the review check fails, the notice is `[ork-guards] Review check did not run. Reinstall ork-guards.` and the decision of the other checks stands. A denial still stops a call. Check Node and the plugin install after a failure. In unattended runs, add `--include-hook-events` to verbose streaming JSON output to see hook outcomes.
 
 Automatic session notes are gone. Save a note with `/ork:memory handoff finish the tests`, then use `/ork:memory resume` to recheck it. Existing notes remain readable. Codex no longer ships passive hooks or their collector.

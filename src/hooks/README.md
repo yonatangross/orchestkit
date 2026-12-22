@@ -42,7 +42,7 @@ In separate fresh sessions invoke `/skill-probe` with the fixture printing `{}`,
 
 A guard turns off only when Claude Code passes `false` and your user settings save that choice for `ork-guards@orchestkit`. Each MCP option requires `true` in both places. A project environment variable alone cannot grant permission to store a credential. If the runner cannot verify a requested change, it writes one line to stderr and uses the default. This includes local plugin directories outside the marketplace cache.
 
-`ORK_MCP_REDACT_EXEMPT_TOOLS`, `ORCHESTKIT_MCP_TRUNCATION_THRESHOLD` and `ORK_HEADROOM_REVERSIBLE` count only when the `env` block of your user settings holds the same value. A project or a shell export alone has no effect.
+`ORK_MCP_REDACT_EXEMPT_TOOLS`, `ORCHESTKIT_MCP_TRUNCATION_THRESHOLD` and `ORK_HEADROOM_REVERSIBLE` count only when the `env` block of your user settings holds the same value. A project or a shell export alone has no effect. The same holds for `TMPDIR` as the place of kept credential results, which otherwise go to `/tmp`.
 
 A trusted project's `enabledPlugins` can disable the entire plugin. Its `disableAllHooks` can turn off all hooks. Its `env` settings such as `PATH` and `NODE_OPTIONS` can prevent Node from starting. Its own npm or Bun configuration can change what the install checks see. Unattended `claude -p` runs load them without a trust prompt. Enable the plugin at user scope and use `--setting-sources user` to exclude project and local settings. Managed policy still applies. The guards catch common mistakes. They are no sandbox.
 

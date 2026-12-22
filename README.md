@@ -237,7 +237,7 @@ During a review, the gate checks Bash, Write, Edit, NotebookEdit, PowerShell, Mo
 | Elicitation guard | on an MCP elicitation | declines forms that ask for a secret |
 | Review post gate | during review | checks Bash, Write, Edit, NotebookEdit, PowerShell, Monitor, RemoteTrigger and all GitHub MCP tools in the parent session. Other servers, agents and other tools are outside its scope |
 | Secret masker | after Read, Bash, Grep, Glob | replaces known key formats with `[REDACTED:...]` before the model reads them |
-| MCP redactor | after an MCP tool call | replaces emails and phone numbers with `[REDACTED]` and truncates results between 2K and 50K characters; exempt a tool with `ORK_MCP_REDACT_EXEMPT_TOOLS` |
+| MCP redactor | after an MCP tool call | replaces emails and phone numbers with `[REDACTED]` and truncates results between 2K and 50K characters; exempt a tool with `ORK_MCP_REDACT_EXEMPT_TOOLS` under `env` in your own user settings.json |
 
 **Where data goes: local files only.** The review gate stores an empty session marker beside the transcript until you type `/ork:review-pr --done`. The hook runner appends timing rows to
 `~/.claude/analytics/hook-timing.jsonl` and a per session event log under

@@ -17,7 +17,7 @@ From 13.0.0, install `ork-guards` for the following checks. A guard can deny an 
 | Elicitation guard | on an MCP elicitation | declines forms that ask for a secret |
 | Review post gate | during reviews | checks Bash, Write, Edit, NotebookEdit, PowerShell, Monitor, RemoteTrigger and every GitHub MCP call in the parent session |
 | Secret masker | after Read, Bash, Grep or Glob | masks credentials unless disabled in /config |
-| MCP redactor | after an MCP tool call | replaces emails and phone numbers with `[REDACTED]` and truncates results between 2K and 50K characters; exempt a tool with `ORK_MCP_REDACT_EXEMPT_TOOLS` |
+| MCP redactor | after an MCP tool call | replaces emails and phone numbers with `[REDACTED]` and truncates results between 2K and 50K characters; exempt a tool with `ORK_MCP_REDACT_EXEMPT_TOOLS` under `env` in your own user settings.json |
 
 ## What hooks do not cover
 

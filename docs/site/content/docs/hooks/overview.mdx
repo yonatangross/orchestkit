@@ -15,13 +15,14 @@ From 13.0.0, the base install has no hooks. Run `/plugin install ork-guards@orch
 | Bash | 0 | 2 | 2 |
 | Read, Grep or Glob | 0 | 1 | 1 |
 | Write or Edit | 0 | 1 | 1 |
-| NotebookEdit, PowerShell, Monitor or RemoteTrigger | 0 | 1 | 1 |
+| NotebookEdit, PowerShell or RemoteTrigger | 0 | 1 | 1 |
+| Monitor | 0 | 2 | 2 |
 | MCP on another server | 0 | 1 | 1 |
 | Any GitHub MCP call | 0 | 2 | 2 |
 | Prompt submission | 0 | 1 | 1 |
 | `Skill` tool call (processes per invocation) | 0 | 1 | 1 |
 
-Bash and GitHub MCP calls start one process before the call and one after it. A refused call skips the result hook. A switched off check still starts its process. When all checks for that entry are off, the process exits before loading a bundle. This includes the MCP result hook, which starts on every MCP call even with redaction off. Prompt and Skill hooks track when a review starts. No hook matches every tool.
+Bash and GitHub MCP calls start one process before the call and one after it. Monitor starts two before the call, because Claude Code also runs its Bash checks. A refused call skips the result hook. A switched off check still starts its process. When all checks for that entry are off, the process exits before loading a bundle. This includes the MCP result hook, which starts on every MCP call even with redaction off. Prompt and Skill hooks track when a review starts. No hook matches every tool.
 
 ## Lifecycle
 
