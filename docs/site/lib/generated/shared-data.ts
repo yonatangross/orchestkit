@@ -162,7 +162,7 @@ export const AGENTS: AgentSummary[] = [
   },
   {
     "name": "infrastructure-architect",
-    "description": "Infrastructure as Code: Terraform, Kubernetes, AWS/GCP/Azure architecture, networking and cost.",
+    "description": "Infrastructure as Code: Terraform, Kubernetes, AWS/GCP/Azure architecture, networking, security and cost.",
     "plugins": [
       "ork"
     ],

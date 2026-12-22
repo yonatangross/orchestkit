@@ -636,7 +636,7 @@ export const AGENTS: Agent[] = [
   {
     "id": "infrastructure-architect",
     "name": "Infrastructure Architect",
-    "description": "Infrastructure as Code: Terraform, Kubernetes, AWS/GCP/Azure architecture, networking and cost.",
+    "description": "Infrastructure as Code: Terraform, Kubernetes, AWS/GCP/Azure architecture, networking, security and cost.",
     "category": "devops",
     "model": "inherit",
     "taskTypes": [

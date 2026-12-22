@@ -1,6 +1,6 @@
 ---
 name: infrastructure-architect
-description: "Infrastructure as Code: Terraform, Kubernetes, AWS/GCP/Azure architecture, networking and cost."
+description: "Infrastructure as Code: Terraform, Kubernetes, AWS/GCP/Azure architecture, networking, security and cost."
 model: inherit
 maxTurns: 50
 effort: medium

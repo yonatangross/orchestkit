@@ -1040,7 +1040,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "kind": "agent",
     "name": "infrastructure-architect",
     "station": "ship",
-    "description": "Infrastructure as Code: Terraform, Kubernetes, AWS/GCP/Azure architecture, networking and cost.",
+    "description": "Infrastructure as Code: Terraform, Kubernetes, AWS/GCP/Azure architecture, networking, security and cost.",
     "keywords": [
       "terraform",
       "kubernetes",

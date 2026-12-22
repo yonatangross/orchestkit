@@ -478,7 +478,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/reference/agents/infrastructure-architect",
     "title": "Infrastructure Architect",
-    "description": "Infrastructure as Code: Terraform, Kubernetes, AWS/GCP/Azure architecture, networking and cost"
+    "description": "Infrastructure as Code: Terraform, Kubernetes, AWS/GCP/Azure architecture, networking, security and cost"
   },
   {
     "url": "/docs/reference/agents/llm-integrator",

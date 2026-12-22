@@ -41,7 +41,7 @@ Unsure OR mixed concerns?      → workflow-architect
 | `system-design-reviewer` | design | opus | medium | System design reviewer: checks implementation plans for scale, data, security and UX before code is written. |
 | `ci-cd-engineer` | devops | sonnet | medium | CI/CD specialist: GitHub Actions and GitLab CI pipelines, deployment automation, build speed and caching. |
 | `deployment-manager` | devops | sonnet | low | Deployment specialist: production releases, rollbacks, feature flags, blue-green and zero-downtime deploys. |
-| `infrastructure-architect` | devops | inherit | medium | Infrastructure as Code: Terraform, Kubernetes, AWS/GCP/Azure architecture, networking and cost. |
+| `infrastructure-architect` | devops | inherit | medium | Infrastructure as Code: Terraform, Kubernetes, AWS/GCP/Azure architecture, networking, security and cost. |
 | `monitoring-engineer` | devops | sonnet | low | Observability: Prometheus, Grafana, alerts, tracing, logs, SLOs. Use to instrument a service or add dashboa… |
 | `release-engineer` | devops | haiku | low | GitHub releases, milestones, changelogs, semantic versioning. Needs a git repository cwd; spawn it from ins… |
 | `component-curator` | frontend | sonnet | low | Audits a React component library and finds upgrades on 21st.dev. Use to audit or replace components. |
