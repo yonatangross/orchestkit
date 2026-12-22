@@ -376,3 +376,8 @@ it('says so when the rest of a result never arrives, inside the 5 s hook timeout
   expect((await run(masker, result(TOKEN).slice(0, -5), 'stall')).out).toEqual(unchecked);
   expect(performance.now() - start).toBeLessThan(4800);
 });
+
+it('says so when a prompt is too large to look for a review start', async () => {
+  const prompt = JSON.stringify({ hook_event_name: 'UserPromptSubmit', prompt: `/ork:review-pr 1 ${'a '.repeat(300_000)}` });
+  expect((await run('skill/review-session', prompt)).out).toEqual({ systemMessage: '[ork-guards] Guard did not run. This call was not checked.' });
+});

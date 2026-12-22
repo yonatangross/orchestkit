@@ -215,6 +215,10 @@ describe('maskText, for log lines and permission reasons', () => {
     ['a token', `gh pr view 1 --${github}`, github],
     ['a user and password in a URL', 'git push https://bob:hunter2@example.invalid/a.git', 'hunter2'],
     ['a password that holds an @', 'git push https://bob:hun@ter2@example.invalid/a.git', 'ter2'],
+    ['an npm registry token of another shape', 'npm publish --//registry.npmjs.org/:_authToken=abc123', 'abc123'],
+    ['a token flag', 'tool --token abc123 run', 'abc123'],
+    ['a quoted password flag', `tool --password="hunter2 two" run`, 'two'],
+    ['a password flag with an open quote', `tool --password 'hunter2`, 'hunter2'],
     ['a signed URL parameter', 'curl https://example.invalid/?X-Goog-Signature=deadbeef01', 'deadbeef01'],
   ])('masks %s', (_label, text, secret) => {
     expect(maskText(text)).not.toContain(secret);
@@ -222,7 +226,7 @@ describe('maskText, for log lines and permission reasons', () => {
   });
 
   test('leaves ordinary text alone', () => {
-    for (const text of ['rm -rf /tmp/a outside the worktree', 'https://example.invalid/a?b=c', 'mail bob@example.invalid', 'npm ci']) {
+    for (const text of ['rm -rf /tmp/a outside the worktree', 'https://example.invalid/a?b=c', 'mail bob@example.invalid', 'npm ci', 'docker login --password-stdin', 'gh auth --token']) {
       expect(maskText(text)).toBe(text);
     }
   });
@@ -236,7 +240,7 @@ describe('maskText, for log lines and permission reasons', () => {
 
   test('stays linear on long input', () => {
     const start = performance.now();
-    for (const text of ['://'.repeat(100_000), `://${'a'.repeat(300_000)}`, 'npm_'.repeat(75_000)]) maskText(text);
+    for (const text of ['://'.repeat(100_000), `://${'a'.repeat(300_000)}`, 'npm_'.repeat(75_000), '--token "'.repeat(35_000), `--password ${'"'.repeat(300_000)}`]) maskText(text);
     expect(performance.now() - start).toBeLessThan(2000);
   });
 });

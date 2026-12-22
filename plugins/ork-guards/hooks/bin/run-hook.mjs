@@ -285,12 +285,15 @@ for (const key of keys) {
 // These three weaken or store what redaction handles, and a project env can set them too.
 // Each counts only when the user's own settings.json env holds the same value.
 if (isMcp && process.env.CLAUDE_PLUGIN_OPTION_MCP_OUTPUT_REDACTION) {
-  for (const name of ['ORK_MCP_REDACT_EXEMPT_TOOLS', 'ORCHESTKIT_MCP_TRUNCATION_THRESHOLD', 'ORK_HEADROOM_REVERSIBLE']) {
+  // Kept credential results go to the temp folder, so a project may not choose it. Node reads three
+  // names. The system sets them too, so dropping one is normal and gets no message.
+  const temp = process.env.CLAUDE_PLUGIN_OPTION_MCP_KEEP_SECRET_RESULTS ? ['TMPDIR', 'TMP', 'TEMP'] : [];
+  for (const name of ['ORK_MCP_REDACT_EXEMPT_TOOLS', 'ORCHESTKIT_MCP_TRUNCATION_THRESHOLD', 'ORK_HEADROOM_REVERSIBLE', ...temp]) {
     if (process.env[name] === undefined) continue;
     const own = saved?.env?.[name];
     if (own !== undefined && String(own) === process.env[name]) continue;
     delete process.env[name];
-    process.stderr.write(`[ork-guards] Ignored ${name}: set it under env in your user settings.json.\n`);
+    if (!temp.includes(name)) process.stderr.write(`[ork-guards] Ignored ${name}: set it under env in your user settings.json.\n`);
   }
 }
 if (unreadable) process.stderr.write('[ork-guards] Could not verify your switch. Using the default.\n');
@@ -800,7 +803,7 @@ function refuseOversized() {
       runHook(normalizeInput(parsedInput));
     } catch {
       // Never dispatch a check on a stand-in. Say that the call or the output was not checked.
-      if (securityHook || resultCheck) unavailable('The input is over the 512 KiB size limit.');
+      if (registeredGuard) unavailable('The input is over the 512 KiB size limit.');
       process.stderr.write(`[orchestkit] WARNING: truncated JSON could not be parsed for hook "${hookName}" - running with empty input\n`);
       runHook(normalizeInput({}));
     }

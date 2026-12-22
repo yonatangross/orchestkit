@@ -111,7 +111,7 @@ export const PLUGINS: Plugin[] = [
     "description": "Optional Claude Code checks for commands, file edits, review posts and tool results. Choose each check in /config.",
     "fullDescription": "Optional checks for Claude Code. Choose individual guards in /config.",
     "category": "security",
-    "version": "12.2.1", // x-release-please-version
+    "version": "12.3.0", // x-release-please-version
     "skillCount": 0,
     "agentCount": 0,
     "hooks": 8,

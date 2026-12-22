@@ -162,6 +162,10 @@ export const CREDENTIAL_PARAM_RE = new RegExp(`${CREDENTIAL_PARAM}[^\\s"'&},]+`,
  */
 export const CREDENTIAL_PARAM_VALUE_RE = new RegExp(`${CREDENTIAL_PARAM}[A-Za-z0-9%._~+/=-]{16,}`, 'i');
 
+/** `_authToken=value`, `--token value` and `--password=value`, quoted or not. For maskText only. */
+const CREDENTIAL_FLAG_RE =
+  /((?:_authToken|--(?:token|password))(?:\s*[=:]\s*|\s+))(?:"(?:[^"\\]|\\.)*"|'[^']*'|["']\S*|[^\s"'])+/gi;
+
 /** `https://user:password@host`: everything between the slashes and the last @ before the path. */
 const URL_CREDENTIAL_RE = /(:\/\/)[^\s/]+@/g;
 
@@ -171,5 +175,8 @@ const URL_CREDENTIAL_RE = /(:\/\/)[^\s/]+@/g;
  */
 export function maskText(text: string): string {
   const masked = maskSpans(text, secretSpans(text, SECRET_PATTERNS), (name) => `[REDACTED:${name}]`);
-  return masked.replace(CREDENTIAL_PARAM_RE, '$1[REDACTED:credential]').replace(URL_CREDENTIAL_RE, '$1[REDACTED:credential]@');
+  return masked
+    .replace(CREDENTIAL_FLAG_RE, '$1[REDACTED:credential]')
+    .replace(CREDENTIAL_PARAM_RE, '$1[REDACTED:credential]')
+    .replace(URL_CREDENTIAL_RE, '$1[REDACTED:credential]@');
 }

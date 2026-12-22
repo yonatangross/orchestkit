@@ -74,6 +74,7 @@ function checkOneRelease() {
   for (const name of ['ork', 'ork-guards']) {
     const manifest = JSON.parse(blob('plugins/' + name + '/.claude-plugin/plugin.json').toString('utf8'));
     if (manifest.name !== name || manifest.version !== version) throw new Error(name + ' is not version ' + version);
+    if (name === 'ork-guards' && !Object.keys(manifest.userConfig ?? {}).length) throw new Error('ork-guards has no options');
   }
   const dir = 'plugins/ork/skills/review-pr/scripts/';
   const scripts = git('ls-tree', '--name-only', tag, dir).toString('utf8').split('\n').filter(Boolean);

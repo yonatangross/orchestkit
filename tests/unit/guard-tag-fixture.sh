@@ -26,6 +26,7 @@ for file in plugins/ork-guards/{.claude-plugin/plugin.json,hooks/hooks.json,hook
         no-build-id:*/dist/*.mjs) edit=(sed 's|^// ork-build-id: .*|//|' "$file") ;;
         no-export:*/dist/skill.mjs) edit=(sed '/^export {/,/^}/{/scopedReview/d;}' "$file") ;;
         other-ork:plugins/ork/.claude-plugin/plugin.json) edit=(jq '.version = "0.0.1"' "$file") ;;
+        no-options:plugins/ork-guards/.claude-plugin/plugin.json) edit=(jq --arg version "$version" '.version = $version | del(.userConfig)' "$file") ;;
         changed-script:*/scripts/stage-input.mjs) edit=(sed '$a\
 // changed' "$file") ;;
         bad-pins:*/review-scripts.json) edit=(echo 'NOT JSON') ;;

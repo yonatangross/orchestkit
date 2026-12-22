@@ -53,7 +53,7 @@
     {
       "path": "<system temp folder>/claude-session-<session id>/headroom/<hash>.txt",
       "contents": "The full text of a cut MCP result that held a credential, in a file only your user can read, so a later step can use it. This file holds the credential.",
-      "when": "Only with both plugin options mcp_output_redaction and mcp_keep_secret_results on (both off by default).",
+      "when": "Only with both plugin options mcp_output_redaction and mcp_keep_secret_results on (both off by default). In /tmp unless your user settings set TMPDIR under env.",
       "lifetime": "Until your system clears its temp folder.",
       "writers": ["hooks/dist/posttool.mjs#stashSecretResult"]
     },

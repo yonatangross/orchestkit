@@ -147,6 +147,7 @@ def case_first_listing() -> None:
     for change, reason in (("off-main", "not on origin/main"), ("other-build", "different builds"),
                            ("no-build-id", "different builds"), ("no-export", "does not export scopedReview"),
                            ("fewer-hooks", "hooks.json differs"), ("other-ork", "ork is not version 13.0.0"),
+                           ("no-options", "ork-guards has no options"),
                            ("changed-script", "does not match plugins/ork"),
                            ("added-script", "does not match plugins/ork"), ("bad-pins", "NOT JSON")):
         rc, out, log = run(fixture, "13.0.0", change)
@@ -194,7 +195,7 @@ def main() -> int:
     case_first_listing()
     case_other_pinned()
     case_prerelease()
-    expect(ran == 24, f"harness: ran the script {ran} times, want 24")
+    expect(ran == 25, f"harness: ran the script {ran} times, want 25")
     if failures:
         print(f"FAIL test-bump-stable-pin: {len(failures)} problem(s)")
         for f in failures:

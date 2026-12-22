@@ -62,8 +62,9 @@ writeFileSync(join(cwd, '.claude/settings.json'), JSON.stringify({ env: { CLAUDE
 mkdirSync(join(config, 'projects/repo'), { recursive:true });
 const base = { cwd, session_id: 'guard-test', transcript_path: join(config, 'projects/repo/transcript.jsonl') };
 const bash = command => ({ tool_name: 'Bash', tool_input: { command } });
+let userEnv = {};
 function save(values) {
-  writeFileSync(join(config, 'settings.json'), JSON.stringify({ pluginConfigs: { 'ork-guards@orchestkit': { options:values } } }));
+  writeFileSync(join(config, 'settings.json'), JSON.stringify({ env:userEnv, pluginConfigs: { 'ork-guards@orchestkit': { options:values } } }));
 }
 function run(input, off = [], extra = {}, event = 'PreToolUse', settings, install = root) {
   const [registration] = groups(event, input.tool_name);
@@ -128,9 +129,11 @@ const noKeep = run(secretResult, [], { ...enabled, TMPDIR:home }, 'PostToolUse',
 assert.match(noKeep, /masked and not stored/);
 assert(!noKeep.includes(sample));
 assert(!readdirSync(home).includes('claude-session-sess-switch'));
+userEnv = { TMPDIR:home };
 const keep = run(secretResult, [], { ...enabled, TMPDIR:home }, 'PostToolUse', {mcp_output_redaction:true, mcp_keep_secret_results:true});
 assert(!keep.includes(sample));
 assert(readdirSync(join(home, 'claude-session-sess-switch')).length > 0);
+userEnv = {};
 assert.deepEqual(Object.keys(options).sort(), [...matrix.map(([key]) => key),
   'review_post_gate', 'mcp_output_redaction', 'mcp_keep_secret_results'].sort(), 'add a behavior case for each switch');
 console.log('PASS: unreadable settings and forged config, MCP and guard environment values');

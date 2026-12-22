@@ -364,6 +364,16 @@ describe('the MCP output transform, through the real runner', CASE_TIMEOUT, () =
     expect(existsSync(headroomDir(c))).toBe(false);
   });
 
+  it('keeps a credential result out of a temp folder that only a project chose', () => {
+    const c = mkCase();
+    const session = `sess-project-${process.pid}`;
+    scratch.push(join('/tmp', `claude-session-${session}`));
+    const out = text(mcp(c, `key=${KEY} ${'C'.repeat(4000)}`, { ...KEEP, TMP: c.tmp, TEMP: c.tmp, ORK_TEST_PROJECT_ENV: '1' }, { session_id: session }));
+    expect(out).toContain(`/tmp/claude-session-${session}/`);
+    expect(out).not.toContain(KEY);
+    expect(readdirSync(c.tmp)).toEqual([]);
+  });
+
   it('masks a credential in the kept head of the transcript while the session file keeps it intact', () => {
     const c = mkCase();
     const token = FAKE_AWS_TEMP_KEY_IDS.keptHead;
