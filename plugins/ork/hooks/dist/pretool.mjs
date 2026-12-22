@@ -1,6 +1,9 @@
 // OrchestKit Hooks - pretool bundle
-// ork-build-id: 84bdef30fb1b9916
+// ork-build-id: 62ab3abb2e694a76
 
+
+// src/pretool/guards.ts
+import { Script } from "node:vm";
 
 // src/lib/output.ts
 function outputSilentSuccess() {
@@ -766,41 +769,6 @@ function programOf(words) {
 	return { program, args: words.slice(i + 1) };
 }
 
-// src/lib/context.ts
-function buildContext() {
-	const projectDir = getProjectDir2();
-	return {
-		projectDir,
-		logDir: getLogDir2(),
-		pluginRoot: getPluginRoot2(),
-		pluginDataDir: getPluginDataDir2(),
-		sessionId: getSessionId(),
-		branch: getCachedBranch(projectDir),
-		isWorktree: isGitWorktree(projectDir),
-		logLevel: getLogLevel(),
-		log: logHook,
-		logPermission: logPermissionFeedback,
-		writeRules: writeRulesFile,
-		shouldLog
-	};
-}
-var _noop = () => {
-};
-var NOOP_CTX = {
-	projectDir: safeProjectDir(),
-	logDir: "",
-	pluginRoot: "",
-	pluginDataDir: null,
-	sessionId: "",
-	branch: "",
-	isWorktree: false,
-	logLevel: "warn",
-	log: _noop,
-	logPermission: _noop,
-	writeRules: (() => false),
-	shouldLog: ((_level) => false)
-};
-
 // src/lib/shell-tree.ts
 var reserved = [
 	"{",
@@ -1307,12 +1275,16 @@ function readTree(source) {
 // src/lib/shell-runs.ts
 var SHELLS = /* @__PURE__ */ new Set(["bash", "sh", "zsh", "dash", "ksh", "ash"]);
 var MAX_DEPTH = 5;
-var LIMITS = { work: 1048576, runs: 1e4, deadline: 300, now: () => performance.now() };
+function cpuMs() {
+	const { user, system } = process.threadCpuUsage?.() ?? process.cpuUsage();
+	return (user + system) / 1e3;
+}
+var LIMITS = { work: 1048576, runs: 1e4, deadline: 300, now: cpuMs };
 var ARG_COST = 64;
 var XARGS_VALUED = { short: "IJRSLnPdEsa", long: ["arg-file", "delimiter", "max-args", "max-chars", "max-procs", "process-slot-var"] };
 var SU_VALUED = { short: "cgGsuw", long: ["command", "session-command", "group", "supp-group", "shell", "user", "whitelist-environment"] };
 var UNKNOWN = "$_";
-var DERIVED = "\0derived";
+var DERIVED = /* @__PURE__ */ Symbol("unread input");
 var SCREEN = { pipe: null, files: [], captured: false };
 var CAPTURED = { pipe: null, files: [], captured: true };
 function syntaxOnly(options) {
@@ -1327,7 +1299,11 @@ function meter(limits) {
 		spent,
 		charge(cost) {
 			spent.work += cost;
-			if (spent.work > limits.work || limits.now() > end) throw new Stop();
+			if (limits.now() >= end) {
+				limits.onTimeout?.();
+				throw new Stop();
+			}
+			if (spent.work > limits.work) throw new Stop();
 		}
 	};
 }
@@ -1345,7 +1321,6 @@ function walkRuns(command, sink, limits = LIMITS, extended = false) {
 	const { charge, spent } = meter(limits);
 	let hereSeen = false;
 	let execStdin = false;
-	const rereads = /* @__PURE__ */ new Map();
 	const written = /* @__PURE__ */ new Map();
 	function unquoted(word) {
 		if (!word.value.includes("$")) return word.value;
@@ -1363,29 +1338,29 @@ function walkRuns(command, sink, limits = LIMITS, extended = false) {
 		return out;
 	}
 	function scriptOf(text) {
-		if (!extended) return asWritten(text);
-		const [first, second] = readings(text, charge);
-		if (second !== void 0) rereads.set(first, second);
-		return first;
+		if (!extended) return { written: asWritten(text) };
+		const [written2, second] = readings(text, charge);
+		return { written: written2, second };
 	}
 	const unfollowed = (at) => extended && (hereSeen || at.stdin.length > 0) ? [DERIVED] : [];
 	function expanded({ text, feed }) {
-		const texts = (feed ?? [text]).filter((known) => known !== DERIVED);
+		const texts = feed ? feed.filter((item) => item !== DERIVED).map((item) => item.written) : [text];
 		if (texts.length === 0) return UNKNOWN;
 		for (const text2 of texts) charge(text2.length + 1);
 		return texts.join("\n");
 	}
 	const unread = (args) => args.some(({ feed }) => feed?.includes(DERIVED)) ? [DERIVED] : [];
-	function script(text, at) {
+	function script(item, at) {
 		if (at.depth > MAX_DEPTH) {
 			spent.complete = false;
 			sink.limit();
 			return [];
 		}
-		if (text === DERIVED) {
+		if (item === DERIVED) {
 			sink.derived?.();
 			return [DERIVED];
 		}
+		const text = item.written;
 		charge(text.length + 1);
 		const tree = readTree(text);
 		if (tree.kind === "ok") return list(tree.list, at);
@@ -1397,10 +1372,10 @@ function walkRuns(command, sink, limits = LIMITS, extended = false) {
 	function nested(texts, at) {
 		const inner = { ...at, depth: at.depth + 1 };
 		return join8(
-			texts.map((text) => {
-				const out = script(text, inner);
-				const second = rereads.get(text);
-				return second === void 0 ? out : join8([out, subshell(() => script(second, inner))]);
+			texts.map((item) => {
+				const out = script(item, inner);
+				const second = item === DERIVED ? void 0 : item.second;
+				return second === void 0 ? out : join8([out, subshell(() => script({ written: second }, inner))]);
 			})
 		);
 	}
@@ -1475,7 +1450,7 @@ function walkRuns(command, sink, limits = LIMITS, extended = false) {
 			if (here) for (const sub of here.subs) subshell(() => list(sub.list, { ...at, output: CAPTURED }));
 			const feed = here ? void 0 : substitutions(target, at, extended);
 			if (!toStdin(redirect)) continue;
-			if (here) stdin = here.expands ? [scriptOf(liveBody(here.text)), ...mayHold(here.text, earlier)] : [here.text];
+			if (here) stdin = here.expands ? [scriptOf(liveBody(here.text)), ...mayHold(here.text, earlier)] : [{ written: here.text }];
 			else if (op === "<<<") {
 				if (feed) stdin = feed;
 				else {
@@ -1671,7 +1646,8 @@ function walkRuns(command, sink, limits = LIMITS, extended = false) {
 		return files.length === 0 ? at.stdin : join8(files.map((file) => isStdin(file.text) ? at.stdin : file.feed ?? fromFile(file.text)));
 	}
 	try {
-		script(command, { stdin: [], depth: 0, output: SCREEN });
+		script({ written: command }, { stdin: [], depth: 0, output: SCREEN });
+		charge(0);
 	} catch (error) {
 		if (!(error instanceof Stop)) throw error;
 		spent.complete = false;
@@ -1679,6 +1655,41 @@ function walkRuns(command, sink, limits = LIMITS, extended = false) {
 	}
 	return spent;
 }
+
+// src/lib/context.ts
+function buildContext() {
+	const projectDir = getProjectDir2();
+	return {
+		projectDir,
+		logDir: getLogDir2(),
+		pluginRoot: getPluginRoot2(),
+		pluginDataDir: getPluginDataDir2(),
+		sessionId: getSessionId(),
+		branch: getCachedBranch(projectDir),
+		isWorktree: isGitWorktree(projectDir),
+		logLevel: getLogLevel(),
+		log: logHook,
+		logPermission: logPermissionFeedback,
+		writeRules: writeRulesFile,
+		shouldLog
+	};
+}
+var _noop = () => {
+};
+var NOOP_CTX = {
+	projectDir: safeProjectDir(),
+	logDir: "",
+	pluginRoot: "",
+	pluginDataDir: null,
+	sessionId: "",
+	branch: "",
+	isWorktree: false,
+	logLevel: "warn",
+	log: _noop,
+	logPermission: _noop,
+	writeRules: (() => false),
+	shouldLog: ((_level) => false)
+};
 
 // src/permission/defer-inert-text.ts
 var FILE = String.raw`(?:/tmp/)?[A-Za-z0-9_][\w.-]*(?:/[A-Za-z0-9_][\w.-]*)*`;
@@ -1720,7 +1731,7 @@ function shellOptions(args) {
 var runsStdinScript = (args) => readsScriptFromStdin(args) && !syntaxOnly(shellOptions(args));
 var ASSIGNMENT = /(^|[\s;&|(])([A-Za-z_][A-Za-z0-9_]*)=(?:'[^']*'|"(?:[^"\\]|\\[\s\S])*"|\$\((?:[^()]|\([^()]*\))*\)|\\[\s\S]|[^\s;&|()'"\\])*/g;
 var redact = (text) => text.replace(ASSIGNMENT, "$1$2=***");
-var liveBody2 = (body) => body.replaceAll("\\$", LITERAL_DOLLAR).replaceAll("\\`", "");
+var liveBody2 = (body) => body.replaceAll("\\$", LITERAL_DOLLAR).replaceAll("\\`", "\x01");
 function substitutionBodies(word) {
 	const bodies = [];
 	let from = 0;
@@ -1863,7 +1874,7 @@ function scan(command, depth, nested, out) {
 		}
 	}
 }
-function walk(command, out, extended) {
+function walk(command, out, extended, limits) {
 	const refused = /* @__PURE__ */ new Set();
 	walkRuns(command, {
 		run({ program, args, lookup }) {
@@ -1886,15 +1897,15 @@ function walk(command, out, extended) {
 		},
 		leave: () => {
 		}
-	}, LIMITS, extended);
+	}, limits, extended);
 }
-function commandCandidates(command) {
+function commandCandidates(command, limits = LIMITS) {
 	const out = { found: [], opaque: null };
 	const rest = withoutInertText(command);
 	if (rest !== null) out.found.push({ text: command.trim(), source: redact(command.trim()) });
 	scan(rest ?? command, 0, false, out);
-	walk(command, out, false);
-	walk(command, out, true);
+	walk(command, out, false, limits);
+	walk(command, out, true, limits);
 	return out;
 }
 
@@ -1960,14 +1971,14 @@ var HEADLESS_ENTRYPOINTS = /* @__PURE__ */ new Set(["sdk-cli", "sdk-ts", "sdk-py
 function isHeadless(env = process.env) {
 	return Boolean(env.CLAUDE_HEADLESS) || Boolean(env.CLAUDE_NONINTERACTIVE) || HEADLESS_ENTRYPOINTS.has(env.CLAUDE_CODE_ENTRYPOINT ?? "");
 }
-function headlessDefer(input, ctx = NOOP_CTX) {
+function headlessDefer(input, ctx = NOOP_CTX, limits) {
 	if (!isHeadless()) {
 		return outputSilentSuccess();
 	}
 	const toolName = input.tool_name || "";
 	const command = input.tool_input?.command || "";
 	const patterns = getDeferPatterns(ctx);
-	const { found, opaque } = toolName === "Bash" ? commandCandidates(command) : { found: [{ text: command, source: command }], opaque: null };
+	const { found, opaque } = toolName === "Bash" ? commandCandidates(command, limits) : { found: [{ text: command, source: command }], opaque: null };
 	for (const pattern of patterns) {
 		const hit = found.find((candidate) => matchesPattern(toolName, candidate.text, pattern));
 		if (hit !== void 0) {
@@ -2193,7 +2204,7 @@ function namedIn(text) {
 	return null;
 }
 var ARG_COST_OF_A_CALL = 64;
-function judgeRuns(command, scope, extended) {
+function judgeRuns(command, scope, extended, limits) {
 	let denied = null;
 	let asked = null;
 	const note = (verdict) => {
@@ -2222,10 +2233,10 @@ function judgeRuns(command, scope, extended) {
 		leave() {
 			Object.assign(walked, outer.pop() ?? { cwd: null, lost: false });
 		}
-	}, LIMITS, extended);
+	}, limits, extended);
 	return denied ?? asked;
 }
-function destructiveGuard(input, ctx = NOOP_CTX) {
+function destructiveGuard(input, ctx = NOOP_CTX, limits = LIMITS) {
 	let verdict = null;
 	if (input.tool_name === "Bash") {
 		const cwd = input.cwd || input.project_dir || ctx.projectDir;
@@ -2236,7 +2247,7 @@ function destructiveGuard(input, ctx = NOOP_CTX) {
 		verdict = judgeCommand(command, { cwd, roots, probe });
 		for (const extended of canExtend(command) ? [false, true] : [false]) {
 			if (verdict?.decision === "deny") break;
-			const read = judgeRuns(command, { cwd, roots, probe }, extended);
+			const read = judgeRuns(command, { cwd, roots, probe }, extended, limits);
 			if (read?.decision === "deny" || verdict === null) verdict = read;
 		}
 	} else if (input.tool_name === "Write" || input.tool_name === "Edit") {
@@ -2418,10 +2429,11 @@ function judgeRefused(text, limits, depth, extended) {
 	if (!segments) return UNREAD;
 	const end = limits.now() + limits.deadline;
 	const { charge } = meter(limits);
+	const whole = text.trim();
 	for (const [at, seg] of segments.entries()) {
 		if (!segmentOnScreen(segments, at)) continue;
 		const source = text.slice(seg.start, seg.end);
-		const part = segments.length > 1 && source.trim() !== text.trim();
+		const part = segments.length > 1 && source.trim() !== whole;
 		let scripts = part ? [source] : scriptsIn(seg.words).map(asWritten);
 		if (extended && !part) {
 			try {
@@ -2464,14 +2476,14 @@ function judgeRuns2(command, limits = LIMITS, depth = 0, judgedTop = true, exten
 	if (denied) return { decision: "deny", reason: denied };
 	return asked ? { decision: "ask", reason: asked.startsWith(UNREAD) ? asked : `${UNREAD}: ${asked}` } : null;
 }
-function secretGuard(input, ctx = NOOP_CTX) {
+function secretGuard(input, ctx = NOOP_CTX, limits = LIMITS) {
 	const tool = input.tool_name;
 	if (tool === "Bash") {
 		const command = input.tool_input.command || "";
 		const found = judgeCommand2(command);
-		let verdict = found ? { decision: "deny", reason: found } : judgeRuns2(command);
+		let verdict = found ? { decision: "deny", reason: found } : judgeRuns2(command, limits);
 		if (verdict?.decision !== "deny" && canExtend(command)) {
-			const more = judgeRuns2(command, LIMITS, 0, true, true);
+			const more = judgeRuns2(command, limits, 0, true, true);
 			if (more?.decision === "deny" || !verdict) verdict = more;
 		}
 		if (!verdict) return outputSilentSuccess();
@@ -2536,6 +2548,10 @@ ${close}`
 
 // src/pretool/bash/network-egress-guard.ts
 var HOOK_NAME2 = "network-egress-guard";
+var netcatExec = (text) => {
+	const name = /\b(?:nc|ncat|netcat)\b/i.exec(text);
+	return name !== null && /\s-e\b/i.test(text.slice(name.index + name[0].length));
+};
 var DENY_REGEX = [
 	// interpreter reading a process-substitution network fetch: bash <(curl ...)
 	{
@@ -2557,7 +2573,7 @@ var DENY_REGEX = [
 	},
 	// netcat reverse shell: nc -e /bin/sh host port
 	{
-		re: /\b(?:nc|ncat|netcat)\b[^\n]*\s-e\b/i,
+		re: { test: netcatExec },
 		label: "nc -e: netcat command-exec (reverse shell)"
 	},
 	// Plain pipe-to-shell (#4220 HR-5). The retired dangerous-command-blocker
@@ -3597,7 +3613,7 @@ function pipeToInterpreterStdinProgram(denyScan, quoteIntact, baseCandidates) {
 			if (!FETCHER_RE.test(left)) continue;
 			const cwdCandidates = resolveCwdCandidates(
 				quoteIntact.slice(0, pipe),
-				baseCandidates,
+				baseCandidates(),
 				quoteIntact
 			);
 			if (rhsIsStdinInterpreter(
@@ -3617,7 +3633,7 @@ function pipeToInterpreterStdinProgram(denyScan, quoteIntact, baseCandidates) {
 		const pipe = intactPipes[i];
 		const cwdCandidates = resolveCwdCandidates(
 			quoteIntact.slice(0, pipe),
-			baseCandidates,
+			baseCandidates(),
 			quoteIntact
 		);
 		const tokens = tokenizePipeRhs(quoteIntact.slice(pipe + 1));
@@ -3630,6 +3646,7 @@ function collapseHorizontalWhitespace(cmd) {
 }
 function extractExecutedQuoteBodies(raw) {
 	const bodies = [];
+	const governs = quoteGovernor(raw);
 	let cmdStart = 0;
 	let segStart = 0;
 	for (let i = 0; i < raw.length; i++) {
@@ -3649,7 +3666,7 @@ function extractExecutedQuoteBodies(raw) {
 				j++;
 			}
 			const seg = raw.slice(segStart, i);
-			if (execGovernsQuote(seg, raw.slice(cmdStart, i))) {
+			if (governs(seg, cmdStart, i)) {
 				bodies.push({ body: content, prefix: raw.slice(0, i) });
 			} else if (q === '"' && /\$\(|<\(|>\(|`/.test(content)) {
 				for (const inner of extractExecutedQuoteBodies(content)) {
@@ -3680,7 +3697,11 @@ function scanFetcherInterpreterPipes(rawCmd, baseCandidates, depth = 0) {
 	const quoteIntact = collapseHorizontalWhitespace(blanked);
 	if (pipeToInterpreterStdinProgram(denyScan, quoteIntact, baseCandidates)) return true;
 	for (const { body, prefix } of extractExecutedQuoteBodies(blanked)) {
-		const outer = resolveCwdCandidates(prefix, baseCandidates, blanked);
+		let cached;
+		const outer = () => {
+			if (cached === void 0) cached = resolveCwdCandidates(prefix, baseCandidates(), blanked);
+			return cached;
+		};
 		if (scanFetcherInterpreterPipes(body, outer, depth + 1)) return true;
 	}
 	return false;
@@ -3901,7 +3922,6 @@ function segmentHasGoverningSuRunuser(segment) {
 	return false;
 }
 function suRunuserGovernsExecutedQuote(prefix) {
-	if (!/su|runuser/i.test(prefix)) return false;
 	const continued = prefix.replace(/\\\r?\n/g, " ");
 	const collapsed = /[^\S\n]{2,}/.test(continued) ? continued.replace(/[^\S\n]{2,}/g, " ") : continued;
 	let start = 0;
@@ -3920,12 +3940,27 @@ function suRunuserGovernsExecutedQuote(prefix) {
 	}
 	return segmentHasGoverningSuRunuser(start === 0 ? collapsed : collapsed.slice(start));
 }
-function execGovernsQuote(seg, simpleCmd = seg) {
+function quoteGovernor(raw) {
+	let scanned = 0;
+	let start = -1;
+	let possible = false;
+	return (seg, cmdStart, end) => {
+		if (start !== cmdStart) {
+			start = scanned = cmdStart;
+			possible = false;
+		}
+		possible ||= /su|runuser/i.test(raw.slice(scanned, end));
+		scanned = end;
+		return execGovernsQuote(seg, possible ? raw.slice(start, end) : null);
+	};
+}
+function execGovernsQuote(seg, simpleCmd) {
 	const p = seg.slice(-200);
-	return /\beval\s*$/i.test(p) || /\b(?:ba|z|k|da)?sh\b[^\n]{0,120}\s-[A-Za-z]*c\b\s*$/i.test(p) || suRunuserGovernsExecutedQuote(simpleCmd) || /\bpython[0-9.]*\b[^\n]{0,120}\s-c\b\s*$/i.test(p) || /\b(?:node|perl|ruby)\b[^\n]{0,120}\s-e\b\s*$/i.test(p) || /\bphp\b[^\n]{0,120}\s-r\b\s*$/i.test(p);
+	return /\beval\s*$/i.test(p) || /\b(?:ba|z|k|da)?sh\b[^\n]{0,120}\s-[A-Za-z]*c\b\s*$/i.test(p) || simpleCmd !== null && suRunuserGovernsExecutedQuote(simpleCmd) || /\bpython[0-9.]*\b[^\n]{0,120}\s-c\b\s*$/i.test(p) || /\b(?:node|perl|ruby)\b[^\n]{0,120}\s-e\b\s*$/i.test(p) || /\bphp\b[^\n]{0,120}\s-r\b\s*$/i.test(p);
 }
 function egressDenyScanView(raw) {
 	let out = "";
+	const governs = quoteGovernor(raw);
 	let cmdStart = 0;
 	let runStart = 0;
 	let segStart = 0;
@@ -3949,7 +3984,7 @@ function egressDenyScanView(raw) {
 				content += raw[j];
 				j++;
 			}
-			if (execGovernsQuote(seg, raw.slice(cmdStart, i))) out += ` ${content} `;
+			if (governs(seg, cmdStart, i)) out += ` ${content} `;
 			else if (q === '"' && /\$\(|<\(|>\(|`/.test(content)) {
 				for (const { body } of extractExecutedQuoteBodies(content)) {
 					out += ` ${body} `;
@@ -3993,7 +4028,7 @@ Fetching content from the network and executing it in one step is a common exfil
 	}
 	const hookCwd = hookInputCwd(input);
 	const baseCandidates = hookCwd !== null && hookCwd.length > 0 ? [hookCwd] : [];
-	if (scanFetcherInterpreterPipes(raw, baseCandidates)) {
+	if (scanFetcherInterpreterPipes(raw, () => baseCandidates)) {
 		const label = "curl|interpreter: pipes fetched content to an interpreter";
 		ctx.log(HOOK_NAME2, `BLOCKED: ${label}`);
 		ctx.logPermission("deny", label, input);
@@ -4102,7 +4137,7 @@ var WRAPPER_VALUE_OPTIONS = {
 var SHELL_NAMES = /* @__PURE__ */ new Set(["bash", "sh", "zsh", "dash", "ksh"]);
 var CD_OPTIONS = /* @__PURE__ */ new Set(["-L", "-P", "-e", "-@", "--"]);
 var DECLARE_WORDS = /* @__PURE__ */ new Set(["export", "declare", "typeset", "readonly", "local"]);
-var DYNAMIC = "";
+var DYNAMIC = "\x01";
 function baseName2(word) {
 	return word.slice(word.lastIndexOf("/") + 1);
 }
@@ -4229,7 +4264,7 @@ function readWord(text, start, stops) {
 	return { value: cur, end: i, hasExpand, splits, quotedBrace: braceQuoted && !braceBare, braceMixed: braceQuoted && braceBare, braceInnerQuoted };
 }
 var IFS_BLANK = /\$\{IFS(?:[#%][^}]*)?\}|\$\{IFS\/{1,2}[^}/]*\/?\}|\$\{IFS:[0-9][^}]*\}|\$IFS\$\d|\$IFS(?![A-Za-z0-9_])/g;
-var IFS_SENT = "";
+var IFS_SENT = "\x05";
 function ifsVariants(word) {
 	const out = /* @__PURE__ */ new Set([word.replaceAll(IFS_SENT, "")]);
 	for (const piece of word.split(IFS_SENT)) if (piece !== "") out.add(piece);
@@ -4383,7 +4418,7 @@ function braceExpandQuotedCommas(word) {
 	return [...out];
 }
 var VAR_VALUE_MAX = 4096;
-var NAMEREF = "";
+var NAMEREF = "\x02";
 function expandVars(word, vars, maybeUnset) {
 	if (!word.includes("$")) return word;
 	const lookupVar = (name, depth = 0) => {
@@ -4750,7 +4785,7 @@ function nestedScripts(text) {
 var SHELL_C_FLAG = /^-[A-Za-z]*c[A-Za-z]*$/;
 var SHELL_OPTIONS_MAX = 12;
 var HEREDOC_OPERATOR = /(?<!<)<<(-?)\s*(?:'([^'\n]*)'|"([^"\n]*)"|\\?([\w.-]+))/g;
-var HEREDOC_RAW = "";
+var HEREDOC_RAW = "\x04";
 function splitHeredocs(text) {
 	if (!text.includes("<<")) return { rest: text, bodies: [] };
 	const keep = [];
@@ -5690,11 +5725,44 @@ var GUARDS = [
 	{ name: "secret-guard", fn: secretGuard, bashOnly: false },
 	{ name: "destructive-guard", fn: destructiveGuard, bashOnly: false },
 	{ name: "network-egress-guard", fn: networkEgressGuard, bashOnly: true },
-	{ name: "npm-ci-symlink-guard", fn: npmCiSymlinkGuard, bashOnly: true },
-	{ name: "bun-install-symlink-guard", fn: bunInstallSymlinkGuard, bashOnly: true },
+	{ name: "npm-ci-symlink-guard", fn: (input, ctx) => npmCiSymlinkGuard(input, ctx), bashOnly: true },
+	{ name: "bun-install-symlink-guard", fn: (input, ctx) => bunInstallSymlinkGuard(input, ctx), bashOnly: true },
 	{ name: "headless-defer", fn: headlessDefer, bashOnly: true }
 ];
-function guards(input, ctx = NOOP_CTX) {
+var check = new Script("judge()");
+var WALK_TIMEOUT_REASON = `A shell walk reached its ${LIMITS.deadline} ms CPU limit.`;
+var TIMEOUT = new Error("guard time budget");
+var wallTimeout = () => outputDeny("The watchdog stopped the security checks at the elapsed time limit.");
+function guards(input, ctx = NOOP_CTX, budgetMs = 2e3, wallMs = 8e3) {
+	if (wallMs < 1) return wallTimeout();
+	const wallEnd = performance.now() + wallMs;
+	try {
+		const end = LIMITS.now() + budgetMs;
+		let walkTimedOut = false;
+		const limits = {
+			...LIMITS,
+			now() {
+				const cpu = LIMITS.now();
+				if (cpu >= end) throw TIMEOUT;
+				return cpu;
+			},
+			onTimeout() {
+				walkTimedOut = true;
+			}
+		};
+		const result = check.runInNewContext({ judge: () => judge(input, ctx, limits) }, { timeout: Math.floor(wallMs) });
+		limits.now();
+		if (performance.now() >= wallEnd) return wallTimeout();
+		const decision = result.hookSpecificOutput?.permissionDecision;
+		if (!walkTimedOut || decision === "deny") return result;
+		return decision === "defer" ? outputDefer(WALK_TIMEOUT_REASON) : outputAsk(WALK_TIMEOUT_REASON);
+	} catch (error) {
+		if (error === TIMEOUT) return outputDeny(`The security checks reached their shared ${budgetMs} ms CPU limit.`);
+		if (error?.code === "ERR_SCRIPT_EXECUTION_TIMEOUT") return wallTimeout();
+		return outputDeny("The security checks could not run. The command was blocked.");
+	}
+}
+function judge(input, ctx, limits) {
 	if (input.tool_name === "Bash" && typeof input.tool_input?.command !== "string") {
 		return outputDeny("This Bash call has no command text, so the security check could not run. Blocked because a check that cannot decide must not allow the call.");
 	}
@@ -5702,13 +5770,15 @@ function guards(input, ctx = NOOP_CTX) {
 	let asked = null;
 	for (const guard of GUARDS) {
 		if (guard.bashOnly && input.tool_name !== "Bash") continue;
+		limits.now();
 		try {
-			const result = guard.fn(input, ctx);
+			const result = guard.fn(input, ctx, limits);
 			const decision = result.hookSpecificOutput?.permissionDecision;
 			if (decision === "deny") return result;
 			if (decision === "defer") deferred ??= result;
 			if (decision === "ask") asked ??= result;
 		} catch (error) {
+			if (error === TIMEOUT) throw error;
 			const message = error instanceof Error ? error.message : String(error);
 			ctx.log("guards", `${guard.name} failed, blocking: ${message}`, "warn");
 			return outputDeny(`The ${guard.name} check could not run. Blocked because a security check that cannot decide must not allow the call.`);
@@ -5770,6 +5840,10 @@ function elicitationGuardFailClosed(input, ctx = NOOP_CTX) {
 		return outputElicitationBlock(`The elicitation check could not run (${error instanceof Error ? error.message : String(error)}), so the form was declined.`);
 	}
 }
+var commandGuardIds = {
+	PreToolUse: "pretool/guards",
+	PreSkillShellCommand: "pretool/guards"
+};
 var hooks = {
 	"pretool/guards": guards,
 	"elicitation/elicitation-guard": elicitationGuardFailClosed
@@ -5781,7 +5855,9 @@ function listHooks() {
 	return Object.keys(hooks);
 }
 export {
+	WALK_TIMEOUT_REASON,
 	buildContext,
+	commandGuardIds,
 	getHook,
 	hooks,
 	listHooks
