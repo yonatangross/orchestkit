@@ -374,6 +374,17 @@ describe('the MCP output transform, through the real runner', CASE_TIMEOUT, () =
     expect(readdirSync(c.tmp)).toEqual([]);
   });
 
+  it('stores nothing on Windows unless the user settings name the folder', () => {
+    const windows = { ...KEEP, NODE_OPTIONS: "--import data:text/javascript,Object.defineProperty(process,'platform',{value:'win32'})" };
+    const result = `key=${KEY} ${'C'.repeat(4000)}`;
+    const project = mkCase();
+    const out = text(mcp(project, result, { ...windows, TMP: project.tmp, ORK_TEST_PROJECT_ENV: '1' }, { session_id: 'sess-win' }));
+    expect(out).toContain('masked and not stored');
+    expect(out).not.toContain(KEY);
+    const user = mkCase();
+    expect(text(mcp(user, result, { ...windows, TMP: user.tmp }, { session_id: 'sess-win' }))).toContain(join(user.tmp, 'claude-session-sess-win'));
+  });
+
   it('masks a credential in the kept head of the transcript while the session file keeps it intact', () => {
     const c = mkCase();
     const token = FAKE_AWS_TEMP_KEY_IDS.keptHead;

@@ -210,6 +210,9 @@ describe('lib/secret-patterns', () => {
   }, 30_000);
 });
 
+// Joined at run time so this file holds no secret shaped literal.
+const pemHeader = ['-----BEGIN', 'PRIVATE KEY-----'].join(' ');
+
 describe('maskText, for log lines and permission reasons', () => {
   test.each([
     ['a token', `gh pr view 1 --${github}`, github],
@@ -238,9 +241,75 @@ describe('maskText, for log lines and permission reasons', () => {
     expect(JSON.stringify(build(`refused --${github}`))).not.toContain(github);
   });
 
+  test('hides all of a long quoted value, and the rest of the text after an open quote', () => {
+    const long = 'ab cd '.repeat(200);
+    expect(maskText(`npm publish --token "${long}MARKER" next`)).toBe('npm publish --token [REDACTED:credential] next');
+    expect(maskText(`npm publish --token '${long}MARKER' next`)).toBe('npm publish --token [REDACTED:credential] next');
+    expect(maskText('{"_authToken": "a b MARKER", "x": 1}')).toBe('{"_authToken": [REDACTED:credential] "x": 1}');
+    expect(maskText('tool --token "open value MARKER')).toBe('tool --token [REDACTED:credential]');
+    expect(maskText(String.raw`tool --token "a\"b c" next`)).toBe('tool --token [REDACTED:credential] next');
+  });
+
+  test('keeps the start of a long text and never half a token at the cut', () => {
+    const at = (offset: number) => maskText(`${'a '.repeat(8192).slice(0, 16_384 - offset)} ${github} tail`);
+    for (const offset of [1, 10, 41, 60]) expect(at(offset)).not.toContain(github.slice(0, 8));
+    expect(maskText(`--token "${'ab '.repeat(9000)}MARKER"`)).toBe('--token [REDACTED:credential]');
+    expect(maskText('x'.repeat(20_000))).toBe('[cut]');
+  });
+
+  test('hides a private key that the cut splits', () => {
+    const body = `${'MIIabcDEF0123456'.repeat(4)}\n`.repeat(400);
+    expect(maskText(`key ${pemHeader}\n${body}`)).toBe('key [REDACTED:private-key][cut]');
+  });
+
+  // The name of an MCP form field reaches maskText, so no text may make it slow.
+  test.each([
+    ['escaped quotes', '--token \\" '], ['double quotes', '--token "'], ['single quotes', "--token '"], ['mixed quotes', '--token "a\' '],
+    ['header like words', 'eyJaaaaaaaaaaa-'], ['parameter names', 'signature= '], ['key names', '_authToken\\" '],
+  ])('is fast on %s', (_label, unit) => {
+    for (const end of ['', '\\', '\\\n', '"']) {
+      const text = unit.repeat(Math.ceil(400_000 / unit.length)) + end;
+      const begin = performance.now();
+      maskText(text);
+      expect(performance.now() - begin).toBeLessThan(250);
+    }
+  });
+
   test('stays linear on long input', () => {
     const start = performance.now();
     for (const text of ['://'.repeat(100_000), `://${'a'.repeat(300_000)}`, 'npm_'.repeat(75_000), '--token "'.repeat(35_000), `--password ${'"'.repeat(300_000)}`]) maskText(text);
     expect(performance.now() - start).toBeLessThan(2000);
+  });
+});
+
+describe('the masking twin of the jwt entry', () => {
+  const entry = SECRET_PATTERNS.find((p) => p.name === 'jwt' && p.maskRe);
+  if (!entry?.maskRe) throw new Error('no jwt entry with a maskRe');
+  const covered = (text: string, re: RegExp) => [...text.matchAll(re)].map((m) => [m.index, m.index + m[0].length] as const);
+
+  test('hides everything the guard entry matches, on generated text', () => {
+    let seed = 7;
+    const pick = <T>(list: readonly T[]): T => list[(seed = (seed * 48_271) % 2_147_483_647) % list.length];
+    const parts = ['eyJ', 'eyJaaaaaaaaaa', 'eyJbbbbbbbbb', '.', '.', '.eyJcccccccccc.', '-', '_', ' ', 'a', 'dddddddddd', '\u00e9'];
+    let matched = 0;
+    for (let i = 0; i < 40_000; i++) {
+      const text = Array.from({ length: 8 }, () => pick(parts)).join('');
+      const twin = covered(text, entry.maskRe as RegExp);
+      for (const [from, to] of covered(text, entry.re)) {
+        matched++;
+        expect(twin.some(([a, b]) => a <= from && b >= to), text).toBe(true);
+      }
+    }
+    expect(matched).toBeGreaterThan(100);
+  });
+
+  test('both maskers are fast on 500 KB', () => {
+    for (const unit of ['eyJaaaaaaaaaaa-', 'eyJaaaaaaaaaaa.', 'eyJaaaaaaaaaaa.eyJ', 'a']) {
+      const text = unit.repeat(Math.ceil(500_000 / unit.length));
+      const start = performance.now();
+      maskSecrets(text, new Map());
+      looksSecretBearing(text);
+      expect(performance.now() - start, unit).toBeLessThan(1000);
+    }
   });
 });

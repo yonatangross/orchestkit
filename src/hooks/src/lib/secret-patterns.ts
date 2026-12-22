@@ -23,6 +23,8 @@ export interface SecretPattern {
    * is absent, which only saves time; the guard reads `re` alone.
    */
   readonly requires?: RegExp;
+  /** What the maskers read in place of `re`, where `re` is slow on long text. It hides at least as much. */
+  readonly maskRe?: RegExp;
 }
 
 export const SECRET_PATTERNS: readonly SecretPattern[] = [
@@ -36,7 +38,13 @@ export const SECRET_PATTERNS: readonly SecretPattern[] = [
   { name: 'stripe-key', re: /\b(?:sk|rk)_live_[A-Za-z0-9]{24,}\b/g },
   { name: 'sendgrid-key', re: /\bSG\.[A-Za-z0-9_-]{22,}\.[A-Za-z0-9_-]{22,}/g },
   { name: 'tavily-key', re: /\btvly-[A-Za-z0-9]{20,}\b/g },
-  { name: 'jwt', re: /\beyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/g },
+  {
+    name: 'jwt',
+    re: /\beyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/g,
+    // Tried once per run of base64url characters, and the parts after it are checked first. It also
+    // hides what stands before the header in the same run, such as `x-`.
+    maskRe: /(?<![A-Za-z0-9_-])(?=[A-Za-z0-9_-]+\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10})[A-Za-z0-9_-]*?\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/g,
+  },
   // A header with a key body after it, so source that only names the header is left alone.
   { name: 'private-key', re: /-{5}BEGIN[A-Z ]{0,30}PRIVATE KEY(?: BLOCK)?-{5}[\s\S]{0,200}?[A-Za-z0-9+/=]{40,}[A-Za-z0-9+/=\s\\]{0,20000}(?:-{5}END[A-Z ]{0,40}-{5})?/g },
   {
@@ -114,7 +122,8 @@ export interface SecretSpan {
  */
 export function secretSpans(text: string, patterns: readonly SecretPattern[]): SecretSpan[] {
   const found: SecretSpan[] = [];
-  for (const { name, re, requires } of patterns) {
+  for (const { name, re: guardRe, maskRe, requires } of patterns) {
+    const re = maskRe ?? guardRe;
     if (requires && !requires.test(text)) continue;
     const global = re.flags.includes('g') ? re : new RegExp(re.source, `${re.flags}g`);
     for (const m of text.matchAll(global)) {
@@ -162,18 +171,33 @@ export const CREDENTIAL_PARAM_RE = new RegExp(`${CREDENTIAL_PARAM}[^\\s"'&},]+`,
  */
 export const CREDENTIAL_PARAM_VALUE_RE = new RegExp(`${CREDENTIAL_PARAM}[A-Za-z0-9%._~+/=-]{16,}`, 'i');
 
-/** `_authToken=value`, `--token value` and `--password=value`, quoted or not. For maskText only. */
+/**
+ * `_authToken=value`, `--token value` and `--password=value`, quoted or not, also as a JSON key. For maskText only.
+ * An open quote hides the rest of the text, so a quoted part always matches and is read once.
+ */
 const CREDENTIAL_FLAG_RE =
-  /((?:_authToken|--(?:token|password))(?:\s*[=:]\s*|\s+))(?:"(?:[^"\\]|\\.)*"|'[^']*'|["']\S*|[^\s"'])+/gi;
+  /((?:_authToken\\?["']?|--(?:token|password))(?:\s*[=:]\s*|\s+))(?:"(?:[^"\\]|\\[\s\S])*(?:"|\\?$)|'[^']*(?:'|$)|[^\s"'])+/gi;
 
 /** `https://user:password@host`: everything between the slashes and the last @ before the path. */
 const URL_CREDENTIAL_RE = /(:\/\/)[^\s/]+@/g;
 
+/** How much of a reason or a log line is kept. It bounds the time of every pattern. */
+const MAX_TEXT = 16 * 1024;
+
+/** The start of a long text, up to a space: half a token matches no pattern, so it is left out. */
+function start(text: string): string {
+  if (text.length <= MAX_TEXT) return text;
+  let end = MAX_TEXT;
+  while (end > 0 && !/\s/.test(text[end - 1])) end--;
+  return `${text.slice(0, end)}[cut]`;
+}
+
 /**
  * Text for a log line or a permission reason, with every known credential
- * masked. Mask before cutting: half a token matches no pattern.
+ * masked. Mask before cutting it any shorter: half a token matches no pattern.
  */
-export function maskText(text: string): string {
+export function maskText(full: string): string {
+  const text = start(full);
   const masked = maskSpans(text, secretSpans(text, SECRET_PATTERNS), (name) => `[REDACTED:${name}]`);
   return masked
     .replace(CREDENTIAL_FLAG_RE, '$1[REDACTED:credential]')

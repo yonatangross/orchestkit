@@ -381,3 +381,11 @@ it('says so when a prompt is too large to look for a review start', async () => 
   const prompt = JSON.stringify({ hook_event_name: 'UserPromptSubmit', prompt: `/ork:review-pr 1 ${'a '.repeat(300_000)}` });
   expect((await run('skill/review-session', prompt)).out).toEqual({ systemMessage: '[ork-guards] Guard did not run. This call was not checked.' });
 });
+
+it.each(['--token \\" ', 'eyJaaaaaaaaaaa-'])('declines a form with a 400 KB field name in time: %s', async unit => {
+  const name = `token ${unit.repeat(Math.ceil(390_000 / unit.length))}\\\n`;
+  const start = performance.now();
+  const { out } = await run(elicitation, JSON.stringify({ hook_event_name: 'Elicitation', mcp_server_name: 'x', requested_schema: { properties: { [name]: {} } } }));
+  expect(out).toMatchObject({ decision: 'block' });
+  expect(performance.now() - start).toBeLessThan(2500);
+});

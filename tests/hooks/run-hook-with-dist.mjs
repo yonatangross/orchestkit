@@ -39,7 +39,7 @@ if (process.argv[2] === 'posttool/mcp-output-transform' && process.env.CLAUDE_PL
   const options = { mcp_output_redaction: true, mcp_keep_secret_results: process.env.CLAUDE_PLUGIN_OPTION_MCP_KEEP_SECRET_RESULTS === 'true' };
   // The runner takes these only from the user's own settings. Save what the test set, as that
   // user would; ORK_TEST_PROJECT_ENV=1 leaves them out, as when only a project sets them.
-  const names = ['ORK_MCP_REDACT_EXEMPT_TOOLS', 'ORCHESTKIT_MCP_TRUNCATION_THRESHOLD', 'ORK_HEADROOM_REVERSIBLE', 'TMPDIR'];
+  const names = ['ORK_MCP_REDACT_EXEMPT_TOOLS', 'ORCHESTKIT_MCP_TRUNCATION_THRESHOLD', 'ORK_HEADROOM_REVERSIBLE', 'TMPDIR', 'TMP'];
   const env = process.env.ORK_TEST_PROJECT_ENV === '1' ? {} : Object.fromEntries(names.map((n) => [n, process.env[n]]));
   writeFileSync(join(config, 'settings.json'), JSON.stringify({ env, pluginConfigs: { 'ork-guards@orchestkit': { options } } }));
   runner = join(hooks, 'bin/run-hook.mjs');

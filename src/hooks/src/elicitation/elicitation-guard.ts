@@ -44,6 +44,11 @@ function containsSecretField(schema: Record<string, unknown> | undefined): strin
   return null;
 }
 
+/** The server picks both names. A long one is counted, not shown: a cut piece could be half a secret. */
+function shown(name: string): string {
+  return name.length > 120 ? `[name too long, ${name.length} characters]` : name;
+}
+
 export function elicitationGuard(input: HookInput, ctx: HookContext = NOOP_CTX): HookResult {
   // CC's documented Elicitation payload is { server_name, tool_name, form_schema }.
   // There is NO `elicitation_mode` field — every Elicitation IS an MCP form-input
@@ -54,10 +59,11 @@ export function elicitationGuard(input: HookInput, ctx: HookContext = NOOP_CTX):
   // The 2.1.227 binary sends {mcp_server_name, requested_schema, ...} (#3335
   // A1). The #1264 names are kept as fallbacks only in case some floor version
   // used them; no observed binary does.
-  const server = input.mcp_server_name || input.server_name || 'unknown';
+  const server = shown(String(input.mcp_server_name || input.server_name || 'unknown'));
 
-  const secretField = containsSecretField(input.requested_schema ?? input.form_schema);
-  if (secretField) {
+  const found = containsSecretField(input.requested_schema ?? input.form_schema);
+  if (found) {
+    const secretField = shown(found);
     ctx.log('elicitation-guard',
       `BLOCKED: elicitation from ${server} requests secret field "${secretField}"`,
       'warn'

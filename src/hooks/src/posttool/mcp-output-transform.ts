@@ -196,7 +196,7 @@ const PHONE_RE =
  * state between calls; scrubSecrets and maskSplitSecrets add it back.
  */
 const SECRET_PATTERNS: readonly RegExp[] = SHARED_SECRET_PATTERNS.map(
-  (p) => new RegExp(p.re.source, p.re.flags.replace('g', '')),
+  ({ re, maskRe = re }) => new RegExp(maskRe.source, maskRe.flags.replace('g', '')),
 );
 /** Per entry of SECRET_PATTERNS: text it cannot match without, if any. */
 const SECRET_REQUIRES: readonly (RegExp | undefined)[] = SHARED_SECRET_PATTERNS.map((p) => p.requires);

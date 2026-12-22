@@ -26,6 +26,8 @@ vi.mock('../../lib/common.js', async () => {
 });
 
 import { elicitationGuard } from '../../elicitation/elicitation-guard.js';
+import { hooks } from '../../entries/pretool.js';
+import { NOOP_CTX } from '../../lib/context.js';
 
 function elicitation(overrides: Partial<HookInput> = {}): HookInput {
   return {
@@ -116,5 +118,22 @@ describe('elicitation/elicitation-guard (#1264 Phase 3 — real CC payload)', ()
       elicitation_mode: 'form', elicitation_schema: { properties: { api_key: {} } },
     };
     expect(elicitationGuard(legacy as unknown as HookInput).continue).toBe(true);
+  });
+});
+
+describe('names the server picks', () => {
+  it('counts a long field or server name instead of showing a piece of it', () => {
+    const name = `api_key ${'MARKER '.repeat(100)}`;
+    const reason = elicitationGuard(elicitation({ server_name: name, form_schema: { properties: { [name]: {} } } })).reason;
+    expect(reason).toContain(`[name too long, ${name.length} characters]`);
+    expect(reason).not.toContain('MARKER');
+  });
+
+  it('declines the form when the check takes too long', () => {
+    const start = performance.now();
+    const stuck = { ...NOOP_CTX, log: () => { for (;;); } };
+    const out = hooks['elicitation/elicitation-guard'](elicitation({ form_schema: { properties: { api_key: {} } } }), stuck);
+    expect(out).toMatchObject({ decision: 'block' });
+    expect(performance.now() - start).toBeLessThan(2000);
   });
 });
