@@ -4,18 +4,9 @@
  * Manifest-to-bundle check: every handler a hooks.json registers must exist in
  * the bundle that ships beside it.
  *
- * Why: the runner treats a missing handler as "nothing to do". A manifest that
- * names a handler the committed bundle lacks is a guard that is registered and
- * silently off. The `ork-alpha` channel installs plugins/ork straight from main,
- * so the committed manifest and the committed bundles must agree at every commit.
- *
- * Reads plugins/<name>/hooks/hooks.json and plugins/<name>/hooks/dist/*.mjs (the
- * COMMITTED files, no rebuild), and the source manifest src/hooks/hooks.json
- * against src/hooks/dist when that directory exists. Handlers a skill registers
- * in its own frontmatter (skills/<name>/SKILL.md beside the hooks dir) count too.
- * In CI it runs right after checkout, before any build or artifact download, so
- * it reads what is committed. Exits 1 and names every
- * handler that is registered but absent.
+ * Check the built ork-guards artifact on feature branches. On release PRs,
+ * check both committed copies before downloading any fresh artifacts. Also
+ * include handlers registered in skill frontmatter when present.
  *
  * Usage: node scripts/check-committed-bundles.mjs [pluginHooksDir ...]
  */

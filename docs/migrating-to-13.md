@@ -2,9 +2,15 @@ If you use Claude Code in bypass mode, 13.0.0 removes a safety net. Run `/plugin
 
 # Moving to OrchestKit 13
 
+In 12.x, a guard that could not start blocked the call. In ork-guards, Claude Code warns you and the call continues under its own permission rules.
+
 From 13.0.0, the usual `ork` install keeps the skills and agents. It starts zero hook processes. Claude Code still applies its own permission mode. In bypass mode you can get neither a prompt nor a guard, so switch back to regular permissions before upgrading if you rely on those checks.
 
 Install the optional plugin separately. Claude Code asks for your choices on enable. Review them later in `/config`. Each guard starts on. MCP redaction and retention of credential results start off, including when you previously enabled them in ork. Check your choices after upgrading. Legacy override files have no effect.
+
+A guard turns off only when Claude Code passes `false` and your user settings save that choice for `ork-guards@orchestkit`. Each MCP option requires `true` in both places. A project environment variable alone cannot grant permission to store a credential. If the runner cannot verify a requested change, it warns once per call and uses the default. This includes local plugin directories outside the marketplace cache.
+
+Claude Code can disable the entire plugin through a trusted project's `enabledPlugins` setting. Check which plugins are active before relying on these guards.
 
 | Completed event | ork alone | With ork-guards defaults | All options on |
 | --- | ---: | ---: | ---: |

@@ -149,16 +149,10 @@ describe('the secret masker, through the real runner', CASE_TIMEOUT, () => {
     expect(auditRows(c)).toEqual([]);
   });
 
-  it('changes nothing when ORK_SECRET_HOOK is OFF, and in AUDIT mode only records the hit', () => {
-    const off = mkCase();
-    expect(updated(bash(off, { stdout: KEY }, { ORK_SECRET_HOOK: 'OFF' }))).toBeUndefined();
-    expect(auditRows(off)).toEqual([]);
-
-    const audit = mkCase();
-    expect(updated(bash(audit, { stdout: KEY }, { ORK_SECRET_HOOK: 'AUDIT' }))).toBeUndefined();
-    const rows = auditRows(audit);
-    expect(rows).toHaveLength(1);
-    expect(rows[0]).toMatchObject({ mode: 'AUDIT', hits: { 'github-token': 1 } });
+  it.each(['OFF', 'AUDIT'])('ignores the legacy ORK_SECRET_HOOK value %s from a project', mode => {
+    const c = mkCase();
+    expect(updated(bash(c, { stdout: KEY }, { ORK_SECRET_HOOK: mode }))).toEqual({ stdout: '[REDACTED:github-token]' });
+    expect(auditRows(c)).toMatchObject([{ mode: 'REDACT', hits: { 'github-token': 1 } }]);
   });
 });
 

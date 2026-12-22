@@ -224,19 +224,57 @@ if (DECISION_HOOKS.has(hookName)) {
   });
 }
 
-// Only the host resolves user_config in exec arguments. A project env
-// block can set a lookalike variable, so require agreement on literal false.
-// The legacy OFF and AUDIT modes must not override a user's masking choice.
-if (hookName === 'posttool/secret-handler') delete process.env.ORK_SECRET_HOOK;
-const disabled = new Set();
-for (const arg of process.argv.slice(3)) {
-  const match = /^([a-z_]+)=false$/.exec(arg);
-  if (match && process.env['CLAUDE_PLUGIN_OPTION_' + match[1].toUpperCase()] === 'false') {
-    disabled.add(match[1]);
+// Unset user_config placeholders prevent dispatch in Claude Code 2.1.354.
+// Environment alone is also insufficient: project settings can supply it.
+// Anchor the user's settings to this runner's actual marketplace cache,
+// never HOME, CLAUDE_CONFIG_DIR, CLAUDE_PLUGIN_ROOT or the current project.
+function userOptions() {
+  const config = join(pluginRoot, '..', '..', '..', '..', '..');
+  const expected = join(config, 'plugins', 'cache', 'orchestkit', 'ork-guards');
+  if (dirname(pluginRoot) !== expected) return;
+  try {
+    return JSON.parse(readFileSync(join(config, 'settings.json'), 'utf8'))
+      ?.pluginConfigs?.['ork-guards@orchestkit']?.options;
+  } catch {
+    return undefined;
   }
 }
+if (hookName === 'posttool/secret-handler') delete process.env.ORK_SECRET_HOOK;
 const commandChecks = ['secret_guard', 'destructive_guard', 'network_egress_guard',
   'npm_ci_symlink_guard', 'bun_install_symlink_guard', 'headless_defer'];
+const guardOptions = {
+  'pretool/guards': [...commandChecks, skillShell ? 'skill_shell_guard' : 'review_post_gate'],
+  'skill/review-session': ['review_post_gate'],
+  'skill/review-post-gate': ['review_post_gate'],
+  'elicitation/elicitation-guard': ['elicitation_guard'],
+  'posttool/secret-handler': ['secret_handler'],
+};
+const isMcp = hookName === 'posttool/mcp-output-transform';
+const keys = isMcp ? ['mcp_output_redaction', 'mcp_keep_secret_results'] :
+  (Object.prototype.hasOwnProperty.call(guardOptions, hookName) ? guardOptions[hookName] : []);
+const disabled = new Set();
+let saved;
+let checked = false;
+let unreadable = false;
+for (const key of keys) {
+  const variable = 'CLAUDE_PLUGIN_OPTION_' + key.toUpperCase();
+  const requested = process.env[variable] === String(isMcp);
+  // Neither MCP switch may grant consent through the environment alone.
+  if (isMcp) delete process.env[variable];
+  if (!requested) continue;
+  if (!checked) {
+    saved = userOptions();
+    checked = true;
+  }
+  if (saved?.[key] !== isMcp) {
+    unreadable = true;
+  } else if (isMcp) {
+    process.env[variable] = 'true';
+  } else {
+    disabled.add(key);
+  }
+}
+if (unreadable) process.stderr.write('[ork-guards] Could not verify your switch. Using the default.\n');
 const commandsOff = commandChecks.every(key => disabled.has(key));
 const reviewEnabled = !disabled.has('review_post_gate');
 const skip = (hookName === 'pretool/guards' && (skillShell

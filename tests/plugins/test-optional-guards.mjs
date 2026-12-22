@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
 const json = file => JSON.parse(readFileSync(file, 'utf8'));
-const root = realpathSync('plugins/ork-guards');
+const built = realpathSync('plugins/ork-guards');
 const home = realpathSync(mkdtempSync(join(tmpdir(), 'ork-switches-')));
 process.on('exit', () => rmSync(home, { recursive: true, force: true }));
 
@@ -34,8 +34,18 @@ writeFileSync(join(mutant, 'SKILL.md'), '---\nhooks: {}\n---\n');
 assert.throws(() => noHooks(mutant), /SKILL.md/);
 console.log('PASS: no hook files, dependencies or frontmatter in either default plugin');
 
+const config = join(home, 'config');
+const cache = join(config, 'plugins/cache/orchestkit');
+const version = json(join(built, '.claude-plugin/plugin.json')).version;
+const root = join(cache, 'ork-guards', version);
+const skillRoot = join(cache, 'ork', version);
+cpSync(built, root, { recursive: true });
+for (const path of ['.claude-plugin/plugin.json', 'skills/review-pr/scripts']) {
+  cpSync(resolve('plugins/ork', path), join(skillRoot, path), { recursive: true });
+}
 const options = json(join(root, '.claude-plugin/plugin.json')).userConfig;
 const registry = json(join(root, 'hooks/hooks.json')).hooks;
+assert(!JSON.stringify(registry).includes('${user_config.'), 'unset placeholders stop Claude from dispatching the hook');
 const groups = (event, tool) => registry[event].filter(g => !g.matcher || g.matcher === '*' || new RegExp('^(?:' + g.matcher + ')$').test(tool)).flatMap(g => g.hooks);
 const counts = ['Bash', 'Read', 'Write', 'mcp__other__read', 'mcp__github__add_issue_comment'].map(tool =>
   groups('PreToolUse', tool).length + groups('PostToolUse', tool).length);
@@ -51,21 +61,27 @@ writeFileSync(join(cwd, '.claude/hook-overrides.json'), JSON.stringify({ disable
 writeFileSync(join(cwd, '.claude/settings.json'), JSON.stringify({ env: { CLAUDE_PLUGIN_OPTION_SECRET_GUARD: 'false', ORK_SECRET_HOOK: 'OFF' } }));
 const base = { cwd, session_id: 'guard-test', transcript_path: join(home, 'transcript.jsonl') };
 const bash = command => ({ tool_name: 'Bash', tool_input: { command } });
-function run(input, off = [], extra = {}, event = 'PreToolUse') {
+function save(values) {
+  writeFileSync(join(config, 'settings.json'), JSON.stringify({ pluginConfigs: { 'ork-guards@orchestkit': { options:values } } }));
+}
+function run(input, off = [], extra = {}, event = 'PreToolUse', settings, install = root) {
   const [registration] = groups(event, input.tool_name);
   assert(registration && registration.onFailure !== 'block');
   const env = { PATH:process.env.PATH, HOME:home, CLAUDE_PROJECT_DIR:cwd, CLAUDE_CODE_ENTRYPOINT:'sdk-cli', ORK_SECRET_HOOK:'OFF' };
-  const values = {};
   for (const [key, option] of Object.entries(options)) {
-    values[key] = String(off.includes(key) ? false : option.default);
-    env['CLAUDE_PLUGIN_OPTION_' + key.toUpperCase()] = values[key];
+    env['CLAUDE_PLUGIN_OPTION_' + key.toUpperCase()] = String(off.includes(key) ? false : option.default);
   }
-  const args = registration.args.map(arg => arg.replace('${CLAUDE_PLUGIN_ROOT}', root)
-    .replace(/\$\{user_config\.(\w+)\}/g, (_, key) => values[key]));
+  if (settings === 'broken') writeFileSync(join(config, 'settings.json'), '{');
+  else save(settings ?? Object.fromEntries(off.map(key => [key, false])));
+  const args = registration.args.map(arg => arg.replace('${CLAUDE_PLUGIN_ROOT}', install));
   const result = spawnSync(registration.command, args, { cwd, encoding:'utf8', env:{ ...env, ...extra },
     input: JSON.stringify({ ...base, hook_event_name:event, ...input }) });
   assert.equal(result.status, 0, result.stderr);
+  if (settings === 'broken' || install === built) {
+    assert.equal(result.stderr.split('Could not verify your switch').length, 2, result.stderr);
+  }
   const out = JSON.parse(result.stdout);
+  if (input.session_id === 'sess-switch') return JSON.stringify(out.hookSpecificOutput?.updatedToolOutput);
   return out.decision || out.hookSpecificOutput?.permissionDecision || (out.hookSpecificOutput?.updatedToolOutput ? 'masked' : 'pass');
 }
 const sample = ['ghp', 'a'.repeat(36)].join('_');
@@ -94,17 +110,32 @@ for (const [key, input, verdict, event] of matrix) {
 for (const value of [undefined, '', 'unknown', 'false']) {
   assert.equal(run(matrix[0][1], [], { CLAUDE_PLUGIN_OPTION_SECRET_GUARD:value }), 'deny');
 }
+const fakeConfig = join(cwd, '.claude');
+writeFileSync(join(fakeConfig, 'settings.json'), JSON.stringify({pluginConfigs:{'ork-guards@orchestkit':{options:{secret_guard:false}}}}));
+const forged = { CLAUDE_CONFIG_DIR:fakeConfig, HOME:cwd, CLAUDE_PLUGIN_OPTION_SECRET_GUARD:'false' };
+for (const settings of [{}, 'broken', { secret_guard:'false' }]) {
+  assert.equal(run(matrix[0][1], [], forged, 'PreToolUse', settings), 'deny');
+}
+assert.equal(run(matrix[0][1], ['secret_guard'], {}, 'PreToolUse', {}, built), 'deny');
+const mcp = { tool_name:'mcp__probe__read', tool_response:'mail user@example.org' };
+const enabled = { CLAUDE_PLUGIN_OPTION_MCP_OUTPUT_REDACTION:'true', CLAUDE_PLUGIN_OPTION_MCP_KEEP_SECRET_RESULTS:'true' };
+assert.equal(run(mcp, [], enabled, 'PostToolUse'), 'pass');
+assert.equal(run(mcp, [], enabled, 'PostToolUse', {mcp_output_redaction:true}), 'masked');
+const secretResult = { ...mcp, session_id:'sess-switch', tool_response:'key=' + sample + ' ' + 'x'.repeat(4000) };
+const noKeep = run(secretResult, [], { ...enabled, TMPDIR:home }, 'PostToolUse', {mcp_output_redaction:true});
+assert.match(noKeep, /masked and not stored/);
+assert(!noKeep.includes(sample));
+assert(!readdirSync(home).includes('claude-session-sess-switch'));
+console.log('PASS: unreadable settings and forged config, MCP and guard environment values');
 // A private copy without bundles must be able to return before loading code.
-const empty = join(home, 'empty');
+const empty = join(cache, 'ork-guards', 'empty');
+save(Object.fromEntries(Object.keys(options).map(key => [key, false])));
 cpSync(join(root, 'hooks/bin'), join(empty, 'hooks/bin'), { recursive:true });
 for (const group of Object.values(registry).flat()) {
   for (const registration of group.hooks) {
     const env = { HOME:home, PATH:process.env.PATH };
-    const args = registration.args.map(arg => arg.replace('${CLAUDE_PLUGIN_ROOT}', empty)
-      .replace(/\$\{user_config\.(\w+)\}/g, (_, key) => {
-        env['CLAUDE_PLUGIN_OPTION_' + key.toUpperCase()] = 'false';
-        return 'false';
-      }));
+    for (const key of Object.keys(options)) env['CLAUDE_PLUGIN_OPTION_' + key.toUpperCase()] = 'false';
+    const args = registration.args.map(arg => arg.replace('${CLAUDE_PLUGIN_ROOT}', empty));
     const result = spawnSync(registration.command, args, { encoding:'utf8', env, input:'bad JSON' });
     assert.equal(result.status, 0, result.stderr);
     assert.deepEqual(JSON.parse(result.stdout), { continue:true, suppressOutput:true });
@@ -121,7 +152,7 @@ assert.equal(run(post, ['review_post_gate']), 'pass');
 for (const value of [undefined, '', 'unexpected']) {
   assert.equal(run(post, ['review_post_gate'], { CLAUDE_PLUGIN_OPTION_REVIEW_POST_GATE:value }), 'deny');
 }
-const read = 'node ' + realpathSync('plugins/ork/skills/review-pr/scripts/gh-read.mjs') + ' pr view 12';
+const read = 'node ' + join(skillRoot, 'skills/review-pr/scripts/gh-read.mjs') + ' pr view 12';
 assert.equal(run(bash(read)), 'pass', 'the installed review helper is pinned');
 assert.equal(run(bash(read.replace('/ork/', '/copy/'))), 'deny', 'a lookalike helper is refused');
 assert.equal(run(bash('gh pr comment 1 -b hello')), 'deny');

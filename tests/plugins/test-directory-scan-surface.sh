@@ -86,6 +86,8 @@ check_root() {
             upper="$(printf '%s' "$key" | tr '[:lower:]' '[:upper:]')"
             # A reader is code, not a mention: Markdown is skipped. src/hooks/src counts too, because
             # hooks/dist is release-owned (#3578) and carries a new reader only after a release.
+            # The runner enumerates the boolean keys before reading their environment values.
+            if grep -Fq "'$key'" "$root/plugins/ork-guards/hooks/bin/run-hook.mjs"; then continue; fi
             grep -rqE "CLAUDE_PLUGIN_OPTION_${upper}\b|\\\$\{user_config\.${key}\}" \
                 "$root/plugins/ork-guards" "$root/src/hooks/src" "$root/src/hooks/bin" --exclude=plugin.json --exclude='*.md' \
                 --exclude-dir=__tests__ 2>/dev/null || dead="$dead $key"

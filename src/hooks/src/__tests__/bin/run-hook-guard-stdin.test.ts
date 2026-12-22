@@ -185,10 +185,7 @@ describe('a security hook waits for complete stdin', () => {
     type Group = { hooks: { args: string[]; timeout: number }[] };
     const registry: { hooks: Record<string, Group[]> } = JSON.parse(readFileSync(join(__dirname, '../../../hooks.json'), 'utf8'));
     const handlers = Object.values(registry.hooks).flatMap(groups => groups.flatMap(group => group.hooks));
-    // The review gate is registered by its skill, not by hooks.json.
-    const skill = readFileSync(join(__dirname, '../../../../skills/review-pr/SKILL.md'), 'utf8');
-    handlers.push({ args: ['', gate], timeout: Number(/skill\/review-post-gate"\n\s+onFailure: block\n\s+timeout: (\d+)\n/.exec(skill)?.[1]) });
-    expect(handlers.at(-1)?.timeout).toBe(10);
+    expect(handlers.find(entry => entry.args[1] === gate)?.timeout).toBe(10);
     for (const hook of [guard, gate, elicitation]) {
       const registered = handlers.filter(entry => entry.args[1] === hook);
       expect(registered.length).toBeGreaterThan(0);
