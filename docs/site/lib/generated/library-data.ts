@@ -463,7 +463,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "kind": "skill",
     "name": "brainstorm",
     "station": "plan",
-    "description": "Brainstorms 10+ ideas with parallel agents, then scores them. Use when brainstorming or comparing alternatives. Not for building or fixing (use implement or fix-issue) or scoring a design (use assess).",
+    "description": "Brainstorms 10+ ideas with parallel agents and scores the trade-offs. Use when brainstorming or comparing alternatives. Not for building or fixing (use implement or fix-issue) or scoring a design (use assess).",
     "command": true,
     "scopedHooks": 0
   },

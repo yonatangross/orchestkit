@@ -2,7 +2,7 @@
 name: brainstorm
 license: MIT
 compatibility: "Claude Code 2.1.350+."
-description: "Brainstorms 10+ ideas with parallel agents, then scores them. Use when brainstorming or comparing alternatives. Not for building or fixing (use implement or fix-issue) or scoring a design (use assess)."
+description: "Brainstorms 10+ ideas with parallel agents and scores the trade-offs. Use when brainstorming or comparing alternatives. Not for building or fixing (use implement or fix-issue) or scoring a design (use assess)."
 argument-hint: "[topic-or-idea]"
 disable-model-invocation: false  # #3194: true also blocked USER-typed mid-turn invocations
 user-invocable: true

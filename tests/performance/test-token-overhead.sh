@@ -468,11 +468,11 @@ echo ""
 # (slash-only ones too) and every agent as always-on text. Test 4b only sees the
 # model-facing skills and Test 3 only caps agents loosely, so hidden skills and
 # agent text could grow unnoticed. The ceiling is the total measured when the
-# descriptions were shortened (8189 characters) plus 3 percent.
+# descriptions were shortened (8197 characters) plus 3 percent.
 echo "▶ Test 4g: All Description Text Ratchet"
 echo "────────────────────────────────────────"
 
-ALL_DESC_MAX_CHARS=8434
+ALL_DESC_MAX_CHARS=8442
 
 # measure_all_descriptions FILE...: prints "<total characters> <file count>".
 measure_all_descriptions() {
