@@ -58,7 +58,7 @@ export function FactoryRideStory() {
               <span className="text-[oklch(0.95_0.008_270)]">hooks</span>
             </span>
             <span className="mt-1 block text-[0.9em]">
-              Loaded on demand, zero runtime cost.
+              The full text loads when a skill opens.
             </span>
           </p>
 
