@@ -49,7 +49,7 @@ echo "=========================================="
 echo "  runner labels tests by path (#4050)"
 echo "=========================================="
 
-TMP="$(mktemp -d "${TMPDIR:-/tmp}/ork-label.XXXXXX")"
+TMP="$(mktemp -d "${TMPDIR:-/tmp}/ork-label.XXXXXX")" || exit 1
 trap 'rm -rf "$TMP"' EXIT
 
 # Two directories, ONE filename. This is the shape that makes a basename label

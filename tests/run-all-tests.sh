@@ -143,7 +143,7 @@ WARNINGS_BASELINE="${ORK_WARNINGS_BASELINE:-148}"  # 151->148 on 2026-12-16 (mem
 CATEGORY_FILE=$(scratch_file)
 BASELINES_FILE="${ORK_WARNINGS_BASELINES_FILE:-$SCRIPT_DIR/warnings-baselines.txt}"
 
-trap "rm -f $RESULTS_FILE $CATEGORY_FILE" EXIT
+trap 'rm -f "$RESULTS_FILE" "$CATEGORY_FILE"' EXIT
 
 # ---------------------------------------------------------------------------
 # Executable-bit preflight (#4084): verify, never mutate.

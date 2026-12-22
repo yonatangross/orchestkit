@@ -285,7 +285,7 @@ run_trigger_with_desc() {
 
     # Create temp skill dir with modified description
     local tmp_skill_dir
-    tmp_skill_dir=$(mktemp -d "${TMPDIR:-/tmp}/ork-opt-skill-XXXXXX")
+    tmp_skill_dir=$(mktemp -d "${TMPDIR:-/tmp}/ork-opt-skill-XXXXXX") || exit 1
     CLEANUP_DIRS+=("$tmp_skill_dir")
 
     # Copy original skill

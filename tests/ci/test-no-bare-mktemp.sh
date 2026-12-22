@@ -30,12 +30,20 @@ echo "=== Bare mktemp Test ==="
 echo ""
 
 FAILED=0
-HITS=$(cd "$REPO_ROOT" && git ls-files tests bin scripts .github | python3 -c '
+HITS=$(cd "$REPO_ROOT" && git ls-files -z tests bin scripts .github src skills | python3 -c '
 import sys, re, pathlib
 # One dialect, one scan. $(mktemp) / `mktemp` / $(mktemp -d), comments excluded.
 BARE = re.compile(r"(\$\(|\`)\s*mktemp(\s+-d)?\s*(\)|\`)")
-for f in sys.stdin.read().split():
+# A failed substitution hands cd an empty string, which Bash can accept.
+NESTED = re.compile(r"\bcd\s+(?:--\s+)?\"?(?:\$\(|`)\s*mktemp\b")
+# A declaration builtin returns its own status, hiding allocation failure.
+MASKED = re.compile(r"\b(?:local|export|readonly|declare)\s+\w+=\"?(?:\$\(|`)\s*mktemp\b")
+for f in sys.stdin.read().split("\0"):
+    if not f:
+        continue
     p = pathlib.Path(f)
+    if p.parts[0] in ("src", "skills") and p.suffix != ".sh":
+        continue
     if not p.is_file():
         continue
     try:
@@ -45,8 +53,8 @@ for f in sys.stdin.read().split():
     for i, line in enumerate(text.split("\n"), 1):
         if line.lstrip().startswith("#"):
             continue
-        if BARE.search(line):
-            print(f"{f}:{i}:{line.strip()[:80]}")
+        if BARE.search(line) or NESTED.search(line) or MASKED.search(line):
+            print(f"{f}:{i}: unsafe mktemp")
 ')
 
 # Zero files listed is an empty index or a wrong cwd, and it is byte-identical
@@ -57,7 +65,7 @@ if [ "$SCANNED" -lt 50 ]; then
     echo "  FAIL: git ls-files listed only $SCANNED file(s) under tests bin scripts .github; the scan did not cover the surface"
     FAILED=1
 elif [ -z "$HITS" ]; then
-    echo "  PASS: no bare mktemp on the CI-executed surface ($SCANNED files scanned)"
+    echo "  PASS: no bare or unsafe mktemp ($SCANNED CI files plus source scripts)"
 else
     while IFS= read -r h; do
         [ -n "$h" ] || continue
@@ -70,7 +78,7 @@ echo ""
 if [ "$FAILED" -ne 0 ]; then
     echo "RESULT: FAIL"
     echo ""
-    echo 'Give the call an explicit template so it honours TMPDIR:'
+    echo 'Assign mktemp separately with a template. Stop on failure before cd or cleanup.'
     echo '    tmp=$(mktemp "${TMPDIR:-/tmp}/ork.XXXXXX")'
     echo '    dir=$(mktemp -d "${TMPDIR:-/tmp}/ork.XXXXXX")'
     exit 1

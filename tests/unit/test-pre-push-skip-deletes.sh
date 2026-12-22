@@ -24,7 +24,7 @@ FAIL=0
 ok() { echo "  ok   $1"; PASS=$((PASS + 1)); }
 bad() { echo "  FAIL $1"; FAIL=$((FAIL + 1)); }
 
-WORK="$(mktemp -d "${TMPDIR:-/tmp}/ork-prepush-del.XXXXXX")"
+WORK="$(mktemp -d "${TMPDIR:-/tmp}/ork-prepush-del.XXXXXX")" || exit 1
 trap 'rm -rf "$WORK"' EXIT
 git init -q "$WORK/repo" || { echo "git init failed"; exit 1; }
 

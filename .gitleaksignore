@@ -7,6 +7,7 @@
 1c9ff8d859c9a58d372dac6233372f62ed58f981:plugins/ork-core/hooks/src/__tests__/security/memory-system-security.test.ts:generic-api-key:549
 1c9ff8d859c9a58d372dac6233372f62ed58f981:src/hooks/src/__tests__/security/memory-system-security.test.ts:generic-api-key:549
 203c48cc3c293898a5e8bad74b58757fcf4fac3e:skills/backend/.claude/skills/api-design-framework/references/rest-api.md:generic-api-key:162
+20bdf7138ec749cae86176828bc25de444c5711f:mods/secrets-veil/tests/mask.test.ts:private-key:122
 20d1f4faf0a3de9dc4d01ab1b702f4143bc58323:docs/design/tavily-brightdata-rest-api-research.md:curl-auth-header:109
 20d1f4faf0a3de9dc4d01ab1b702f4143bc58323:docs/design/tavily-brightdata-rest-api-research.md:curl-auth-header:138
 20d1f4faf0a3de9dc4d01ab1b702f4143bc58323:docs/design/tavily-brightdata-rest-api-research.md:curl-auth-header:148
@@ -38,11 +39,6 @@
 2c11235310c798e5da06b967cf7e32f43571831b:src/skills/emulate-seed/references/upstream-github.md:curl-auth-header:34
 2c11235310c798e5da06b967cf7e32f43571831b:src/skills/emulate-seed/references/upstream-vercel.md:curl-auth-header:34
 2c11235310c798e5da06b967cf7e32f43571831b:vendor/vercel-skills/manifest.json:generic-api-key:48
-307238e1f3a4e9ae1e9f093c61a59119ee05abad:tests/unit/test-changelog-x-format.mjs:generic-api-key:219
-307238e1f3a4e9ae1e9f093c61a59119ee05abad:tests/unit/test-changelog-x-format.mjs:generic-api-key:220
-307238e1f3a4e9ae1e9f093c61a59119ee05abad:tests/unit/test-changelog-x-format.mjs:generic-api-key:221
-307238e1f3a4e9ae1e9f093c61a59119ee05abad:tests/unit/test-changelog-x-format.mjs:generic-api-key:222
-307238e1f3a4e9ae1e9f093c61a59119ee05abad:tests/unit/test-changelog-x-format.mjs:generic-api-key:228
 3d3e41abce06607e426829c7fc3f28206c6ad083:tests/security/test-jq-injection.sh:generic-api-key:88
 3f1402ef1d93c7ea186bbdc4d4c0c5d148cf0a15:skills/temporal-io/examples/order-saga-example.py:generic-api-key:564
 449721bf4b7d3c7a985c0a0082f5d869d6f0f8b1:plugins/ork-fastapi/skills/api-design-framework/references/rest-api.md:generic-api-key:162
@@ -50,10 +46,6 @@
 449721bf4b7d3c7a985c0a0082f5d869d6f0f8b1:plugins/ork-langgraph-advanced/skills/temporal-io/examples/order-saga-example.py:generic-api-key:564
 449721bf4b7d3c7a985c0a0082f5d869d6f0f8b1:plugins/ork/skills/api-design-framework/references/rest-api.md:generic-api-key:162
 449721bf4b7d3c7a985c0a0082f5d869d6f0f8b1:plugins/ork/skills/temporal-io/examples/order-saga-example.py:generic-api-key:564
-4e8b7cbd07ea44c65faa208086aa9c563dfe91c8:docs/site/content/docs/reference/skills/agent-orchestration.mdx:generic-api-key:5944
-4e8b7cbd07ea44c65faa208086aa9c563dfe91c8:docs/site/content/docs/reference/skills/api-design.mdx:generic-api-key:2586
-4e8b7cbd07ea44c65faa208086aa9c563dfe91c8:docs/site/content/docs/reference/skills/audit-full.mdx:generic-api-key:671
-4e8b7cbd07ea44c65faa208086aa9c563dfe91c8:docs/site/content/docs/reference/skills/security-patterns.mdx:generic-api-key:2475
 4fc1fab26feb60df6b30dcc47ee6e15a11c570ed:plugins/orkl/hooks/src/__tests__/lifecycle/mem0-analytics-tracker.test.ts:generic-api-key:225
 4fc1fab26feb60df6b30dcc47ee6e15a11c570ed:plugins/orkl/hooks/src/__tests__/lifecycle/mem0-context-retrieval.test.ts:generic-api-key:331
 4fc1fab26feb60df6b30dcc47ee6e15a11c570ed:plugins/orkl/hooks/src/__tests__/lifecycle/mem0-webhook-setup.test.ts:generic-api-key:264
@@ -86,8 +78,7 @@
 60d451e85d37b930cb83429ff1a6fb496306cb6f:plugins/ork-creative/skills/security-patterns/rules/scanning.md:generic-api-key:72
 60d451e85d37b930cb83429ff1a6fb496306cb6f:plugins/orkl/skills/agent-orchestration/references/openai-agents-sdk.md:generic-api-key:337
 60d451e85d37b930cb83429ff1a6fb496306cb6f:plugins/orkl/skills/audit-full/references/security-audit-guide.md:generic-api-key:65
-8662783c0fdb0efae79645fa4a59c054cbf119f9:src/hooks/src/__tests__/integration/runner-posttool-output.test.ts:generic-api-key:325
-8662783c0fdb0efae79645fa4a59c054cbf119f9:src/hooks/src/__tests__/lib/credential-mask.test.ts:generic-api-key:35
+8cf844878292fb723da9f9f8ca778d0ad3a02579:src/hooks/src/__tests__/fixtures/positive-seeds.ts:private-key:63
 910e7632b13623ddf35be037746f9bf56f2bd204:.claude/skills/api-design-framework/SKILL.md:generic-api-key:307
 9e01296643c7869c7eb9191f26af73a861ea2124:src/hooks/src/__tests__/integration/redact-secrets-tool-response.test.ts:generic-api-key:42
 9e01296643c7869c7eb9191f26af73a861ea2124:src/hooks/src/__tests__/integration/redact-secrets-tool-response.test.ts:gitlab-pat:42
@@ -95,7 +86,6 @@
 9e01296643c7869c7eb9191f26af73a861ea2124:src/hooks/src/__tests__/skill/redact-secrets.test.ts:generic-api-key:514
 9e01296643c7869c7eb9191f26af73a861ea2124:src/hooks/src/__tests__/skill/redact-secrets.test.ts:gitlab-pat:493
 9e01296643c7869c7eb9191f26af73a861ea2124:src/hooks/src/__tests__/skill/redact-secrets.test.ts:gitlab-pat:514
-a764569c4a633124c18201c6ae11b69d3d924782:docs/site/__tests__/credential-redaction.test.tsx:generic-api-key:25
 ba4b3a820fb55e96ee78fb0e0efff928ff83a18a:plugins/ork/skills/security-patterns/rules/scanning-secrets.md:generic-api-key:15
 ba4b3a820fb55e96ee78fb0e0efff928ff83a18a:plugins/orkl/skills/security-patterns/rules/scanning-secrets.md:generic-api-key:15
 ba4b3a820fb55e96ee78fb0e0efff928ff83a18a:src/skills/security-patterns/rules/scanning-secrets.md:generic-api-key:15
@@ -121,8 +111,6 @@ e32f6dd0a13a4522cd115522c435f65001c00e4c:tests/mem0/test-mem0-api-integration.sh
 ef91b521b95b986bc1c20a9ef39a59fea0b4937e:src/hooks/src/__tests__/lib/route-judgment.test.ts:aws-access-token:174
 ef91b521b95b986bc1c20a9ef39a59fea0b4937e:src/hooks/src/__tests__/lib/route-judgment.test.ts:generic-api-key:197
 ef91b521b95b986bc1c20a9ef39a59fea0b4937e:src/hooks/src/__tests__/lib/route-judgment.test.ts:jwt:169
-f1e5601e0c723478c5fad6d8f832a3aaf5afa7a0:src/hooks/src/__tests__/integration/runner-posttool-output.test.ts:generic-api-key:325
-f1e5601e0c723478c5fad6d8f832a3aaf5afa7a0:src/hooks/src/__tests__/lib/credential-mask.test.ts:generic-api-key:35
 f5942150ae324a2d25033646f50c2959fe23b1e6:plugins/ork-core/hooks/src/__tests__/lifecycle/mem0-analytics-tracker.test.ts:generic-api-key:225
 f5942150ae324a2d25033646f50c2959fe23b1e6:plugins/ork-core/hooks/src/__tests__/lifecycle/mem0-context-retrieval.test.ts:generic-api-key:331
 f5942150ae324a2d25033646f50c2959fe23b1e6:plugins/ork-core/hooks/src/__tests__/lifecycle/mem0-webhook-setup.test.ts:generic-api-key:264
@@ -162,5 +150,3 @@ fc249a1d98547ad26fb4d256da65ca111bd702fe:src/hooks/src/__tests__/skill/redact-se
 fc249a1d98547ad26fb4d256da65ca111bd702fe:src/hooks/src/__tests__/skill/redact-secrets.test.ts:gitlab-pat:533
 fc249a1d98547ad26fb4d256da65ca111bd702fe:tests/hooks/verdict-probes/probes.json:generic-api-key:368
 fc249a1d98547ad26fb4d256da65ca111bd702fe:tests/hooks/verdict-probes/probes.json:gitlab-pat:368
-fddf987a9e926bfeed41d207896e5d580538e303:src/hooks/src/__tests__/integration/runner-posttool-output.test.ts:generic-api-key:325
-fddf987a9e926bfeed41d207896e5d580538e303:src/hooks/src/__tests__/lib/credential-mask.test.ts:generic-api-key:35

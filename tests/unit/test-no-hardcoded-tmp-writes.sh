@@ -78,7 +78,7 @@ fi
 
 # ─── controls: a grep that matches nothing looks identical to a grep that
 #     is broken, so prove it fires AND that it does not over-fire ────────
-TMP="$(mktemp -d "${TMPDIR:-/tmp}/ork-tmpguard.XXXXXX")"
+TMP="$(mktemp -d "${TMPDIR:-/tmp}/ork-tmpguard.XXXXXX")" || exit 1
 trap 'rm -rf "$TMP"' EXIT
 
 # Control A: a FIXTURE STRING must stay green. This is the whole reason the

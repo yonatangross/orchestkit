@@ -28,7 +28,7 @@ section() { echo; echo "${YELLOW}$1${NC}"; }
 # the test can set it for one child process without a literal assignment.
 KEY_VAR="ANTHROPIC_API_""KEY"
 
-TMP=$(mktemp -d "${TMPDIR:-/tmp}/ork.XXXXXX")
+TMP=$(mktemp -d "${TMPDIR:-/tmp}/ork.XXXXXX") || exit 1
 trap 'rm -rf "$TMP"' EXIT
 
 echo "=========================================="

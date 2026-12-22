@@ -47,7 +47,7 @@ echo "=========================================="
 echo "  pre-push interpreter dispatch (#4024)"
 echo "=========================================="
 
-TMP="$(mktemp -d "${TMPDIR:-/tmp}/ork-dispatch.XXXXXX")"
+TMP="$(mktemp -d "${TMPDIR:-/tmp}/ork-dispatch.XXXXXX")" || exit 1
 trap 'rm -rf "$TMP"' EXIT
 
 # ─── A. the premise, measured ───────────────────────────────────────

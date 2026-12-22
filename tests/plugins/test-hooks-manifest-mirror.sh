@@ -77,7 +77,7 @@ fi
 if [[ ! -f "$SOURCE" ]]; then
   fail "$SOURCE is missing — cannot run the bump simulation"
 else
-  TMP="$(mktemp -d "${TMPDIR:-/tmp}/ork-mirror.XXXXXX")"
+  TMP="$(mktemp -d "${TMPDIR:-/tmp}/ork-mirror.XXXXXX")" || exit 1
   trap 'rm -rf "$TMP"' EXIT
 
   # The strip as build-plugins.sh applies it, against the real source manifest

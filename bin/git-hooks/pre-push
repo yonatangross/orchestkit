@@ -6,8 +6,8 @@
 
 set -uo pipefail
 
-PROJECT_ROOT="$(git rev-parse --show-toplevel)"
-cd "$PROJECT_ROOT"
+PROJECT_ROOT="$(git rev-parse --show-toplevel)" || exit 1
+cd "${PROJECT_ROOT:?}" || exit 1
 
 # Drop the repository locators git exported to this hook, once, before any
 # stage runs (#4070).
@@ -834,7 +834,8 @@ if ((${#CI_UNIT_TESTS[@]} > 0)); then
   echo -n "jobs=${MAX_JOBS} (ncpu=${CORES}, load5=${LOAD5:-unreadable}${ORK_PRE_PUSH_JOBS:+, ORK_PRE_PUSH_JOBS=$ORK_PRE_PUSH_JOBS})... "
 fi
 
-export _PREPUSH_FAIL_DIR=$(mktemp -d "${TMPDIR:-/tmp}/ork.XXXXXX")
+_PREPUSH_FAIL_DIR=$(mktemp -d "${TMPDIR:-/tmp}/ork.XXXXXX") || exit 1
+export _PREPUSH_FAIL_DIR
 # This and the TOKEN_LOG trap below replace the EXIT trap that
 # acquire_test_slot installs in targeted mode, so each must release the
 # slot itself (a no-op when no slot was taken).

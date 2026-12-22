@@ -30,7 +30,7 @@ TEST_TEMP_DIR=""
 # =============================================================================
 
 setup() {
-    TEST_TEMP_DIR=$(mktemp -d "${TMPDIR:-/tmp}/ork.XXXXXX")
+    TEST_TEMP_DIR=$(mktemp -d "${TMPDIR:-/tmp}/ork.XXXXXX") || exit 1
     echo "Test temp directory: $TEST_TEMP_DIR"
 }
 

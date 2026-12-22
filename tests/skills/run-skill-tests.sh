@@ -116,14 +116,14 @@ DIM='\033[2m'
 NC='\033[0m'
 
 # Results tracking
-RESULTS_FILE=$(mktemp "${TMPDIR:-/tmp}/ork.XXXXXX")
+RESULTS_FILE=$(mktemp "${TMPDIR:-/tmp}/ork.XXXXXX") || exit 1
 TOTAL_TESTS=0
 TOTAL_PASSED=0
 TOTAL_FAILED=0
 TOTAL_SKIPPED=0
 START_TIME=$(date +%s)
 
-trap "rm -f $RESULTS_FILE" EXIT
+trap 'rm -f "$RESULTS_FILE"' EXIT
 
 # Export for test scripts
 export CLAUDE_PROJECT_DIR="$PROJECT_ROOT"
@@ -297,7 +297,7 @@ run_test_file() {
     fi
 
     local output_file
-    output_file=$(mktemp "${TMPDIR:-/tmp}/ork.XXXXXX")
+    output_file=$(mktemp "${TMPDIR:-/tmp}/ork.XXXXXX") || exit 1
     local start
     start=$(get_ms)
     local exit_code=0

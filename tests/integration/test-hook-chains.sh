@@ -30,7 +30,7 @@ export CLAUDE_SESSION_ID="integration-test-$(date +%s)"
 
 # Temp directory
 TEST_TMP=$(mktemp -d "${TMPDIR:-/tmp}/ork.XXXXXX")
-trap "rm -rf $TEST_TMP" EXIT
+trap 'rm -rf "$TEST_TMP"' EXIT
 
 echo "=========================================="
 echo "  Hook Chain Integration Tests"

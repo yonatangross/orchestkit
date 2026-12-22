@@ -58,7 +58,7 @@ fi
 
 # Build position map: plugin_name -> index (0-based)
 POSITION_MAP=$(mktemp "${TMPDIR:-/tmp}/ork.XXXXXX")
-trap "rm -f $POSITION_MAP" EXIT
+trap 'rm -f "$POSITION_MAP"' EXIT
 
 jq -r '.plugins[].name' "$MARKETPLACE_JSON" | nl -ba -v0 | while read -r idx name; do
     echo "$name|$idx" >> "$POSITION_MAP"

@@ -62,7 +62,7 @@ fi
 
 # Temp file for skill->plugin mappings
 SKILL_MAP=$(mktemp "${TMPDIR:-/tmp}/ork.XXXXXX")
-trap "rm -f $SKILL_MAP" EXIT
+trap 'rm -f "$SKILL_MAP"' EXIT
 
 # Collect all skill->plugin mappings from manifests
 # Skip the meta "ork" plugin (skills: "all" means it bundles everything)

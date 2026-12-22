@@ -29,7 +29,7 @@ run_fault_arms() {
     local repo_root
     repo_root="$(cd "$dir/../../.." && pwd)"
     local harness
-    harness="$(mktemp -d "${TMPDIR:-/tmp}/ork-fault-arms.XXXXXX")"
+    harness="$(mktemp -d "${TMPDIR:-/tmp}/ork-fault-arms.XXXXXX")" || return 2
     mkdir -p "$harness/fixtures"
 
     # Probes build throwaway git repos (`git init`, `git add -A` in a fixture

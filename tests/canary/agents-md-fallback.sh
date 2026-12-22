@@ -26,7 +26,7 @@
 
 set -uo pipefail
 
-WORK="$(mktemp -d "${TMPDIR:-/tmp}/ork-agentsmd-canary.XXXXXX")"
+WORK="$(mktemp -d "${TMPDIR:-/tmp}/ork-agentsmd-canary.XXXXXX")" || exit 1
 trap 'rm -rf "$WORK"' EXIT
 
 CLAUDE_BIN="${CLAUDE_BIN:-claude}"
