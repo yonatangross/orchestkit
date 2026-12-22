@@ -21,6 +21,24 @@ function events(command: string): string[] {
 const runs = (command: string): string[] => events(command).filter((event) => event !== '(' && event !== ')');
 
 describe('walkRuns reports what runs', () => {
+  it('keeps a literal dollar followed by derived in a command argument', () => {
+    expect(runs("eval '$derived'")).toEqual(['eval \\$derived', '$derived']);
+  });
+
+  it('keeps each expansion with its own input even when the written scripts match', () => {
+    const inputs: string[][] = [];
+    const command = `{ echo "show '$A' '\\$B'"; echo "show '\\$A' '$B'"; } | sh`;
+    walkRuns(command, {
+      run: ({ program, args }) => { if (program === 'show') inputs.push(args); },
+      unreadable: () => { throw new Error('unexpected refusal'); },
+      enter() {}, leave() {}, limit() {},
+    }, LIMITS, true);
+    expect(inputs).toEqual([
+      ['\0A', '\0B'], ['$A', '\0B'],
+      ['\0A', '\0B'], ['\0A', '$B'],
+    ]);
+  });
+
   it.each<[string, string[]]>([
     ['a one && b two | c', ['a one', 'b two', 'c']],
     ['sudo -u x a "b c"', ['a b c']],
@@ -136,12 +154,23 @@ describe('walkRuns has hard limits', () => {
     }
   });
 
+  it('checks CPU spent in the last unreadable callback before returning a completed walk', () => {
+    let clock = 0;
+    const sink = { ...quiet, unreadable() { clock += LIMITS.deadline + 1; } };
+    const result = walkRuns("echo $'\\q'", sink, { ...LIMITS, now: () => clock });
+    expect(clock).toBeGreaterThan(0);
+    expect(result.complete).toBe(false);
+  });
+
   it('stops at the deadline, read from the clock it is given', () => {
     let clock = 0;
-    const now = (): number => (clock += 50);
-    expect(walkRuns('a; b; c; d; e; f; g; h', quiet, { ...LIMITS, now }).complete).toBe(false);
+    // Charge each run, so checking the clock an extra time costs nothing.
+    const now = () => clock;
+    const measured: Sink = { ...quiet, run() { clock += 100; } };
+    expect(walkRuns('a; b; c; d; e; f; g; h', measured, { ...LIMITS, now }).complete).toBe(false);
+    expect(clock).toBe(LIMITS.deadline);
     clock = 0;
-    expect(walkRuns('a', quiet, { ...LIMITS, now }).complete).toBe(true);
+    expect(walkRuns('a', measured, { ...LIMITS, now }).complete).toBe(true);
     // Judging counts too: a slow guard ends the walk after the run it was judging.
     clock = 0;
     const slow: Sink = {

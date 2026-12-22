@@ -29,6 +29,13 @@ FAILED=0
 IDS="$REPO_ROOT/tests/ci/claude-model-ids.txt"
 VOCAB="$REPO_ROOT/src/hooks/src/lib/models.vocab.json"
 
+# Before 2.1.354 the Sonnet alias depended on the provider.
+if ! grep -Eq '^\| v12\.3\.x \|.*`sonnet`.*5\.5 on the Anthropic API.*older Sonnet on Amazon Bedrock and Claude Platform on AWS' \
+    "$REPO_ROOT/src/skills/doctor/references/version-compatibility.md"; then
+    echo "  FAIL: v12.3.x must distinguish the previous Sonnet defaults on Anthropic and AWS"
+    FAILED=1
+fi
+
 # Workflow pins and retirement hints must agree with the current aliases.
 for family in opus sonnet; do
     target=$(jq -er --arg family "$family" '.aliases[$family]' "$VOCAB")

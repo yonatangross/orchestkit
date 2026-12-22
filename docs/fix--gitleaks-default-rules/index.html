@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What does the secret scan catch?</title>
+<style>
+:root{--pg-ink:rgb(23 45 50);--pg-paper:rgb(248 246 238)}
+*{box-sizing:border-box}
+button{font:inherit;background:transparent;color:inherit;border:1px solid;padding:.5rem .85rem;cursor:pointer}
+@media(prefers-reduced-motion:no-preference){output{transition:background .15s}}
+body{margin:0;background:var(--pg-paper);color:var(--pg-ink);font:1.06rem/1.55 system-ui,sans-serif}
+main{max-width:49rem;margin:8vh auto;padding:1.5rem}
+small,code,output{font:600 .88rem/1.5 ui-monospace,monospace}
+small{letter-spacing:.1em;color:#216357}
+h1{font-size:clamp(2rem,6vw,3.7rem);line-height:1.04;letter-spacing:-.045em;margin:.5em 0}
+section{border-block:1px solid #98aaa6;padding:1.5rem 0;margin:2rem 0}
+label{font-weight:650;display:block;margin-bottom:.5rem}
+select{width:100%;font:inherit;color:inherit;background:white;padding:.65rem;border:1px solid #667c78;border-radius:.3rem;margin-bottom:1.25rem}
+output{display:block;padding:1.15rem;background:#164e46;color:white;font-size:1.1rem;border-radius:.3rem}
+output[data-alert=true]{background:#96361e}
+p{max-width:61ch}
+</style>
+</head>
+<body>
+<main>
+<small>ORCHESTKIT / SECURITY LAB</small>
+<h1>What does the secret scan catch?</h1>
+<p>The old configuration loaded zero rules. Try moving a simulated GitHub token into a test file, then compare it with a known example.</p>
+<section>
+<label for="location">File</label>
+<select id="location">
+<option>src/app.ts</option>
+<option>src/skills/dev/SKILL.md</option>
+<option>docs/guide.md</option>
+<option>src/app.test.ts</option>
+<option>tests/security/test-example.sh</option>
+</select>
+<label for="sample">Content</label>
+<select id="sample">
+<option value="new">New GitHub token</option>
+<option value="known">Exact published curl placeholder</option>
+<option value="old">New token on a line with a past finding</option>
+</select>
+<output id="result" for="location sample" aria-live="polite"></output>
+<p id="why"></p>
+</section>
+<p>This is a simulation. The security suite runs Gitleaks against temporary files and the tracked checkout. No credentials are needed here.</p>
+<button type="button" id="copy">Copy security test command</button>
+<code id="command">bash tests/security/test-gitleaks.sh</code>
+</main>
+<script>
+document.querySelector('#copy').addEventListener('click', async function () {
+  try {
+    await navigator.clipboard.writeText(document.querySelector('#command').textContent)
+    this.textContent = 'Copied'
+  } catch {
+    this.textContent = 'Select the command to copy it'
+  }
+})
+const file = document.querySelector('#location')
+const sample = document.querySelector('#sample')
+const result = document.querySelector('#result')
+function update() {
+  const detected = sample.value !== 'known'
+  result.dataset.alert = detected
+  result.textContent = 'Before: no alert  /  Now: ' + (detected ? 'detected' : 'allowed')
+  const reason = {
+    new: 'The default rules apply here, including in test files.',
+    known: 'The complete placeholder matches an exact sample exception.',
+    old: 'Historical exceptions include the commit. A new commit gets scanned again.'
+  }
+  document.querySelector('#why').textContent = file.value + ' · ' + reason[sample.value]
+}
+document.querySelectorAll('select').forEach(control => control.addEventListener('change', update))
+update()
+</script>
+</body>
+</html>

@@ -553,7 +553,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/reference/hooks",
     "title": "OrchestKit Hooks Reference",
-    "description": "Complete reference for all 8 global lifecycle hook entries across 7 event categories."
+    "description": "Complete reference for all 9 global lifecycle hook entries across 8 event categories."
   },
   {
     "url": "/docs/reference/hooks/post-tool-use",
@@ -564,6 +564,11 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
     "url": "/docs/reference/hooks/pre-compact",
     "title": "PreCompact",
     "description": "Hooks triggered on PreCompact events (1 hooks)."
+  },
+  {
+    "url": "/docs/reference/hooks/pre-skill-shell-command",
+    "title": "PreSkillShellCommand",
+    "description": "Hooks triggered on PreSkillShellCommand events (1 hooks)."
   },
   {
     "url": "/docs/reference/hooks/pre-tool-use",

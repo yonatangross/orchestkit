@@ -2,6 +2,21 @@
   "$comment": "Verdict probes (#3801 follow-up). Each probe drives a hook through the real runner at the entry production uses, with a fixture built to trip it, and asserts the verdict. `trip` must produce the verdict; `control` must not. `expect` may be a string or a list. `xfail` marks a probe whose trip is KNOWN not to fire, with the issue that tracks it; an xfail that starts passing is reported as XPASS and fails the suite so the marker gets removed. $DIR is the per-probe scratch dir (realpath). {fromFixture} reads a file under fixtures/. An output rewrite (updatedToolOutput) classifies as `rewrite`.",
   "probes": [
     {
+      "id": "skill-shell-defer-deny",
+      "hook": "pretool/guards",
+      "args": ["PreSkillShellCommand"],
+      "event": "PreSkillShellCommand",
+      "env": { "CLAUDE_CODE_ENTRYPOINT": "sdk-cli" },
+      "trip": {
+        "payload": { "tool_name": "Bash", "tool_input": { "command": "terraform apply" } },
+        "expect": "deny"
+      },
+      "control": {
+        "payload": { "tool_name": "Bash", "tool_input": { "command": "terraform plan" } },
+        "expect": "silent"
+      }
+    },
+    {
       "id": "guards-destroy-deny",
       "hook": "pretool/guards",
       "event": "PreToolUse",

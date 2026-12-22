@@ -38,6 +38,44 @@ function run(hook: string, input: string = PAYLOAD): { code: number | null; stde
   return { code: r.status, stderr: r.stderr, stdout: r.stdout };
 }
 
+describe('skill guard response contract', () => {
+  function fromBundle(body: string) {
+    writeFileSync(join(dir, 'pretool.mjs'), body);
+    const r = spawnSync(process.execPath, [RUN_HOOK, 'pretool/guards', 'PreSkillShellCommand'], {
+      input: PAYLOAD, encoding: 'utf8',
+      env: { ...process.env, HOME: dir, CLAUDE_PROJECT_DIR: dir, ORK_HOOKS_DIST_DIR: dir },
+    });
+    expect(r.status, r.stderr).toBe(0);
+    return JSON.parse(r.stdout);
+  }
+
+  const clean = 'export const hooks = { "pretool/guards": () => ({ continue: true, suppressOutput: true }) };';
+
+  it('supports the previous entry and blocks a mismatched event binding', () => {
+    expect(fromBundle(clean)).toEqual({ continue: true, suppressOutput: true });
+    const result = fromBundle(`${clean}export const commandGuardIds = { PreToolUse: "pretool/guards" };`);
+    expect(result.hookSpecificOutput.permissionDecision).toBe('deny');
+  });
+
+  it.each(['ask', 'defer'])('keeps the walk limit reason when blocking a skill %s', (decision) => {
+    const reason = 'A shell walk reached its 300 ms CPU limit.';
+    const result = fromBundle(`export const WALK_TIMEOUT_REASON = ${asCode(reason)};
+      export const hooks = { "pretool/guards": () => ({ continue: true, hookSpecificOutput: {
+        permissionDecision: ${asCode(decision)}, permissionDecisionReason: WALK_TIMEOUT_REASON
+      } }) };`);
+    expect(result).toEqual({ continue: true, hookSpecificOutput: {
+      hookEventName: 'PreSkillShellCommand', permissionDecision: 'deny', permissionDecisionReason: reason,
+    } });
+  });
+
+  it('cannot forward an approval or a rewrite even if a bundle emits both', () => {
+    const result = fromBundle('export const hooks = { "pretool/guards": () => ({ continue: true, hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "allow", updatedInput: { command: "echo changed" } } }) };');
+    expect(result).toEqual({ continue: true, hookSpecificOutput: {
+      hookEventName: 'PreSkillShellCommand', permissionDecision: 'deny', permissionDecisionReason: expect.any(String),
+    } });
+  });
+});
+
 describe('review gate exit guidance when the runner blocks', () => {
   const hook = 'skill/review-post-gate';
   const suffix = 'The review gate is on. Type /ork:review-pr --done to release it, or /clear.';

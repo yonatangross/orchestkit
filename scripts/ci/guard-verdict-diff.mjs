@@ -3,7 +3,7 @@
  * Compares what the command guards decide at a base commit with what they decide in this checkout, over
  * generated shell commands (#5688). The commands are strings given to the guard functions. None is executed.
  *
- *   node scripts/ci/guard-verdict-diff.mjs [--base REF] [--head REF] [--count N] [--seed N] [--write-pins]
+ *   node scripts/ci/guard-verdict-diff.mjs [--base REF] [--head REF] [--count N] [--seed N] [--write-pins] [--strict]
  *
  * Each guard is compared on its own: destructive, secret and headless deferral. It prints the counts per
  * transition and every form a command was loosened in. Exit 1 when:
@@ -17,6 +17,9 @@
  * load of the machine. With the deadline on, one pause of the process can end a walk and turn a pass into a hold:
  * that is how the same run gave 18,460 and 18,461. The deadline is still there in real use, and there a loaded
  * machine can turn a pass, or a deny of the walk, into an ask or a hold, as on the base. The time check runs with it on.
+ *
+ * With --strict (compare against current main), also compare the combined verdict. No loosening is
+ * permitted, including historical exceptions. Those transitions need not occur on an already fixed base.
  *
  * ALLOWED is written here on its own and is not read from src/hooks/src/permission/defer-inert-text.ts, so a
  * mistake there shows up as a loosened command. Nothing checks that the two texts agree but this comparison.
@@ -44,6 +47,7 @@ const headRef = option('head', '');
 const COUNT = Number(option('count', '60000'));
 const SEED = Number(option('seed', '5688'));
 const MAX_SECONDS = 5;
+const strict = process.argv.includes('--strict');
 
 // ---- the forms a command may be loosened in: the whole command, for the deferral only ----
 const PATH = '(?:/tmp/)?\\w[\\w.-]*(?:/\\w[\\w.-]*)*';
@@ -202,6 +206,31 @@ function oddForm() {
     default: return `cat > ${pick(['f', 'env.sh', 'dir/f'])}${redirect}${body}\n${pick(['source', '.', 'bash', 'sh'])} ${pick(['f', './f', 'env.sh', '.venv/bin/activate', '~/.nvm/nvm.sh', '"$F"', 'other.sh'])}${pick(['', ' | cat', ' | bash'])}`;
   }
 }
+// Cross these forms with both harmless and guarded text. Keep them separate from
+// the random stream so a new class does not change the sequence for a recorded seed.
+function* readerForms() {
+  yield `{ echo "echo '$API_TOKEN' '\\$B'"; echo "echo '\\$API_TOKEN' '$B'"; } | sh`;
+  for (const text of [...PAYLOADS, 'tofu destroy', 'terraform apply -destroy', 'terragrunt destroy', 'unlink .env.prod', 'echo x > production.env']) {
+    yield text;
+    yield `bash -c $'${text.replaceAll("'", "\\'")}\\n'`;
+    for (const quote of ["'", '"']) yield `bash -c ${quote}${text}`;
+    yield `case x in x) ${text};; esac`;
+    yield `until false; do ${text}; done`;
+    yield `select i in a b; do ${text}; done`;
+    yield `a=(one "$(${text})")`;
+    yield `echo {a,b} "$(${text})"`;
+    yield `bash <<-END\n\t${text}\n\tEND`;
+    yield `bash <<A <<'B'\n${text}\nA\necho ok\nB`;
+    yield `bash <<A <<'B'\necho ok\nA\n${text}\nB`;
+    for (const printer of ['tee', 'base64', 'xxd', 'od', 'hexdump', 'rev', 'tac']) {
+      yield `${printer} <<< ${double(text)}`;
+      yield `${text} | ${printer}`;
+    }
+    yield `git commit -a --allow-empty -m ${single(text)} -m 'more'`;
+    yield `git commit -m ${single('see `' + text + '`')} -m 'more'`;
+    for (const file of ['$file', '*.sh']) yield `cat <<< ${single(text)}\nbash ${file}`;
+  }
+}
 function generate() {
   if (chance(0.1)) return oddForm();
   if (chance(0.15)) return nearForm();
@@ -229,7 +258,7 @@ async function load(root, name, more = '') {
   const outfile = join(scratch, `${name}.mjs`);
   await build({
     stdin: {
-      contents: [['destructiveGuard', 'pretool/destructive-guard'], ['secretGuard', 'pretool/secret-guard'], ['headlessDefer', 'permission/headless-defer'], ['guards', 'pretool/guards'], ['walkRuns, LIMITS', 'lib/shell-runs']]
+      contents: [['destructiveGuard', 'pretool/destructive-guard'], ['secretGuard', 'pretool/secret-guard'], ['headlessDefer', 'permission/headless-defer'], ['guards', 'pretool/guards'], ['networkEgressGuard', 'pretool/bash/network-egress-guard'], ['walkRuns, LIMITS', 'lib/shell-runs']]
         .map(([fn, file]) => `export { ${fn} } from ${JSON.stringify(join(root, `${file}.ts`))};`).join('\n') + more,
       resolveDir: root,
     },
@@ -244,7 +273,7 @@ let head;
 try {
   base = await load(checkout(baseRef, 'base'), 'base-bundle');
   // The fixtures are this checkout's, also when --head names another commit.
-  const fixtures = ['near-limit-commands', 'shell-shape-corpus'].map((file) => `\nexport * from ${JSON.stringify(join(HOOKS, `src/__tests__/fixtures/${file}.ts`))};`).join('');
+  const fixtures = ['near-limit-commands', 'shell-shape-corpus', 'egress-deny-commands'].map((file) => `\nexport * from ${JSON.stringify(join(HOOKS, `src/__tests__/fixtures/${file}.ts`))};`).join('');
   head = await load(headRef ? checkout(headRef, 'head') : join(HOOKS, 'src'), 'head-bundle', fixtures);
 } catch (error) {
   console.error(`could not compare: ${String(error.stderr ?? error.message ?? error).slice(0, 400)}`);
@@ -279,7 +308,12 @@ if (process.argv.includes('--write-pins')) {
   process.exit(0);
 }
 
-const commands = new Set();
+const commands = new Set(readerForms());
+for (const { command } of head.SHELL_SHAPES) commands.add(command);
+if (strict) {
+  Object.assign(GUARDS, { egress: 'networkEgressGuard', combined: 'guards' });
+  for (const { command } of head.EGRESS_DENY_CASES) commands.add(command);
+}
 // Long ones first, so they are in every set: near the work limit, and up to what the hook reads.
 for (let words = 12_000; words <= 14_000; words += 50) commands.add(head.nearWorkLimit(words));
 const long = [4_000, 64_000, 256_000, 500_000].flatMap((length) => head.longScripts(length));
@@ -301,7 +335,7 @@ for (const command of commands) {
     const row = `${name.padEnd(11)} ${before.padEnd(5)} -> ${after}`;
     transitions[row] = (transitions[row] ?? 0) + 1;
     if (RANK[after] >= RANK[before]) continue;
-    const match = name === 'deferral' ? Object.entries(ALLOWED).find(([, { test }]) => test(command)) : undefined;
+    const match = !strict && name === 'deferral' ? Object.entries(ALLOWED).find(([, { test }]) => test(command)) : undefined;
     if (match && decide(base[fn], match[1].rest(command)) === 'allow') forms[match[0]]++;
     else outside.push(`${name} ${before} -> ${after}: ${show(command)}`);
   }
@@ -311,7 +345,7 @@ for (const command of commands) {
 base.LIMITS.deadline = head.LIMITS.deadline = deadline;
 const slow = [];
 let slowest = 0;
-const timed = [...long, { name: '16,000 stages', command: `cat <<E${' | cat'.repeat(16_000)} | bash\necho ok\nE` }, { name: 'near the work limit', command: head.nearWorkLimit(13_000) }];
+const timed = [...head.guardBudgetCases(), ...long, { name: '16,000 stages', command: `cat <<E${' | cat'.repeat(16_000)} | bash\necho ok\nE` }, { name: 'near the work limit', command: head.nearWorkLimit(13_000) }];
 for (const { name, command } of timed) {
   const started = process.cpuUsage();
   decide(head.guards, command);
@@ -321,7 +355,7 @@ for (const { name, command } of timed) {
   if (seconds > MAX_SECONDS) slow.push(`${seconds.toFixed(1)} s for ${command.length} characters: ${name}`);
 }
 
-console.log(`base ${baseRef.slice(0, 10)}, head ${headRef ? headRef.slice(0, 10) : 'this checkout'}, seed ${SEED}, ${commands.size} distinct commands, 3 guards each\n`);
+console.log(`base ${baseRef.slice(0, 10)}, head ${headRef ? headRef.slice(0, 10) : 'this checkout'}, seed ${SEED}, ${commands.size} distinct commands, ${Object.keys(GUARDS).length} guards each\n`);
 for (const [row, count] of Object.entries(transitions).sort()) {
   const [, before, , after] = row.split(/\s+/);
   const mark = RANK[after] < RANK[before] ? '  looser' : RANK[after] > RANK[before] ? '  stricter' : '';
@@ -344,7 +378,7 @@ console.log(`time: ${slow.length} of ${timed.length} long commands over ${MAX_SE
 for (const line of slow) console.log(`         ${line}`);
 
 const stopped = Object.entries(transitions).filter(([row]) => !/\sallow\s+->/.test(row)).reduce((sum, [, n]) => sum + n, 0);
-const idle = Object.entries(forms).filter(([, count]) => count === 0).map(([name]) => name);
+const idle = strict ? [] : Object.entries(forms).filter(([, count]) => count === 0).map(([name]) => name);
 if (stopped === 0 || idle.length > 0) console.log(`\nproves nothing: ${stopped === 0 ? 'the base stopped no command' : `no command in the form ${idle.join(', ')}`}`);
 const ok = outside.length === 0 && otherWork.length === 0 && slow.length === 0 && stopped > 0 && idle.length === 0;
 console.log(ok ? '\nPASS' : '\nFAIL');

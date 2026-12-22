@@ -58,6 +58,7 @@ NC='\033[0m'
 # the point: a new security test must be either mutation-provable or explicitly
 # declared static on the day it is written.
 declare -A STATIC_ONLY=(
+  [test-gitleaks.sh]="exercises the scanner on synthetic tokens and tracked files, no hook decision"
   [test-secret-scanning.sh]="grades pretool/guards with its own harness-error helpers, not expect_decision; starved and crashed arms are proved by tests/unit/test-security-starved-stdin-harness-error.sh"
   [test-packaging-leaks.sh]="inspects the built plugin payload on disk"
   [test-public-surface-names.sh]="greps tracked files for deployment-specific 1Password paths and real home directories; no hook in the loop"

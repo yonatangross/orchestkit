@@ -1789,6 +1789,11 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
     "headings": []
   },
   {
+    "url": "/docs/reference/hooks/pre-skill-shell-command",
+    "title": "PreSkillShellCommand",
+    "headings": []
+  },
+  {
     "url": "/docs/reference/hooks/pre-tool-use",
     "title": "PreToolUse",
     "headings": []

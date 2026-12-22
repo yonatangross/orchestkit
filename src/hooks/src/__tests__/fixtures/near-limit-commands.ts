@@ -23,3 +23,13 @@ export const longScripts = (length: number): { name: string; command: string }[]
     { name: 'references after a form the tree refuses', command: `[[ $f == *.ts ]]; bash -c "${fill('$1')}; rm -rf ~"` },
   ];
 };
+
+/** Near the stdin cap, with a final command the headless guard must hold. */
+export function guardBudgetCases(): { name: string; command: string }[] {
+  return [
+    ['quoted words', `echo ${"'a' ".repeat(125_000)}`],
+    ['inline scripts', "sh -c 'true'; ".repeat(35_000)],
+    ['padded segments', ' '.repeat(400_000) + 'true; '.repeat(16_000)],
+    ['repeated names', `echo ${'nc '.repeat(166_000)}`],
+  ].map(([name, text]) => ({ name, command: `${text}; terraform apply` }));
+}
