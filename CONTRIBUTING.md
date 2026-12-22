@@ -246,7 +246,7 @@ them from `src/`. They **are** tracked in git, so commit the regenerated diff
 along with the `src/` change that caused it.
 
 One exception (#3578): the hook bundles `src/hooks/dist/` and
-`plugins/ork/hooks/dist/` are **release-owned**. Build them locally (tests read
+`plugins/ork-guards/hooks/dist/` are **release-owned**. Build them locally (tests read
 them) but never commit them from a feature branch: a bundle is a whole-file
 rewrite, so two PRs touching any two hooks conflicted on the same four files,
 and a conflicting PR gets no CI at all. The release-please branch rebuilds

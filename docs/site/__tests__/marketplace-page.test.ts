@@ -34,8 +34,9 @@ describe("/claude-code-plugins-marketplace data", () => {
 	});
 
 	it("has a plain line for every listed entry and none for a missing one", () => {
-		const names = MARKETPLACE.plugins.map((p) => p.name).sort();
-		expect(Object.keys(PLUGIN_BLURBS).sort()).toEqual(names);
+		// ork-guards has its line before the 13.0.0 pin lists it. No other name may differ, either way.
+		const names = new Set([...MARKETPLACE.plugins.map((p) => p.name), "ork-guards"]);
+		expect(Object.keys(PLUGIN_BLURBS).sort()).toEqual([...names].sort());
 	});
 
 	it("reads the stable pin as a release tag and counts the mods", () => {

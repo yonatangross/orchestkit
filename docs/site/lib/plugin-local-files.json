@@ -69,7 +69,7 @@
       "contents": "Nothing: an empty file that marks the session as a review.",
       "when": "When you start /ork:review-pr with the review posting check on.",
       "lifetime": "Until you type /ork:review-pr --done, or delete it.",
-      "writers": ["hooks/dist/skill.mjs#reviewSession"]
+      "writers": ["hooks/dist/skill.mjs#startReview"]
     }
   ],
   "plumbing": {

@@ -12,20 +12,22 @@
  * Output is printed to stdout as JSON.
  */
 
+import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { resolve, dirname } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const CHANGELOG_PATH = resolve(__dirname, "..", "CHANGELOG.md");
-const MARKETPLACE_PATH = resolve(__dirname, "..", ".claude-plugin", "marketplace.json");
+const MANIFEST_PATH = resolve(__dirname, "..", "manifests", "ork.json");
+const COUNT_HOOKS = resolve(__dirname, "..", "bin", "count-hooks.sh");
 
 // ---------- Component counts ----------
 
 /**
- * Current component counts, read from the marketplace description, the one text
- * that states all three. CI checks each against the tree (bin/validate-counts.sh
- * the hooks, scripts/stamp-counts.sh --check all three).
+ * Current component counts. The ork manifest description states the skills and
+ * agents, and CI checks both against the tree (scripts/stamp-counts.sh --check).
+ * The hooks ship in ork-guards, so bin/count-hooks.sh counts them.
  *
  * Why not the changelog: statsBefore/statsAfter used to default to {0,0,0} and
  * were only ever populated by a `Skill count: 197 → 199` regex that
@@ -34,23 +36,24 @@ const MARKETPLACE_PATH = resolve(__dirname, "..", ".claude-plugin", "marketplace
  * (release-video.yml feeds on this script). `agents` looked right only by
  * accident, via a "most frequent N agents" scan of the whole changelog.
  *
- * Returns nulls (never zeros) if the marketplace file can't be read, so a caller can
+ * Returns nulls (never zeros) if a source can't be read, so a caller can
  * tell "unknown" from "genuinely zero".
  */
 function readDeclaredCounts() {
   try {
-    const { description = "" } = JSON.parse(readFileSync(MARKETPLACE_PATH, "utf8"));
-    const grab = (re) => {
-      const m = description.match(re);
+    const { description = "" } = JSON.parse(readFileSync(MANIFEST_PATH, "utf8"));
+    const hookCount = execFileSync("bash", [COUNT_HOOKS], { encoding: "utf8" });
+    const grab = (re, text = description) => {
+      const m = text.match(re);
       return m ? parseInt(m[1], 10) : null;
     };
     return {
       skills: grab(/(\d+)\s+skills/i),
       agents: grab(/(\d+)\s+agents/i),
-      hooks: grab(/(\d+)\s+(?:TypeScript\s+)?hooks/i),
+      hooks: grab(/\bTOTAL=(\d+)/, hookCount),
     };
   } catch (e) {
-    console.error(`[changelog-to-props] marketplace counts unavailable: ${e.message}`);
+    console.error(`[changelog-to-props] component counts unavailable: ${e.message}`);
     return { skills: null, agents: null, hooks: null };
   }
 }

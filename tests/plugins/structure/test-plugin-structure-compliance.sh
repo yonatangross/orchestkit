@@ -172,12 +172,12 @@ if [[ -f "$PROJECT_ROOT/src/hooks/hooks.json" ]] && [[ -f "$PLUGIN_JSON" ]]; the
     eval "$("$PROJECT_ROOT/bin/count-hooks.sh")"
     ACTUAL_HOOK_COUNT=$TOTAL
 
-    # The plugin.json listing text names no hook count; the marketplace description does
-    DESCRIPTION=$(jq -r '.description' "$PROJECT_ROOT/.claude-plugin/marketplace.json" 2>/dev/null)
-    DECLARED_HOOK_COUNT=$(echo "$DESCRIPTION" | grep -oE '[0-9]+ hooks' | head -1 | grep -oE '[0-9]+' || echo "0")
+    # From 13.0.0 the plugin and marketplace texts name no hook count; the README stamp does
+    DECLARED_HOOK_COUNT=$(sed -nE 's/.*<!--ork:hooks-->([0-9]+)<!--.*/\1/p' "$PROJECT_ROOT/README.md" | sed -n 1p)
+    DECLARED_HOOK_COUNT=${DECLARED_HOOK_COUNT:-0}
 
     if [[ "$DECLARED_HOOK_COUNT" -eq 0 ]]; then
-        warn "No hook count in marketplace.json description - add 'N hooks' to description"
+        warn "No hook count in README.md - keep the ork:hooks stamp"
     elif [[ "$ACTUAL_HOOK_COUNT" -eq "$DECLARED_HOOK_COUNT" ]]; then
         pass "Hook count matches declaration: $ACTUAL_HOOK_COUNT"
     else
@@ -340,6 +340,8 @@ for plugin_dir in "$PROJECT_ROOT/plugins"/*/; do
             DESC=$(jq -r '.description // ""' "$plugin_dir.claude-plugin/plugin.json" 2>/dev/null)
             if echo "$DESC" | grep -qE '[0-9]+ skills'; then
                 pass "$PLUGIN_NAME: description has skill count"
+            elif [[ ! -d "$plugin_dir/skills" ]]; then
+                pass "$PLUGIN_NAME: ships no skills and claims none"
             else
                 warn "$PLUGIN_NAME: description missing skill count"
             fi
