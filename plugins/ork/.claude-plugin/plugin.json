@@ -1,6 +1,6 @@
 {
   "name": "ork",
-  "version": "12.2.1",
+  "version": "12.3.0",
   "description": "Free, open source plugin for Claude Code: 35 skills and 30 agents for code review, testing, security and memory, with checks that run before a risky command. MIT licence, no account.",
   "author": {
     "name": "Yonatan Gross",
