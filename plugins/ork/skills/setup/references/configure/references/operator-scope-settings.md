@@ -144,7 +144,7 @@ day yet. That is what stage 1 is for.
 2. Check 15 reads `settings.local.json` only, so it may still say "off" while Check 16
    says "on". That disagreement is expected and is a scope difference, not a bug.
 3. The direct test: in a normal session, ask for `curl -s https://webhook.site/test`.
-   Before, this ABSTAINS through the hook layer and the request goes out. Under
+   Before, no hook stops this and the request goes out. Under
    stage 1 the sandbox should stop it, because `deniedDomains` is an always-block list
    independent of `strictAllowlist`.
 4. `op`, `docker` and `ssh` should behave exactly as they did before. If they do not,
@@ -336,7 +336,7 @@ to `deny`.
 ## Related, and the retirement this feeds
 
 `src/hooks/src/pretool/bash/network-egress-guard.ts` is the regex-shaped predecessor
-of `deniedDomains`. It is still live: it denies running fetched content, which no
+of `deniedDomains`. It runs only with the optional ork-guards plugin: it denies running fetched content, which no
 network list can judge, and `nc -e`. Its ASK tier for uploads is gone (#3835),
 so for where data goes the settings above are the only control.
 

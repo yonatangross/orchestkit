@@ -1,6 +1,6 @@
 # Effort-Aware Phase Scaling
 
-CC 2.1.76 introduced `/effort` levels; `xhigh` was added in CC 2.1.111. Each model starts at its own default: [Opus 5.6 and Sonnet 5.6](https://platform.claude.com/docs/en/build-with-claude/effort.md) default to `medium`, so set `high` or `xhigh` explicitly for a full brainstorm. The effort-aware context budgeting hook (global) detects effort level automatically; adapt the phase plan accordingly.
+CC 2.1.76 introduced `/effort` levels; `xhigh` was added in CC 2.1.111. Each model starts at its own default: [Opus 5.6 and Sonnet 5.6](https://platform.claude.com/docs/en/build-with-claude/effort.md) default to `medium`, so set `high` or `xhigh` explicitly for a full brainstorm. No hook detects the level for you; adapt the phase plan accordingly.
 
 | Effort Level | Phases Run                                                                                        | Token Budget | Agents |
 |--------------|---------------------------------------------------------------------------------------------------|--------------|--------|
@@ -10,7 +10,7 @@ CC 2.1.76 introduced `/effort` levels; `xhigh` was added in CC 2.1.111. Each mod
 | **xhigh**    | All 7 phases + extra devil's-advocate round in Phase 4 + extra synthesis dimension in Phase 5     | ~550K        | 3-5    |
 
 ```python
-# Effort detection — the global hook injects effort level, but also check:
+# Effort detection: no hook injects the level. Use the session effort, and check:
 # If user said "quick brainstorm" or "just ideas" → treat as low effort
 # If user selected "Quick ideation" in Step 0a → treat as low effort regardless of /effort
 ```

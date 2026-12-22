@@ -59,7 +59,7 @@ export function GET() {
 	const lines = [
 		`# ${SITE.name}`,
 		"",
-		`> Free, open-source skill and agent library for ${hostSummary()}: ${COUNTS.skills} skills, ${COUNTS.agents} agents, ${COUNTS.hooks} hooks.`,
+		`> Free, open-source skill and agent library for ${hostSummary()}: ${COUNTS.skills} skills, ${COUNTS.agents} agents, ${COUNTS.hooks} hooks (optional, in ork-guards).`,
 		"",
 		"## What it is",
 		"",
@@ -76,7 +76,7 @@ export function GET() {
 		"- Implement a feature end-to-end with parallel specialist agents (`/ork:implement`).",
 		"- Review a PR with parallel reviewers synthesized into one comment (`/ork:review-pr`).",
 		"- Generate conventional commits, fix GitHub issues, run security audits, set up persistent memory.",
-		"- Enforce security + quality automatically via lifecycle hooks on Claude Code, with the optional ork-guards plugin (no manual invocation).",
+		"- Check commands and file edits automatically via lifecycle hooks on Claude Code, with the optional ork-guards plugin.",
 		"",
 		"## Constraints",
 		"",

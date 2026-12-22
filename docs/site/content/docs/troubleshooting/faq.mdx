@@ -28,16 +28,15 @@ OrchestKit is one plugin, **ork**: <Count k="skills" /> skills and <Count k="age
 
 ### Can I use OrchestKit with other Claude Code plugins?
 
-Yes. OrchestKit is designed to coexist with other plugins. Skills, agents, and hooks are namespaced under `ork:` to avoid conflicts. If you encounter a naming collision, [open an issue](https://github.com/yonatangross/orchestkit/issues).
+Yes. OrchestKit is designed to coexist with other plugins. Skills and agents are namespaced under `ork:` to avoid conflicts. If you encounter a naming collision, [open an issue](https://github.com/yonatangross/orchestkit/issues).
 
 ### Does OrchestKit send data externally?
 
-By default the plugin sends nothing to OrchestKit or to a new third party. Two default paths call services you already use:
+By default the plugin sends nothing to OrchestKit or to a new third party. One default path calls a service you already use:
 
-- **Session namer**: sends the first 600 characters of the session's first prompt and the git branch name to the model provider behind your own `claude` CLI. Set `ORK_SESSION_IDENTITY=0` to turn it off.
 - **GitHub context**: the `review-pr` and `fix-issue` skills fetch PR and issue context with `gh` under your GitHub login.
 
-Everything else is opt-in: `TAVILY_API_KEY` enables Tavily search for the web research skills, a telemetry URL and token let hooks post local analytics events, and the `ORK_TYPESAFE_API_KEY` switches send prompt excerpts to TypeSafe. The full list is in the note on the [Try OrchestKit Safely page](/docs/getting-started/sandbox).
+Everything else is opt-in: `TAVILY_API_KEY` enables Tavily search for the web research skills, and `ORK_TYPESAFE_API_KEY` with `ORK_EXPECT_JEV` lets the expect skill send test steps to TypeSafe. The full list is in the note on the [Try OrchestKit Safely page](/docs/getting-started/sandbox).
 
 ---
 
@@ -45,7 +44,7 @@ Everything else is opt-in: `TAVILY_API_KEY` enables Tavily search for the web re
 
 ### How many skills are there?
 
-<Count k="skills" /> skills in total: <Count k="commands" /> command skills (user-invocable via `/ork:skillname`) and <Count k="references" /> reference skills (knowledge modules auto-injected by agents and hooks).
+<Count k="skills" /> skills in total: <Count k="commands" /> command skills (user-invocable via `/ork:skillname`) and <Count k="references" /> reference skills (knowledge modules that agents preload or Claude loads when they fit).
 
 ### What does `complexity: low|medium|high|max` mean?
 
@@ -105,11 +104,11 @@ Yes. Create a markdown file in `src/agents/your-agent.md` with YAML frontmatter.
 
 ### How many hooks are there?
 
-<Count k="hooks.total" /> hooks in total: <Count k="hooks.global" /> global, <Count k="hooks.agent" /> agent-scoped and <Count k="hooks.skill" /> skill-scoped. They are compiled into split bundles for faster loading. [Hooks overview](/docs/hooks/overview) explains source entries, shipped entries and logical hooks.
+None in `ork`. The optional `ork-guards` plugin registers <Count k="hooks.total" />. The [hooks overview](/docs/hooks/overview) lists what each one does.
 
 ### Can I disable a specific hook?
 
-Not one at a time. OrchestKit has no per-hook off switch: `hooks.json` has no `enabled` key, and installed plugins run from the plugin cache, so editing the source is not an option. What exists today:
+Yes. Each guard in `ork-guards` has its own switch in `/config`. Also:
 
 - To find out whether OrchestKit is the cause of a problem, start Claude Code with `--safe-mode` (or `CLAUDE_CODE_SAFE_MODE=1`). It turns off all plugins, hooks, skills and MCP servers for that run.
 - Claude Code's own `disableAllHooks` setting turns off every hook, not only OrchestKit's.
@@ -167,9 +166,9 @@ This issue is tracked in [#698](https://github.com/yonatangross/orchestkit/issue
 
 ### Does OrchestKit work with RTK (Rust Token Killer)?
 
-Yes. Since v7.23.0, OrchestKit automatically strips the `rtk ` prefix from commands before validation. This means git hooks (commit message validation, branch protection, branch naming) work correctly whether you run `git commit` or `rtk git commit`.
+Yes. `ork` has no hooks, so the two do not overlap.
 
-[RTK](https://github.com/rtk-ai/rtk) (v0.33.1, MIT, `brew install rtk`) is a Rust-based CLI proxy that compresses shell output, saving 60-90% of tokens. It integrates via a PreToolUse hook, the same mechanism OrchestKit uses. Both coexist without conflicts.
+[RTK](https://github.com/rtk-ai/rtk) (v0.33.1, MIT, `brew install rtk`) is a Rust-based CLI proxy that compresses shell output, saving 60-90% of tokens. It integrates via its own PreToolUse hook. The checks of the optional `ork-guards` plugin run beside it.
 
 **Recommended setup** when using both:
 
@@ -178,7 +177,7 @@ Yes. Since v7.23.0, OrchestKit automatically strips the `rtk ` prefix from comma
 rtk init -g --hook-only
 ```
 
-No additional OrchestKit configuration is needed. See [Safety Hooks](/docs/hooks/safety-hooks) for the rules that guard git and file operations.
+No additional OrchestKit configuration is needed. See [Safety Hooks](/docs/hooks/safety-hooks) for what `ork-guards` checks.
 
 ### Does OrchestKit work on Windows?
 

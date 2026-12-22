@@ -305,7 +305,7 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Step 5: Fix and Re-Audit",
       "Step 6: Run Security Tests in CI",
       "Behind the Scenes",
-      "Hooks That Fire During the Audit",
+      "Checks During the Audit",
       "Skills the agents load",
       "Tips",
       "Next Steps"
@@ -351,7 +351,7 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
     "title": "Agent Attribution",
     "headings": [
       "How It Works",
-      "The Branch Activity Ledger",
+      "The Branch Activity File",
       "Commit Attribution",
       "1. \"Agents Involved\" Section",
       "2. Per-Agent Co-Authored-By Trailers",
@@ -360,9 +360,7 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Agent Team Sheet",
       "Credits Roll",
       "Parallel Execution Stages",
-      "Data Storage",
-      "Cleanup",
-      "Configuration"
+      "Data Storage"
     ]
   },
   {

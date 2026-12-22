@@ -32,7 +32,7 @@ Then start Muse Code in the repo (`muse`) and invoke a skill by its slash name. 
 ## What you do not get
 
 <Callout type="warn">
-Claude Code hook scripts are not Muse Code hooks. Muse Code reads `.muse/hooks.json`, not OrchestKit's Claude `hooks.json`. Do not expect secret-scanning or quality-gate hooks from `ork` to fire here until a native pack exists.
+Claude Code hook scripts are not Muse Code hooks. Muse Code reads `.muse/hooks.json`, not OrchestKit's Claude `hooks.json`. `ork` has no hooks, and do not expect the `ork-guards` checks to fire here until a native pack exists.
 </Callout>
 
 No `muse plugin add ork-muse`. No `pi install` style git URL. Official Muse Code install and auth stay on Meta's docs.

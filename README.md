@@ -567,7 +567,7 @@ It installs as `ork`, namespaced `ork:<name>`, which matches the
 <details>
 <summary><strong>Hooks not firing?</strong></summary>
 
-Run `/ork:doctor` to diagnose.
+`ork` has no hooks. The checks come with the optional `ork-guards` plugin, for Claude Code only. Run `/ork:doctor` to see whether it is installed and enabled.
 </details>
 
 <details>

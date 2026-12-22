@@ -62,7 +62,7 @@ Agents activate from keywords in your natural language. Try:
 **What happens:**
 - Claude matches your request to the `security-auditor` agent's description and spawns it
 - The agent preloads the skills in its frontmatter: `security-patterns`
-- Hooks fire: `pretool/guards` checks each Bash, Write and Edit call
+- With `ork-guards` installed, `pretool/guards` checks each Bash, Write and Edit call
 
 **You didn't name the agent.** You just described what you wanted, and OrchestKit matched the right specialist.
 
@@ -108,7 +108,7 @@ In 10 minutes, you used:
 
 - **3 command skills**: `/ork:commit`, `/ork:implement`, `/ork:memory remember`
 - **Agents** such as `security-auditor`, `backend-system-architect` and `test-generator`
-- **Hooks** that run on matching events, such as checks before tool use
+- **Hooks**, if you installed `ork-guards`, that check commands and edits before they run
 - **Reference skills** that agents load through their frontmatter
 
 ## Next Steps

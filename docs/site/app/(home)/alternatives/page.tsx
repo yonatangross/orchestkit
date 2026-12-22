@@ -11,7 +11,7 @@ import { COUNTS, SITE } from "@/lib/constants";
 
 export const metadata: Metadata = {
 	title: `Alternatives to ${SITE.name} for coding agents`,
-	description: `Alternatives to ${SITE.name} and how they differ. ${SITE.name} is a curated toolkit for Claude Code and other agents: ${COUNTS.skills} skills, ${COUNTS.agents} agents, ${COUNTS.hooks} hooks.`,
+	description: `Alternatives to ${SITE.name} and how they differ. ${SITE.name} is a curated toolkit for Claude Code and other agents: ${COUNTS.skills} skills, ${COUNTS.agents} agents, ${COUNTS.hooks} optional hooks.`,
 	alternates: { canonical: `${SITE.domain}/alternatives` },
 };
 
@@ -61,7 +61,7 @@ export default function AlternativesPage() {
 			<p>
 				You can run <a href="https://www.anthropic.com/claude-code">Claude Code</a>{" "}
 				with no plugin. That gives you the raw agent but none of the bundled
-				skills, specialist agents, or quality-gate hooks. OrchestKit is the
+				skills, specialist agents, or guard hooks. OrchestKit is the
 				batteries-included layer on top, so you don't rebuild the same scaffolding
 				on every project.
 			</p>
@@ -71,7 +71,7 @@ export default function AlternativesPage() {
 				The Claude Code ecosystem includes community plugins and skill
 				marketplaces. OrchestKit's differentiator is breadth and coherence: a
 				tested, MIT-licensed set of skills and agents that are designed to work
-				together, with security and quality gates in the optional ork-guards
+				together, with command and secret checks in the optional ork-guards
 				plugin.
 			</p>
 

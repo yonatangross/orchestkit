@@ -8,7 +8,7 @@ import contributorsData from "@/lib/contributors-data.json";
 
 export const metadata: Metadata = {
 	title: "About OrchestKit, a library for coding agents",
-	description: `${SITE.name} is ${PRODUCT_LINE}: ${COUNTS.skills} skills, ${COUNTS.agents} agents, and ${COUNTS.hooks} lifecycle hooks on Claude Code.`,
+	description: `${SITE.name} is ${PRODUCT_LINE}: ${COUNTS.skills} skills, ${COUNTS.agents} agents, and ${COUNTS.hooks} lifecycle hooks on Claude Code (optional, in ork-guards).`,
 	alternates: { canonical: `${SITE.domain}/about` },
 };
 
@@ -44,7 +44,7 @@ export default function AboutPage() {
 		<ContentPage
 			title={`About ${SITE.name}`}
 			path="/about"
-			lead={`${SITE.name} is ${PRODUCT_LINE}: a curated toolkit of skills, agents, and optional quality-gate hooks that adds AI-assisted development best practices.`}
+			lead={`${SITE.name} is ${PRODUCT_LINE}: a curated toolkit of skills, agents, and optional guard hooks that adds AI-assisted development best practices.`}
 		>
 			<StructuredData nodes={[personNode()]} />
 			<h2>What OrchestKit is</h2>

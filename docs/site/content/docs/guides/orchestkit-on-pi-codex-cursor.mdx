@@ -283,11 +283,11 @@ When several engines are available, route by class of work, not by preference.
 |---|---|---|---|
 | **sweep** | read-only: lint names, dry runs, verification, collector fan-outs | pi on a cheap model with `--no-builtin-tools`, MCP reads only | **no**, measured above |
 | **mech** | mechanical writes: renames, bumps, codemods, sweeps with a diff | pi with `--approve`, Codex `--profile ork-mech` (approval never, workspace-write sandbox, network on), or cursor-agent `--force --sandbox enabled` | yes |
-| **reason** | judgement: design, review, debugging, anything that needs hooks | Claude Code, attended | yes, plus hooks and agents |
+| **reason** | judgement: design, review, debugging, anything that needs hooks | Claude Code, attended | yes, plus agents and optional hooks |
 
 Two consequences. A sweep cannot use OrchestKit until its guard changes from "no tools" to "a
 read-only tool set", which is one of the epic's items. And a mech lane on Codex or Cursor gets
-skills but no hooks, so the quality gates that hooks enforce in Claude Code have to come from
+skills but no hooks, so the checks that `ork-guards` can add in Claude Code have to come from
 the engine's own sandbox and from CI.
 
 ## Tracking

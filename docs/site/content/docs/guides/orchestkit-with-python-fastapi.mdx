@@ -28,7 +28,7 @@ No Python-specific configuration. Stack detection reads your `pyproject.toml`, i
 
 **Agents:** `backend-system-architect` (API and schema boundaries), `database-engineer` (PostgreSQL, query optimization, pgvector), `python-performance-engineer` (profiling, async performance), `security-auditor`, and `test-generator`.
 
-**Hooks** enforce the guardrails that bite hardest on backends: dangerous-command blocking, secret-in-file and secret-printing checks, and batch-change discipline (run tests every few files in a migration sweep, not after fifty).
+**Hooks** come with the optional `ork-guards` plugin: dangerous-command blocking, secret-in-file and secret-printing checks.
 
 ## Workflows that pay off
 
@@ -61,7 +61,7 @@ It pins the exact JSON shapes hooks read and emit, so Python-side integrations s
 ## Honest limitations
 
 - OrchestKit's skills assume modern Python (3.11+) and SQLAlchemy 2.x idioms; legacy 1.x codebases get generic help, not the encoded patterns.
-- Your own toolchain (pytest, ruff, mypy/ty) remains the source of truth. Hooks and workflows orchestrate it; they do not replace it.
+- Your own toolchain (pytest, ruff, mypy/ty) remains the source of truth. Skills and agents run it; they do not replace it.
 
 ## See also
 

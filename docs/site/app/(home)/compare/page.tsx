@@ -11,7 +11,7 @@ import { COUNTS, SITE } from "@/lib/constants";
 
 export const metadata: Metadata = {
 	title: "OrchestKit vs Claude Code plugins and Copilot",
-	description: `How ${SITE.name} compares to Claude Code's built-in features, other plugins and GitHub Copilot: ${COUNTS.skills} skills, ${COUNTS.agents} agents, ${COUNTS.hooks} hooks. MIT, no dependencies.`,
+	description: `How ${SITE.name} compares to Claude Code's built-in features, other plugins and GitHub Copilot: ${COUNTS.skills} skills, ${COUNTS.agents} agents, ${COUNTS.hooks} optional hooks. MIT, no dependencies.`,
 	alternates: { canonical: `${SITE.domain}/compare` },
 };
 
@@ -92,7 +92,7 @@ export default function ComparePage() {
 					<tr>
 						<td>Security &amp; quality gates</td>
 						<td>Roll your own</td>
-						<td>Built in (secret scanning, anti-patterns, gates)</td>
+						<td>Review and verify skills; command and secret checks in the optional ork-guards</td>
 					</tr>
 					<tr>
 						<td>Setup</td>
@@ -199,7 +199,7 @@ export default function ComparePage() {
 			<h2>When OrchestKit is the right fit</h2>
 			<p>
 				Choose OrchestKit when you want a curated set of skills, agents, and
-				quality-gate hooks without building them yourself, on Claude Code,
+				optional guard hooks without building them yourself, on Claude Code,
 				Cursor, Codex, or Muse Code. It does not replace Copilot&apos;s inline completion.
 			</p>
 

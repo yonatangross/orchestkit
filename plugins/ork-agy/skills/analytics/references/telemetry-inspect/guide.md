@@ -1,5 +1,5 @@
 
-> Since the 2026-12-08 hook cut (11.0, #5665), the hook runner writes two telemetry files: `~/.claude/analytics/hook-timing.jsonl` and the per-session `.claude/memory/sessions/<session id>/events.jsonl`. No hook writes the agent, skill and session files below any more; read them as history.
+> Since the 2026-12-08 hook cut (11.0, #5665), the hook runner (from 13.0.0 in the optional ork-guards plugin) writes two telemetry files: `~/.claude/analytics/hook-timing.jsonl` and the per-session `.claude/memory/sessions/<session id>/events.jsonl`. No hook writes the agent, skill and session files below any more; read them as history.
 
 # telemetry-inspect
 

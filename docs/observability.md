@@ -1,5 +1,7 @@
 # Observability
 
+> **History:** this page describes OrchestKit before releases 11.0 to 13.0 removed most of its hooks. From 13.0.0 `ork` has no hooks; the remaining ones are in the optional `ork-guards` plugin.
+
 How to see what OrchestKit's coordination layer is doing. For the full design see
 [`docs/coordination-architecture.md`](./coordination-architecture.md).
 

@@ -22,7 +22,7 @@ export const YONYON_FAQS: ReadonlyArray<Faq> = [
 	},
 	{
 		question: "What does Yonyon make?",
-		answer: `Yonyon builds developer tooling for AI-assisted engineering. Its flagship product is OrchestKit: ${COUNTS.skills} skills and ${COUNTS.agents} agents for ${hostSummary()}, plus ${COUNTS.hooks} lifecycle hooks that run in Claude Code. MIT-licensed and free.`,
+		answer: `Yonyon builds developer tooling for AI-assisted engineering. Its flagship product is OrchestKit: ${COUNTS.skills} skills and ${COUNTS.agents} agents for ${hostSummary()}, plus ${COUNTS.hooks} lifecycle hooks in the optional ork-guards plugin for Claude Code. MIT-licensed and free.`,
 	},
 	{
 		question: "Where are Yonyon's developer resources?",

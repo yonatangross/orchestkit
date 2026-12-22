@@ -23,7 +23,7 @@ A teammate opens PR #42 that adds a Stripe payment processing endpoint to your F
 | `test-generator` | Agent | Missing test coverage |
 | `frontend-performance-engineer` | Agent | N+1 queries, bundle size, latency |
 | `backend-system-architect` | Agent | API design, error handling, contracts |
-| `pretool/guards` | Hook | Checks Bash, Write and Edit calls |
+| `pretool/guards` | Hook, optional `ork-guards` plugin | Checks Bash, Write and Edit calls |
 
 ---
 
@@ -185,6 +185,8 @@ OrchestKit does not send the entire diff to every agent. It routes files intelli
 | `backend-system-architect` | Router + schema files | API surface area |
 
 ### Hooks That Fired
+
+These run only with the optional `ork-guards` plugin.
 
 | Hook | When | What It Did |
 |---|---|---|

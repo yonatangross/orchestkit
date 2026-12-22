@@ -1,5 +1,5 @@
 {
-  "$comment": "Every local file the ork plugin's hooks write, rendered on /privacy. src/hooks/src/__tests__/build/privacy-write-paths.test.ts builds the shipped bundles, finds every function that calls a write (writeFileSync, appendFile, renameSync, atomicWriteSync, bufferWrite and the rest) and fails when one is not listed under files[].writers, plumbing or unreached, or when a listed writer no longer exists.",
+  "$comment": "Every local file the hooks of the ork-guards plugin write, rendered on /privacy. src/hooks/src/__tests__/build/privacy-write-paths.test.ts builds the shipped bundles, finds every function that calls a write (writeFileSync, appendFile, renameSync, atomicWriteSync, bufferWrite and the rest) and fails when one is not listed under files[].writers, plumbing or unreached, or when a listed writer no longer exists.",
   "files": [
     {
       "path": "<project>/.claude/memory/sessions/<session id>/events.jsonl",

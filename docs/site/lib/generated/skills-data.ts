@@ -8,7 +8,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "analytics",
     "description": "OrchestKit usage analytics: agents, skills, hook timing, session replay. Use when reviewing usage, performance or costs.",
     "version": "2.1.0",
-    "sha256": "5ea0ccd0e1a1b97a4158c4006f5ba9bc87a93dade1e03de9297bb8d517e43168",
+    "sha256": "828d3944832a413d54696e92a3441864b6282c5b50e67afa4cf114866ae2a8cf",
     "author": "OrchestKit",
     "tags": [
       "analytics",
@@ -191,7 +191,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "auto",
     "description": "Default front door: routes a plain-English goal to the right skill. Use for do this, figure out, I want, help me, fix, build, improve. Not for browsing skills (use help).",
     "version": "1.0.0",
-    "sha256": "be9e475250599d10b83597bdf7fb92a40b53a3bac4b97b80f0d2235d9bfa23de",
+    "sha256": "c0d3adaf2cb3d96411a9e6c4c40a2a46a113e824d3d2ee92e183c4e5941ea5ef",
     "author": "OrchestKit",
     "tags": [
       "router",
@@ -377,7 +377,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "chain-patterns",
     "description": "Multi-phase pipelines: handoff files, checkpoint-resume, worktree agents. Use when building or debugging a pipeline skill.",
     "version": "1.0.0",
-    "sha256": "98cf31f9f7f187d9efb529c33da7f8017a4e547546def2c196eaec7998864cb9",
+    "sha256": "95f5cb9638ef35a0cd212d53c02ab157cbd2aa3e9030b2aceefeb9be789a1c49",
     "author": "OrchestKit",
     "tags": [
       "pipeline",
@@ -590,7 +590,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "cover",
     "description": "Writes missing unit, integration and E2E tests. Use when code lacks tests or coverage. Not for grading existing tests (use verify) or running a suite.",
     "version": "1.3.0",
-    "sha256": "6c533fd535dc1c1fa990f6d2443dd513c891332e33f6d95b72ebc6b79760e9e1",
+    "sha256": "db513bb0268d2103997e6bcce9198e7505e21a5d7774919c02570b32bb72a43e",
     "author": "OrchestKit",
     "tags": [
       "testing",
@@ -935,7 +935,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "doctor",
     "description": "Health check of OrchestKit and the project: hooks, skills, MCP, permissions. Use for doctor checks or pre-release health. Not CC's built-in /doctor.",
     "version": "3.3.0",
-    "sha256": "f794a769c84dd45f841c99a60538afc712716f430effcd198fee74a021a800ff",
+    "sha256": "546d3f9c292a75d7e16240fee66eca94a6a7d7719f7e743cbd4571f49a3640f0",
     "author": "OrchestKit",
     "tags": [
       "health-check",
@@ -1226,7 +1226,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "implement",
     "description": "Builds a new feature with parallel agents, then verifies. Use to build, add or scaffold a feature, endpoint or component. Not for fixing, reviewing or testing existing code.",
     "version": "2.8.0",
-    "sha256": "7298b101a353f8362eed92a0ee86fa6ffcc7cabc8fcd3caf8598b8efbbf3f611",
+    "sha256": "6750c3df349712cdfc11d469f043aae0c84c1f77a8b455ff2f68cca62f418ab6",
     "author": "OrchestKit",
     "tags": [
       "implementation",
@@ -1540,7 +1540,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "security-patterns",
     "description": "Auth, input validation, OWASP Top 10, prompt-injection defense, PII masking. Use when implementing auth or security.",
     "version": "2.0.0",
-    "sha256": "6c4de5069ac58dc462a10dc8c060278eac1d1a94f8ef18c5bbce81940e4154c1",
+    "sha256": "6258b7b629aa62ddfff81ece2fde760a1ea9848ff7367f29ddde12f599a6df03",
     "author": "OrchestKit",
     "tags": [
       "security",
@@ -1612,7 +1612,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "setup",
     "description": "Onboarding wizard: recommends skills and MCP servers. Use when setting up OrchestKit in a project or rescanning after big changes.",
     "version": "2.1.0",
-    "sha256": "a2f9114c589eab1c261ea8d5368fa97b1a199e6e9c37feaaf00fdf1d99d3a9d2",
+    "sha256": "74cb83460d604ba913ecb7df43a38edfb05a0d37f29d63443d4f7a21eed9609b",
     "author": "OrchestKit",
     "tags": [
       "onboarding",

@@ -315,7 +315,7 @@ export const HOME_FAQS: Faq[] = [
 	{
 		question: "How does OrchestKit compare to GitHub Copilot or Cursor?",
 		answer:
-			"Cursor is one of the hosts OrchestKit installs into: Cursor loads the same ork plugin as Claude Code, without the Claude hook scripts. GitHub Copilot is not one of its hosts today. OrchestKit is not an editor or an autocomplete; it is a library of skills, agents and optional quality-gate hooks that runs inside the agent you already use.",
+			"Cursor is one of the hosts OrchestKit installs into: Cursor loads the same ork plugin as Claude Code, without the Claude hook scripts. GitHub Copilot is not one of its hosts today. OrchestKit is not an editor or an autocomplete; it is a library of skills, agents and optional guard hooks that runs inside the agent you already use.",
 	},
 ];
 

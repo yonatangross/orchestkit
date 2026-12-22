@@ -123,7 +123,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/foundations/agent-attribution",
     "title": "Agent Attribution",
-    "description": "Automatic tracking of which sub-agents contributed to each branch, with attribution in commit messages and PR bodies."
+    "description": "How /ork:commit and /ork:create-pr credit sub-agents from a branch activity file, and why nothing writes that file any more."
   },
   {
     "url": "/docs/foundations/choosing-a-plugin",
@@ -253,7 +253,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/getting-started/superpowers",
     "title": "OrchestKit vs Superpowers",
-    "description": "Superpowers is a third-party process plugin by obra, listed in Anthropic's official marketplace. OrchestKit is production patterns plus lifecycle hooks. Complementary, not a rival listing."
+    "description": "Superpowers is a third-party process plugin by obra, listed in Anthropic's official marketplace. OrchestKit is production patterns, with optional guard hooks. Complementary, not a rival listing."
   },
   {
     "url": "/docs/guides/api-versioning",
@@ -273,7 +273,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/guides/claude-fable-5",
     "title": "Claude Fable 5 with OrchestKit",
-    "description": "How OrchestKit supports Claude Fable 5: correct pricing, a spend-consent gate for agent pins, advisor warnings, and the deliberate opt-in path (ORK_FABLE_OK)."
+    "description": "How OrchestKit supports Claude Fable 5: correct pricing in cost estimates, a CI-checked model name, and where to run it on purpose."
   },
   {
     "url": "/docs/guides",
@@ -318,7 +318,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/hooks/lifecycle-hooks",
     "title": "Session Start to Stop",
-    "description": "OrchestKit no longer registers session or stop hooks."
+    "description": "OrchestKit no longer registers session or stop hooks. One prompt hook remains in ork-guards."
   },
   {
     "url": "/docs/hooks/memory-hooks",

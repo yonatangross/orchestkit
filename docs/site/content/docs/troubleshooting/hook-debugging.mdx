@@ -5,16 +5,16 @@ description: How to diagnose and fix hook execution issues.
 
 import { Callout } from 'fumadocs-ui/components/callout';
 
-Hooks are TypeScript functions that execute at specific points in the Claude Code lifecycle. When a hook misbehaves (not firing, firing incorrectly, or producing errors), this guide walks through systematic debugging.
+This page is for contributors. `ork` has no hooks; users get them only with the optional `ork-guards` plugin. Hooks are TypeScript functions that execute at specific points in the Claude Code lifecycle. When a hook misbehaves (not firing, firing incorrectly, or producing errors), this guide walks through systematic debugging.
 
 ## How Hooks Execute
 
-Hooks are defined in `src/hooks/hooks.json` and compiled to JavaScript bundles in `src/hooks/dist/`. When Claude Code hits a lifecycle event (session start, tool use, prompt submit, etc.), it:
+Hooks are defined in `src/hooks/hooks.json` and compiled to JavaScript bundles in `src/hooks/dist/`. When Claude Code hits a lifecycle event (before or after a tool call, prompt submit, etc.), it:
 
 1. Reads `hooks.json` to find matching hooks for the event
-2. Loads the compiled bundle from `dist/`
-3. Calls the exported function with a `HookInput` object
-4. Receives a `HookResult`: `{"continue": true}` to proceed or `{"continue": false}` to block
+2. Starts `run-hook.mjs` with the hook id, and the runner loads the compiled bundle from `dist/`
+3. The runner calls the function for that id with a `HookInput` object
+4. The runner prints the `HookResult`. A guard refuses a call with `permissionDecision: "deny"`
 
 ```
 Lifecycle Event
@@ -29,8 +29,8 @@ dist/bundle.mjs (load compiled code)
 exported function(HookInput) -> HookResult
     |
     v
-continue: true  --> proceed
-continue: false --> block with reason
+no decision              --> proceed
+permissionDecision: deny --> block with reason
 ```
 
 ## Step 1: Verify Hooks Are Loaded
@@ -39,18 +39,19 @@ continue: false --> block with reason
 /ork:doctor
 ```
 
-The doctor command checks whether `hooks.json` is readable and whether the `dist/` directory contains compiled bundles. If it reports hooks as unhealthy, the issue is in compilation, not logic.
+No hooks in `ork` is healthy. For an enabled `ork-guards`, the doctor command checks that Node starts and that `hooks.json`, the runner and the compiled bundles are there. If a file is missing, reinstall `ork-guards`, or rebuild when you work on the source.
 
 ## Step 2: Check hooks.json
 
 Open `src/hooks/hooks.json` and verify:
 
-1. **The hook entry exists** for the lifecycle event you expect
-2. **The `command` field** points to a valid file in `dist/`
-3. **The `enabled` field** is not set to `false`
-4. **The `event` field** matches the lifecycle event (e.g., `PreToolUse`, `SessionStart`)
+1. **The event key** (for example `PreToolUse`) exists under `hooks` and holds the entry
+2. **The `matcher`** covers the tool you expect
+3. **The `args`** start with `run-hook.mjs`, followed by the hook id and, for some hooks, one more word such as `scoped`
 
-Example hook entry:
+The bundle path is not in `hooks.json`. The runner picks it from the hook id: `pretool/...` and `elicitation/...` are in `pretool.mjs`, `posttool/...` in `posttool.mjs`, `skill/...` in `skill.mjs`.
+
+Example entry under `PreToolUse`:
 
 ```json
 {
@@ -61,7 +62,8 @@ Example hook entry:
       "command": "node",
       "args": [
         "${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs",
-        "pretool/guards"
+        "pretool/guards",
+        "scoped"
       ]
     }
   ]
@@ -74,7 +76,7 @@ You can test a hook in isolation by calling it with a mock input:
 
 ```bash
 echo '{"hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"command":"ls"}}' | \
-  node src/hooks/bin/run-hook.mjs pretool/guards
+  node src/hooks/bin/run-hook.mjs pretool/guards scoped
 ```
 
 The hook should return a JSON object. If it throws an error, the issue is in the hook code itself.
@@ -107,13 +109,18 @@ A common mistake is editing TypeScript source without rebuilding. The `dist/` di
 {"continue": true}
 ```
 
-or:
+or, when a `PreToolUse` guard refuses the call:
 
 ```json
-{"continue": false, "reason": "Why it was blocked"}
+{
+  "continue": true,
+  "hookSpecificOutput": {
+    "hookEventName": "PreToolUse",
+    "permissionDecision": "deny",
+    "permissionDecisionReason": "Why it was refused"
+  }
+}
 ```
-
-Extra fields are ignored, but missing `continue` will fail validation.
 
 ### Export Format Issues
 
@@ -149,7 +156,7 @@ ls src/hooks/dist/*.mjs
 
 ## Isolating a Hook
 
-OrchestKit has no per-hook off switch. `hooks.json` has no `enabled` key, and an installed plugin runs from the plugin cache, so there is nothing for a user to edit.
+Each guard in `ork-guards` has its own switch in `/config`.
 
 To find out whether OrchestKit hooks cause a problem, start Claude Code with `--safe-mode` (or `CLAUDE_CODE_SAFE_MODE=1`), which turns off plugins, hooks, skills and MCP servers for that run. If the problem goes away, work from the hook's log lines to find which hook it is. Claude Code's `disableAllHooks` setting also turns off every hook, not only OrchestKit's.
 
@@ -163,7 +170,6 @@ When developing OrchestKit itself, remove the hook entry from `src/hooks/hooks.j
 | Bundles compiled | `ls src/hooks/dist/` | `pretool.mjs`, `posttool.mjs` and `skill.mjs` |
 | Hook entry for event | `grep "EventName" src/hooks/hooks.json` | Entry found |
 | Hook registered | Check `hooks.json` entry | Entry present under the event |
-| Bundle file exists | `ls <path from hooks.json>` | File present |
-| Hook returns valid JSON | Run hook directly with mock input | `{"continue": true/false}` |
+| Hook returns valid JSON | Run hook directly with mock input | One JSON object with `continue` |
 | TypeScript compiles | `cd src/hooks && npm run typecheck` | No errors |
 | Build is current | `cd src/hooks && npm run build` | Build succeeds |

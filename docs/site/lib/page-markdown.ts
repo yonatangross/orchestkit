@@ -32,7 +32,7 @@ function absolute(href: string): string {
 }
 
 const ABOUT_TITLE = `About ${SITE.name}`;
-const ABOUT_LEAD = `${SITE.name} is ${PRODUCT_LINE}: a curated toolkit of skills, agents, and optional quality-gate hooks that adds AI-assisted development best practices.`;
+const ABOUT_LEAD = `${SITE.name} is ${PRODUCT_LINE}: a curated toolkit of skills, agents, and optional guard hooks that adds AI-assisted development best practices.`;
 
 type Contributor = {
 	login: string;
@@ -118,7 +118,7 @@ function developersMarkdown(): string {
 		"",
 		"## Publisher",
 		"",
-		`Yonyon is an independent software studio building developer tooling for AI-assisted engineering; ${SITE.name} is its flagship product (${COUNTS.skills} skills, ${COUNTS.agents} agents, ${COUNTS.hooks} lifecycle hooks). It is unrelated to the musician of the same name, see ${SITE.domain}/yonyon.`,
+		`Yonyon is an independent software studio building developer tooling for AI-assisted engineering; ${SITE.name} is its flagship product (${COUNTS.skills} skills, ${COUNTS.agents} agents, ${COUNTS.hooks} lifecycle hooks in the optional ork-guards). It is unrelated to the musician of the same name, see ${SITE.domain}/yonyon.`,
 		"",
 	].join("\n");
 }

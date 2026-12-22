@@ -1802,7 +1802,7 @@ export const SKILL_FLOWS: Record<string, SkillFlow> = {
           {
             "num": "STEP 0",
             "label": "Effort-Aware Phase Scaling",
-            "does": "Read the /effort setting to scale implementation depth. The effort-aware context budgeting hook detects effort level automatically, adapt the phase plan accordingly:",
+            "does": "Read the /effort setting to scale implementation depth. No hook detects it for you. Adapt the phase plan accordingly:",
             "out": null,
             "tag": null
           },

@@ -1,6 +1,6 @@
 ---
 title: "Session Start to Stop"
-description: "OrchestKit no longer registers session or stop hooks."
+description: "OrchestKit no longer registers session or stop hooks. One prompt hook remains in ork-guards."
 ---
 
-OrchestKit no longer registers session start, prompt, stop or subagent hooks. They injected context, nudged or logged, and none of them blocked harm. See the [overview](/docs/hooks/overview) for what remains.
+OrchestKit no longer registers session start, stop or subagent hooks. They injected context, nudged or logged, and none of them blocked harm. One prompt hook remains, in the optional `ork-guards` plugin: it reads what you typed only to see whether a PR review starts or ends. See the [overview](/docs/hooks/overview) for what remains.

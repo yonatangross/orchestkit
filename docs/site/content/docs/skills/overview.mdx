@@ -47,7 +47,7 @@ OrchestKit ships <Count k="skills" /> skills in two categories:
 | Type | Count | Who triggers it | Frontmatter marker |
 |------|-------|------------------|--------------------|
 | **Command** | <Count k="commands" /> | User types `/ork:skill-name` | `user-invocable: true` |
-| **Reference** | <Count k="references" /> | Hooks or agent frontmatter inject it automatically | `user-invocable: false` |
+| **Reference** | <Count k="references" /> | Agent frontmatter preloads it, or Claude loads it when it fits | `user-invocable: false` |
 
 **Command skills** are workflows you run directly: `/ork:implement`, `/ork:fix-issue`, `/ork:create-pr`. They often orchestrate multiple agents and reference skills behind the scenes.
 

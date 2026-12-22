@@ -1,5 +1,7 @@
 # OrchestKit Coordination Architecture (M168)
 
+> **History:** this page describes OrchestKit before releases 11.0 to 13.0 removed most of its hooks. From 13.0.0 `ork` has no hooks; the remaining ones are in the optional `ork-guards` plugin.
+
 Canonical design for OrchestKit's multi-session coordination layer — the
 SQLite-backed system that replaced `monitors.json` (milestone **M168**, umbrella
 [#1908](https://github.com/yonatangross/orchestkit/issues/1908)).

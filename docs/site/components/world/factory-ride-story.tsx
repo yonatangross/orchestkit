@@ -86,11 +86,11 @@ export function FactoryRideStory() {
             </span>
           </div>
           <h2 className="mt-1.5 text-xl font-semibold tracking-[-0.01em] text-[oklch(0.93_0.012_270)]">
-            Every action, inspected
+            Commands and edits, checked
           </h2>
           <p className="mt-2.5 text-sm leading-[1.6] text-[oklch(0.86_0.015_264)]">
-            With ork-guards, TypeScript hooks gate each tool call: dangerous commands blocked,
-            context injected, security enforced. Non-blocking by design.
+            With the optional ork-guards plugin, TypeScript hooks check Bash, Write and Edit calls
+            before they run, and mask known secrets in results.
           </p>
           <div className="mt-3.5 inline-flex items-center gap-2 rounded-[9px] border border-[oklch(0.63_0.2_25/0.35)] bg-[oklch(0.63_0.2_25/0.12)] px-3 py-2 font-mono text-xs text-[oklch(0.86_0.07_20)]">
             <Ban className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />

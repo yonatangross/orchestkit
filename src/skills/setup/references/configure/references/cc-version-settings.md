@@ -306,7 +306,7 @@ MCP servers can now declare large results (up to 500K chars) that should not be 
 }
 ```
 
-Use this for results like database schemas, API specs, or code analysis that lose meaning when truncated. OrchestKit's `mcp-output-transform` hook respects this annotation and skips truncation when present.
+Use this for results like database schemas, API specs, or code analysis that lose meaning when truncated. With the optional ork-guards plugin and its MCP redaction on, the `mcp-output-transform` hook leaves such results at their length.
 
 ### Disable Skill Shell Execution
 
@@ -322,7 +322,7 @@ Useful for enterprise environments where skills should only provide guidance, no
 
 ### Plugin Executables (bin/)
 
-Plugins can now ship executables under a `bin/` directory. These are invokable as bare commands from the Bash tool without full path qualification. OrchestKit uses this for `run-hook.mjs` and `file-suggestion.sh`.
+Plugins can now ship executables under a `bin/` directory. These are invokable as bare commands from the Bash tool without full path qualification. OrchestKit ships no `bin/` directory.
 
 ### Edit Tool Shorter Anchors
 
@@ -734,11 +734,10 @@ else
 fi
 ```
 
-**Impact for OrchestKit**: Direct hit on `src/hooks/src/**` — every OrchestKit hook can now be effort-aware. Concrete opportunities:
+**Impact for OrchestKit**: `ork` ships no hooks, and no ork-guards check depends on the effort level. For your own hooks and for skills:
 
-- **`quality-gates`** hooks can gate expensive correctness checks (full type-check, security scan, integration suite) to `high` / `xhigh` and skip them on `low` for fast iteration.
 - **`ci-debug`**, **`assess`**, and **`verify`** chains can scale the number of parallel agents spawned with effort level.
-- **`pre-commit`** style gates can downgrade strict checks to advisory at `low` and enforce blocking at `high`.
+- Your own **`pre-commit`** style hooks can downgrade strict checks to advisory at `low` and enforce blocking at `high`.
 
 No setting change required — the JSON field and env var are always present at our floor (CC ≥ 2.1.220). Hook authors should treat absence as `medium` for forward compat.
 
@@ -884,7 +883,7 @@ Settings introduced since the 2.1.152 entries above, current to the adoption hea
 { "availableModels": ["claude-opus-5-6", "claude-sonnet-5-6", "claude-haiku-5-5"] }
 ```
 
-**Action for OrchestKit**: ork's `model-cost-advisor` hook is allowlist-aware (PR #2420) — when an agent's pinned tier is excluded it emits a **visible warning** instead of letting CC silently substitute a weaker model (a correctness trap for capability-pinned agents like `security-auditor`). ork agents use bare aliases, so they survive the picker fix; no frontmatter change needed.
+**Action for OrchestKit**: none in hooks: the advisor that warned about an excluded tier was removed. Claude Code may silently use a weaker model for a pinned agent such as `security-auditor`, so keep the tiers your agents pin on the list. ork agents use bare aliases, so they survive the picker fix; no frontmatter change needed.
 
 ### `enforceAvailableModels` Managed Setting (2.1.175)
 
@@ -914,7 +913,7 @@ CC 2.1.176 generates session titles in the **language of the conversation**; set
 { "language": "ja" }
 ```
 
-**Action for OrchestKit**: ork's haiku session auto-rename hook (`session-identity.ts`, PR #2449) builds an English title prompt; issue #2443 will thread this `language` setting into `buildGeneratorPrompt` so the prompt-bar title matches CC's localized session-list title. Until then, set `language` and expect a minor English/localized mismatch in the prompt bar.
+**Action for OrchestKit**: none. ork no longer names sessions, so only the title of Claude Code itself is localized.
 
 ### `footerLinksRegexes` (2.1.176)
 
@@ -1204,9 +1203,9 @@ Mantle or behind a gateway that rejects structured-output requests, session titl
 recall and prompt hooks failed until this variable was set; the failure took the prompt hook
 path down with it.
 
-**Action for OrchestKit**: ork runs prompt hooks, so an operator on a strict gateway needs this
-opt-out for the hooks to fire. Set `CLAUDE_CODE_DISABLE_STRUCTURED_OUTPUTS=1` on Mantle or any
-gateway that rejects structured outputs; leave it unset elsewhere.
+**Action for OrchestKit**: none. OrchestKit ships no prompt-type hooks. For your own, set
+`CLAUDE_CODE_DISABLE_STRUCTURED_OUTPUTS=1` on Mantle or any gateway that rejects structured
+outputs; leave it unset elsewhere.
 
 ## CC 2.1.290 to 2.1.296 Settings
 
@@ -1249,10 +1248,8 @@ CC 2.1.295 adds `onFailure: "block"` to command and HTTP hook entries. A hook th
 times out, or exits with an unexpected code then blocks the action. Without the key the old
 behaviour stays: a failed hook lets the action through.
 
-**Action for OrchestKit**: none of ork's hook entries set it yet, and the 2.1.277 floor ignores the
-key. When the floor reaches 2.1.295, security guards are the only candidates (a guard that crashes
-should fail closed); telemetry and context hooks must keep the default, or a slow logger would
-block every tool call.
+**Action for OrchestKit**: none of the ork-guards hook entries set it. A guard that cannot start gives a notice at
+most, and Claude Code continues under its own permissions.
 
 ### `CLAUDE_CODE_WORKFLOW_SUBAGENT_MODEL`, one model for workflow agents (2.1.296)
 
@@ -1330,8 +1327,7 @@ and leave the choice to the operator.
 With the variable set, Claude gets the paths of `@` file mentions and reads them with its file
 tools instead of receiving the contents.
 
-**Action for OrchestKit**: none. The `pretool/read` hooks then see those reads as ordinary Read
-calls.
+**Action for OrchestKit**: none. No OrchestKit hook runs before a Read.
 
 ## CC 2.1.265 to 2.1.319 Settings
 

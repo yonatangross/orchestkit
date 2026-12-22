@@ -28,7 +28,7 @@ for f in src/skills/setup/references/configure-wizard.md plugins/ork/skills/setu
     }
     need 'config_target = ".claude/settings.json"' "targets the project's .claude/settings.json"
     need 'current_env = existing_settings.get("env", {})' "reads the current env block"
-    need '"What log level should OrchestKit hooks use?"' "asks the log level question"
+    need '"What log level should the ork-guards hooks use?"' "asks the log level question"
     need '"ORCHESTKIT_LOG_LEVEL": <the answer>' "writes the answer into the env block"
     need '**current_env' "keeps env keys the wizard did not ask about"
     need 'updated_settings = {**existing_settings, "env": new_env}' "keeps the other settings keys"

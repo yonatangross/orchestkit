@@ -284,7 +284,7 @@ Settings follow this precedence, highest first:
 | 2. Project (`.claude/settings.json`) | Repository config | Yes, by managed settings and local overrides |
 | 3. User (`~/.claude/settings.json`) | Personal preferences | Yes, by project and managed settings |
 
-A plugin's `settings.json` is not a tier: Claude Code reads only `agent` and `subagentStatusLine` from one. OrchestKit's security guards are plugin hooks, so disabling the plugin turns them off. Enterprise admins can enforce settings through managed settings.
+A plugin's `settings.json` is not a tier: Claude Code reads only `agent` and `subagentStatusLine` from one. OrchestKit's security guards are hooks of the optional ork-guards plugin: without it, or with it disabled, they do not run. Enterprise admins can enforce settings through managed settings.
 
 > **CC 2.1.166 — managed-settings enforcement fix:** before 2.1.166 a single invalid entry in managed settings silently disabled enforcement of *all* remaining valid policies — one typo could void your entire security lockdown. Require 2.1.166+ when relying on managed profiles, and validate the file before deploying it. The same release fixed `allowedMcpServers`/`deniedMcpServers` predicates not matching when they use `${VAR}` references.
 

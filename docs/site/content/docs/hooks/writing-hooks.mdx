@@ -141,10 +141,9 @@ Directory conventions:
 - `pretool/write-edit/`: PreToolUse hooks for Write and Edit
 - `pretool/Write/`: PreToolUse hooks for Write only
 - `posttool/`: PostToolUse hooks
-- `prompt/`: UserPromptSubmit hooks
 - `permission/`: PermissionRequest hooks
-- `lifecycle/`: SessionStart / SessionEnd hooks
-- `stop/`: Stop event hooks
+- `skill/`: hooks for the review session
+- `elicitation/`: hooks for MCP forms
 </Step>
 
 <Step>
@@ -614,7 +613,7 @@ logHook('my-hook', 'Command is safe');
 logHook('my-hook', 'Hook finished');
 ```
 
-Logging writes to disk on every call. The `logHook` function respects `ORCHESTKIT_LOG_LEVEL` (default: `warn`), so debug-level logs are suppressed in production. But keep your log lines meaningful regardless.
+Logging writes to disk on every call. The `logHook` function respects `ORCHESTKIT_LOG_LEVEL` (default: `info`), so debug-level logs are suppressed in production. But keep your log lines meaningful regardless.
 
 <Callout type="info">
 After creating your hook, rebuild the plugins with `npm run build` from the project root to ensure the hook is included in the assembled plugin.

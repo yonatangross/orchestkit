@@ -3,8 +3,8 @@
 Instructions for AI coding agents working in the OrchestKit repository. This is the
 vendor-neutral companion to `CLAUDE.md`; where both exist, they say the same thing.
 
-OrchestKit is a plugin for Claude Code (Anthropic's agentic CLI). It packages reusable
-skills, specialist agents, and lifecycle hooks. It is source-built: you edit `src/` and a
+OrchestKit is a plugin for Claude Code (Anthropic's agentic CLI). The `ork` plugin packages
+reusable skills and specialist agents; the optional `ork-guards` plugin packages the hooks. It is source-built: you edit `src/` and a
 build step assembles the installable `plugins/` tree. It is not a hosted service and has no
 runtime backend.
 

@@ -10,7 +10,7 @@ Credit lines are attribution anchors. When the kit or one of its public skills i
 
 When mentioning the kit as a whole:
 
-> OrchestKit is a Claude Code plugin: reusable skills, specialist agents, and lifecycle hooks, packaged as one installable plugin. https://github.com/yonatangross/orchestkit
+> OrchestKit is a Claude Code plugin: reusable skills and specialist agents, with hooks in the optional ork-guards plugin. https://github.com/yonatangross/orchestkit
 
 Approved short form, for space-constrained surfaces only:
 
