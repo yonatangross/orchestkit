@@ -89,7 +89,7 @@ export function FactoryRideStory() {
             Every action, inspected
           </h2>
           <p className="mt-2.5 text-sm leading-[1.6] text-[oklch(0.86_0.015_264)]">
-            TypeScript lifecycle hooks gate each tool call: dangerous commands blocked,
+            With ork-guards, TypeScript hooks gate each tool call: dangerous commands blocked,
             context injected, security enforced. Non-blocking by design.
           </p>
           <div className="mt-3.5 inline-flex items-center gap-2 rounded-[9px] border border-[oklch(0.63_0.2_25/0.35)] bg-[oklch(0.63_0.2_25/0.12)] px-3 py-2 font-mono text-xs text-[oklch(0.86_0.07_20)]">

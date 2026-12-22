@@ -21,7 +21,7 @@ const YONYON_ORG_ID = `${YONYON.apex}/#organization`;
 
 // Cross-harness, from lib/host-support.ts: the full plugin with hooks is Claude
 // Code; Cursor, Codex and five more hosts load the parts their formats support.
-const SUMMARY = `OrchestKit is a free, open-source library of skills and agents for AI coding agents: Claude Code, Cursor, Codex and five more hosts. On Claude Code it is one plugin with ${COUNTS.skills} skills, ${COUNTS.agents} agents, and ${COUNTS.hooks} lifecycle hooks with built-in security patterns and quality gates.`;
+const SUMMARY = `OrchestKit is a free, open-source library of skills and agents for AI coding agents: Claude Code, Cursor, Codex and five more hosts. On Claude Code it is one plugin with ${COUNTS.skills} skills and ${COUNTS.agents} agents with built-in security patterns, and ${COUNTS.hooks} lifecycle hooks in the optional ork-guards plugin.`;
 
 export type JsonLdNode = Record<string, unknown>;
 
@@ -300,12 +300,12 @@ export const HOME_FAQS: Faq[] = [
 	},
 	{
 		question: "How do I install OrchestKit?",
-		answer: `Inside Claude Code ${SITE.ccVersion}, run ${SITE.installSlashCommands[0]}. From a terminal, run ${SITE.installCommand}. The plugin installs all skills, agents, and hooks together.`,
+		answer: `Inside Claude Code ${SITE.ccVersion}, run ${SITE.installSlashCommands[0]}. From a terminal, run ${SITE.installCommand}. The plugin installs all skills and agents together. The hooks are in the optional ork-guards plugin.`,
 	},
 	{
 		question: "What is Claude Code?",
 		answer:
-			"Claude Code is Anthropic's agentic command-line coding tool. OrchestKit is a plugin that extends it with curated skills, specialized agents, and lifecycle hooks.",
+			"Claude Code is Anthropic's agentic command-line coding tool. OrchestKit is a plugin that extends it with curated skills, specialized agents, and optional lifecycle hooks.",
 	},
 	{
 		question: "Who builds OrchestKit, and what is Yonyon?",
@@ -315,7 +315,7 @@ export const HOME_FAQS: Faq[] = [
 	{
 		question: "How does OrchestKit compare to GitHub Copilot or Cursor?",
 		answer:
-			"Cursor is one of the hosts OrchestKit installs into: Cursor loads the same ork plugin as Claude Code, without the Claude hook scripts. GitHub Copilot is not one of its hosts today. OrchestKit is not an editor or an autocomplete; it is a library of skills, agents and quality-gate hooks that runs inside the agent you already use.",
+			"Cursor is one of the hosts OrchestKit installs into: Cursor loads the same ork plugin as Claude Code, without the Claude hook scripts. GitHub Copilot is not one of its hosts today. OrchestKit is not an editor or an autocomplete; it is a library of skills, agents and optional quality-gate hooks that runs inside the agent you already use.",
 	},
 ];
 

@@ -19,7 +19,7 @@ const ALTERNATIVES_FAQS = [
 	{
 		question: "What are the alternatives to OrchestKit?",
 		answer:
-			"The main alternatives fall in three groups: editor assistants (Cursor, GitHub Copilot) for inline completion; bare Claude Code with no plugin; and other single-purpose Claude Code plugins or skill marketplaces. OrchestKit differs by bundling skills, agents, and guardrail hooks into one MIT-licensed, dependency-free package.",
+			"The main alternatives fall in three groups: editor assistants (Cursor, GitHub Copilot) for inline completion; bare Claude Code with no plugin; and other single-purpose Claude Code plugins or skill marketplaces. OrchestKit differs by bundling skills and agents into one MIT-licensed, dependency-free package, with guardrail hooks as an optional second plugin.",
 	},
 	{
 		question: "Is there a free, open-source alternative to OrchestKit?",
@@ -52,7 +52,7 @@ export default function AlternativesPage() {
 				AI-native coding assistants centered on the editor: inline completion,
 				chat, and an agent mode. They are excellent for typing-speed productivity
 				inside your IDE. OrchestKit is not an editor; it extends the Claude Code
-				agent with curated skills, agents, and guardrail hooks. Many teams use
+				agent with curated skills, agents, and optional guardrail hooks. Many teams use
 				both: an editor assistant for inline work and Claude Code + OrchestKit
 				for multi-step agentic tasks.
 			</p>
@@ -70,9 +70,9 @@ export default function AlternativesPage() {
 			<p>
 				The Claude Code ecosystem includes community plugins and skill
 				marketplaces. OrchestKit's differentiator is breadth and coherence: a
-				single, tested, MIT-licensed package combining skills, agents, and hooks
-				that are designed to work together, with security and quality gates on by
-				default.
+				tested, MIT-licensed set of skills and agents that are designed to work
+				together, with security and quality gates in the optional ork-guards
+				plugin.
 			</p>
 
 			<h2>Frequently asked questions</h2>

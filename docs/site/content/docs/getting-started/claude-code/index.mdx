@@ -10,7 +10,7 @@ import { LazySetupWizard } from '@/components/lazy';
 import { Count, MinCC } from '@/components/count';
 import { HostInstall } from '@/components/host-install';
 
-Claude Code is the full plugin: <Count k="skills" /> skills, <Count k="agents" /> agents, and <Count k="hooks" /> hooks.
+Claude Code gets the full plugin: <Count k="skills" /> skills and <Count k="agents" /> agents. <Count k="hooks" /> hooks come in the optional `ork-guards` plugin.
 
 <HostInstall host="claude" />
 
@@ -36,7 +36,7 @@ This browser wizard picks a host, then optionally a stack hint, and copies that 
 /ork:doctor
 ```
 
-A healthy report shows the **installed** plugin version (not a docs pin) and loaded counts matching <Count k="skills" /> skills, <Count k="agents" /> agents, and <Count k="hooks" /> hooks:
+A healthy report shows the **installed** plugin version (not a docs pin) and loaded counts matching <Count k="skills" /> skills and <Count k="agents" /> agents. `ork` has no hooks of its own:
 
 ```
 OrchestKit Health Check
@@ -44,7 +44,7 @@ OrchestKit Health Check
 Plugin:     ork <version from `claude plugins`>
 Skills:     loaded (commands + reference)
 Agents:     registered
-Hooks:      active (global / agent / skill-scoped)
+Hooks:      ork: no hooks, by design. ork-guards: enabled
 Memory:     CC Native ✓
 MCP:        context7 ✓  tavily ○
 

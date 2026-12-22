@@ -180,8 +180,8 @@ export default function PrivacyPage() {
 
 			<h3>What it keeps on your machine</h3>
 			<p>
-				The plugin&apos;s hooks write only the files below, all on your machine.
-				The plugin does not store your operating system user name. The two MCP
+				The hooks of the optional ork-guards plugin write only the files below,
+				all on your machine. The plugin does not store your operating system user name. The two MCP
 				options, <code>mcp_output_redaction</code> and{" "}
 				<code>mcp_keep_secret_results</code>, are off by default: with the first
 				off, the MCP hook exits before it reads any MCP tool output. You can turn
@@ -211,7 +211,7 @@ export default function PrivacyPage() {
 
 			<h3>What reaches the network</h3>
 			<p>
-				Nothing from the plugin's hooks. They make no network call, run no model
+				Nothing from the ork-guards hooks. They make no network call, run no model
 				and send no telemetry. The plugin ships no MCP servers, and no
 				analytics, crash reporting or update checks of its own.
 			</p>

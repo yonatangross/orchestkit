@@ -20,7 +20,7 @@ function header(): string {
 	return [
 		`# ${SITE.name}: Budgeted Documentation Dump`,
 		"",
-		`> ${SITE.name} is ${PRODUCT_LINE}. On Claude Code: ${COUNTS.skills} skills, ${COUNTS.agents} agents, and ${COUNTS.hooks} lifecycle hooks with built-in security patterns and quality gates.`,
+		`> ${SITE.name} is ${PRODUCT_LINE}. On Claude Code: ${COUNTS.skills} skills and ${COUNTS.agents} agents with built-in security patterns, and ${COUNTS.hooks} lifecycle hooks in the optional ork-guards plugin.`,
 		"",
 		`This file prioritizes narrative docs within a character budget. For every page URL, see the [Full page index](${SITE.domain}/docs/llms.txt).`,
 		"",

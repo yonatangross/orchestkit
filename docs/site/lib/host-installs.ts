@@ -34,7 +34,7 @@ export const HOST_INSTALLS: readonly HostInstallSpec[] = [
 		id: "claude",
 		name: "Claude Code",
 		href: "/docs/getting-started/claude-code",
-		what: "Full ork plugin: skills, agents, hooks.",
+		what: "Full ork plugin: skills and agents. Hooks: ork-guards.",
 		where: "Paste in a terminal.",
 		commands: [SITE.installCommand],
 		copy: SITE.installCommand,

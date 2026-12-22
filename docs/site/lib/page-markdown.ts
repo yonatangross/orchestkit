@@ -32,7 +32,7 @@ function absolute(href: string): string {
 }
 
 const ABOUT_TITLE = `About ${SITE.name}`;
-const ABOUT_LEAD = `${SITE.name} is ${PRODUCT_LINE}: a curated toolkit of skills, agents, and quality-gate hooks that adds AI-assisted development best practices out of the box.`;
+const ABOUT_LEAD = `${SITE.name} is ${PRODUCT_LINE}: a curated toolkit of skills, agents, and optional quality-gate hooks that adds AI-assisted development best practices.`;
 
 type Contributor = {
 	login: string;
@@ -60,7 +60,7 @@ function aboutMarkdown(): string {
 		"",
 		"## What OrchestKit is",
 		"",
-		`OrchestKit is a plugin for [Claude Code](https://www.anthropic.com/claude-code), Anthropic's agentic command-line coding tool. It packages ${COUNTS.skills} reusable skills, ${COUNTS.agents} specialized agents, and ${COUNTS.hooks} lifecycle hooks into a single install. The skills encode patterns for authentication, database migrations, API design, testing, and review; the agents are task-specific personas such as security auditors and backend architects; the hooks enforce security and quality gates automatically as you work.`,
+		`OrchestKit is a plugin for [Claude Code](https://www.anthropic.com/claude-code), Anthropic's agentic command-line coding tool. It packages ${COUNTS.skills} reusable skills and ${COUNTS.agents} specialized agents into a single install; ${COUNTS.hooks} lifecycle hooks come in the optional ork-guards plugin. The skills encode patterns for authentication, database migrations, API design, testing, and review; the agents are task-specific personas such as security auditors and backend architects; the hooks, once you install them, check commands, edits and tool results as you work.`,
 		"",
 		"It is not a hosted service and not a general-purpose editor assistant. It is infrastructure that runs inside Claude Code to make the agent more capable, consistent, and safe.",
 		"",
@@ -136,7 +136,7 @@ function yonyonMarkdown(): string {
 		"",
 		"## The product",
 		"",
-		`${SITE.name} bundles ${COUNTS.skills} skills, ${COUNTS.agents} agents, and ${COUNTS.hooks} lifecycle hooks into one MIT-licensed package. Install it from a terminal (Claude Code ${SITE.ccVersion}) with \`${SITE.installCommand}\`.`,
+		`${SITE.name} bundles ${COUNTS.skills} skills and ${COUNTS.agents} agents into one MIT-licensed package; ${COUNTS.hooks} lifecycle hooks come in the optional ork-guards plugin. Install it from a terminal (Claude Code ${SITE.ccVersion}) with \`${SITE.installCommand}\`.`,
 		"",
 		"## Developer resources",
 		"",

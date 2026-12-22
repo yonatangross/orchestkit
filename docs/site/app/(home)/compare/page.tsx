@@ -22,12 +22,12 @@ export const metadata: Metadata = {
 const COMPARE_FAQS = [
 	{
 		question: "What is the best Claude Code plugin?",
-		answer: `There is no single best one; it depends on what you need. Start with Anthropic's official catalog, claude-plugins-official. If you want one install that bundles skills, agents and hooks, ${SITE.name} is one option: ${COUNTS.skills} skills, ${COUNTS.agents} agents and ${COUNTS.hooks} hooks, MIT licensed. Our survey of the others is at /best-claude-code-plugins.`,
+		answer: `There is no single best one; it depends on what you need. Start with Anthropic's official catalog, claude-plugins-official. If you want one install that bundles skills and agents, ${SITE.name} is one option: ${COUNTS.skills} skills and ${COUNTS.agents} agents, plus ${COUNTS.hooks} hooks in the optional ork-guards plugin, MIT licensed. Our survey of the others is at /best-claude-code-plugins.`,
 	},
 	{
 		question: "Do I need a plugin if I already use Claude Code?",
 		answer:
-			"Claude Code ships the primitives (skills, agents, and hooks), but you build them yourself. OrchestKit gives you a curated, tested set ready-made, so you get security gates, review agents, and workflow skills without authoring them from scratch.",
+			"Claude Code ships the primitives (skills, agents, and hooks), but you build them yourself. OrchestKit gives you a curated, tested set ready-made, so you get review agents, workflow skills, and optional security gates without authoring them from scratch.",
 	},
 	{
 		question: "Is OrchestKit better than Cursor or GitHub Copilot?",
@@ -127,9 +127,9 @@ export default function ComparePage() {
 			</p>
 			<ul>
 				<li>
-					<strong>Skills, agents and hooks in one plugin:</strong>{" "}
-					{COUNTS.skills} skills, {COUNTS.agents} agents, and {COUNTS.hooks}{" "}
-					hooks in a single install. Some community marketplaces list more
+					<strong>Skills and agents in one plugin:</strong>{" "}
+					{COUNTS.skills} skills and {COUNTS.agents} agents in a single
+					install; {COUNTS.hooks} hooks in the optional ork-guards plugin. Some community marketplaces list more
 					skills; see{" "}
 					<Link href="/best-claude-code-plugins">the roundup</Link>.
 				</li>
@@ -139,8 +139,8 @@ export default function ComparePage() {
 				</li>
 				<li>
 					<strong>Plugin layer, not a point solution:</strong> it bundles
-					skills, agents, and hooks together rather than shipping only one of
-					the three.
+					skills and agents together, with hooks as an optional second
+					plugin, rather than shipping only one of the three.
 				</li>
 				<li>
 					<strong>MIT and self-contained:</strong> fully open source, no
@@ -172,7 +172,7 @@ export default function ComparePage() {
 						<td>Skills, agents, hooks</td>
 						<td>
 							{COUNTS.skills} skills, {COUNTS.agents} agents, {COUNTS.hooks}{" "}
-							hooks (hooks on Claude Code)
+							optional hooks (ork-guards, on Claude Code)
 						</td>
 						<td>See GitHub&apos;s docs</td>
 					</tr>
