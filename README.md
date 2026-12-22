@@ -597,6 +597,15 @@ See [CONTRIBUTING.md](./CONTRIBUTING.md) for details.
 <!-- AUTO-GENERATED from CHANGELOG.md by scripts/stamp-whats-new.mjs — do not hand-edit between the ork:whats-new markers. -->
 <!-- Regenerated on `npm run build`; CI (`--check`) fails if this is stale. Full history: [CHANGELOG.md](CHANGELOG.md). -->
 
+**[v12.3.0](https://github.com/yonatangross/orchestkit/compare/v12.2.1...v12.3.0)** · 2026-12-22
+
+- **cc:** adopt Claude Opus 5.6 and Sonnet 5.6 as current models (#5939)
+- **ci:** make the guard scorecard edits fit the guard again (#5943)
+- **hooks:** limit guard time, check skill shell commands (#5938)
+- **plugin:** escape hook markers and clarify Cursor and browser docs (#5934)
+- **security:** load the default secret scan rules (#5942)
+- …and 5 more (see [CHANGELOG.md](CHANGELOG.md))
+
 **[v12.2.1](https://github.com/yonatangross/orchestkit/compare/v12.2.0...v12.2.1)** · 2026-12-21
 
 - **docs-site:** state what each MCP tool does, without orders (#5929) [deploy]
@@ -655,10 +664,6 @@ See [CONTRIBUTING.md](./CONTRIBUTING.md) for details.
 - **scripts:** prune-playgrounds opens the PR, no nested copy (#5651)
 - review follow-ups for the floor bump and the agent cut (#5669)
 - …and 9 more (see [CHANGELOG.md](CHANGELOG.md))
-
-**[v10.25.5](https://github.com/yonatangross/orchestkit/compare/v10.25.4...v10.25.5)** · 2026-12-08
-
-- **hooks:** keep hook state out of a nested cwd (#5647)
 
 _See [CHANGELOG.md](CHANGELOG.md) for the full release history._
 <!--/ork-->
