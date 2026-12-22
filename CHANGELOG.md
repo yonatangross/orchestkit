@@ -5,6 +5,30 @@ All notable changes to the OrchestKit Claude Code Plugin will be documented in t
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [12.3.0](https://github.com/yonatangross/orchestkit/compare/v12.2.1...v12.3.0) (2026-12-22)
+
+
+### Features
+
+* **cc:** adopt Claude Opus 5.6 and Sonnet 5.6 as current models ([#5939](https://github.com/yonatangross/orchestkit/issues/5939)) ([cb032ba](https://github.com/yonatangross/orchestkit/commit/cb032baf198e3f1ead3f910434d7afca6fa0726b))
+
+
+### Bug Fixes
+
+* **ci:** make the guard scorecard edits fit the guard again ([#5943](https://github.com/yonatangross/orchestkit/issues/5943)) ([d807c3a](https://github.com/yonatangross/orchestkit/commit/d807c3ac8796e7dac524d6606d7986ccbff0710e))
+* **hooks:** limit guard time, check skill shell commands ([#5938](https://github.com/yonatangross/orchestkit/issues/5938)) ([2a80a5f](https://github.com/yonatangross/orchestkit/commit/2a80a5f3755d2be8ad350d1ac818ca7c01441098))
+* **plugin:** escape hook markers and clarify Cursor and browser docs ([#5934](https://github.com/yonatangross/orchestkit/issues/5934)) ([a07bb39](https://github.com/yonatangross/orchestkit/commit/a07bb39dcd345a1677812e29bd4cf46f54bcac02))
+* **security:** load the default secret scan rules ([#5942](https://github.com/yonatangross/orchestkit/issues/5942)) ([0c0be53](https://github.com/yonatangross/orchestkit/commit/0c0be531e87ca37f4ac2f322b8786fb4eba402c7))
+* **skills:** keep pnpm global tools in disk cleanup, report retired plugins ([#5936](https://github.com/yonatangross/orchestkit/issues/5936)) ([84803e2](https://github.com/yonatangross/orchestkit/commit/84803e20306d70233c4f20c20c9f3546b08055c6))
+* **skills:** remove live credentials from examples, refresh media models ([#5937](https://github.com/yonatangross/orchestkit/issues/5937)) ([a3beb44](https://github.com/yonatangross/orchestkit/commit/a3beb44d591ce3abdd816106bb885d9af6907cac))
+* **tests:** close the gaps in the example key check ([#5941](https://github.com/yonatangross/orchestkit/issues/5941)) ([a8c9a11](https://github.com/yonatangross/orchestkit/commit/a8c9a113c17945110145c3948af28b798142c6de))
+* **tests:** never let a failed temp folder reach a delete ([#5945](https://github.com/yonatangross/orchestkit/issues/5945)) ([67686b3](https://github.com/yonatangross/orchestkit/commit/67686b36ffeee1d47320f982529f6a68a1b1226f))
+
+
+### Performance
+
+* **plugin:** shorten the text added to every session ([#5944](https://github.com/yonatangross/orchestkit/issues/5944)) ([a5f6bab](https://github.com/yonatangross/orchestkit/commit/a5f6baba431f9cd7cbf87871e2a907116c49da78))
+
 ## [12.2.1](https://github.com/yonatangross/orchestkit/compare/v12.2.0...v12.2.1) (2026-12-21)
 
 

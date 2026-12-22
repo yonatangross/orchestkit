@@ -1,6 +1,6 @@
 {
   "name": "ork",
-  "version": "12.2.1",
+  "version": "12.3.0",
   "description": "35 skills and 30 agents for Claude Code. Review code, run tests and save handoffs on demand. No hooks.",
   "author": {
     "name": "Yonatan Gross",

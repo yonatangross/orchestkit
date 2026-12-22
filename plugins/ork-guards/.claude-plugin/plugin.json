@@ -1,6 +1,6 @@
 {
   "name": "ork-guards",
-  "version": "12.2.1",
+  "version": "12.3.0",
   "description": "Optional Claude Code checks for commands, file edits, review posts and tool results. Choose each check in /config.",
   "author": {
     "name": "Yonatan Gross",

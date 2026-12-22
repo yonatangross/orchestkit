@@ -81,6 +81,6 @@ The `ork` plugin ships skills and agents without hooks. The independent `ork-gua
 
 ## Version
 
-- **Current**: 12.2.1 · **Claude Code**: >= 2.1.350 <!-- x-release-please-version -->
+- **Current**: 12.3.0 · **Claude Code**: >= 2.1.350 <!-- x-release-please-version -->
 
 See `CHANGELOG.md` for history. See `src/hooks/README.md` for hook architecture.
