@@ -30,6 +30,13 @@ while IFS= read -r -d '' status && IFS= read -r -d '' path; do
   if git diff --cached --quiet refs/remotes/origin/main -- ":(literal)$path"; then
     continue
   fi
+  # The split retires this entire install path. Permit only deletions,
+  # and only once the index registers the guard plugin instead of ork.
+  if [[ "$status" == D && "$path" == plugins/ork/hooks/dist/* ]] \
+    && git cat-file -e :plugins/ork-guards/hooks/hooks.json 2>/dev/null \
+    && ! git cat-file -e :plugins/ork/hooks/hooks.json 2>/dev/null; then
+    continue
+  fi
   # Deleting a bundle neither the base nor the staged tree builds is not a bundle
   # rewrite (same exception as ci.yml). Anything else stays refused.
   if [[ "$status" == D && "$path" == *.mjs && -n "$base_names" && -n "$head_names" ]]; then
