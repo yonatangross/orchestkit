@@ -2907,7 +2907,9 @@ describe('(#4677 layer 2b) the session carries no gh credential', () => {
     for (const tool of ['mcp__github__create_pull_request_review', 'mcp__github__pull_request_review_write', 'mcp__github__add_issue_comment']) {
       expect(dispatch(tool)).toEqual(['skill/review-post-gate']);
     }
-    for (const tool of ['Write', 'Read', 'Skill', 'Agent', 'mcp__github__get_issue', 'mcp__other__add_issue_comment']) {
+    // Write shares Bash's entry for the command checks. The real runner test covers its scope.
+    expect(dispatch('Write')).toEqual(['pretool/guards']);
+    for (const tool of ['Read', 'Skill', 'Agent', 'mcp__github__get_issue', 'mcp__other__add_issue_comment']) {
       expect(dispatch(tool)).toEqual([]);
     }
   });

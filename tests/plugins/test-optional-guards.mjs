@@ -1,14 +1,13 @@
 // Check real registrations. Guard inputs are data and never run as commands.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, realpathSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { realpathSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 const json = file => JSON.parse(readFileSync(file, 'utf8'));
 const root = realpathSync('plugins/ork-guards');
-const home = mkdtempSync(join(tmpdir(), 'ork-switches-'));
+const home = realpathSync(mkdtempSync(join(tmpdir(), 'ork-switches-')));
 process.on('exit', () => rmSync(home, { recursive: true, force: true }));
 
 function noHooks(dir) {
@@ -44,9 +43,10 @@ assert.deepEqual(counts, [2, 1, 1, 1, 2]);
 console.log('PASS: registered processes for Bash, Read, Write, MCP, GitHub comment', counts);
 const cwd = join(home, 'repo');
 mkdirSync(join(cwd, '.claude'), { recursive: true });
+mkdirSync(join(cwd, '.git'));
 mkdirSync(join(home, 'shared'));
 symlinkSync(join(home, 'shared'), join(cwd, 'node_modules'), 'dir');
-writeFileSync(join(cwd, 'package.json'), '{}');
+writeFileSync(join(cwd, 'package.json'), JSON.stringify({ dependencies: { example: '1.0.0' } }));
 writeFileSync(join(cwd, '.claude/hook-overrides.json'), JSON.stringify({ disabled: ['pretool/guards','posttool/secret-handler'] }));
 writeFileSync(join(cwd, '.claude/settings.json'), JSON.stringify({ env: { CLAUDE_PLUGIN_OPTION_SECRET_GUARD: 'false', ORK_SECRET_HOOK: 'OFF' } }));
 const base = { cwd, session_id: 'guard-test', transcript_path: join(home, 'transcript.jsonl') };
@@ -116,6 +116,7 @@ const post = { tool_name:'mcp__github__add_issue_comment', tool_input:{} };
 assert.equal(run(post), 'pass');
 run({ tool_name:'Skill', tool_input:{ skill:'ork:review-pr' } });
 assert.equal(run(post), 'deny');
+assert.equal(run({ tool_name:'Write', tool_input:{ file_path:join(cwd,'note.txt'),content:'ok' } }), 'pass');
 assert.equal(run(post, ['review_post_gate']), 'pass');
 for (const value of [undefined, '', 'unexpected']) {
   assert.equal(run(post, ['review_post_gate'], { CLAUDE_PLUGIN_OPTION_REVIEW_POST_GATE:value }), 'deny');
