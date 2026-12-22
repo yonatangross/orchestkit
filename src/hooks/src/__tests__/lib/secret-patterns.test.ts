@@ -289,7 +289,10 @@ describe('the masking twin of the jwt entry', () => {
 
   test('hides everything the guard entry matches, on generated text', () => {
     let seed = 7;
-    const pick = <T>(list: readonly T[]): T => list[(seed = (seed * 48_271) % 2_147_483_647) % list.length];
+    const pick = <T>(list: readonly T[]): T => {
+      seed = (seed * 48_271) % 2_147_483_647;
+      return list[seed % list.length];
+    };
     const parts = ['eyJ', 'eyJaaaaaaaaaa', 'eyJbbbbbbbbb', '.', '.', '.eyJcccccccccc.', '-', '_', ' ', 'a', 'dddddddddd', '\u00e9'];
     let matched = 0;
     for (let i = 0; i < 40_000; i++) {

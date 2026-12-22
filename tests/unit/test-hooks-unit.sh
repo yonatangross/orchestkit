@@ -30,7 +30,7 @@ TEST_TMP=$(mktemp -d "${TMPDIR:-/tmp}/ork.XXXXXX")
 TEST_TMP="$(cd "$TEST_TMP" && pwd -P)"
 trap 'rm -rf "$TEST_TMP"' EXIT
 export CLAUDE_PROJECT_DIR="$TEST_TMP"
-export CLAUDE_PLUGIN_ROOT="$PROJECT_ROOT/plugins/ork"
+export CLAUDE_PLUGIN_ROOT="$PROJECT_ROOT/plugins/ork-guards"
 
 ok() { echo "  PASS $1"; PASSED=$((PASSED + 1)); }
 bad() { echo "  FAIL $1"; FAILED=$((FAILED + 1)); }
@@ -48,7 +48,7 @@ echo "hooks.json"
 HOOKS_JSON="$HOOKS_DIR/hooks.json"
 if jq empty "$HOOKS_JSON"; then ok "valid JSON"; else bad "invalid JSON"; fi
 REGISTERED="$(jq -r '[.hooks[][] | .hooks[] | .args[1:] | join(":")] | sort | join(" ")' "$HOOKS_JSON")"
-WANT="elicitation/elicitation-guard inject posttool/mcp-output-transform posttool/secret-handler pretool/guards pretool/guards:PreSkillShellCommand write write write"
+WANT="elicitation/elicitation-guard posttool/mcp-output-transform posttool/secret-handler pretool/guards:PreSkillShellCommand pretool/guards:scoped skill/review-post-gate:scoped skill/review-session skill/review-session"
 if [[ "$REGISTERED" == "$WANT" ]]; then ok "registers exactly: $WANT"; else bad "registers '$REGISTERED', want '$WANT'"; fi
 
 # The committed bundles are release-owned (#3578) and lag the source between

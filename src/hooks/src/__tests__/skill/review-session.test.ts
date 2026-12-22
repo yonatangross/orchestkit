@@ -32,12 +32,12 @@ it('uses the host session across compaction and releases only on a typed command
 it.each(['review-pr', 'ork:review-pr', 'ork-alpha:review-pr'])('tracks both ways to launch %s until typed completion', skill => {
   const input: HookInput = { tool_name: '', tool_input: {}, hook_event: 'UserPromptSubmit',
     session_id: 'test', transcript_path: join(dir, 'test.jsonl') };
-  for (const launch of [{ prompt: '/' + skill + ' 12' }, { hook_event: 'PreToolUse', tool_name: 'Skill', tool_input: { skill } }]) {
+  for (const launch of [{ prompt: `/${skill} 12` }, { hook_event: 'PreToolUse', tool_name: 'Skill', tool_input: { skill } }]) {
     reviewSession({ ...input, ...launch } as HookInput);
     expect(reviewing(input)).toBe(true);
-    reviewSession({ ...input, prompt: '/' + skill + ' --done now' });
+    reviewSession({ ...input, prompt: `/${skill} --done now` });
     expect(reviewing(input)).toBe(true);
-    reviewSession({ ...input, prompt: ' /' + skill + '   --done ' });
+    reviewSession({ ...input, prompt: ` /${skill}   --done ` });
     expect(reviewing(input)).toBe(false);
   }
 });
@@ -46,7 +46,7 @@ it.each(['other:review-pr', 'ork:review-pr-notes', 'ork:implement'])('does not s
   const input: HookInput = { tool_name: 'Skill', tool_input: { skill }, hook_event: 'PreToolUse',
     session_id: 'test', transcript_path: join(dir, 'test.jsonl') };
   reviewSession(input);
-  reviewSession({ ...input, hook_event: 'UserPromptSubmit', prompt: '/' + skill } as HookInput);
+  reviewSession({ ...input, hook_event: 'UserPromptSubmit', prompt: `/${skill}` } as HookInput);
   expect(reviewing(input)).toBe(false);
 });
 

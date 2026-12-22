@@ -2901,7 +2901,7 @@ describe('(#4677 layer 2b) the session carries no gh credential', () => {
     expect(load(skill.split('\n---\n')[0].slice(4))).not.toHaveProperty('hooks');
     type Group = { matcher: string; hooks: { args: string[] }[] };
     const groups: Group[] = JSON.parse(readFileSync(join(__dirname, '../../../hooks.json'), 'utf8')).hooks.PreToolUse;
-    const dispatch = (tool: string) => groups.filter(g => new RegExp('^(?:' + g.matcher + ')$').test(tool))
+    const dispatch = (tool: string) => groups.filter(g => new RegExp(`^(?:${g.matcher})$`).test(tool))
       .flatMap(g => g.hooks.filter(h => h.args.includes('scoped')).map(h => h.args[1]));
     expect(dispatch('Bash')).toEqual(['pretool/guards']);
     for (const tool of ['mcp__github__create_pull_request_review', 'mcp__github__pull_request_review_write', 'mcp__github__add_issue_comment',
