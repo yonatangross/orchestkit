@@ -209,6 +209,9 @@ if (!hookName) {
   process.exit(0);
 }
 
+const registeredGuard = DECISION_HOOKS.has(hookName) ||
+  hookName === 'posttool/secret-handler' || hookName === 'posttool/mcp-output-transform' ||
+  hookName === 'skill/review-session';
 let warned = false;
 if (DECISION_HOOKS.has(hookName)) {
   process.on('exit', () => {
@@ -517,8 +520,8 @@ let t1 = process.hrtime.bigint();
 
 if (!hooks) {
   // Bundle file absent: not built yet, or a stale cache with no dist anywhere.
-  if (DECISION_HOOKS.has(hookName) || hookName.startsWith('posttool/') || hookName === 'skill/review-session') {
-    unavailable(`security hook "${hookName}" has no bundle in ${effectiveDistDir}. Reinstall the plugin or rebuild (cd src/hooks && npm run build).`);
+  if (registeredGuard) {
+    unavailable(`security hook "${hookName}" has no bundle. Reinstall ork-guards.`);
   }
   silentExit();
 }
@@ -569,8 +572,8 @@ const hookFn = hooks.hooks?.[hookName];
 
 // If hook not found (not migrated yet), output silent success
 if (!hookFn) {
-  if (DECISION_HOOKS.has(hookName) || hookName.startsWith('posttool/') || hookName === 'skill/review-session') {
-    unavailable(`security hook "${hookName}" is registered but the bundle has no handler for it. Rebuild (cd src/hooks && npm run build).`);
+  if (registeredGuard) {
+    unavailable(`security hook "${hookName}" has no handler. Reinstall ork-guards.`);
   }
   silentExit();
 }
