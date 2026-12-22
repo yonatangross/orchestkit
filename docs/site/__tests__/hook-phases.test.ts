@@ -22,12 +22,9 @@ describe("hook phases", () => {
     expect(events).toEqual([
       "elicitation",
       "post-tool-use",
-      "pre-compact",
       "pre-skill-shell-command",
       "pre-tool-use",
-      "session-end",
-      "session-start",
-      "stop",
+      "user-prompt-submit",
     ]);
     expect(HOOK_EVENT_PAGES.map((e) => e.slug).sort()).toEqual(events);
   });
@@ -56,8 +53,8 @@ describe("isHookEventPage", () => {
     expect(isHookEventPage(["reference", "hooks", "pre-tool-use"])).toBe(true);
     expect(isHookEventPage(["reference", "hooks", "post-tool-use"])).toBe(true);
     expect(isHookEventPage(["reference", "hooks", "elicitation"])).toBe(true);
-    expect(isHookEventPage(["reference", "hooks", "session-end"])).toBe(true);
-    expect(isHookEventPage(["reference", "hooks", "user-prompt-submit"])).toBe(false);
+    expect(isHookEventPage(["reference", "hooks", "user-prompt-submit"])).toBe(true);
+    expect(isHookEventPage(["reference", "hooks", "session-end"])).toBe(false);
     expect(isHookEventPage(["reference", "hooks"])).toBe(false);
     expect(isHookEventPage(["reference", "hooks", "spotlights"])).toBe(false);
     expect(isHookEventPage(["reference", "skills", "tdd"])).toBe(false);

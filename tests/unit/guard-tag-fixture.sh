@@ -4,6 +4,10 @@ set -euo pipefail
 repo=${1:?bare directory}
 version=${2:?version}
 omit=${3:-}
+mkdir -p "$repo"
+# shellcheck source=SCRIPTDIR/../fixtures/git-isolate.sh
+source "$(dirname "${BASH_SOURCE[0]}")/../fixtures/git-isolate.sh"
+git_isolate "$repo"
 git init --bare -q "$repo"
 export GIT_DIR="$repo" GIT_INDEX_FILE="$repo/index"
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"

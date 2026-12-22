@@ -20,7 +20,7 @@
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { spawn, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { closeSync, existsSync, mkdirSync, mkdtempSync, openSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { RAW_WRITE_COMMANDS } from '../fixtures/review-gate-raw-writes.js';
@@ -92,6 +92,8 @@ interface Call {
   cwd?: string;
   env?: Record<string, string>;
   rawStdin?: string;
+  /** Give the runner a stdin it cannot read: a file opened for writing only. */
+  unreadableStdin?: boolean;
 }
 
 function gate(c: Call): Promise<Verdict> {
@@ -124,11 +126,13 @@ function gate(c: Call): Promise<Verdict> {
       tool_use_id: c.toolUseId === undefined ? TOOL : c.toolUseId || undefined,
     });
   return new Promise((done) => {
-    const child = spawn(process.execPath, [TEST_ENTRY, 'skill/review-post-gate'], { env, cwd: ROOT, stdio: ['pipe', 'pipe', 'pipe'] });
+    const unreadable = c.unreadableStdin ? openSync(join(work, 'write-only'), 'w') : null;
+    const child = spawn(process.execPath, [TEST_ENTRY, 'skill/review-post-gate'], { env, cwd: ROOT, stdio: [unreadable ?? 'pipe', 'pipe', 'pipe'] });
+    if (unreadable !== null) closeSync(unreadable);
     let out = '';
     const timer = setTimeout(() => child.kill('SIGKILL'), 60_000);
-    child.stdout.on('data', (d) => (out += d));
-    child.stderr.resume();
+    child.stdout?.on('data', (d) => (out += d));
+    child.stderr?.resume();
     child.on('close', (exit) => {
       clearTimeout(timer);
       let decision: string | undefined;
@@ -142,7 +146,7 @@ function gate(c: Call): Promise<Verdict> {
       }
       done({ decision, reason, exit });
     });
-    child.stdin.end(input);
+    child.stdin?.end(input);
   });
 }
 
@@ -466,6 +470,13 @@ describe('review-post-gate through the real runner', { timeout: 280_000 }, () =>
     const v = await gate({ rawStdin: '{ not json' });
     expect(v.exit).toBe(0);
     expect(v.decision).toBe('deny');
+  });
+
+  it('fails closed when reading the input itself fails: a block, not a pass (mutant G19)', async () => {
+    const v = await gate({ unreadableStdin: true });
+    expect(v.exit).toBe(0);
+    expect(v.decision).toBe('deny');
+    expect(v.reason).toMatch(/could not read its input/);
   });
 
   it('fails closed on a payload that holds no call: a block from the runner, not a pass (#5686, mutant G20)', async () => {

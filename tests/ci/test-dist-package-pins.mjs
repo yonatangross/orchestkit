@@ -5,7 +5,7 @@
 // Does not resolve transitives or check project lockfiles.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { isDistExcluded } from '../../scripts/ci/dist-sync.mjs';
 
@@ -112,14 +112,26 @@ function manifestLaunchers(value) {
   const own = typeof value.command === 'string' ? scriptLaunchers([value.command, ...(value.args ?? [])].join(' ')) : [];
   return own.concat(...Object.values(value).map(manifestLaunchers));
 }
-const runnable = execFileSync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard'],
-  { cwd: root, encoding: 'utf8' }).split('\0').filter(file => /\.(?:sh|bash|mjs|cjs|js)$/.test(file) && !isDistExcluded(file));
-const shell = runnable.filter(file => /\.(?:sh|bash)$/.test(file));
-assert(shell.length > 0 && runnable.some(file => file.startsWith('hooks/bin/')), 'published scripts not found');
-const running = runnable.flatMap(file => (shell.includes(file) ? scriptLaunchers : moduleLaunchers)(readFileSync(join(root, file), 'utf8'))
+// The hook scripts ship in ork-guards, the skill scripts in ork. Each plugin must show its own
+// scripts, so a moved folder fails here and is never skipped.
+const guards = join(import.meta.dirname, '../../plugins/ork-guards');
+function scriptsOf(dir, skip = () => false) {
+  const found = execFileSync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard'],
+    { cwd: dir, encoding: 'utf8' }).split('\0').filter(file => /\.(?:sh|bash|mjs|cjs|js)$/.test(file) && !skip(file));
+  assert(found.some(file => /\.(?:sh|bash)$/.test(file)), 'no published shell script found in ' + dir);
+  assert(found.some(file => /\.(?:mjs|cjs|js)$/.test(file)), 'no published module found in ' + dir);
+  return found.map(file => join(dir, file));
+}
+const guardScripts = scriptsOf(guards);
+for (const file of ['hooks/bin/run-hook.mjs', 'hooks/bin/file-suggestion.sh']) assert(guardScripts.includes(join(guards, file)), 'published scripts not found: ' + file);
+const runnable = [...scriptsOf(root, isDistExcluded), ...guardScripts];
+const running = runnable.flatMap(file => (/\.(?:sh|bash)$/.test(file) ? scriptLaunchers : moduleLaunchers)(readFileSync(file, 'utf8'))
   .map(cmd => file + ': ' + cmd));
 assert.deepEqual(running, [], 'Published scripts must not download a package, even at an exact version');
-assert.deepEqual(manifestLaunchers(JSON.parse(readFileSync(join(root, 'hooks/hooks.json'), 'utf8'))), [], 'hooks/hooks.json must not download a package');
+assert.equal(existsSync(join(root, 'hooks')), false, 'ork ships no hooks; a hooks folder there is not checked here');
+const hookManifest = JSON.parse(readFileSync(join(guards, 'hooks/hooks.json'), 'utf8'));
+assert(Object.keys(hookManifest.hooks).length > 0, 'hooks/hooks.json registers nothing');
+assert.deepEqual(manifestLaunchers(hookManifest), [], 'hooks/hooks.json must not download a package');
 const scriptFaults = [
   'npx -y wait-on@9.5.1 http://x', '  bunx tool@1.2.3', 'x=1 && npx tool', 'uv run tool', 'pip install a==1.0',
   'npx \\\n  -y tool@1.2.3', '"npx" tool@1.2.3', "'npx' tool@1.2.3", 'npm install tool@1.2.3', 'npm audit fix 2>/dev/null || true',

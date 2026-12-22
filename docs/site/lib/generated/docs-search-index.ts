@@ -143,7 +143,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/foundations/overview",
     "title": "OrchestKit docs and API",
-    "description": "Install skills and agents for Claude Code and choose optional guard checks separately."
+    "description": "OrchestKit adds skills and agents to Claude Code, so you stop explaining your stack in every prompt. Optional guard checks come in the ork-guards plugin."
   },
   {
     "url": "/docs/foundations/peer-skills",
@@ -328,7 +328,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/hooks/overview",
     "title": "Hooks: What Fires When",
-    "description": "Which events start a process and which checks you can enable in Claude Code."
+    "description": "Which Claude Code events start an OrchestKit process, what each optional check in the ork-guards plugin blocks, and how to turn every single one on or off."
   },
   {
     "url": "/docs/hooks/safety-hooks",

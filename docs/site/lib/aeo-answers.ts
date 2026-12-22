@@ -15,4 +15,4 @@ export const BEST_PLUGINS_ANSWER = `Short answer: start with Anthropic's officia
  * touch the docs page.
  */
 export const HOOKS_ANSWER =
-	"OrchestKit's hooks are deterministic TypeScript checks that run without the model choosing them. It ships only the ones that stop irreversible harm or a secret leak. Hooks run in Claude Code; the skills and agents also load in Cursor and Codex.";
+	"OrchestKit's hooks are deterministic TypeScript checks that run without the model choosing them. From 13.0.0 they ship in ork-guards, a separate Claude Code plugin you choose to install; ork has no hooks. The skills and agents also load in Cursor and Codex.";
