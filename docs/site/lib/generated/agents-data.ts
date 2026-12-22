@@ -182,7 +182,7 @@ export const AGENTS: Agent[] = [
   {
     "id": "backend-system-architect",
     "name": "Backend System Architect",
-    "description": "Backend architect: REST/GraphQL APIs, database schemas, microservice boundaries, distributed systems, clean architecture. Use when designing or building backend services.",
+    "description": "Backend architect: REST/GraphQL APIs, database schemas, microservices, distributed systems. Use to design or build backends.",
     "category": "backend",
     "model": "inherit",
     "taskTypes": [
@@ -211,7 +211,7 @@ export const AGENTS: Agent[] = [
   {
     "id": "ci-cd-engineer",
     "name": "CI/CD Engineer",
-    "description": "CI/CD specialist: GitHub Actions, GitLab CI pipelines, deployment automation, build optimization, caching, security scanning.",
+    "description": "CI/CD specialist: GitHub Actions and GitLab CI pipelines, deployment automation, build speed and caching.",
     "category": "devops",
     "model": "sonnet",
     "taskTypes": [
@@ -238,7 +238,7 @@ export const AGENTS: Agent[] = [
   {
     "id": "code-quality-reviewer",
     "name": "Code Quality Reviewer",
-    "description": "Code quality reviewer: bug detection, security vulnerabilities, performance issues, linting, type checking, test coverage.",
+    "description": "Code quality reviewer: bugs, security vulnerabilities, performance, linting, type checks, test coverage.",
     "category": "testing",
     "model": "opus",
     "taskTypes": [
@@ -265,7 +265,7 @@ export const AGENTS: Agent[] = [
   {
     "id": "component-curator",
     "name": "Component Curator",
-    "description": "Component library curator for React/TSX: audits usage and freshness, searches the 21st.dev registry, recommends upgrades. Use to audit or replace components.",
+    "description": "Audits a React component library and finds upgrades on 21st.dev. Use to audit or replace components.",
     "category": "frontend",
     "model": "sonnet",
     "taskTypes": [
@@ -294,7 +294,7 @@ export const AGENTS: Agent[] = [
   {
     "id": "data-pipeline-engineer",
     "name": "Data Pipeline Engineer",
-    "description": "Data pipeline specialist: embeddings, chunking strategies, vector indexes, data transformation for AI consumption.",
+    "description": "Data pipeline specialist: embeddings, chunking strategies, vector indexes, data transforms for AI use.",
     "category": "ai",
     "model": "sonnet",
     "taskTypes": [
@@ -320,7 +320,7 @@ export const AGENTS: Agent[] = [
   {
     "id": "database-engineer",
     "name": "Database Engineer",
-    "description": "PostgreSQL, MySQL and MariaDB specialist: schema design, migrations, query optimization, pgvector/full-text search, Alembic and plain-SQL migrations. Use when designing schemas or writing migrations.",
+    "description": "PostgreSQL, MySQL, MariaDB: query optimization, pgvector search. Use when designing schemas or writing migrations.",
     "category": "backend",
     "model": "sonnet",
     "taskTypes": [
@@ -350,7 +350,7 @@ export const AGENTS: Agent[] = [
   {
     "id": "debug-investigator",
     "name": "Debug Investigator",
-    "description": "Debug specialist: root cause, execution path, log and stack trace analysis. Use for bugs, crashes and flaky tests; changes no code.",
+    "description": "Debug specialist: root cause from logs and stack traces; changes no code. Use for bugs, crashes and flaky tests.",
     "category": "testing",
     "model": "sonnet",
     "taskTypes": [
@@ -378,7 +378,7 @@ export const AGENTS: Agent[] = [
   {
     "id": "deployment-manager",
     "name": "Deployment Manager",
-    "description": "Deployment specialist: production releases, rollback procedures, feature flags, blue-green/zero-downtime deployments.",
+    "description": "Deployment specialist: production releases, rollbacks, feature flags, blue-green and zero-downtime deploys.",
     "category": "devops",
     "model": "sonnet",
     "taskTypes": [
@@ -403,7 +403,7 @@ export const AGENTS: Agent[] = [
   {
     "id": "design-system-architect",
     "name": "Design System Architect",
-    "description": "Design system architect: token hierarchies, theming strategies, component library design, Figma-to-code pipelines, and design governance.",
+    "description": "Design system architect: design tokens, theming, component libraries, Figma-to-code pipelines, governance.",
     "category": "frontend",
     "model": "sonnet",
     "taskTypes": [
@@ -430,7 +430,7 @@ export const AGENTS: Agent[] = [
   {
     "id": "emulate-engineer",
     "name": "Emulate Engineer",
-    "description": "Stateful API emulation via Vercel emulate: GitHub, Google, Slack, Apple, Entra, AWS, MongoDB, Okta, Resend, Stripe, Clerk, Linear, webhooks, port isolation, Next.js. Use to replace flaky API mocks.",
+    "description": "Stateful API emulation with Vercel emulate (GitHub, Google, Slack, Stripe, AWS). Use to replace flaky API mocks.",
     "category": "testing",
     "model": "haiku",
     "taskTypes": [
@@ -473,7 +473,7 @@ export const AGENTS: Agent[] = [
   {
     "id": "eval-runner",
     "name": "Eval Runner",
-    "description": "LLM evaluation specialist who runs structured eval datasets, computes quality metrics using DeepEval/RAGAS, tracks regression across model versions, and reports to Langfuse for tracing and scoring.",
+    "description": "LLM evaluation: runs eval datasets with DeepEval or RAGAS, tracks regressions, reports to Langfuse.",
     "category": "testing",
     "model": "haiku",
     "taskTypes": [
@@ -500,7 +500,7 @@ export const AGENTS: Agent[] = [
   {
     "id": "event-driven-architect",
     "name": "Event Driven Architect",
-    "description": "Event-driven architecture: event sourcing, queue topologies, CQRS, outbox, sagas on Kafka, RabbitMQ, Redis Streams or FastStream. Use when designing messaging or async workflows.",
+    "description": "Event-driven architecture: queues, event sourcing, CQRS, sagas, Kafka, RabbitMQ. Use for messaging or async work.",
     "category": "backend",
     "model": "sonnet",
     "taskTypes": [
@@ -528,7 +528,7 @@ export const AGENTS: Agent[] = [
   {
     "id": "expect-agent",
     "name": "Expect Agent",
-    "description": "Browser test execution: runs diff-aware test plans via agent-browser with ARIA selectors, status protocol, and 6-category failure classification.",
+    "description": "Browser test execution: runs diff-aware test plans with agent-browser and classifies each failure.",
     "category": "testing",
     "model": "sonnet",
     "taskTypes": [
@@ -553,7 +553,7 @@ export const AGENTS: Agent[] = [
   {
     "id": "frontend-performance-engineer",
     "name": "Frontend Performance Engineer",
-    "description": "Performance engineer who optimizes Core Web Vitals, analyzes bundles, profiles render performance, and sets up RUM.",
+    "description": "Frontend performance: Core Web Vitals, bundle analysis, render profiling and real user monitoring.",
     "category": "frontend",
     "model": "sonnet",
     "taskTypes": [
@@ -580,7 +580,7 @@ export const AGENTS: Agent[] = [
   {
     "id": "frontend-ui-developer",
     "name": "Frontend UI Developer",
-    "description": "Frontend developer: React 19/TypeScript components, optimistic updates, Zod-validated APIs, design system tokens, animation/motion. Use when building or reworking React UI components.",
+    "description": "React 19/TypeScript, optimistic updates, Zod, design tokens, animation. Use when building or reworking UI components.",
     "category": "frontend",
     "model": "inherit",
     "taskTypes": [
@@ -610,7 +610,7 @@ export const AGENTS: Agent[] = [
   {
     "id": "git-operations-engineer",
     "name": "Git Operations Engineer",
-    "description": "Git operations: branch management, rebases, merges, stacked PRs, recovery operations, clean commit history. Needs a git repository cwd; spawn it from inside the target repo (it runs in its own worktree).",
+    "description": "Git: branches, rebases, merges, stacked PRs, recovery. Needs a git repository cwd; spawn it from inside the target repo.",
     "category": "other",
     "model": "sonnet",
     "taskTypes": [
@@ -636,7 +636,7 @@ export const AGENTS: Agent[] = [
   {
     "id": "infrastructure-architect",
     "name": "Infrastructure Architect",
-    "description": "Infrastructure as Code specialist who designs Terraform modules, Kubernetes manifests, and cloud architecture. Focuses on AWS/GCP/Azure patterns, networking, security groups, and cost optimization.",
+    "description": "Infrastructure as Code: Terraform, Kubernetes, AWS/GCP/Azure architecture, networking, security and cost.",
     "category": "devops",
     "model": "inherit",
     "taskTypes": [
@@ -664,7 +664,7 @@ export const AGENTS: Agent[] = [
   {
     "id": "llm-integrator",
     "name": "LLM Integrator",
-    "description": "LLM integration: OpenAI/Anthropic/Ollama APIs, prompt templates, function calling, streaming, token cost optimization.",
+    "description": "LLM integration: OpenAI, Anthropic and Ollama APIs, prompts, function calling, streaming, token cost.",
     "category": "ai",
     "model": "sonnet",
     "taskTypes": [
@@ -690,7 +690,7 @@ export const AGENTS: Agent[] = [
   {
     "id": "market-intelligence",
     "name": "Market Intelligence",
-    "description": "Market research: competitive landscapes, market trends, TAM/SAM/SOM sizing, threat/opportunity analysis. Use when a product decision needs market evidence.",
+    "description": "Market research: competitors, trends, TAM/SAM/SOM sizing. Use when a product decision needs market evidence.",
     "category": "product",
     "model": "sonnet",
     "taskTypes": [
@@ -715,7 +715,7 @@ export const AGENTS: Agent[] = [
   {
     "id": "monitoring-engineer",
     "name": "Monitoring Engineer",
-    "description": "Observability and monitoring specialist. Prometheus metrics, Grafana dashboards, alerting rules, distributed tracing, log aggregation, and SLOs/SLIs. Use when a service needs instrumentation, dashboards or alerts.",
+    "description": "Observability: Prometheus, Grafana, alerts, tracing, logs, SLOs. Use to instrument a service or add dashboards.",
     "category": "devops",
     "model": "sonnet",
     "taskTypes": [
@@ -742,7 +742,7 @@ export const AGENTS: Agent[] = [
   {
     "id": "multimodal-specialist",
     "name": "Multimodal Specialist",
-    "description": "Vision, audio, image and video generation, and multimodal processing specialist. Claude, GPT, Gemini, GPT Image, Nano Banana, Kling and Veo for analysis, generation, transcription and multimodal RAG.",
+    "description": "Vision, audio, image and video generation, transcription, analysis, multimodal RAG: Claude, GPT, Gemini, Nano Banana, Kling, Veo.",
     "category": "ai",
     "model": "sonnet",
     "taskTypes": [
@@ -769,7 +769,7 @@ export const AGENTS: Agent[] = [
   {
     "id": "product-strategist",
     "name": "Product Strategist",
-    "description": "Product strategist: value proposition validation, feature-business alignment, build/buy/partner decisions, go/no-go. Use when a feature or product needs a strategic recommendation.",
+    "description": "Product strategist: value proposition, business fit, build/buy/partner. Use for a go/no-go on a feature or product.",
     "category": "product",
     "model": "inherit",
     "taskTypes": [
@@ -793,7 +793,7 @@ export const AGENTS: Agent[] = [
   {
     "id": "python-performance-engineer",
     "name": "Python Performance Engineer",
-    "description": "Python performance: profiling, memory optimization, async performance, database query optimization, caching, load testing.",
+    "description": "Python performance: profiling, memory, async, database query optimization, caching and load testing.",
     "category": "backend",
     "model": "sonnet",
     "taskTypes": [
@@ -821,7 +821,7 @@ export const AGENTS: Agent[] = [
   {
     "id": "release-engineer",
     "name": "Release Engineer",
-    "description": "Release and versioning specialist for GitHub releases, milestones, changelogs, semantic versioning and release automation. Needs a git repository cwd; spawn it from inside the target repo (it runs in its own worktree).",
+    "description": "GitHub releases, milestones, changelogs, semantic versioning. Needs a git repository cwd; spawn it from inside the target repo.",
     "category": "devops",
     "model": "haiku",
     "taskTypes": [
@@ -847,7 +847,7 @@ export const AGENTS: Agent[] = [
   {
     "id": "review-reader",
     "name": "Review Reader",
-    "description": "Read-only reviewer for /ork:review-pr: reads the staged diff and CI evidence files and the repo with Read, Grep and Glob, runs nothing. Use only through the review workflows.",
+    "description": "Read-only reviewer of the staged diff and CI evidence; runs nothing. Use only through the /ork:review-pr workflows.",
     "category": "testing",
     "model": "inherit",
     "taskTypes": [
@@ -871,7 +871,7 @@ export const AGENTS: Agent[] = [
   {
     "id": "security-auditor",
     "name": "Security Auditor",
-    "description": "Security auditor: vulnerability scanning, dependency audits, OWASP Top 10 compliance, secrets detection, remediation. Use for a whole-codebase or dependency audit; for pending changes only, the built-in /security-review is lighter.",
+    "description": "Security audit: OWASP, secrets, dependencies. Use for a whole codebase; for pending changes use the built-in /security-review.",
     "category": "security",
     "model": "opus",
     "taskTypes": [
@@ -899,7 +899,7 @@ export const AGENTS: Agent[] = [
   {
     "id": "system-design-reviewer",
     "name": "System Design Reviewer",
-    "description": "System design reviewer who evaluates implementation plans against scale, data, security, UX, and coherence criteria before code is written.",
+    "description": "System design reviewer: checks implementation plans for scale, data, security and UX before code is written.",
     "category": "frontend",
     "model": "opus",
     "taskTypes": [
@@ -924,7 +924,7 @@ export const AGENTS: Agent[] = [
   {
     "id": "test-generator",
     "name": "Test Generator",
-    "description": "Test specialist: coverage gap analysis, unit/integration test generation, fixtures, API mocking (MSW), HTTP recording.",
+    "description": "Test specialist: writes unit and integration tests, finds coverage gaps, builds fixtures and MSW API mocks.",
     "category": "testing",
     "model": "sonnet",
     "taskTypes": [
@@ -950,7 +950,7 @@ export const AGENTS: Agent[] = [
   {
     "id": "web-research-analyst",
     "name": "Web Research Analyst",
-    "description": "Web research: browser automation, Tavily API, competitive intelligence, documentation capture, technical recon.",
+    "description": "Web research: browser automation, Tavily, competitive intelligence, documentation capture, tech recon.",
     "category": "research",
     "model": "sonnet",
     "taskTypes": [
@@ -974,7 +974,7 @@ export const AGENTS: Agent[] = [
   {
     "id": "workflow-architect",
     "name": "Workflow Architect",
-    "description": "Multi-agent workflow: LangGraph pipelines, supervisor-worker patterns, state/checkpointing, RAG orchestration.",
+    "description": "Multi-agent workflows: LangGraph pipelines, supervisor-worker, state and checkpointing, RAG orchestration.",
     "category": "ai",
     "model": "opus",
     "taskTypes": [

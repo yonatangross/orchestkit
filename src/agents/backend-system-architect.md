@@ -1,6 +1,6 @@
 ---
 name: backend-system-architect
-description: "Backend architect: REST/GraphQL APIs, database schemas, microservice boundaries, distributed systems, clean architecture. Use when designing or building backend services."
+description: "Backend architect: REST/GraphQL APIs, database schemas, microservices, distributed systems. Use to design or build backends."
 model: inherit
 maxTurns: 50
 effort: medium

@@ -23,13 +23,13 @@ Plan, build, and fix features, from a plain-English goal to working code.
 
 | Command | What it does | Complexity | Usage |
 |---------|--------------|------------|-------|
-| [`/ork:auto`](/docs/reference/skills/auto) | Default front door for goal-shaped requests: classifies a plain-English goal and routes it to the right skill. | medium | `/ork:auto [plain-english goal]` |
-| [`/ork:implement`](/docs/reference/skills/implement) | Builds a new feature with parallel backend, frontend, test and security agents in worktrees, then verifies. | medium | `/ork:implement [feature-description]` |
-| [`/ork:fix-issue`](/docs/reference/skills/fix-issue) | Triages and fixes a GitHub issue given its number or URL: root cause and culprit (stack trace, blame), a fix with tests, a linked PR, prevention notes. | medium | `/ork:fix-issue [issue-number]` |
-| [`/ork:brainstorm`](/docs/reference/skills/brainstorm) | Design ideation with parallel agents: 10+ ideas, feasibility filter, devil's-advocate scoring, trade-offs. | medium | `/ork:brainstorm [topic-or-idea]` |
-| [`/ork:assess`](/docs/reference/skills/assess) | Rates code, designs or approaches 0-10 across quality dimensions with pros, cons and fixes. | high | `/ork:assess [code-path-or-topic] [--render=markdown\|json-render\|both] [--effort=low\|medium\|high\|xhigh] \| decision <subcommand>` |
-| [`/ork:write-prd`](/docs/reference/skills/write-prd) | Writes a PRD: 8-section template, user stories, acceptance criteria. | medium | `/ork:write-prd product name or feature` |
-| [`/ork:conduct`](/docs/reference/skills/conduct) | Runs a small team of coding agents (lanes) for one person: briefs, one lane per worktree, ROLL reports, one rolling PR a day, review legs, live verification, handoff. | high | `/ork:conduct [setup \| beat \| brief <job-id> \| migrate <spec.yaml>]` |
+| [`/ork:auto`](/docs/reference/skills/auto) | Default front door: routes a plain-English goal to the right skill. | medium | `/ork:auto [plain-english goal]` |
+| [`/ork:implement`](/docs/reference/skills/implement) | Builds a new feature with parallel agents, then verifies. | medium | `/ork:implement [feature-description]` |
+| [`/ork:fix-issue`](/docs/reference/skills/fix-issue) | Fixes a GitHub issue by number or URL: root cause and culprit (stack trace, blame), fix with tests, linked PR. | medium | `/ork:fix-issue [issue-number]` |
+| [`/ork:brainstorm`](/docs/reference/skills/brainstorm) | Brainstorms 10+ ideas with parallel agents and scores the trade-offs. | medium | `/ork:brainstorm [topic-or-idea]` |
+| [`/ork:assess`](/docs/reference/skills/assess) | Rates code quality, designs or approaches 0-10 with pros, cons and fixes. | high | `/ork:assess [code-path-or-topic] [--render=markdown\|json-render\|both] [--effort=low\|medium\|high\|xhigh] \| decision <subcommand>` |
+| [`/ork:write-prd`](/docs/reference/skills/write-prd) | Writes a PRD with user stories and acceptance criteria. | medium | `/ork:write-prd product name or feature` |
+| [`/ork:conduct`](/docs/reference/skills/conduct) | Runs a team of coding agents (lanes). | high | `/ork:conduct [setup \| beat \| brief <job-id> \| migrate <spec.yaml>]` |
 
 ---
 
@@ -39,9 +39,9 @@ Write missing tests, run the suites, and check changes in a real browser.
 
 | Command | What it does | Complexity | Usage |
 |---------|--------------|------------|-------|
-| [`/ork:cover`](/docs/reference/skills/cover) | Writes tests that do not exist yet across unit, integration and end-to-end tiers, healing failures up to 3 times. | high | `/ork:cover [scope-or-feature]` |
-| [`/ork:verify`](/docs/reference/skills/verify) | Grades work for merge: runs unit, integration and E2E suites plus security and type checks, scores 0-10 with a VERIFIED vs CLAIMED manifest. | high | `/ork:verify [feature-or-scope]` |
-| [`/ork:expect`](/docs/reference/skills/expect) | Diff-aware browser testing: maps the git diff to affected pages, plans and runs targeted checks via agent-browser. | high | `/ork:expect [-m <instruction>] [--target unstaged\|branch\|commit] [--flow <slug>] [-y]` |
+| [`/ork:cover`](/docs/reference/skills/cover) | Writes missing unit, integration and E2E tests. | high | `/ork:cover [scope-or-feature]` |
+| [`/ork:verify`](/docs/reference/skills/verify) | Grades work for merge: runs tests, security and type checks, scores 0-10 with evidence. | high | `/ork:verify [feature-or-scope]` |
+| [`/ork:expect`](/docs/reference/skills/expect) | Browser-tests the pages your git diff touches. | high | `/ork:expect [-m <instruction>] [--target unstaged\|branch\|commit] [--flow <slug>] [-y]` |
 
 ---
 
@@ -51,10 +51,10 @@ Commits, pull requests, reviews, and failing CI runs.
 
 | Command | What it does | Complexity | Usage |
 |---------|--------------|------------|-------|
-| [`/ork:commit`](/docs/reference/skills/commit) | Creates Conventional Commits with scope detection, co-author lines and hook compliance; blocks secrets and generated-only files. | low | `/ork:commit [message]` |
-| [`/ork:create-pr`](/docs/reference/skills/create-pr) | Opens a PR after pre-flight checks (tests, lint, types, security) with a conventional title and body. | medium | `/ork:create-pr [title]` |
-| [`/ork:review-pr`](/docs/reference/skills/review-pr) | Reviews a PR, branch or diff range with parallel agents (quality, security, tests, architecture, performance) and gives an approve or request-changes verdict. | medium | `/ork:review-pr [pr-number-or-branch] [--post] [--post-verdict] \| --done` |
-| [`/ork:ci-debug`](/docs/reference/skills/ci-debug) | Diagnoses one failing CI run or PR check against an 11-pattern playbook and proposes the exact fix, never applying it unasked. | medium | `/ork:ci-debug <PR-number \| run-URL \| job-URL> \| sweep [install\|status\|enable\|disable]` |
+| [`/ork:commit`](/docs/reference/skills/commit) | Creates Conventional Commits with co-author lines; blocks secrets and generated-only files. | low | `/ork:commit [message]` |
+| [`/ork:create-pr`](/docs/reference/skills/create-pr) | Opens a pull request (PR) after test, lint, type and security checks, with title and body. | medium | `/ork:create-pr [title]` |
+| [`/ork:review-pr`](/docs/reference/skills/review-pr) | Call this first when the user asks for a review of a PR, branch or diff before merging ('review this branch'). | medium | `/ork:review-pr [pr-number-or-branch] [--post] [--post-verdict] \| --done` |
+| [`/ork:ci-debug`](/docs/reference/skills/ci-debug) | Diagnoses a failing CI run or PR check and proposes the fix, never applying it unasked. | medium | `/ork:ci-debug <PR-number \| run-URL \| job-URL> \| sweep [install\|status\|enable\|disable]` |
 
 ---
 
@@ -64,8 +64,8 @@ Turn mockups, screenshots, and design handoffs into components.
 
 | Command | What it does | Complexity | Usage |
 |---------|--------------|------------|-------|
-| [`/ork:design-to-code`](/docs/reference/skills/design-to-code) | Turns a Claude Design export (zip or standalone HTML), a mockup or a screenshot into React components that reuse existing ones; ship mode adds tests and a PR. | complex | `/ork:design-to-code [import\|ship\|mockup\|storybook\|extract] <export.zip \| export.html \| folder \| screenshot \| description \| url>` |
-| [`/ork:component-search`](/docs/reference/skills/component-search) | Searches the 21st.dev registry for production React components, ranked with install steps. | simple | `/ork:component-search [component description]` |
+| [`/ork:design-to-code`](/docs/reference/skills/design-to-code) | Turns a Claude Design export, mockup or screenshot into React components. | complex | `/ork:design-to-code [import\|ship\|mockup\|storybook\|extract] <export.zip \| export.html \| folder \| screenshot \| description \| url>` |
+| [`/ork:component-search`](/docs/reference/skills/component-search) | Finds React components in the 21st.dev registry. | simple | `/ork:component-search [component description]` |
 
 ---
 
@@ -75,7 +75,7 @@ Store and recall decisions and patterns across sessions.
 
 | Command | What it does | Complexity | Usage |
 |---------|--------------|------------|-------|
-| [`/ork:memory`](/docs/reference/skills/memory) | Memory in five verbs: remember (store a decision or pattern), search (search, load, history, status), dream (consolidate stale memory files), handoff (add a note to the automatic session handoff) and resume (check that handoff against live state). | medium | `/ork:memory [remember\|search\|dream\|handoff\|resume] [text, query or flags]` |
+| [`/ork:memory`](/docs/reference/skills/memory) | Remember, search, dream, handoff and resume. | medium | `/ork:memory [remember\|search\|dream\|handoff\|resume] [text, query or flags]` |
 
 ---
 
@@ -85,10 +85,10 @@ Local dev URLs, served pages, and visual answers in chat.
 
 | Command | What it does | Complexity | Usage |
 |---------|--------------|------------|-------|
-| [`/ork:dev`](/docs/reference/skills/dev) | One-command dev loop: portless HTTPS subdomain, emulate API mocks, dev server and an agent-browser session keyed to the git branch. | medium | `/ork:dev [start\|stop\|status\|seed] [--share\|--funnel\|--live H\|--auto]` |
-| [`/ork:page-serve`](/docs/reference/skills/page-serve) | Serves a static HTML page at a stable https://NAME.localhost/ URL via portless, never a port, and stops it on request. | low | `/ork:page-serve [path] [--name slug] [--screenshot\|--no-screenshot] \| stop [name\|--all] \| status [--json]` |
-| [`/ork:glyph`](/docs/reference/skills/glyph) | Renders an answer as inline ASCII art with emojis. | low | `/ork:glyph [--chat\|--ask\|--page] [--eli5] [--decide] [--signoff] [topic-to-render]` |
-| [`/ork:visualize-plan`](/docs/reference/skills/visualize-plan) | Renders planned changes as before/after architecture, risk heat maps, execution order and dependency graphs in ASCII, HTML or NotebookLM. | medium | `/ork:visualize-plan [plan-or-issue]` |
+| [`/ork:dev`](/docs/reference/skills/dev) | Dev loop: server, portless URL, API mocks and browser per git branch. | medium | `/ork:dev [start\|stop\|status\|seed] [--share\|--funnel\|--live H\|--auto]` |
+| [`/ork:page-serve`](/docs/reference/skills/page-serve) | Serves a static HTML page at a stable https://NAME.localhost/ URL, never a port. | low | `/ork:page-serve [path] [--name slug] [--screenshot\|--no-screenshot] \| stop [name\|--all] \| status [--json]` |
+| [`/ork:glyph`](/docs/reference/skills/glyph) | Answers as inline ASCII and emoji art. | low | `/ork:glyph [--chat\|--ask\|--page] [--eli5] [--decide] [--signoff] [topic-to-render]` |
+| [`/ork:visualize-plan`](/docs/reference/skills/visualize-plan) | Draws planned changes: before/after architecture, risk, order and dependencies. | medium | `/ork:visualize-plan [plan-or-issue]` |
 
 ---
 
@@ -98,9 +98,9 @@ Set up, diagnose, and inspect OrchestKit itself.
 
 | Command | What it does | Complexity | Usage |
 |---------|--------------|------------|-------|
-| [`/ork:setup`](/docs/reference/skills/setup) | Onboarding wizard: scans the codebase and stack, recommends skills and MCP servers, scores readiness. | medium | `/ork:setup [--rescan] [--score-only] [--plan-only] [--channel] [--configure]` |
-| [`/ork:doctor`](/docs/reference/skills/doctor) | Diagnoses OrchestKit and project health: manifests, hooks, skills, agents, MCP servers, CC version and permissions. | low | `/ork:doctor [--verbose] \| denials <transcript.jsonl>` |
-| [`/ork:help`](/docs/reference/skills/help) | OrchestKit skill directory by category. | low | `/ork:help [category]` |
+| [`/ork:setup`](/docs/reference/skills/setup) | Onboarding wizard: recommends skills and MCP servers. | medium | `/ork:setup [--rescan] [--score-only] [--plan-only] [--channel] [--configure]` |
+| [`/ork:doctor`](/docs/reference/skills/doctor) | Health check of OrchestKit and the project: hooks, skills, MCP, permissions. | low | `/ork:doctor [--verbose] \| denials <transcript.jsonl>` |
+| [`/ork:help`](/docs/reference/skills/help) | OrchestKit skill directory. | low | `/ork:help [category]` |
 
 ---
 
@@ -110,10 +110,10 @@ Commands not yet filed under a task above.
 
 | Command | What it does | Complexity | Usage |
 |---------|--------------|------------|-------|
-| [`/ork:api-design`](/docs/reference/skills/api-design) | API wire contracts for REST and GraphQL: resource shape, versioning and deprecation, RFC 9457 errors, OpenAPI. | medium | `/ork:api-design [topic or question]` |
-| [`/ork:devops-deployment`](/docs/reference/skills/devops-deployment) | CI/CD, containers and infrastructure as code: GitHub Actions, Docker, Kubernetes, Helm, Terraform. | medium | `/ork:devops-deployment [topic or question]` |
-| [`/ork:disk-cleanup`](/docs/reference/skills/disk-cleanup) | Frees the disk that agents and worktrees leave behind: caches, merged worktrees, Docker build cache, old logs. | low | `/ork:disk-cleanup [--apply] [--only ID] [--tier safe\|regenerable] [--root DIR] [--json]` |
-| [`/ork:python-backend`](/docs/reference/skills/python-backend) | Async Python: asyncio TaskGroup, FastAPI dependencies and middleware, SQLAlchemy 2.0 async sessions, pool tuning. | medium | `/ork:python-backend [topic or question]` |
+| [`/ork:api-design`](/docs/reference/skills/api-design) | REST and GraphQL API contracts, versioning, errors, OpenAPI. | medium | `/ork:api-design [topic or question]` |
+| [`/ork:devops-deployment`](/docs/reference/skills/devops-deployment) | GitHub Actions, Docker, Kubernetes, Helm, Terraform. | medium | `/ork:devops-deployment [topic or question]` |
+| [`/ork:disk-cleanup`](/docs/reference/skills/disk-cleanup) | Frees disk space: agent caches, merged worktrees, Docker build cache, old logs; dry run first. | low | `/ork:disk-cleanup [--apply] [--only ID] [--tier safe\|regenerable] [--root DIR] [--json]` |
+| [`/ork:python-backend`](/docs/reference/skills/python-backend) | Async Python: asyncio, FastAPI, SQLAlchemy 2.0. | medium | `/ork:python-backend [topic or question]` |
 
 ---
 

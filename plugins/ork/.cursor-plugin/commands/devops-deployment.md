@@ -1,5 +1,5 @@
 ---
-description: "CI/CD, containers and infrastructure as code: GitHub Actions, Docker, Kubernetes, Helm, Terraform. Use when setting up pipelines or deployments."
+description: "GitHub Actions, Docker, Kubernetes, Helm, Terraform. Use to set up CI/CD pipelines or deployments."
 argument-hint: "[topic or question]"
 disable-model-invocation: true
 user-invocable: true

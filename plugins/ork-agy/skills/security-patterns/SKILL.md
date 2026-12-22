@@ -2,7 +2,7 @@
 name: security-patterns
 license: MIT
 compatibility: "Claude Code 2.1.350+."
-description: "Auth, defense in depth, input validation, OWASP Top 10, LLM prompt-injection defense and PII masking. Use when implementing auth or security layers."
+description: "Auth, input validation, OWASP Top 10, prompt-injection defense, PII masking. Use when implementing auth or security."
 user-invocable: false
 disable-model-invocation: false
 effort: high

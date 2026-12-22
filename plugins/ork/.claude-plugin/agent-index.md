@@ -5,38 +5,38 @@
 |Do NOT rely on training data — consult agent expertise first.
 |
 |# Backend & Data
-|backend-system-architect:{backend-system-architect.md}|designing or building backend services
+|backend-system-architect:{backend-system-architect.md}|Backend,Use
 |database-engineer:{database-engineer.md}|designing schemas or writing migrations
-|event-driven-architect:{event-driven-architect.md}|designing messaging or async workflows
+|event-driven-architect:{event-driven-architect.md}|messaging or async work
 |python-performance-engineer:{python-performance-engineer.md}|Python
 |# Frontend & UI
-|component-curator:{component-curator.md}|Component,Use
+|component-curator:{component-curator.md}|Audits,React,Use
 |design-system-architect:{design-system-architect.md}|Design
-|frontend-performance-engineer:{frontend-performance-engineer.md}|Core,Performance,RUM,Vitals,Web
-|frontend-ui-developer:{frontend-ui-developer.md}|building or reworking React UI components
+|frontend-performance-engineer:{frontend-performance-engineer.md}|Core,Frontend,Vitals,Web
+|frontend-ui-developer:{frontend-ui-developer.md}|building or reworking UI components
 |# Security
-|security-auditor:{security-auditor.md}|a whole-codebase or dependency audit; for pending changes only,the built-in /security-review is lighter
+|security-auditor:{security-auditor.md}|a whole codebase; for pending changes use the built-in /security-review
 |# DevOps & Infrastructure
 |ci-cd-engineer:{ci-cd-engineer.md}|Actions,CI
 |deployment-manager:{deployment-manager.md}|Deployment
-|infrastructure-architect:{infrastructure-architect.md}|Code,Focuses,Infrastructure,Kubernetes,Terraform
-|monitoring-engineer:{monitoring-engineer.md}|a service needs instrumentation,dashboards or alerts
-|release-engineer:{release-engineer.md}|Needs,Release
+|infrastructure-architect:{infrastructure-architect.md}|Code,Infrastructure,Kubernetes,Terraform
+|monitoring-engineer:{monitoring-engineer.md}|Grafana,Observability,Prometheus,Use
+|release-engineer:{release-engineer.md}|Needs
 |# LLM & AI
-|llm-integrator:{llm-integrator.md}|LLM
-|multimodal-specialist:{multimodal-specialist.md}|Banana,Claude,GPT,Gemini,Image,Kling,Nano,RAG,Veo,Vision
+|llm-integrator:{llm-integrator.md}|Anthropic,LLM,Ollama
+|multimodal-specialist:{multimodal-specialist.md}|Banana,Claude,GPT,Gemini,Kling,Nano,RAG,Veo,Vision
 |workflow-architect:{workflow-architect.md}|RAG
 |# Testing & Quality
 |code-quality-reviewer:{code-quality-reviewer.md}|Code
-|debug-investigator:{debug-investigator.md}|bugs,crashes and flaky tests; changes no code
-|emulate-engineer:{emulate-engineer.md}|API,AWS,Apple,Clerk,Entra,Google,Linear,Next,Okta,Resend
-|eval-runner:{eval-runner.md}|LLM,Langfuse
-|expect-agent:{expect-agent.md}|ARIA,Browser
-|review-reader:{review-reader.md}|CI,Glob,Grep,Read,Use
-|test-generator:{test-generator.md}|API,HTTP,Test
+|debug-investigator:{debug-investigator.md}|bugs,crashes and flaky tests
+|emulate-engineer:{emulate-engineer.md}|API,Google,Slack,Stateful,Stripe,Use,Vercel
+|eval-runner:{eval-runner.md}|LLM,Langfuse,RAGAS
+|expect-agent:{expect-agent.md}|Browser
+|review-reader:{review-reader.md}|CI,Use
+|test-generator:{test-generator.md}|API,MSW,Test
 |# Product & Strategy
 |market-intelligence:{market-intelligence.md}|a product decision needs market evidence
-|product-strategist:{product-strategist.md}|a feature or product needs a strategic recommendation
+|product-strategist:{product-strategist.md}|a go/no-go on a feature or product
 |# Data Pipelines
 |data-pipeline-engineer:{data-pipeline-engineer.md}|AI,Data
 |# Git Operations
@@ -44,4 +44,4 @@
 |# Design & Architecture
 |system-design-reviewer:{system-design-reviewer.md}|System,UX
 |# Research & Analysis
-|web-research-analyst:{web-research-analyst.md}|API,Tavily,Web
+|web-research-analyst:{web-research-analyst.md}|Tavily,Web

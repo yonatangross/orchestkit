@@ -77,7 +77,7 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
     "headings": [
       "What Is an Agent?",
       "How Agents Activate",
-      "1. Keyword Auto-Activation",
+      "1. Delegation by description",
       "2. Explicit Spawning",
       "Find Your Agent",
       "Frontmatter Fields Explained",
@@ -955,7 +955,6 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
     "url": "/docs/reference/agents/backend-system-architect",
     "title": "Backend System Architect",
     "headings": [
-      "Activation Keywords",
       "Tools Available",
       "Skills Used",
       "Directive",
@@ -1253,7 +1252,6 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
     "url": "/docs/reference/agents/event-driven-architect",
     "title": "Event Driven Architect",
     "headings": [
-      "Activation Keywords",
       "Tools Available",
       "Directive",
       "Grounding Protocol (ground before you design an event/messaging system)",
@@ -1485,7 +1483,6 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
     "url": "/docs/reference/agents/monitoring-engineer",
     "title": "Monitoring Engineer",
     "headings": [
-      "Activation Keywords",
       "Tools Available",
       "Directive",
       "MCP Tools (Optional, skip if not configured)",
@@ -1540,7 +1537,6 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
     "url": "/docs/reference/agents/product-strategist",
     "title": "Product Strategist",
     "headings": [
-      "Activation Keywords",
       "Tools Available",
       "Directive",
       "Grounding Protocol (ground before you make a product/strategy call)",
@@ -6241,7 +6237,6 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Document Anti-Patterns Explicitly",
       "Use AskUserQuestion with Option Previews",
       "Offer Plan Mode for Complex Skills",
-      "Add a Capability Details Section",
       "Adding to a Manifest",
       "Testing Your Skill",
       "Run the Skill Tests",

@@ -1,5 +1,5 @@
 ---
-description: "Design ideation with parallel agents: 10+ ideas, feasibility filter, devil's-advocate scoring, trade-offs. Use when brainstorming or comparing alternatives. Not for building or fixing code (use implement or fix-issue) or scoring a design (use assess)."
+description: "Brainstorms 10+ ideas with parallel agents and scores the trade-offs. Use when brainstorming or comparing alternatives. Not for building or fixing (use implement or fix-issue) or scoring a design (use assess)."
 argument-hint: "[topic-or-idea]"
 disable-model-invocation: false  # #3194: true also blocked USER-typed mid-turn invocations
 model: sonnet

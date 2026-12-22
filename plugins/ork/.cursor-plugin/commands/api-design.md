@@ -1,5 +1,5 @@
 ---
-description: "API wire contracts for REST and GraphQL: resource shape, versioning and deprecation, RFC 9457 errors, OpenAPI. Use when designing an endpoint contract. Not for runtime code (use python-backend)."
+description: "REST and GraphQL API contracts, versioning, errors, OpenAPI. Use to design endpoints. Not for runtime code (use python-backend)."
 argument-hint: "[topic or question]"
 disable-model-invocation: true
 user-invocable: true

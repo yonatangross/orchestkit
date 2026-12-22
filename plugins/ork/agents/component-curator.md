@@ -1,6 +1,6 @@
 ---
 name: component-curator
-description: "Component library curator for React/TSX: audits usage and freshness, searches the 21st.dev registry, recommends upgrades. Use to audit or replace components."
+description: "Audits a React component library and finds upgrades on 21st.dev. Use to audit or replace components."
 model: sonnet
 maxTurns: 25
 effort: low

@@ -1,6 +1,6 @@
 ---
 name: multimodal-specialist
-description: "Vision, audio, image and video generation, and multimodal processing specialist. Claude, GPT, Gemini, GPT Image, Nano Banana, Kling and Veo for analysis, generation, transcription and multimodal RAG."
+description: "Vision, audio, image and video generation, transcription, analysis, multimodal RAG: Claude, GPT, Gemini, Nano Banana, Kling, Veo."
 model: flash
 maxTurns: 30
 effort: medium

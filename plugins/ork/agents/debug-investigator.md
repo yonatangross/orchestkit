@@ -1,6 +1,6 @@
 ---
 name: debug-investigator
-description: "Debug specialist: root cause, execution path, log and stack trace analysis. Use for bugs, crashes and flaky tests; changes no code."
+description: "Debug specialist: root cause from logs and stack traces; changes no code. Use for bugs, crashes and flaky tests."
 model: sonnet
 maxTurns: 30
 effort: medium

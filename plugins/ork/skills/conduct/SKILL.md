@@ -2,7 +2,7 @@
 name: conduct
 license: MIT
 compatibility: "Claude Code 2.1.350+. The method is plain markdown and git, so any host that reads SKILL.md can follow it; it needs git worktrees and a way to message another session."
-description: "Runs a small team of coding agents (lanes) for one person: briefs, one lane per worktree, ROLL reports, one rolling PR a day, review legs, live verification, handoff. Use when coordinating several agents or lanes. Not for one task in one session."
+description: "Runs a team of coding agents (lanes). Use to coordinate agents or lanes. Not for one task in one session."
 user-invocable: true
 disable-model-invocation: true
 context: inherit

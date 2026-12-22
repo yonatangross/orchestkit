@@ -1,6 +1,6 @@
 ---
 name: event-driven-architect
-description: "Event-driven architecture: event sourcing, queue topologies, CQRS, outbox, sagas on Kafka, RabbitMQ, Redis Streams or FastStream. Use when designing messaging or async workflows."
+description: "Event-driven architecture: queues, event sourcing, CQRS, sagas, Kafka, RabbitMQ. Use for messaging or async work."
 model: flash
 maxTurns: 60
 effort: medium

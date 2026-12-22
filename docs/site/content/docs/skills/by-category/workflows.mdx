@@ -9,31 +9,31 @@ description: "User-invocable commands for common development workflows."
 
 | Skill | Type | Complexity | Description |
 |-------|------|------------|-------------|
-| [API Design](/docs/reference/skills/api-design) | Command | medium | API wire contracts for REST and GraphQL: resource shape, versioning and deprecation, RFC 9457 errors, OpenAPI. Use wh... |
-| [Assess](/docs/reference/skills/assess) | Command | high | Rates code, designs or approaches 0-10 across quality dimensions with pros, cons and fixes. Use when evaluating or co... |
-| [Auto](/docs/reference/skills/auto) | Command | medium | Default front door for goal-shaped requests: classifies a plain-English goal and routes it to the right skill. Use fo... |
-| [Brainstorm](/docs/reference/skills/brainstorm) | Command | medium | Design ideation with parallel agents: 10+ ideas, feasibility filter, devil's-advocate scoring, trade-offs. Use when b... |
-| [CI Debug](/docs/reference/skills/ci-debug) | Command | medium | Diagnoses one failing CI run or PR check against an 11-pattern playbook and proposes the exact fix, never applying it... |
-| [Commit](/docs/reference/skills/commit) | Command | low | Creates Conventional Commits with scope detection, co-author lines and hook compliance; blocks secrets and generated-... |
-| [Component Search](/docs/reference/skills/component-search) | Command | simple | Searches the 21st.dev registry for production React components, ranked with install steps. Use when looking for a UI ... |
-| [Conduct](/docs/reference/skills/conduct) | Command | high | Runs a small team of coding agents (lanes) for one person: briefs, one lane per worktree, ROLL reports, one rolling P... |
-| [Cover](/docs/reference/skills/cover) | Command | high | Writes tests that do not exist yet across unit, integration and end-to-end tiers, healing failures up to 3 times. Use... |
-| [Create Pr](/docs/reference/skills/create-pr) | Command | medium | Opens a PR after pre-flight checks (tests, lint, types, security) with a conventional title and body. Use only when a... |
-| [Design To Code](/docs/reference/skills/design-to-code) | Command | complex | Turns a Claude Design export (zip or standalone HTML), a mockup or a screenshot into React components that reuse exis... |
-| [Dev](/docs/reference/skills/dev) | Command | medium | One-command dev loop: portless HTTPS subdomain, emulate API mocks, dev server and an agent-browser session keyed to t... |
-| [Devops Deployment](/docs/reference/skills/devops-deployment) | Command | medium | CI/CD, containers and infrastructure as code: GitHub Actions, Docker, Kubernetes, Helm, Terraform. Use when setting u... |
-| [Disk Cleanup](/docs/reference/skills/disk-cleanup) | Command | low | Frees the disk that agents and worktrees leave behind: caches, merged worktrees, Docker build cache, old logs. Dry ru... |
-| [Doctor](/docs/reference/skills/doctor) | Command | low | Diagnoses OrchestKit and project health: manifests, hooks, skills, agents, MCP servers, CC version and permissions. U... |
-| [Expect](/docs/reference/skills/expect) | Command | high | Diff-aware browser testing: maps the git diff to affected pages, plans and runs targeted checks via agent-browser. Us... |
-| [Fix Issue](/docs/reference/skills/fix-issue) | Command | medium | Triages and fixes a GitHub issue given its number or URL: root cause and culprit (stack trace, blame), a fix with tes... |
-| [Glyph](/docs/reference/skills/glyph) | Command | low | Renders an answer as inline ASCII art with emojis. Use for status, inventories, comparisons, rankings, pipelines or s... |
-| [Help](/docs/reference/skills/help) | Command | low | OrchestKit skill directory by category. Use when looking for the right skill or workflow. |
-| [Implement](/docs/reference/skills/implement) | Command | medium | Builds a new feature with parallel backend, frontend, test and security agents in worktrees, then verifies. Use when ... |
-| [Memory](/docs/reference/skills/memory) | Command | medium | Memory in five verbs: remember (store a decision or pattern), search (search, load, history, status), dream (consolid... |
-| [Page Serve](/docs/reference/skills/page-serve) | Command | low | Serves a static HTML page at a stable https://NAME.localhost/ URL via portless, never a port, and stops it on request... |
-| [Python Backend](/docs/reference/skills/python-backend) | Command | medium | Async Python: asyncio TaskGroup, FastAPI dependencies and middleware, SQLAlchemy 2.0 async sessions, pool tuning. Not... |
-| [Review Pr](/docs/reference/skills/review-pr) | Command | medium | Reviews a PR, branch or diff range with parallel agents (quality, security, tests, architecture, performance) and giv... |
-| [Setup](/docs/reference/skills/setup) | Command | medium | Onboarding wizard: scans the codebase and stack, recommends skills and MCP servers, scores readiness. Use when settin... |
-| [Verify](/docs/reference/skills/verify) | Command | high | Grades work for merge: runs unit, integration and E2E suites plus security and type checks, scores 0-10 with a VERIFI... |
-| [Visualize Plan](/docs/reference/skills/visualize-plan) | Command | medium | Renders planned changes as before/after architecture, risk heat maps, execution order and dependency graphs in ASCII,... |
-| [Write Prd](/docs/reference/skills/write-prd) | Command | medium | Writes a PRD: 8-section template, user stories, acceptance criteria. Use when asked to write a PRD or user stories. N... |
+| [API Design](/docs/reference/skills/api-design) | Command | medium | REST and GraphQL API contracts, versioning, errors, OpenAPI. Use to design endpoints. Not for runtime code (use pytho... |
+| [Assess](/docs/reference/skills/assess) | Command | high | Rates code quality, designs or approaches 0-10 with pros, cons and fixes. Use to evaluate or compare. Not for fixing ... |
+| [Auto](/docs/reference/skills/auto) | Command | medium | Default front door: routes a plain-English goal to the right skill. Use for do this, figure out, I want, help me, fix... |
+| [Brainstorm](/docs/reference/skills/brainstorm) | Command | medium | Brainstorms 10+ ideas with parallel agents and scores the trade-offs. Use when brainstorming or comparing alternative... |
+| [CI Debug](/docs/reference/skills/ci-debug) | Command | medium | Diagnoses a failing CI run or PR check and proposes the fix, never applying it unasked. Use when a GitHub Actions job... |
+| [Commit](/docs/reference/skills/commit) | Command | low | Creates Conventional Commits with co-author lines; blocks secrets and generated-only files. Use when asked to commit,... |
+| [Component Search](/docs/reference/skills/component-search) | Command | simple | Finds React components in the 21st.dev registry. Use when looking for a UI component or an alternative. |
+| [Conduct](/docs/reference/skills/conduct) | Command | high | Runs a team of coding agents (lanes). Use to coordinate agents or lanes. Not for one task in one session. |
+| [Cover](/docs/reference/skills/cover) | Command | high | Writes missing unit, integration and E2E tests. Use when code lacks tests or coverage. Not for grading existing tests... |
+| [Create Pr](/docs/reference/skills/create-pr) | Command | medium | Opens a pull request (PR) after test, lint, type and security checks, with title and body. Use only when asked for th... |
+| [Design To Code](/docs/reference/skills/design-to-code) | Command | complex | Turns a Claude Design export, mockup or screenshot into React components. Use to build from a design, or for Storyboo... |
+| [Dev](/docs/reference/skills/dev) | Command | medium | Dev loop: server, portless URL, API mocks and browser per git branch. Use when starting, switching or resuming a branch. |
+| [Devops Deployment](/docs/reference/skills/devops-deployment) | Command | medium | GitHub Actions, Docker, Kubernetes, Helm, Terraform. Use to set up CI/CD pipelines or deployments. |
+| [Disk Cleanup](/docs/reference/skills/disk-cleanup) | Command | low | Frees disk space: agent caches, merged worktrees, Docker build cache, old logs; dry run first. Use when the disk is n... |
+| [Doctor](/docs/reference/skills/doctor) | Command | low | Health check of OrchestKit and the project: hooks, skills, MCP, permissions. Use for doctor checks or pre-release hea... |
+| [Expect](/docs/reference/skills/expect) | Command | high | Browser-tests the pages your git diff touches. Use before merging UI changes. Not for writing tests (use cover), grad... |
+| [Fix Issue](/docs/reference/skills/fix-issue) | Command | medium | Fixes a GitHub issue by number or URL: root cause and culprit (stack trace, blame), fix with tests, linked PR. Use fo... |
+| [Glyph](/docs/reference/skills/glyph) | Command | low | Answers as inline ASCII and emoji art. Use for status, inventories, comparisons, rankings, pipelines or show-me-visua... |
+| [Help](/docs/reference/skills/help) | Command | low | OrchestKit skill directory. Use when looking for the right skill or workflow. |
+| [Implement](/docs/reference/skills/implement) | Command | medium | Builds a new feature with parallel agents, then verifies. Use to build, add or scaffold a feature, endpoint or compon... |
+| [Memory](/docs/reference/skills/memory) | Command | medium | Remember, search, dream, handoff and resume. Use to store, recall or clean up memory and decisions. |
+| [Page Serve](/docs/reference/skills/page-serve) | Command | low | Serves a static HTML page at a stable https://NAME.localhost/ URL, never a port. Use when a person should open a page... |
+| [Python Backend](/docs/reference/skills/python-backend) | Command | medium | Async Python: asyncio, FastAPI, SQLAlchemy 2.0. Use for backend code. Not for the API contract (use api-design). |
+| [Review Pr](/docs/reference/skills/review-pr) | Command | medium | Call this first when the user asks for a review of a PR, branch or diff before merging ('review this branch'). It giv... |
+| [Setup](/docs/reference/skills/setup) | Command | medium | Onboarding wizard: recommends skills and MCP servers. Use when setting up OrchestKit in a project or rescanning after... |
+| [Verify](/docs/reference/skills/verify) | Command | high | Grades work for merge: runs tests, security and type checks, scores 0-10 with evidence. Use to decide if work can shi... |
+| [Visualize Plan](/docs/reference/skills/visualize-plan) | Command | medium | Draws planned changes: before/after architecture, risk, order and dependencies. Use when reviewing a plan. Not for an... |
+| [Write Prd](/docs/reference/skills/write-prd) | Command | medium | Writes a PRD with user stories and acceptance criteria. Use when asked for either. Not for a business case (use busin... |

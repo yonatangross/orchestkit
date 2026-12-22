@@ -1,6 +1,6 @@
 ---
 name: deployment-manager
-description: "Deployment specialist: production releases, rollback procedures, feature flags, blue-green/zero-downtime deployments."
+description: "Deployment specialist: production releases, rollbacks, feature flags, blue-green and zero-downtime deploys."
 model: sonnet
 maxTurns: 20
 effort: low

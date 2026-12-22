@@ -1,5 +1,5 @@
 ---
-description: "Diagnoses OrchestKit and project health: manifests, hooks, skills, agents, MCP servers, CC version and permissions. Use for doctor checks or pre-release health. Not CC's built-in /doctor."
+description: "Health check of OrchestKit and the project: hooks, skills, MCP, permissions. Use for doctor checks or pre-release health. Not CC's built-in /doctor."
 argument-hint: "[--verbose] | denials <transcript.jsonl>"
 disable-model-invocation: false
 model: haiku

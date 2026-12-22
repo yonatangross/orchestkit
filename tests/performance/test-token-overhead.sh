@@ -462,6 +462,52 @@ check_down_only "$RATCHET_REL" "$RATCHET_FILE"
 echo ""
 
 # ============================================================================
+# Test 4g: Ratchet on the description text of ALL skills and agents
+# ============================================================================
+# `claude plugin details ork` counts the name and description of every skill
+# (slash-only ones too) and every agent as always-on text. Test 4b only sees the
+# model-facing skills and Test 3 only caps agents loosely, so hidden skills and
+# agent text could grow unnoticed. The ceiling is the total measured when the
+# descriptions were shortened (8197 characters) plus 3 percent.
+echo "▶ Test 4g: All Description Text Ratchet"
+echo "────────────────────────────────────────"
+
+ALL_DESC_MAX_CHARS=8442
+
+# measure_all_descriptions FILE...: prints "<total characters> <file count>".
+measure_all_descriptions() {
+    python3 - "$@" <<'PYEOF'
+import sys, yaml
+total = 0
+for path in sys.argv[1:]:
+    front = open(path, encoding="utf-8").read().split("\n---", 1)[0]
+    data = yaml.safe_load(front.removeprefix("---"))
+    total += len(data["description"]) + len(data.get("when_to_use") or "")
+print(total, len(sys.argv) - 1)
+PYEOF
+}
+
+ALL_DESC_FILES=("${CORE_FILES[@]}")
+for f in "$AGENTS_DIR"/*.md; do
+    case "$(basename "$f" .md)" in
+        README|INDEX|CONTRIBUTING) continue ;;
+    esac
+    ALL_DESC_FILES+=("$f")
+done
+
+if ! all_desc=$(measure_all_descriptions "${ALL_DESC_FILES[@]}"); then
+    fail "Could not measure the description text (PyYAML missing or a file has no description)"
+else
+    read -r all_desc_chars all_desc_files <<< "$all_desc"
+    if [[ "$all_desc_chars" -le "$ALL_DESC_MAX_CHARS" ]]; then
+        pass "Description text of ${all_desc_files} skills and agents: ${all_desc_chars} chars ≤ ${ALL_DESC_MAX_CHARS}"
+    else
+        fail "Description text of ${all_desc_files} skills and agents: ${all_desc_chars} chars exceeds ${ALL_DESC_MAX_CHARS}: shorten a description"
+    fi
+fi
+echo ""
+
+# ============================================================================
 # Test 4f: Slash cap control
 # ============================================================================
 # This control runs the same scan_skills awk on a planted directory in TMPDIR

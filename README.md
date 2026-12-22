@@ -124,7 +124,7 @@ OrchestKit gives Claude **persistent knowledge** of production patterns that wor
 
 | Without | With OrchestKit |
 |---------|-----------------|
-| "Use FastAPI with async SQLAlchemy 2.0..." | "Create an API endpoint" → Done right |
+| "Use FastAPI with async SQLAlchemy 2.0..." | Your own pattern, or ask for it: `/ork:api-design` |
 | "Remember cursor pagination, not offset..." | Agents know your patterns |
 | "Run tests before committing..." | `/ork:commit` runs tests for you |
 
@@ -136,13 +136,13 @@ OrchestKit gives Claude **persistent knowledge** of production patterns that wor
 
 | Component | Details |
 |-----------|---------|
-| **<!--ork:skills-->35<!--/ork--> Skills** | Workflows, FastAPI, React 19, testing, security, database design, loaded on-demand with zero overhead |
+| **<!--ork:skills-->35<!--/ork--> Skills** | Workflows, FastAPI, React 19, testing, security, database design. Each session carries the names and descriptions; the full text loads when a skill opens |
 | **<!--ork:agents-->30<!--/ork--> Agents** | Specialized personas (backend-architect, frontend-dev, security-auditor) — route tasks to the right expert |
 | **<!--ork:hooks-->10<!--/ork--> Hooks** | Harm prevention only: secrets, destructive commands, fetched code, output redaction. No nudges, no injected context |
 
 **Mods:** three optional Claude Code mods (secrets-veil, memory-lens, prompt-enhancer) install separately from the same marketplace. [Read about mods](https://orchestkit.dev/docs/getting-started/claude-code/mods).
 
-`/plugin install ork --marketplace yonatangross/orchestkit` gives every skill, agent and hook. Skills load on-demand. Hooks work automatically.
+`/plugin install ork --marketplace yonatangross/orchestkit` gives every skill, agent and hook. A skill's full text loads when it opens. Hooks work automatically.
 
 **[Browse everything in the Docs →](https://orchestkit.dev/docs/skills/overview)**
 

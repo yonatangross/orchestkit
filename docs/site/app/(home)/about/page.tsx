@@ -115,8 +115,8 @@ export default function AboutPage() {
 				Teams adopting AI coding agents repeatedly rebuild the same scaffolding:
 				prompt patterns, guardrails, review workflows, and memory. OrchestKit
 				ships those as composable primitives so you can stop explaining your
-				stack to the agent and start shipping. Everything is loaded on demand, so
-				there is zero runtime cost when a capability is not in use.
+				stack to the agent and start shipping. Each session carries the
+				names and descriptions; the full text loads when a skill opens.
 			</p>
 
 			<h2>Get started</h2>

@@ -62,13 +62,13 @@ Clear instruction for what this agent does.
 
 Agents activate through two mechanisms:
 
-### 1. Keyword Auto-Activation
+### 1. Delegation by description
 
-Each agent's `description` field contains activation keywords. When your prompt matches those keywords, OrchestKit's hooks suggest the most relevant agent. For example:
+Claude reads each agent's name and `description` at session start and may delegate a matching task. No OrchestKit hook suggests agents. Prompts that match an agent's description:
 
-- Typing "design a REST API for user management" matches `backend-system-architect` keywords: *API design, REST, endpoint, route, authentication*
-- Typing "scan for security vulnerabilities" matches `security-auditor` keywords: *security, vulnerability, CVE, audit, OWASP*
-- Typing "this component is broken, help me debug" matches `debug-investigator` keywords: *bug, error, debug, crash, failure*
+- "design a REST API for user management" matches `backend-system-architect`
+- "scan for security vulnerabilities" matches `security-auditor`
+- "this component is broken, help me debug" matches `debug-investigator`
 
 ### 2. Explicit Spawning
 
@@ -96,7 +96,7 @@ Use the interactive selector to find the right specialist for your task.
 | Field | Required | Values | Purpose |
 |-------|----------|--------|---------|
 | `name` | Yes | kebab-case string | Unique identifier used in `subagent_type` |
-| `description` | Yes | String with keywords | Agent summary and auto-activation keywords |
+| `description` | Yes | String with keywords | Agent summary Claude reads when it decides to delegate |
 | `model` | Yes | `opus`, `sonnet`, `inherit` | LLM model assignment |
 | `tools` | Yes | Array of tool names | Which Claude Code tools the agent can access |
 | `skills` | Yes | Array of skill names | Knowledge modules auto-injected at spawn |

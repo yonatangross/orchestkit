@@ -33,34 +33,34 @@ Unsure OR mixed concerns?      → workflow-architect
 
 | Agent | Category | Model | Effort | When to spawn |
 |---|---|---|---|---|
-| `backend-system-architect` | backend | inherit | medium | Backend architect: REST/GraphQL APIs, database schemas, microservice boundaries, distributed systems, clean… |
-| `database-engineer` | backend | sonnet | medium | PostgreSQL, MySQL and MariaDB specialist: schema design, migrations, query optimization, pgvector/full-text… |
-| `event-driven-architect` | backend | sonnet | medium | Event-driven architecture: event sourcing, queue topologies, CQRS, outbox, sagas on Kafka, RabbitMQ, Redis … |
-| `python-performance-engineer` | backend | sonnet | medium | Python performance: profiling, memory optimization, async performance, database query optimization, caching… |
-| `data-pipeline-engineer` | data | sonnet | low | Data pipeline specialist: embeddings, chunking strategies, vector indexes, data transformation for AI consu… |
-| `system-design-reviewer` | design | opus | medium | System design reviewer who evaluates implementation plans against scale, data, security, UX, and coherence … |
-| `ci-cd-engineer` | devops | sonnet | medium | CI/CD specialist: GitHub Actions, GitLab CI pipelines, deployment automation, build optimization, caching, … |
-| `deployment-manager` | devops | sonnet | low | Deployment specialist: production releases, rollback procedures, feature flags, blue-green/zero-downtime de… |
-| `infrastructure-architect` | devops | inherit | medium | Infrastructure as Code specialist who designs Terraform modules, Kubernetes manifests, and cloud architectu… |
-| `monitoring-engineer` | devops | sonnet | low | Observability and monitoring specialist. Prometheus metrics, Grafana dashboards, alerting rules, distribute… |
-| `release-engineer` | devops | haiku | low | Release and versioning specialist for GitHub releases, milestones, changelogs, semantic versioning and rele… |
-| `component-curator` | frontend | sonnet | low | Component library curator for React/TSX: audits usage and freshness, searches the 21st.dev registry, recomm… |
-| `design-system-architect` | frontend | sonnet | medium | Design system architect: token hierarchies, theming strategies, component library design, Figma-to-code pip… |
-| `frontend-performance-engineer` | frontend | sonnet | medium | Performance engineer who optimizes Core Web Vitals, analyzes bundles, profiles render performance, and sets… |
-| `frontend-ui-developer` | frontend | inherit | medium | Frontend developer: React 19/TypeScript components, optimistic updates, Zod-validated APIs, design system t… |
-| `git-operations-engineer` | git | sonnet | low | Git operations: branch management, rebases, merges, stacked PRs, recovery operations, clean commit history.… |
-| `llm-integrator` | llm | sonnet | medium | LLM integration: OpenAI/Anthropic/Ollama APIs, prompt templates, function calling, streaming, token cost op… |
-| `multimodal-specialist` | llm | sonnet | medium | Vision, audio, image and video generation, and multimodal processing specialist. Claude, GPT, Gemini, GPT I… |
-| `workflow-architect` | llm | opus | high | Multi-agent workflow: LangGraph pipelines, supervisor-worker patterns, state/checkpointing, RAG orchestration. |
-| `market-intelligence` | product | sonnet | low | Market research: competitive landscapes, market trends, TAM/SAM/SOM sizing, threat/opportunity analysis. Us… |
-| `product-strategist` | product | inherit | medium | Product strategist: value proposition validation, feature-business alignment, build/buy/partner decisions, … |
-| `web-research-analyst` | research | sonnet | medium | Web research: browser automation, Tavily API, competitive intelligence, documentation capture, technical re… |
-| `security-auditor` | security | opus | high | Security auditor: vulnerability scanning, dependency audits, OWASP Top 10 compliance, secrets detection, re… |
-| `code-quality-reviewer` | testing | opus | high | Code quality reviewer: bug detection, security vulnerabilities, performance issues, linting, type checking,… |
-| `debug-investigator` | testing | sonnet | medium | Debug specialist: root cause, execution path, log and stack trace analysis. Use for bugs, crashes and flaky… |
-| `emulate-engineer` | testing | haiku | medium | Stateful API emulation via Vercel emulate: GitHub, Google, Slack, Apple, Entra, AWS, MongoDB, Okta, Resend,… |
-| `eval-runner` | testing | haiku | low | LLM evaluation specialist who runs structured eval datasets, computes quality metrics using DeepEval/RAGAS,… |
-| `expect-agent` | testing | sonnet | high | Browser test execution: runs diff-aware test plans via agent-browser with ARIA selectors, status protocol, … |
-| `review-reader` | testing | inherit | high | Read-only reviewer for /ork:review-pr: reads the staged diff and CI evidence files and the repo with Read, … |
-| `test-generator` | testing | sonnet | medium | Test specialist: coverage gap analysis, unit/integration test generation, fixtures, API mocking (MSW), HTTP… |
+| `backend-system-architect` | backend | inherit | medium | Backend architect: REST/GraphQL APIs, database schemas, microservices, distributed systems. Use to design o… |
+| `database-engineer` | backend | sonnet | medium | PostgreSQL, MySQL, MariaDB: query optimization, pgvector search. Use when designing schemas or writing migr… |
+| `event-driven-architect` | backend | sonnet | medium | Event-driven architecture: queues, event sourcing, CQRS, sagas, Kafka, RabbitMQ. Use for messaging or async… |
+| `python-performance-engineer` | backend | sonnet | medium | Python performance: profiling, memory, async, database query optimization, caching and load testing. |
+| `data-pipeline-engineer` | data | sonnet | low | Data pipeline specialist: embeddings, chunking strategies, vector indexes, data transforms for AI use. |
+| `system-design-reviewer` | design | opus | medium | System design reviewer: checks implementation plans for scale, data, security and UX before code is written. |
+| `ci-cd-engineer` | devops | sonnet | medium | CI/CD specialist: GitHub Actions and GitLab CI pipelines, deployment automation, build speed and caching. |
+| `deployment-manager` | devops | sonnet | low | Deployment specialist: production releases, rollbacks, feature flags, blue-green and zero-downtime deploys. |
+| `infrastructure-architect` | devops | inherit | medium | Infrastructure as Code: Terraform, Kubernetes, AWS/GCP/Azure architecture, networking, security and cost. |
+| `monitoring-engineer` | devops | sonnet | low | Observability: Prometheus, Grafana, alerts, tracing, logs, SLOs. Use to instrument a service or add dashboa… |
+| `release-engineer` | devops | haiku | low | GitHub releases, milestones, changelogs, semantic versioning. Needs a git repository cwd; spawn it from ins… |
+| `component-curator` | frontend | sonnet | low | Audits a React component library and finds upgrades on 21st.dev. Use to audit or replace components. |
+| `design-system-architect` | frontend | sonnet | medium | Design system architect: design tokens, theming, component libraries, Figma-to-code pipelines, governance. |
+| `frontend-performance-engineer` | frontend | sonnet | medium | Frontend performance: Core Web Vitals, bundle analysis, render profiling and real user monitoring. |
+| `frontend-ui-developer` | frontend | inherit | medium | React 19/TypeScript, optimistic updates, Zod, design tokens, animation. Use when building or reworking UI c… |
+| `git-operations-engineer` | git | sonnet | low | Git: branches, rebases, merges, stacked PRs, recovery. Needs a git repository cwd; spawn it from inside the… |
+| `llm-integrator` | llm | sonnet | medium | LLM integration: OpenAI, Anthropic and Ollama APIs, prompts, function calling, streaming, token cost. |
+| `multimodal-specialist` | llm | sonnet | medium | Vision, audio, image and video generation, transcription, analysis, multimodal RAG: Claude, GPT, Gemini, Na… |
+| `workflow-architect` | llm | opus | high | Multi-agent workflows: LangGraph pipelines, supervisor-worker, state and checkpointing, RAG orchestration. |
+| `market-intelligence` | product | sonnet | low | Market research: competitors, trends, TAM/SAM/SOM sizing. Use when a product decision needs market evidence. |
+| `product-strategist` | product | inherit | medium | Product strategist: value proposition, business fit, build/buy/partner. Use for a go/no-go on a feature or … |
+| `web-research-analyst` | research | sonnet | medium | Web research: browser automation, Tavily, competitive intelligence, documentation capture, tech recon. |
+| `security-auditor` | security | opus | high | Security audit: OWASP, secrets, dependencies. Use for a whole codebase; for pending changes use the built-i… |
+| `code-quality-reviewer` | testing | opus | high | Code quality reviewer: bugs, security vulnerabilities, performance, linting, type checks, test coverage. |
+| `debug-investigator` | testing | sonnet | medium | Debug specialist: root cause from logs and stack traces; changes no code. Use for bugs, crashes and flaky t… |
+| `emulate-engineer` | testing | haiku | medium | Stateful API emulation with Vercel emulate (GitHub, Google, Slack, Stripe, AWS). Use to replace flaky API m… |
+| `eval-runner` | testing | haiku | low | LLM evaluation: runs eval datasets with DeepEval or RAGAS, tracks regressions, reports to Langfuse. |
+| `expect-agent` | testing | sonnet | high | Browser test execution: runs diff-aware test plans with agent-browser and classifies each failure. |
+| `review-reader` | testing | inherit | high | Read-only reviewer of the staged diff and CI evidence; runs nothing. Use only through the /ork:review-pr wo… |
+| `test-generator` | testing | sonnet | medium | Test specialist: writes unit and integration tests, finds coverage gaps, builds fixtures and MSW API mocks. |
 <!-- END-GENERATED: list-invocable-agents -->

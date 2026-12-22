@@ -1,6 +1,6 @@
 ---
 name: system-design-reviewer
-description: System design reviewer who evaluates implementation plans against scale, data, security, UX, and coherence criteria before code is written.
+description: "System design reviewer: checks implementation plans for scale, data, security and UX before code is written."
 model: pro
 experimental:
   # Per-agent prompt-cache TTL, used when no subagentPromptCacheTtl setting is

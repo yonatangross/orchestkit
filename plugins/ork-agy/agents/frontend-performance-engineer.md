@@ -1,6 +1,6 @@
 ---
 name: frontend-performance-engineer
-description: Performance engineer who optimizes Core Web Vitals, analyzes bundles, profiles render performance, and sets up RUM.
+description: "Frontend performance: Core Web Vitals, bundle analysis, render profiling and real user monitoring."
 model: flash
 maxTurns: 50
 effort: medium

@@ -1,6 +1,6 @@
 ---
 title: Plugin Architecture
-description: "OrchestKit ships as one plugin, ork: everything loads on-demand with zero overhead."
+description: "OrchestKit ships as one plugin, ork: each session carries names and descriptions, full text loads on use."
 ---
 
 import { Count } from '@/components/count';
@@ -25,13 +25,13 @@ No choices, no configuration required. `ork` installs <Count k="ork" /> skills, 
 
 ## What Loads When
 
-Not everything runs at once. OrchestKit uses **on-demand loading** to stay fast:
+Each session carries the name and description of the skills and agents Claude can pick. The full text loads when one is used:
 
 | Component | When It Loads | Overhead |
 |-----------|--------------|----------|
 | **Hooks** | Session start; only event-matched hooks fire | ~800 tokens/turn max |
-| **Agents** | When spawned by name or keyword match | Zero until invoked |
-| **Skills** | Injected into agent context when relevant | Zero until matched |
+| **Agents** | When spawned | Name and description every session; the rest when spawned |
+| **Skills** | When opened by you, by Claude or by an agent that lists them | Name and description every session; the rest when opened |
 | **Commands** | Available immediately via `/ork:skillname` | Listing only (~80 tokens/skill) |
 
 ## Why One Plugin
@@ -41,7 +41,7 @@ Early versions split functionality into multiple plugins (`orkl`, `ork-creative`
 - Duplicate hook registrations
 - Confusing install instructions
 
-Since v7.0, every skill, agent and hook is consolidated into `ork`. Skills you don't use have zero token cost.
+Since v7.0, every skill, agent and hook is consolidated into `ork`. A skill you don't use still costs its name and description, unless it is one that only you can invoke.
 
 An opt-in `ork-extras` plugin existed for a while for reference skills. It was removed; the two skills it still carried moved into `ork`, and in the 2026-12-11 skill cut they became guides inside `python-backend` (distributed systems) and `conduct` (migrate mode).
 

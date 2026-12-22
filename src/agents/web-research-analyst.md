@@ -1,6 +1,6 @@
 ---
 name: web-research-analyst
-description: "Web research: browser automation, Tavily API, competitive intelligence, documentation capture, technical recon."
+description: "Web research: browser automation, Tavily, competitive intelligence, documentation capture, tech recon."
 model: sonnet
 maxTurns: 30
 effort: medium

@@ -1,7 +1,7 @@
 ---
 name: business-case
 compatibility: "Claude Code 2.1.350+"
-description: "ROI, NPV, IRR, payback and TCO for investment decisions. Use when building a financial justification, cost-benefit or build-vs-buy analysis."
+description: "ROI, NPV, IRR, payback and TCO. Use to justify an investment, cost-benefit or build-vs-buy."
 user-invocable: false
 disable-model-invocation: false
 metadata:

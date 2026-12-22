@@ -1,5 +1,5 @@
 ---
-description: "OrchestKit skill directory by category. Use when looking for the right skill or workflow."
+description: "OrchestKit skill directory. Use when looking for the right skill or workflow."
 argument-hint: "[category]"
 model: haiku
 effort: low

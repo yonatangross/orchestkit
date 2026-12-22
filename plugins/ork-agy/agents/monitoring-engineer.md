@@ -1,6 +1,6 @@
 ---
 name: monitoring-engineer
-description: Observability and monitoring specialist. Prometheus metrics, Grafana dashboards, alerting rules, distributed tracing, log aggregation, and SLOs/SLIs. Use when a service needs instrumentation, dashboards or alerts.
+description: "Observability: Prometheus, Grafana, alerts, tracing, logs, SLOs. Use to instrument a service or add dashboards."
 model: flash
 maxTurns: 20
 effort: low

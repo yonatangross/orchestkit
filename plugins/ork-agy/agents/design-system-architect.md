@@ -1,6 +1,6 @@
 ---
 name: design-system-architect
-description: "Design system architect: token hierarchies, theming strategies, component library design, Figma-to-code pipelines, and design governance."
+description: "Design system architect: design tokens, theming, component libraries, Figma-to-code pipelines, governance."
 model: flash
 maxTurns: 30
 effort: medium

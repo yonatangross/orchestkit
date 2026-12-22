@@ -2,7 +2,7 @@
 name: component-search
 license: MIT
 compatibility: "Claude Code 2.1.350+. Optional: 21st-dev-magic MCP server."
-description: "Searches the 21st.dev registry for production React components, ranked with install steps. Use when looking for a UI component or an alternative to one."
+description: "Finds React components in the 21st.dev registry. Use when looking for a UI component or an alternative."
 argument-hint: "[component description]"
 context: fork
 # user-typed commands stay interactive; CC >= 2.1.218 backgrounds forks by default (#3093)

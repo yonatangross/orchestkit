@@ -1,6 +1,6 @@
 ---
 name: expect-agent
-description: "Browser test execution: runs diff-aware test plans via agent-browser with ARIA selectors, status protocol, and 6-category failure classification."
+description: "Browser test execution: runs diff-aware test plans with agent-browser and classifies each failure."
 model: flash
 maxTurns: 50
 effort: high

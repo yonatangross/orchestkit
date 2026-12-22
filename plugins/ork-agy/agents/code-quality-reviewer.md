@@ -1,6 +1,6 @@
 ---
 name: code-quality-reviewer
-description: "Code quality reviewer: bug detection, security vulnerabilities, performance issues, linting, type checking, test coverage."
+description: "Code quality reviewer: bugs, security vulnerabilities, performance, linting, type checks, test coverage."
 model: pro
 experimental:
   # Per-agent prompt-cache TTL, used when no subagentPromptCacheTtl setting is

@@ -1,6 +1,6 @@
 ---
 name: product-strategist
-description: "Product strategist: value proposition validation, feature-business alignment, build/buy/partner decisions, go/no-go. Use when a feature or product needs a strategic recommendation."
+description: "Product strategist: value proposition, business fit, build/buy/partner. Use for a go/no-go on a feature or product."
 model: inherit
 maxTurns: 30
 effort: medium

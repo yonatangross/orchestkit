@@ -1,6 +1,6 @@
 ---
 name: emulate-engineer
-description: "Stateful API emulation via Vercel emulate: GitHub, Google, Slack, Apple, Entra, AWS, MongoDB, Okta, Resend, Stripe, Clerk, Linear, webhooks, port isolation, Next.js. Use to replace flaky API mocks."
+description: "Stateful API emulation with Vercel emulate (GitHub, Google, Slack, Stripe, AWS). Use to replace flaky API mocks."
 model: haiku
 maxTurns: 30
 effort: medium

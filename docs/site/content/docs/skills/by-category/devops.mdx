@@ -9,13 +9,13 @@ description: "CI/CD, deployment, monitoring, infrastructure, containers."
 
 | Skill | Type | Complexity | Description |
 |-------|------|------------|-------------|
-| [Analytics](/docs/reference/skills/analytics) | Reference | low | Local OrchestKit usage analytics: agent and skill frequency, hook timing, session replay, cost estimates. Use when re... |
-| [CI Debug](/docs/reference/skills/ci-debug) | Command | medium | Diagnoses one failing CI run or PR check against an 11-pattern playbook and proposes the exact fix, never applying it... |
-| [Create Pr](/docs/reference/skills/create-pr) | Command | medium | Opens a PR after pre-flight checks (tests, lint, types, security) with a conventional title and body. Use only when a... |
-| [Devops Deployment](/docs/reference/skills/devops-deployment) | Command | medium | CI/CD, containers and infrastructure as code: GitHub Actions, Docker, Kubernetes, Helm, Terraform. Use when setting u... |
-| [Disk Cleanup](/docs/reference/skills/disk-cleanup) | Command | low | Frees the disk that agents and worktrees leave behind: caches, merged worktrees, Docker build cache, old logs. Dry ru... |
-| [Fix Issue](/docs/reference/skills/fix-issue) | Command | medium | Triages and fixes a GitHub issue given its number or URL: root cause and culprit (stack trace, blame), a fix with tes... |
-| [Setup](/docs/reference/skills/setup) | Command | medium | Onboarding wizard: scans the codebase and stack, recommends skills and MCP servers, scores readiness. Use when settin... |
+| [Analytics](/docs/reference/skills/analytics) | Reference | low | OrchestKit usage analytics: agents, skills, hook timing, session replay. Use when reviewing usage, performance or costs. |
+| [CI Debug](/docs/reference/skills/ci-debug) | Command | medium | Diagnoses a failing CI run or PR check and proposes the fix, never applying it unasked. Use when a GitHub Actions job... |
+| [Create Pr](/docs/reference/skills/create-pr) | Command | medium | Opens a pull request (PR) after test, lint, type and security checks, with title and body. Use only when asked for th... |
+| [Devops Deployment](/docs/reference/skills/devops-deployment) | Command | medium | GitHub Actions, Docker, Kubernetes, Helm, Terraform. Use to set up CI/CD pipelines or deployments. |
+| [Disk Cleanup](/docs/reference/skills/disk-cleanup) | Command | low | Frees disk space: agent caches, merged worktrees, Docker build cache, old logs; dry run first. Use when the disk is n... |
+| [Fix Issue](/docs/reference/skills/fix-issue) | Command | medium | Fixes a GitHub issue by number or URL: root cause and culprit (stack trace, blame), fix with tests, linked PR. Use fo... |
+| [Setup](/docs/reference/skills/setup) | Command | medium | Onboarding wizard: recommends skills and MCP servers. Use when setting up OrchestKit in a project or rescanning after... |
 
 ## Related Agents
 

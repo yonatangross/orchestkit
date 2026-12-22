@@ -1,5 +1,5 @@
 ---
-description: "Creates Conventional Commits with scope detection, co-author lines and hook compliance; blocks secrets and generated-only files. Use when asked to commit, save progress or write a commit message, not for incidental commits."
+description: "Creates Conventional Commits with co-author lines; blocks secrets and generated-only files. Use when asked to commit, save progress or write a commit message, not for incidental commits."
 argument-hint: "[message]"
 disable-model-invocation: false
 effort: low
