@@ -109,6 +109,7 @@ e32f6dd0a13a4522cd115522c435f65001c00e4c:src/hooks/src/__tests__/security-critic
 e32f6dd0a13a4522cd115522c435f65001c00e4c:src/hooks/src/__tests__/subagent-start/mem0-memory-inject.test.ts:generic-api-key:100
 e32f6dd0a13a4522cd115522c435f65001c00e4c:tests/mem0/test-mem0-api-integration.sh:generic-api-key:427
 ef91b521b95b986bc1c20a9ef39a59fea0b4937e:src/hooks/src/__tests__/lib/route-judgment.test.ts:aws-access-token:174
+ef91b521b95b986bc1c20a9ef39a59fea0b4937e:src/hooks/src/__tests__/lib/route-judgment.test.ts:generic-api-key:197
 ef91b521b95b986bc1c20a9ef39a59fea0b4937e:src/hooks/src/__tests__/lib/route-judgment.test.ts:jwt:169
 f5942150ae324a2d25033646f50c2959fe23b1e6:plugins/ork-core/hooks/src/__tests__/lifecycle/mem0-analytics-tracker.test.ts:generic-api-key:225
 f5942150ae324a2d25033646f50c2959fe23b1e6:plugins/ork-core/hooks/src/__tests__/lifecycle/mem0-context-retrieval.test.ts:generic-api-key:331

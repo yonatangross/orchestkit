@@ -70,11 +70,11 @@ export const POSITIVE_SEEDS: Readonly<Record<string, string[]>> = {
   ],
   // CRITICAL — ssh-private-key
   'ssh-private-key': [
-    PEM_BEGIN + 'OPENSSH PRIVATE KEY-----\nb3BlbnNzaC1rZXktdjEAAAAA\n-----END OPENSSH PRIVATE KEY-----',
+    `${PEM_BEGIN}OPENSSH PRIVATE KEY-----\nb3BlbnNzaC1rZXktdjEAAAAA\n-----END OPENSSH PRIVATE KEY-----`,
   ],
   // CRITICAL — gpg-private-key
   'gpg-private-key': [
-    PEM_BEGIN + 'PGP PRIVATE KEY BLOCK-----\nlQOYBF...\n-----END PGP PRIVATE KEY BLOCK-----',
+    `${PEM_BEGIN}PGP PRIVATE KEY BLOCK-----\nlQOYBF...\n-----END PGP PRIVATE KEY BLOCK-----`,
   ],
   // CRITICAL — aws-secret-access-key (requires assignment context + 40-char base64 tail)
   'aws-secret-access-key': [

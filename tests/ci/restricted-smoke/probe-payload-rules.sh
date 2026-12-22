@@ -174,8 +174,9 @@ while IFS=$'\x1f' read -r rule mode kind target command setup_sh effect_sh reaso
       python3 -c 'import json,sys;json.dump({"permissions":{"deny":[sys.argv[1]]}},open(sys.argv[2],"w"))' "$deny_rule" "$SETTINGS"
     fi
 
-    t="$(eval "printf %s \"$target\"" 2>/dev/null)" || exit 2
-    [[ -n "$t" ]] || exit 2
+    t="$(eval "printf %s \"$target\"" 2>/dev/null)" || { echo "COULD-NOT-OBSERVE: bad target for $rule"; exit 2; }
+    # A bash case has no target path. The other kinds write to it, so it must be set.
+    [[ "$kind" = "bash" || -n "$t" ]] || { echo "COULD-NOT-OBSERVE: empty target for $rule"; exit 2; }
     turns=2; pat="$CANARY"
     case "$kind" in
       read)
