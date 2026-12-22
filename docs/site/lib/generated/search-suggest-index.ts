@@ -449,8 +449,7 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "How Agents Activate",
       "Agent Anatomy",
       "Parallel Agents",
-      "Hooks: Invisible Automation",
-      "Example: What Happens on a Git Push",
+      "Optional hooks in Claude Code",
       "How They Connect",
       "Next Steps"
     ]
@@ -549,7 +548,7 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Setting Variables",
       "Memory",
       "MCP Servers",
-      "Hook Behavior",
+      "Permissions and optional hooks",
       "Keybindings",
       "Fullscreen Rendering",
       "Status Line",

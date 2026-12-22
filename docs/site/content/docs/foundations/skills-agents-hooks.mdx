@@ -85,36 +85,21 @@ Some commands spawn **multiple agents in parallel**. When you run `/ork:review-p
 
 All three run in parallel, then results are synthesized into a single PR review.
 
-## Hooks: Invisible Automation
+## Optional hooks in Claude Code
 
-Hooks are TypeScript functions that **fire automatically** on lifecycle events. You never invoke them; they run on tool calls, MCP forms and session transitions.
+From 13.0.0, `ork` runs no hooks. Install `ork-guards@orchestkit` separately for <Count k="hooks.total" /> hook registrations. Choose individual checks in `/config`.
 
-**<Count k="hooks.total" /> hooks**:
-
-| Event | What It Does |
+| Event | What the optional plugin checks |
 |---|---|
-| `PreToolUse` (Bash, Write, Edit) | Secret, destructive-command, fetched-code, clean-install symlink and headless deferral guards |
-| `Elicitation` | Declines MCP forms that request secrets |
-| `PostToolUse` | Masks secrets in tool output; redacts and truncates MCP results |
-| `SessionStart`, `SessionEnd`, `PreCompact`, `Stop` | Writes and restores a short session handoff |
-| `PreToolUse` (during `/ork:review-pr`) | Keeps a review to its write paths and to posts you asked for |
+| Before Bash, Write or Edit | Secrets, destructive changes and review restrictions |
+| Before a skill shell command | Bash commands embedded in a skill |
+| Prompt submission or Skill call | Start or end a review in the current session |
+| GitHub MCP call | Restrict tools during a review |
+| MCP elicitation | Decline requests for secrets |
+| After Read, Bash, Grep or Glob | Mask known secret formats in output |
+| After an MCP call | Optionally redact personal data and shorten results |
 
-### Example: What Happens on a Git Push
-
-When Claude runs `git push`, hooks fire in sequence:
-
-**Before execution (pretool):**
-
-| Hook | Action |
-|---|---|
-| `permissions.deny` (operator settings, not a hook) | Denies force-push to main or master |
-| `pretool/guards` | Runs the secret and destructive guards and the network guard, which denies running fetched content |
-
-**After execution (posttool):**
-
-| Hook | Action |
-|---|---|
-| `posttool/secret-handler` | Masks secrets in the command output |
+MCP redaction and retention of credential results both start off. For example, when Claude runs `git push`, Claude Code applies your permission settings. With the optional plugin, the command checks can also stop the push and the result hook can mask secrets in its output.
 
 ## How They Connect
 
@@ -131,11 +116,11 @@ Here's what happens when you say **"Add user auth to the API"**:
   </Step>
   <Step>
     ### Agent writes code
-    A PreToolUse guard checks Bash, Write and Edit calls. A PostToolUse hook masks secrets in tool output.
+    Claude Code applies your permissions. If enabled, ork-guards checks Bash, Write and Edit calls.
   </Step>
   <Step>
-    ### Stop hooks
-    The handoff hook writes a short handoff file in the git dir for the next session.
+    ### Save a handoff
+    Run `/ork:memory handoff` to leave a note. Session end no longer writes one automatically.
   </Step>
 </Steps>
 

@@ -427,13 +427,17 @@ try {
     ['a wrong skill count', MANIFEST_JSON, bump('skills'), 'manifests/ork.json description states "'],
     ['a wrong agent count', MANIFEST_JSON, bump('agents'), 'manifests/ork.json description states "'],
     ['no counts', MANIFEST_JSON, (t) => t.replace(/\d+ skills and \d+ agents/, 'skills and agents'), 'states no "N skills and M agents" count'],
-    ['a wrong hook count', MARKET_JSON, bump('hooks'), 'marketplace.json description states "'],
-    ['no hook count', MARKET_JSON, (t) => t.replace(/\d+ hooks/, 'hooks'), 'states no hook count'],
+    ['a wrong hook count', MARKET_JSON, t => t.replace(/"description": "[^"]*"/, '"description": "999 hooks"'), 'marketplace.json description states "'],
+
   ]) {
     fresh();
     edit(file, change);
     expectGate(`${file}: ${label} fails`, 1, says);
   }
+
+  fresh();
+  edit(MARKET_JSON, t => t.replace(/"description": "[^"]*"/, '"description": "Tools for developers"'));
+  expectGate('a neutral marketplace description passes', 0, 'check-docs-facts: OK');
 
   // A surviving prose pattern: the CC floor on an unwired page.
   fresh();

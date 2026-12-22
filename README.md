@@ -20,6 +20,12 @@
 
 ## Start here
 
+Updating to 13.0.0 removes the guards that OrchestKit ran until now. Nothing in Claude Code will tell you. To keep them, run: `/plugin install ork-guards@orchestkit`
+
+In 12.x, a guard that could not start blocked the call. In ork-guards, Claude Code continues under its own permissions. You may see no warning if Node fails to start or a hook times out.
+
+The command works once the marketplace lists `ork-guards`. Until then, use regular permissions, especially if you normally run in bypass mode.
+
 OrchestKit is free and open source (MIT, no account): skills and agents for Claude Code, Cursor, Codex and five more coding agents, plus optional guards in Claude Code, for review, testing, security and memory. [Where it runs](https://orchestkit.dev/docs/compatibility).
 
 ```bash
@@ -212,15 +218,13 @@ Skills install as files on your disk, but **don't hand-edit the installed copy**
 
 ## Optional checks in ork-guards
 
-If you use Claude Code in bypass mode, 13.0.0 removes a safety net. Run `/plugin install ork-guards@orchestkit` to restore command checks.
-
 From 13.0.0, the separate plugin registers <!--ork:hooks-->8<!--/ork--> hooks. Choose the checks when enabling it or in `/config`. Each guard starts on. Both MCP options start off. A command embedded in a skill is refused if it needs approval.
 
-Claude Code can disable the entire plugin through a trusted project's `enabledPlugins` setting. Check which plugins are active before relying on these guards.
+A trusted project's `enabledPlugins` can disable the entire plugin. Project `env` settings such as `PATH` and `NODE_OPTIONS` can prevent Node from starting. Unattended `claude -p` runs load them without a trust prompt. Enable the plugin at user scope and use `--setting-sources user` to exclude project and local settings. Managed policy still applies.
 
 A disabled check still starts its process. The MCP result hook starts for every MCP call and exits early when redaction is off. A prompt starts one process for review scope. [See process counts by event](docs/migrating-to-13.md).
 
-A missing Node executable or crashed runner produces a hook failure warning. Claude Code continues under its own permissions. A guard that denies a call still stops it, including a command it cannot parse. These checks do not replace a sandbox.
+During a review, the gate checks Bash, Write, Edit and every MCP tool on a server whose name contains GitHub, regardless of case. It does not cover other servers, agent launches, child sessions or gh invoked through other tools. A guard that denies a call still stops it, including a command it cannot parse. These checks do not replace a sandbox.
 
 | Hook | When it runs | What it does |
 |---|---|---|
@@ -231,11 +235,11 @@ A missing Node executable or crashed runner produces a hook failure warning. Cla
 | Bun install guard | before Bash | stops bun install through linked dependency trees |
 | Headless deferral | before Bash, only in headless runs | holds force pushes, publishes and deploys for a person to approve |
 | Elicitation guard | on an MCP elicitation | declines forms that ask for a secret |
-| Review post gate | during review | checks Bash and matched GitHub MCP writes for unapproved posts |
+| Review post gate | during review | checks Bash, Write, Edit and all GitHub MCP tools in the parent session. Other servers, agents and other tools are outside its scope |
 | Secret masker | after Read, Bash, Grep, Glob | replaces known key formats with `[REDACTED:...]` before the model reads them |
 | MCP redactor | after an MCP tool call | replaces emails and phone numbers with `[REDACTED]` and truncates results between 2K and 50K characters; exempt a tool with `ORK_MCP_REDACT_EXEMPT_TOOLS` |
 
-**Where data goes: local files only.** The hook runner appends timing rows to
+**Where data goes: local files only.** The review gate stores an empty session marker beside the transcript until you type `/ork:review-pr --done`. The hook runner appends timing rows to
 `~/.claude/analytics/hook-timing.jsonl` and a per session event log under
 `.claude/memory/sessions/` in your project. The secret handler appends match
 counts (never the secret) to `.claude/state/secret-audit.jsonl`. The MCP redactor logs one row per rewritten result, and when a truncated result

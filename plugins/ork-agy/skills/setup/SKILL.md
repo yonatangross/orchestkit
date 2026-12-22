@@ -53,7 +53,7 @@ During setup, explain that ork enables no hooks. Check whether the user already 
 - **Skill shell commands**. Checks Bash commands embedded in skills and stops those that need approval.
 - **Secret requests**. Declines MCP forms that ask for credentials.
 - **Secrets in results**. Masks credentials in Read, Bash, Grep and Glob results.
-- **Review posting**. Stops unapproved Bash and GitHub MCP posts during a PR review.
+- **Review posting**. Restricts Bash, Write, Edit and all GitHub MCP calls in the parent review session.
 
 The checks start on after installation. MCP output redaction and keeping credential results are separate options that start off. Warn bypass users that a missing Node executable or broken runner leaves these checks unavailable.
 
@@ -166,7 +166,7 @@ Check installed vs recommended MCPs by reading `.mcp.json` and `~/.claude/settin
 
 ## Phase 6: Readiness Score
 
-Compute a composite score (0-10) from 6 dimensions. Load `Read("references/readiness-scoring.md")` for dimension weights, score presentation template, memory integration, and improvement plan template.
+Compute a score from applicable dimensions only. If optional guards are absent, show Hook Protection as does not apply and divide the remaining weighted sum by 0.80. Load `Read("references/readiness-scoring.md")` for dimension weights, score presentation template, memory integration, and improvement plan template.
 
 ## Phase 7: Improvement Plan
 

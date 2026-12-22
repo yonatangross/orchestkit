@@ -26,13 +26,14 @@ Budget: at most one AskUserQuestion per step and 11 steps; stop and report at th
 
 Use AskUserQuestion:
 
-| Preset | Skills | Agents | Hooks | Description |
-|--------|--------|--------|-------|-------------|
-| **Complete** | all | all | all | Everything |
-| **Standard** | all | 0 | all | Skills, no agents |
-| **Lite** | 8 | 0 | all | Essential only (commit, implement, verify, fix-issue, create-pr, review-pr, memory, help) |
-| **Hooks-only** | 0 | 0 | all | Safety, productivity and team coordination hooks |
-| **Monorepo** | all | all | all | Complete + monorepo detection |
+| Preset | Skills | Agents |
+|--------|--------|--------|
+| **Complete** | all | all |
+| **Standard** | all | none |
+| **Lite** | commit, implement, verify, fix-issue, create-pr, review-pr, memory, help | none |
+| **Monorepo** | all with monorepo detection | all |
+
+Presets never enable hooks. For a hooks-only request, show Step 4.
 
 Run `claude plugin details ork` for the installed skill and agent counts. Full preset definitions: `Read("${CLAUDE_SKILL_DIR}/references/presets.md")`.
 
@@ -44,14 +45,9 @@ Choose categories that match the project. For example, select backend for API de
 
 Use `claude agents` to check the installed roster. For example, choose `backend-system-architect` for an API change, `test-generator` for coverage, or `ci-cd-engineer` for a pipeline change.
 
-## Step 4: Configure Hooks
+## Step 4: Offer optional guards
 
-**Safety (Always On):**
-- operator `permissions.deny` rules (written by `/ork:setup`, enforced by Claude Code)
-- network guard (denies running fetched content and `nc -e`; does not guard uploads)
-- secret handler (PostToolUse; redacts known secret formats by default, `ORK_SECRET_HOOK=AUDIT` to only log, `OFF` to disable)
-
-**Other hooks:** there are no per-category toggles; the earlier auto-approve, logging, quality gate, lock and notification hooks were removed. Besides the above: the PreToolUse secret and destructive guards, the elicitation guard, MCP output redaction and the session handoff (`ORK_HANDOFF=0` turns it off).
+Explain that `ork` includes no hooks. Show the checks in the setup guide and offer `/plugin install ork-guards@orchestkit`. Install only after a clear yes. Individual checks are in `/config`. The MCP redaction and credential retention options start off. Use `/ork:memory handoff` for session notes.
 
 > **Plugin permission settings:** OrchestKit ships no plugin `settings.json`. Claude Code does not apply a `permissions` block from a plugin (measured on 2.1.345: neither a plugin `allow` nor a plugin `deny` rule had any effect). Set permission rules in your user, project or managed settings; `/ork:setup` can write the operator deny rules there.
 
@@ -71,7 +67,7 @@ Use `claude agents` to check the installed roster. For example, choose `backend-
 
 > **CC 2.1.166 — `fallbackModel` setting (up to 3 models):** the `fallbackModel` setting now accepts up to three models, tried in order when the primary is overloaded or unavailable, and `--fallback-model` now also applies to **interactive** sessions (not just headless). Set it for long `ork:implement` / `ork:brainstorm` runs so an overloaded primary degrades to the next model instead of stalling the run. Extends the 2.1.152 fallback note in `references/cc-version-settings.md`.
 
-> **CC 2.1.181 — `/config key=value` for one-off settings:** set any single setting straight from the prompt — `/config thinking=false`, `/config model=opus` — without opening the `/config` menu or hand-editing a settings file. Works in interactive, `-p`, and Remote Control. This is the fast path for a **one-off, ad-hoc** setting change. It does **not** replace durable automation: a "whenever X, do Y" behavior still requires a **hook in `settings.json`** (the harness executes hooks; `/config` only writes a setting value). Use `/config key=value` to flip a setting now; use this skill's hook flow when the change must fire automatically every session. See `references/cc-version-settings.md` § CC 2.1.181.
+> **CC 2.1.181 — `/config key=value` for one-off settings:** set any single setting straight from the prompt — `/config thinking=false`, `/config model=opus` — without opening the `/config` menu or hand-editing a settings file. Works in interactive, `-p`, and Remote Control. This is the fast path for a **one-off, ad-hoc** setting change. It does **not** replace durable automation: a "whenever X, do Y" behavior still requires a **hook in `settings.json`** (the harness executes hooks; `/config` only writes a setting value). Use `/config key=value` to flip a setting now; review the host hook documentation before adding automation. See `references/cc-version-settings.md` § CC 2.1.181.
 
 ## Step 5: Configure MCPs (Optional)
 
@@ -137,7 +133,6 @@ Save to: `~/.claude/plugins/orchestkit/config.json`
   "preset": "complete",
   "skills": { "ai_ml": true, "backend": true, ... },
   "agents": { "product": true, "technical": true },
-  "hooks": { "safety": true, "productivity": true, ... },
   "mcps": { "context7": false, ... }
 }
 ```

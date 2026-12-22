@@ -103,16 +103,11 @@ private repo parsing. Tavily needs a free API key from [app.tavily.com](https://
 "context7": { "type": "http", "url": "https://mcp.context7.com/mcp" }
 ```
 
-## Hook Behavior
+## Permissions and optional hooks
 
-Hooks fire automatically. If a hook blocks an action unexpectedly:
+Claude Code enforces your own `permissions.deny` settings independently of plugins. Use `/permissions` to review rules and `/ork:doctor` to check your setup.
 
-1. Check which hook blocked: the error message includes the hook name
-2. Hooks you can customize:
-   - **operator deny rules**: the `permissions.deny` list that `/ork:setup` writes to your settings, covering destructive commands and protected files such as `.env` and private keys (edit it there; `/ork:doctor` audits it)
-   - **permission auto-approve**: Safe command patterns
-
-Most users never need to customize hooks. They're designed to be transparent.
+From 13.0.0, `ork` has no hooks. Install `ork-guards@orchestkit` separately and select checks in `/config`. MCP output redaction and retention of results containing credentials both start off. Use `/ork:memory handoff` to save a session note manually.
 
 ## Keybindings
 

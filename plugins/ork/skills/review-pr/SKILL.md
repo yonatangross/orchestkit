@@ -178,7 +178,7 @@ Identify: total files changed, lines added/removed, affected domains (frontend, 
 | Read file content | `Read(file_path="...")` | `bash cat` |
 | Check CI status | `Bash: gh-read.mjs pr checks` | Polling APIs |
 
-**Optional posting gate.** With `ork-guards` enabled, starting this review activates the Bash allowlist and blocks matched GitHub MCP review writes. It does not enforce restrictions on other tools. Follow the review limits even without the plugin. Use only the review workflows and the read-only reviewer. Keep writes to review artifacts and never use another tool to post.
+**Optional posting gate.** With `ork-guards` enabled, starting this review activates the posting gate. During a review, the gate checks Bash, Write, Edit and every MCP tool on a server whose name contains GitHub, regardless of case. It does not cover other servers, agent launches, child sessions or gh invoked through other tools. Follow the review limits even without the plugin. Use only the review workflows and the read-only reviewer. Keep writes to review artifacts and never use another tool to post.
 
 <use_parallel_tool_calls>
 When gathering PR context, run independent operations in parallel:
@@ -368,7 +368,7 @@ git-read.mjs runs git with global and system git config off and every program ke
 
 ### Session Resume with PR Context
 
-To reopen a linked conversation, use the clean launcher with the PR number. The reopened session starts without the gate, so type `/ork:review-pr` again before anything else. Start a new review workflow each time. Do not resume a previous workflow.
+To reopen a linked conversation, use the clean launcher with the PR number. Resuming the same session keeps its gate. A new or forked session has no marker, so type `/ork:review-pr` again there before anything else. Start a new review workflow each time. Do not resume a previous workflow.
 
 ```bash
 bash /path/to/ork/skills/review-pr/scripts/review-clean.sh --from-pr 123

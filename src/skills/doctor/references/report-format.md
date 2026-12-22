@@ -11,7 +11,7 @@
 +===================================================================+
 | Skills           | 67/67 valid                                    |
 | Agents           | 37/37 valid                                    |
-| Hooks            | 87/87 entries (10 bundles)                     |
+| Hooks            | ork: no hooks, by design. ork-guards: absent   |
 | Memory           | Memory files indexed, index within budget      |
 | MCP              | context7 ✓  tavily ○                           |
 | Permissions      | 12/12 reachable                                |

@@ -1474,7 +1474,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "review-pr",
     "description": "Call this first when the user asks for a review of a PR, branch or diff before merging ('review this branch'). It gives approve or request changes with findings. Not for design scores (use assess).",
     "version": "1.9.0",
-    "sha256": "5cd7eca47b9737431a7eb042c8b41be2f4222d2ffb2eda22d2e07a7e35243420",
+    "sha256": "c1fffd02cf4bcf08baf732af1e35e7e522935eebf78aa797dc57f0c9f727655c",
     "author": "OrchestKit",
     "tags": [
       "code-review",
@@ -1611,7 +1611,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "setup",
     "description": "Onboarding wizard: recommends skills and MCP servers. Use when setting up OrchestKit in a project or rescanning after big changes.",
     "version": "2.1.0",
-    "sha256": "02082b7a9e901a05fdbd46a2631e23004a1d7655ebf205c641d379afa0a072c0",
+    "sha256": "a2f9114c589eab1c261ea8d5368fa97b1a199e6e9c37feaaf00fdf1d99d3a9d2",
     "author": "OrchestKit",
     "tags": [
       "onboarding",

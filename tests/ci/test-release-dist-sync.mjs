@@ -296,6 +296,14 @@ await check('README describes the default install and manual handoff', async () 
   assert.deepEqual(skillHandlerIds(join(root, 'plugins/ork/skills')), []);
 });
 
+await check('README discloses local guard data separately from the base package', () => {
+  const readme = readFileSync(join(root, 'README.md'), 'utf8');
+  const section = readme.split('## Optional checks in ork-guards')[1].split('\n## ')[0];
+  for (const item of ['hook-timing.jsonl', 'secret-audit.jsonl', 'session marker', 'enabled retention', 'no telemetry']) {
+    assert.ok(section.includes(item), item);
+  }
+});
+
 await check('re-run for the same tag and tree is a no-op success', async () => {
   const src = makeSource();
   const gh = await fakeGitHub();

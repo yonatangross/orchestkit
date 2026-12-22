@@ -15,12 +15,12 @@ From 13.0.0, the base install has no hooks. Run `/plugin install ork-guards@orch
 | Bash | 0 | 2 | 2 |
 | Read, Grep or Glob | 0 | 1 | 1 |
 | Write or Edit | 0 | 1 | 1 |
-| MCP, except matched GitHub writes | 0 | 1 | 1 |
-| Matched GitHub review write | 0 | 2 | 2 |
+| MCP on another server | 0 | 1 | 1 |
+| Any GitHub MCP call | 0 | 2 | 2 |
 | Prompt submission | 0 | 1 | 1 |
-| Skill invocation | 0 | 1 | 1 |
+| `Skill` tool call (processes per invocation) | 0 | 1 | 1 |
 
-Bash and matched GitHub writes start one process before the call and one after it. A refused call skips the result hook. A switched off check still starts its process. When all checks for that entry are off, the process exits before loading a bundle. This includes the MCP result hook, which starts on every MCP call even with redaction off. Prompt and Skill hooks track when a review starts. No hook matches every tool.
+Bash and GitHub MCP calls start one process before the call and one after it. A refused call skips the result hook. A switched off check still starts its process. When all checks for that entry are off, the process exits before loading a bundle. This includes the MCP result hook, which starts on every MCP call even with redaction off. Prompt and Skill hooks track when a review starts. No hook matches every tool.
 
 ## Lifecycle
 
@@ -32,7 +32,7 @@ Bash and matched GitHub writes start one process before the call and one after i
 | Clean-install guard | before Bash | denies `npm ci` where `node_modules` is a symlink to a shared tree (it would empty it) |
 | Headless deferral | before Bash, only in headless runs | holds force pushes, publishes and deploys for a person to approve |
 | Elicitation guard | on an MCP elicitation | declines forms that ask for a secret |
-| Review post gate | during a review | checks Bash and GitHub MCP review writes after a typed command or Skill call starts a review |
+| Review post gate | during a review | checks Bash, Write, Edit and all GitHub MCP tools in the parent session |
 | Secret masker | after Read, Bash, Grep and Glob | masks credentials |
 | Bun install | before Bash | prevents writes through linked dependency trees |
 | Skill shell | while loading a skill | stops Bash commands that require approval |
@@ -40,11 +40,11 @@ Bash and matched GitHub writes start one process before the call and one after i
 
 ## Choosing checks
 
-A guard turns off only when Claude Code passes `false` and your user settings save that choice for `ork-guards@orchestkit`. Each MCP option requires `true` in both places. A project environment variable alone cannot grant permission to store a credential. If the runner cannot verify a requested change, it warns once per call and uses the default. This includes local plugin directories outside the marketplace cache.
+A guard turns off only when Claude Code passes `false` and your user settings save that choice for `ork-guards@orchestkit`. Each MCP option requires `true` in both places. A project environment variable alone cannot grant permission to store a credential. If the runner cannot verify a requested change, it writes one line to stderr and uses the default. This includes local plugin directories outside the marketplace cache.
 
-Claude Code can disable the entire plugin through a trusted project's `enabledPlugins` setting. Check which plugins are active before relying on these guards.
+A trusted project's `enabledPlugins` can disable the entire plugin. Project `env` settings such as `PATH` and `NODE_OPTIONS` can prevent Node from starting. Unattended `claude -p` runs load them without a trust prompt. Enable the plugin at user scope and use `--setting-sources user` to exclude project and local settings. Managed policy still applies.
 
-Each guard starts on after installation. Turn checks off individually in `/config`. The MCP redactor and retention option start off. Old override files do nothing. Use regular permissions when possible. If Node is missing or a runner crashes, Claude Code reports the failure and continues. A denial still stops the call.
+Each guard starts on after installation. Turn checks off individually in `/config`. The MCP redactor and retention option start off. Old override files do nothing. Use regular permissions when possible. Startup failures and timeouts can leave a call unchecked without a warning. A denial still stops the call.
 
 ## Your own deny rules
 

@@ -1,31 +1,35 @@
-If you use Claude Code in bypass mode, 13.0.0 removes a safety net. Run `/plugin install ork-guards@orchestkit` to restore command checks.
+Updating to 13.0.0 removes the guards that OrchestKit ran until now. Nothing in Claude Code will tell you. To keep them, run: `/plugin install ork-guards@orchestkit`
+
+In 12.x, a guard that could not start blocked the call. In ork-guards, Claude Code continues under its own permissions. You may see no warning if Node fails to start or a hook times out.
 
 # Moving to OrchestKit 13
 
-In 12.x, a guard that could not start blocked the call. In ork-guards, Claude Code warns you and the call continues under its own permission rules.
+The command works once the marketplace lists `ork-guards`. Until then, use regular permissions, especially if you normally run in bypass mode.
+
+Stable users move to 13 when the marketplace update pins `ork` and lists `ork-guards` together. The release tag alone does neither. Announce the upgrade after the marketplace update merges. The directory mirror may update earlier. The `ork-alpha` channel follows main, so it can lose its hooks before the optional plugin is available. Check both installed versions with `/ork:doctor` before relying on the guards.
 
 From 13.0.0, the usual `ork` install keeps the skills and agents. It starts zero hook processes. Claude Code still applies its own permission mode. In bypass mode you can get neither a prompt nor a guard, so switch back to regular permissions before upgrading if you rely on those checks.
 
 Install the optional plugin separately. Claude Code asks for your choices on enable. Review them later in `/config`. Each guard starts on. MCP redaction and retention of credential results start off, including when you previously enabled them in ork. Check your choices after upgrading. Legacy override files have no effect.
 
-A guard turns off only when Claude Code passes `false` and your user settings save that choice for `ork-guards@orchestkit`. Each MCP option requires `true` in both places. A project environment variable alone cannot grant permission to store a credential. If the runner cannot verify a requested change, it warns once per call and uses the default. This includes local plugin directories outside the marketplace cache.
+A guard turns off only when Claude Code passes `false` and your user settings save that choice for `ork-guards@orchestkit`. Each MCP option requires `true` in both places. A project environment variable alone cannot grant permission to store a credential. If the runner cannot verify a requested change, it writes one line to stderr and uses the default. This includes local plugin directories outside the marketplace cache.
 
-Claude Code can disable the entire plugin through a trusted project's `enabledPlugins` setting. Check which plugins are active before relying on these guards.
+A trusted project's `enabledPlugins` can disable the entire plugin. Project `env` settings such as `PATH` and `NODE_OPTIONS` can prevent Node from starting. Unattended `claude -p` runs load them without a trust prompt. Enable the plugin at user scope and use `--setting-sources user` to exclude project and local settings. Managed policy still applies.
 
 | Completed event | ork alone | With ork-guards defaults | All options on |
 | --- | ---: | ---: | ---: |
 | Bash | 0 | 2 | 2 |
 | Read, Grep or Glob | 0 | 1 | 1 |
 | Write or Edit | 0 | 1 | 1 |
-| MCP, except matched GitHub writes | 0 | 1 | 1 |
-| Matched GitHub review write | 0 | 2 | 2 |
+| MCP on another server | 0 | 1 | 1 |
+| Any GitHub MCP call | 0 | 2 | 2 |
 | Prompt submission | 0 | 1 | 1 |
-| Skill invocation | 0 | 1 | 1 |
+| `Skill` tool call (processes per invocation) | 0 | 1 | 1 |
 
-Bash and matched GitHub writes start one process before the call and one after it. A refused call skips the result hook. A switched off check still starts its process. When all checks for that entry are off, the process exits before loading a bundle. This includes the MCP result hook, which starts on every MCP call even with redaction off. Prompt and Skill hooks track when a review starts. No hook matches every tool.
+Bash and GitHub MCP calls start one process before the call and one after it. A refused call skips the result hook. A switched off check still starts its process. When all checks for that entry are off, the process exits before loading a bundle. This includes the MCP result hook, which starts on every MCP call even with redaction off. Prompt and Skill hooks track when a review starts. No hook matches every tool.
 
-The posting gate covers Bash and matched GitHub MCP writes during a review. Use the same release of both plugins. A missing or changed review script cannot be used to post. This narrower gate does not inspect other tools or protect every file write. Use a read-only token for review.
+During a review, the gate checks Bash, Write, Edit and every MCP tool on a server whose name contains GitHub, regardless of case. It does not cover other servers, agent launches, child sessions or gh invoked through other tools. Use the same release of both plugins and a read-only token. Plain resume keeps the session marker. A fork starts a new session, so start the review again there. Type `/ork:review-pr --done` to remove the marker.
 
-If Node is missing or the runner crashes, Claude Code reports the hook failure and continues with its own permission rules. A guard that returns a denial still stops the call. If you see a warning, restore Node or reinstall the plugin before relying on checks.
+A denial still stops a call. Check Node and the plugin install after a failure. In unattended runs, add `--include-hook-events` to verbose streaming JSON output to see hook outcomes.
 
-Automatic session notes are gone. Save a note with `/ork:memory handoff finish the tests`, then use `/ork:memory resume` to recheck it. Existing notes remain readable. Codex no longer ships the four passive hooks or their collector.
+Automatic session notes are gone. Save a note with `/ork:memory handoff finish the tests`, then use `/ork:memory resume` to recheck it. Existing notes remain readable. Codex no longer ships passive hooks or their collector.

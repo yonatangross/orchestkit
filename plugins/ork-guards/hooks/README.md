@@ -7,10 +7,10 @@ for installation, switches, failure behavior and processes per call.
 
 | Event | Match | Checks |
 | --- | --- | --- |
-| PreToolUse | Bash, Write, Edit | Secrets and destructive changes. Bash also checks downloaded code, npm and Bun symlinks, unattended releases and active review posts. |
+| PreToolUse | Bash, Write, Edit | Secrets and destructive changes. Bash also checks downloaded code, npm and Bun symlinks and unattended releases. The review gate checks all three tools. |
 | PreToolUse | Skill | Mark an ork review in this session. |
 | UserPromptSubmit | Typed review command | Start or release the session marker. |
-| PreToolUse | GitHub MCP review writes | Apply the posting gate during a review. |
+| PreToolUse | All GitHub MCP calls | Apply the posting gate during a review. |
 | PreSkillShellCommand | All | Apply enabled checks to Bash. |
 | Elicitation | All | Decline secret requests. |
 | PostToolUse | Read, Bash, Grep, Glob | Mask credentials. |
@@ -18,7 +18,7 @@ for installation, switches, failure behavior and processes per call.
 
 ### Guard timing and timeout check
 
-The guard chain shares two seconds of CPU time, including the final parse. Each tree walk has at most 300 ms of CPU time. Both budgets measure the change in user and system CPU time since entry. On Node versions with `process.threadCpuUsage` this covers only the current thread. Older versions count all threads in the dedicated hook process. Time waiting to be scheduled does not spend either budget. The runner reserves two seconds of the ten second hook timeout for completion. Its wall clock watchdog interrupts a stuck check even during a blocking wait. Exhausting the shared CPU budget or the wall clock limit denies the call. A walk that runs out of CPU time asks for review and names the limit. A headless deferral or a denial from another check still wins. During skill loading the runner denies the request and keeps the time limit message. A synchronous operating system call can delay interruption until it returns, so the host may report a hook failure before a decision arrives.
+The guard chain shares two seconds of CPU time, including the final parse. Each tree walk has at most 300 ms of CPU time. Both budgets measure the change in user and system CPU time since entry. On Node versions with `process.threadCpuUsage` this covers only the current thread. Older versions count all threads in the dedicated hook process. Time waiting to be scheduled does not spend either budget. The command watchdog subtracts runner setup, imports and input time from eight seconds. It starts inside the command handler. It cannot interrupt a stalled Node startup or module import, and the other handlers have no equivalent wall clock limit. Its wall clock watchdog interrupts a stuck check even during a blocking wait. Exhausting the shared CPU budget or the wall clock limit denies the call. A walk that runs out of CPU time asks for review and names the limit. A headless deferral or a denial from another check still wins. During skill loading the runner denies the request and keeps the time limit message. A synchronous operating system call can delay interruption until it returns, so the host may report a hook failure before a decision arrives.
 
 To measure the host timeout separately, use a disposable trusted project with no other hooks and record `claude --version`. In `.claude/settings.json` register one `PreToolUse` entry matching `Bash`. Use a command hook with `command` set to `node`, `args` set to `["-e","setTimeout(() => process.exit(0), 12000)"]`, `timeout` set to 10 and `onFailure` set to `block`. Start a fresh session and request exactly one Bash call, `echo ORK_TIMEOUT_CONTROL`. Capture the hook trace, elapsed time, tool result and whether a Bash output line appeared. Repeat in fresh sessions with a 10 ms delay as a success control and with the 12000 ms delay but no `onFailure` field to measure the host default. Compare tool results, since the model can repeat the marker without running Bash. These are probe instructions, not measured outcomes.
 
@@ -40,17 +40,15 @@ In separate fresh sessions invoke `/skill-probe` with the fixture printing `{}`,
 
 ## Threat model
 
-A guard turns off only when Claude Code passes `false` and your user settings save that choice for `ork-guards@orchestkit`. Each MCP option requires `true` in both places. A project environment variable alone cannot grant permission to store a credential. If the runner cannot verify a requested change, it warns once per call and uses the default. This includes local plugin directories outside the marketplace cache.
+A guard turns off only when Claude Code passes `false` and your user settings save that choice for `ork-guards@orchestkit`. Each MCP option requires `true` in both places. A project environment variable alone cannot grant permission to store a credential. If the runner cannot verify a requested change, it writes one line to stderr and uses the default. This includes local plugin directories outside the marketplace cache.
 
-Claude Code can disable the entire plugin through a trusted project's `enabledPlugins` setting. Check which plugins are active before relying on these guards.
+A trusted project's `enabledPlugins` can disable the entire plugin. Project `env` settings such as `PATH` and `NODE_OPTIONS` can prevent Node from starting. Unattended `claude -p` runs load them without a trust prompt. Enable the plugin at user scope and use `--setting-sources user` to exclude project and local settings. Managed policy still applies.
 
 The security hooks defend against tool input, model output and fetched content. They do not defend against a repository that controls its own Claude settings. A project `.claude/settings.json` can set `env` (including `NODE_OPTIONS` and `PATH`, which the hook process inherits, so code can run before the runner starts) and can define its own project hooks. A plugin cannot close that. A project `.mcp.json` can also start MCP servers in a default `-p` run.
 
 Claude Code's own help says of `-p`: "The workspace trust dialog is skipped when Claude is run in non-interactive mode (via -p, or when stdout is not a TTY, e.g. piped or redirected output). Only use this in directories you trust." So run unattended jobs (`-p`, the SDK, CI) on a repository you do not trust with `--setting-sources user`, which loads user settings only, so the project and local settings, with their env and hooks, are not loaded. Settings passed inline (`--settings`) and managed policy settings are separate sources and still apply. SDK callers set the same thing with `settingSources` (TypeScript) or `setting_sources` (Python) in the Agent SDK options; leave `project` and `local` out. Two limits: if this plugin is enabled only in project settings, `--setting-sources user` drops its guards too, so enable it at user scope; and do not use `--bare` for this, since it skips hooks defined in settings and by installed plugins (this plugin's guards included, per `claude --help`; how it treats hooks from an organisation-managed plugin was not measured here).
 
-What the runner does close: it takes no bundle directory from env (a repo cannot choose which bundle runs, but it can still preload code through `NODE_OPTIONS`), a security hook takes its plugin root from where the runner was loaded, `ORCHESTKIT_DEFER_TOOLS` only adds deferral patterns, and a guard that times out or cannot run blocks (`onFailure: block`, Claude Code 2.1.295 and later).
-
-A preload cannot be stopped from inside the runner: `--require`, `--import` or a loader in `NODE_OPTIONS` has run before the runner's first line. The security hooks therefore refuse to answer when `NODE_OPTIONS` still names one (`-r`, `--require`, `--import`, `--loader`, `--experimental-loader`). That catches a preload left in the environment, not a hostile one: a preload can clear `NODE_OPTIONS` before the check reads it, so this is not a defence against an untrusted repository. The defence is `--setting-sources user`. `NODE_OPTIONS` is split the way Node splits it (spaces separate arguments, double quotes group and are dropped, a backslash inside quotes escapes), so `"--import"=x` and `--re"qui"re x` are caught. A guard that throws also blocks: an exception that reaches the runner's outer handler answers a block for a security hook (other hooks keep a success envelope). The cost is that a developer who keeps such a preload in `NODE_OPTIONS` globally sees the guarded tools (Bash, Write, Edit, elicitation) blocked until they unset it for Claude Code runs.
+The runner locates its modules relative to its own file. A missing module, a crashed runner or a host timeout can leave a call unchecked. Claude Code applies its own permissions and may show no warning. A guard that returns a denial still stops the call.
 
 ## Known limits
 
@@ -115,7 +113,7 @@ Terms: PII redaction replaces emails and phone numbers. The split mask joins two
 
 The hooks run on the user's own `node`. The floor is Node 16 (`MIN_NODE_MAJOR` in `bin/run-hook.mjs`, `engines.node` in `package.json`, and the CI step that runs `tests/hooks/node-floor-smoke.mjs` on it; `src/__tests__/bin/run-hook-node-floor.test.ts` fails when they disagree). Measured 2026-12-09 (#5682): every registered hook decides correctly on Node 16.0.0, 16.20.2, 18.0.0, 20 and 22, and all 229 egress deny commands deny on 16, 18 and 22. Node 16 is the lowest version tried (Node 14 has no build for the measuring machine), and the hook suite itself runs on 22 because vitest needs a newer Node. The old claim of Node 22.5 came from `node:sqlite`, which the current bundles do not import.
 
-On a Node below the floor the runner prints one message and a security hook blocks the call (exit 2, the same fail-closed rule as a missing bundle); a hook that is not a guard is skipped. Check a machine with `node tests/hooks/node-floor-smoke.mjs`.
+Below the Node floor, checks are unavailable. Run `node tests/hooks/node-floor-smoke.mjs` to test the installed runtime.
 
 ## Layout
 
@@ -139,13 +137,15 @@ src/lib             shared code, plus a few data modules repo scripts read
 
 `continueOnBlock` is valid on `type: "prompt"` hooks only. CC drops it on command hooks, and Claude Desktop refuses the whole plugin for it (#4684).
 
-Refuse with `outputDeny` or `outputAsk`, never `continue:false`. `bin/run-hook.mjs` keeps `SECURITY_HOOKS`: a user override cannot disable those. A security hook whose bundle is missing, cannot load, or lacks its handler exits 2 and blocks the call, and so does one whose runner cannot load `bin/bundle-map.mjs`, `bin/output-guard.mjs` or `bin/normalize-input.mjs`. Any other hook exits 1 with the error on stderr. Without `bin/analytics-rotate.mjs` every hook still runs, with a warning, and only log rotation is lost (if loading it never finishes, a security hook blocks like any other that gives no answer). Load a runner module with `loadRunnerModule()`, never with a static import. A security hook that ends without having printed an answer exits 2, whatever ended it: an uncaught error, a top-level await or handler that never settles, a `process.exit(0)` in a module. Once the answer is printed it exits 0, also when something fails afterwards. An answer written to a pipe whose reader is gone counts as printed. Keep a guard's own work under 50 ms.
+Use `outputDeny` or `outputAsk` for a guard decision. A runtime failure is separate from a decision. Load modules with `loadRunnerModule()`. Only log rotation depends on `analytics-rotate.mjs`.
 
-The committed bundles (`dist/`, `plugins/ork/hooks/dist/`) must carry every handler `hooks.json` registers, because the `ork-alpha` channel installs `plugins/ork` straight from main. `node scripts/check-committed-bundles.mjs` fails CI when they do not. A change to `hooks.json` or a handler is rebuilt (`npm run build`) and committed with its bundles.
+Build and test `plugins/ork-guards/hooks` on feature branches. The release job commits both copies of the bundles. Run `node src/hooks/scripts/check-committed-bundles.mjs plugins/ork-guards/hooks` after building.
 
 ## Registry changelog
 
-13.0 moves checks into ork-guards. Session notes are manual. The review gate shares the Bash process and matches GitHub review writes. (archived from hooks.json description, 2026-07-18)
+13.0 moves checks into ork-guards. Session notes are manual. During a review, the gate checks Bash, Write, Edit and every MCP tool on a server whose name contains GitHub, regardless of case. It does not cover other servers, agent launches, child sessions or gh invoked through other tools.
+
+### Historical behavior before 13.0
 
 (count 9 to 10, 2026-12-21, #5892) Added `pretool/guards PreSkillShellCommand` on PreSkillShellCommand. The runner uses the registered event on failure, including unreadable and oversized input. The new hook shares the command checks and their deadline.
 
