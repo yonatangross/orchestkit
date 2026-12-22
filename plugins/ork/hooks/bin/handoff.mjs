@@ -30,7 +30,7 @@
 
 import { spawnSync } from 'node:child_process';
 import {
-  closeSync, mkdirSync, openSync, readFileSync, readdirSync, renameSync, statSync, unlinkSync, writeFileSync,
+  closeSync, mkdirSync, openSync, readFileSync, readdirSync, realpathSync, renameSync, statSync, unlinkSync, writeFileSync,
 } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
@@ -238,14 +238,16 @@ export const GUARDS_NOTICE = 'OrchestKit 13.0.0 is coming and removes the built-
  */
 export function guardsNotice(env = process.env) {
   if (env.CLAUDE_CODE_SESSION_ATTENDED === '0' || String(env.CLAUDE_CODE_ENTRYPOINT || '').startsWith('sdk-')) return {};
+  const show = { systemMessage: GUARDS_NOTICE };
+  let dir;
   try {
-    const dir = env.CLAUDE_PLUGIN_DATA || join(env.CLAUDE_CONFIG_DIR || join(homedir(), '.claude'), 'plugins', 'data', 'ork-orchestkit');
+    dir = env.CLAUDE_PLUGIN_DATA || join(env.CLAUDE_CONFIG_DIR || join(homedir(), '.claude'), 'plugins', 'data', 'ork-orchestkit');
     mkdirSync(dir, { recursive: true });
-    writeFileSync(join(dir, 'guards-notice-13'), '', { flag: 'wx' });
-  } catch (e) {
+  } catch { return show; } // EEXIST here means a file in place of the folder, not a shown notice
+  try { writeFileSync(join(dir, 'guards-notice-13'), '', { flag: 'wx' }); } catch (e) {
     if (e.code === 'EEXIST') return {};
   }
-  return { systemMessage: GUARDS_NOTICE };
+  return show;
 }
 
 function main() {
@@ -267,4 +269,12 @@ function main() {
   } catch { /* a handoff must never break a session */ }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main();
+/** Node resolves links in import.meta.url but not in argv[1], which is a linked path when ~/.claude is a link. */
+function isMain(path) {
+  if (!path) return false;
+  const same = (p) => import.meta.url === pathToFileURL(p).href;
+  if (same(path)) return true;
+  try { return same(realpathSync(path)); } catch { return false; }
+}
+
+if (isMain(process.argv[1])) main();

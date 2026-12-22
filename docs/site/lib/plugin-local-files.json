@@ -54,7 +54,7 @@
       "path": "<plugin data folder>/guards-notice-13",
       "contents": "Nothing: an empty file that remembers that you have seen the notice about 13.0.0.",
       "when": "Once, when the notice is shown at a session start.",
-      "lifetime": "Kept until you uninstall the plugin or delete it. Without it the notice shows once more.",
+      "lifetime": "Kept until you delete it or the plugin data is removed, which can happen when you uninstall the plugin. Without it the notice shows once more.",
       "writers": ["hooks/bin/handoff.mjs#guardsNotice"]
     },
     {
