@@ -23,6 +23,7 @@
 +===================================================================+
 | Status: HEALTHY (11/11 checks passed)                             |
 +===================================================================+
+⚠️ No command guards. OrchestKit 13.0.0 removed them from ork. To add them, run: /plugin install ork-guards@orchestkit
 ```
 
 > **Note:** `{version}` is read from `package.json` at runtime. `{cc_version}` is detected from Claude Code. Counts reflect installed plugin — dynamic, not hardcoded.

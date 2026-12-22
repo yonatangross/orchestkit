@@ -135,7 +135,7 @@ doctor --json    # Machine-readable for CI
 | **0. Installed Plugins** | Run `scripts/check-peer-skill.py --retired` and show each warning verbatim. Never uninstall. Count installed skills and agents | load `rules/diagnostic-checks.md` |
 | **1. Skills** | Frontmatter, context field, token budget, links, **activation-channel reachability** (no orphaned user-invocable skills) | load `references/skills-validation.md` |
 | **2. Agents** | Frontmatter, model, skill refs, tool refs | load `references/agents-validation.md` |
-| **3. Hooks** | Report “ork has no hooks, by design”. For enabled ork-guards, run the timed Node startup check and inspect its settings. | load `references/hook-validation.md` |
+| **3. Hooks** | Report “ork has no hooks, by design”. In Claude Code, warn when ork-guards is absent or disabled, with the line from the reference. For enabled ork-guards, run the timed Node startup check and inspect its settings. | load `references/hook-validation.md` |
 
 > **Activation-channel orphans (repo / pre-release):** a user-invocable skill should be reachable by more than a human typing it — via a chain (another skill references `/ork:<skill>`), a subagent grant (`skills:` in `src/agents/*.md`), or a background trigger. A skill with none is an "island" that silently rots. In a repo checkout, run `npm run test:manifests:channels` (gated in CI via `test:manifests`). Fix an island by wiring any one channel, or add it to `STANDALONE_ALLOWLIST` with a justification.
 
