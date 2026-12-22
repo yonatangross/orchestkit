@@ -25,7 +25,7 @@ const LOCK_POLL_MS = 50;
  * Atomic write: write to temp file, then rename (atomic on POSIX).
  * If crash happens mid-write, only the .tmp file is corrupted, never the original.
  */
-export function atomicWriteSync(filePath: string, data: string, encoding: BufferEncoding = 'utf8'): void {
+export function atomicWriteSync(filePath: string, data: string, encoding: BufferEncoding = 'utf8', mode?: number): void {
   const tmpPath = `${filePath}.tmp.${process.pid}`;
   const dir = dirname(filePath);
 
@@ -33,7 +33,7 @@ export function atomicWriteSync(filePath: string, data: string, encoding: Buffer
   mkdirSync(dir, { recursive: true });
 
   try {
-    writeFileSync(tmpPath, data, encoding);
+    writeFileSync(tmpPath, data, { encoding, mode });
     renameSync(tmpPath, filePath);  // Atomic on POSIX
   } catch (err) {
     // Clean up temp file on failure

@@ -176,7 +176,7 @@ describe.each([
 
 describe('output masking', () => {
   it('warns without blocking when its bundle is missing', () => {
-    expectGuardNotice(run('posttool/secret-handler'));
+    expectGuardNotice(run('posttool/secret-handler'), 'output');
   });
 });
 

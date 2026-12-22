@@ -1,6 +1,6 @@
 import { expectGuardNotice } from './expect-guard-notice.js';
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -99,7 +99,7 @@ describe.each(REQUIRED)('%s cannot load because %s is damaged', (named, file) =>
     it('a hook that is not a security hook ends like one with a broken bundle', () => {
       damageFile(file, text);
       const r = run('posttool/secret-handler');
-      expectGuardNotice(r);
+      expectGuardNotice(r, 'output');
       expect(r.stderr).toContain(named);
       expect(timingRows()).toEqual([expect.objectContaining({ hook: 'posttool/secret-handler', ok: false, verdict: 'bundle-error' })]);
     });
@@ -201,7 +201,7 @@ describe('a bundle that throws a value that cannot be printed', () => {
   it.each([['pretool/guards', 'pretool'], ['skill/review-post-gate', 'skill'], ['posttool/secret-handler', 'posttool']] as const)('%s', (hook, bundle) => {
     writeFileSync(join(root, 'hooks', 'dist', `${bundle}.mjs`), 'throw Object.create(null);\n');
     const r = run(hook);
-    expectGuardNotice(r);
+    expectGuardNotice(r, hook === 'posttool/secret-handler' ? 'output' : 'call');
     expect(r.stderr).toContain('unreadable error');
   });
 });
@@ -211,7 +211,7 @@ describe.each(['null', 'undefined', '0', "''", 'false'])('a bundle that throws %
   it.each([['pretool/guards', 'pretool'], ['posttool/secret-handler', 'posttool']] as const)('%s', (hook, bundle) => {
     writeFileSync(join(root, 'hooks', 'dist', `${bundle}.mjs`), `throw ${thrown};\n`);
     const r = run(hook);
-    expectGuardNotice(r);
+    expectGuardNotice(r, hook === 'posttool/secret-handler' ? 'output' : 'call');
     expect(r.stderr).toContain(`${bundle}.mjs exists but failed to load`);
   });
 });
@@ -236,7 +236,7 @@ describe.each([
   it.each([...SECURITY, 'posttool/secret-handler'])('%s emits a notice', (hook) => {
     writeFileSync(join(bin, 'normalize-input.mjs'), text);
     const r = run(hook);
-    expectGuardNotice(r);
+    expectGuardNotice(r, hook === 'posttool/secret-handler' ? 'output' : 'call');
     expect(r.stderr).toContain('normalizeInput returned no normalized payload');
   });
 });
@@ -249,5 +249,17 @@ describe('what the runner passes to the module', () => {
     );
     const message = (JSON.parse(run('pretool/guards').stdout) as { systemMessage: string }).systemMessage;
     expect(message).toBe(`root=${realpathSync(root)}`);
+  });
+});
+
+describe('a plugin without its bundles, next to an older cached version that has them', () => {
+  it.each([...SECURITY, 'posttool/secret-handler'])('%s does not run the older bundle', (hook) => {
+    const cache = join(root, 'cache');
+    for (const version of ['1.0.0', '2.0.0']) cpSync(join(root, 'hooks'), join(cache, version, 'hooks'), { recursive: true });
+    rmSync(join(cache, '2.0.0', 'hooks', 'dist'), { recursive: true });
+    bin = join(cache, '2.0.0', 'hooks', 'bin');
+    const r = run(hook);
+    expectGuardNotice(r, hook === 'posttool/secret-handler' ? 'output' : 'call');
+    expect(r.stderr).toContain('different plugin version');
   });
 });

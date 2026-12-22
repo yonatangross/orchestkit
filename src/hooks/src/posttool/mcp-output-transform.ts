@@ -58,7 +58,7 @@ import { bufferWrite } from '../lib/analytics-buffer.js';
 import { join } from 'node:path';
 import { NOOP_CTX } from '../lib/context.js';
 import { stashOriginal, buildPointer, stashSecretResult, buildSecretPointer } from '../lib/headroom-store.js';
-import { SECRET_PATTERNS as SHARED_SECRET_PATTERNS, maskSpans, secretSpans } from '../lib/secret-patterns.js';
+import { CREDENTIAL_PARAM_RE, CREDENTIAL_PARAM_VALUE_RE, SECRET_PATTERNS as SHARED_SECRET_PATTERNS, maskSpans, secretSpans } from '../lib/secret-patterns.js';
 
 // -----------------------------------------------------------------------------
 // Configuration
@@ -209,6 +209,7 @@ const SECRET_REQUIRES: readonly (RegExp | undefined)[] = SHARED_SECRET_PATTERNS.
 export function looksSecretBearing(text: string): boolean {
   return (
     SECRET_PATTERNS.some((re, i) => !(SECRET_REQUIRES[i] && !SECRET_REQUIRES[i]!.test(text)) && re.test(text)) ||
+    CREDENTIAL_PARAM_VALUE_RE.test(text) ||
     maskCredentialPairs(text) !== text
   );
 }
@@ -250,19 +251,6 @@ function maskCredentialPairs(text: string): string {
     return obj;
   });
 }
-
-/**
- * Credential-bearing `name=value` / `name: "value"` pairs (#4510 reviewer
- * pass): SECRET_PATTERNS anchors on key ids and token prefixes, but the
- * VALUE of `X-Amz-Security-Token` or `X-Amz-Signature` is itself the
- * credential, and presigned URLs carry them verbatim. This list is wider
- * than the detection list on purpose: it only ever runs inside
- * scrubSecrets, which is reached exclusively on output already classified
- * secret-bearing, so a wider net cannot mask benign traffic. Group 1 is
- * the key plus its separator and is kept; only the value is masked.
- */
-const CREDENTIAL_PARAM_RE =
-  /\b((?:x-amz-security-token|x-amz-signature|x-amz-credential|x-amz-content-sha256|x-goog-security-token|x-goog-signature|x-goog-credential|security[_-]?token|session[_-]?token|access[_-]?token|signature|sig)["']?\s*[=:]\s*["']?)[^\s"'&},]+/gi;
 
 /**
  * Remove every secret-shaped span from text (#4510). Runs on the WHOLE

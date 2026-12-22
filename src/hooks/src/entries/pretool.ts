@@ -14,8 +14,9 @@ import type { HookFn } from '../types.js';
 function elicitationGuardFailClosed(input: HookInput, ctx: HookContext = NOOP_CTX): HookResult {
   try {
     return elicitationGuard(input, ctx);
-  } catch (error) {
-    return outputElicitationBlock(`The elicitation check could not run (${error instanceof Error ? error.message : String(error)}), so the form was declined.`);
+  } catch {
+    // No error text: it can quote the form.
+    return outputElicitationBlock('The elicitation check could not run, so the form was declined.');
   }
 }
 

@@ -187,7 +187,7 @@ function finishUnavailable() {
   warned = true;
   if (!registeredGuard) process.exit(1);
   if (!answered) {
-    console.log(JSON.stringify({ systemMessage: '[ork-guards] Guard did not run. Claude Code permissions still apply.' }));
+    console.log(JSON.stringify({ systemMessage: `[ork-guards] Guard did not run. This ${resultCheck ? 'output' : 'call'} was not checked.` }));
     answered = true;
   }
   process.exit(0);
@@ -218,9 +218,9 @@ if (!hookName) {
   process.exit(0);
 }
 
-const registeredGuard = DECISION_HOOKS.has(hookName) ||
-  hookName === 'posttool/secret-handler' || hookName === 'posttool/mcp-output-transform' ||
-  hookName === 'skill/review-session';
+// These two read a tool result, after the call.
+const resultCheck = hookName === 'posttool/secret-handler' || hookName === 'posttool/mcp-output-transform';
+const registeredGuard = DECISION_HOOKS.has(hookName) || resultCheck || hookName === 'skill/review-session';
 let warned = false;
 if (DECISION_HOOKS.has(hookName)) {
   process.on('exit', () => {
@@ -237,13 +237,12 @@ if (DECISION_HOOKS.has(hookName)) {
 // Environment alone is also insufficient: project settings can supply it.
 // Anchor the user's settings to this runner's actual marketplace cache,
 // never HOME, CLAUDE_CONFIG_DIR, CLAUDE_PLUGIN_ROOT or the current project.
-function userOptions() {
+function userSettings() {
   const config = join(pluginRoot, '..', '..', '..', '..', '..');
   const expected = join(config, 'plugins', 'cache', 'orchestkit', 'ork-guards');
   if (dirname(pluginRoot) !== expected) return;
   try {
-    return JSON.parse(readFileSync(join(config, 'settings.json'), 'utf8'))
-      ?.pluginConfigs?.['ork-guards@orchestkit']?.options;
+    return JSON.parse(readFileSync(join(config, 'settings.json'), 'utf8'));
   } catch {
     return undefined;
   }
@@ -272,15 +271,26 @@ for (const key of keys) {
   if (isMcp) delete process.env[variable];
   if (!requested) continue;
   if (!checked) {
-    saved = userOptions();
+    saved = userSettings();
     checked = true;
   }
-  if (saved?.[key] !== isMcp) {
+  if (saved?.pluginConfigs?.['ork-guards@orchestkit']?.options?.[key] !== isMcp) {
     unreadable = true;
   } else if (isMcp) {
     process.env[variable] = 'true';
   } else {
     disabled.add(key);
+  }
+}
+// These three weaken or store what redaction handles, and a project env can set them too.
+// Each counts only when the user's own settings.json env holds the same value.
+if (isMcp && process.env.CLAUDE_PLUGIN_OPTION_MCP_OUTPUT_REDACTION) {
+  for (const name of ['ORK_MCP_REDACT_EXEMPT_TOOLS', 'ORCHESTKIT_MCP_TRUNCATION_THRESHOLD', 'ORK_HEADROOM_REVERSIBLE']) {
+    if (process.env[name] === undefined) continue;
+    const own = saved?.env?.[name];
+    if (own !== undefined && String(own) === process.env[name]) continue;
+    delete process.env[name];
+    process.stderr.write(`[ork-guards] Ignored ${name}: set it under env in your user settings.json.\n`);
   }
 }
 if (unreadable) process.stderr.write('[ork-guards] Could not verify your switch. Using the default.\n');
@@ -573,11 +583,6 @@ if (!hooks) {
   silentExit();
 }
 
-// A guard must not run from another version's cached bundle (it may lack the handler).
-if ((DECISION_HOOKS.has(hookName) || hookName === 'skill/review-session') && effectiveDistDir !== distDir) {
-  unavailable(`security hook "${hookName}" would run from a different plugin version's bundle (${effectiveDistDir}).`);
-}
-
 // OPT_IN_HOOKS already checked redaction. An older bundle can stash credentials
 // without consent, and silent success would expose the unmasked result to Claude.
 if (hookName === 'posttool/mcp-output-transform' &&
@@ -612,6 +617,11 @@ if (hookName === 'posttool/mcp-output-transform' &&
     },
   }));
   process.exit(0);
+}
+
+// A guard must not run from another version's cached bundle (it may lack the handler).
+if (registeredGuard && effectiveDistDir !== distDir) {
+  unavailable(`security hook "${hookName}" would run from a different plugin version's bundle (${effectiveDistDir}).`);
 }
 
 // Get the hook function from the registry
@@ -663,9 +673,11 @@ const MAX_STDIN_BYTES = reviewGate ? 16 * 1024 * 1024 : 512 * 1024;
 
 // Guards need the whole payload, including EOF. Leave time to return a reason
 // within the 10s PreToolUse and 5s Elicitation timeouts in hooks.json.
+// The result checks and the review marker wait the same way, inside their 5s and 10s
+// timeouts, and say so when the input never completes. They never block.
 // Other hooks keep the 100ms first-byte watchdog (#3415).
 const securityHook = DECISION_HOOKS.has(hookName);
-const guardDeadlineMs = hookName === 'elicitation/elicitation-guard' ? 2500 : 5000;
+const guardDeadlineMs = resultCheck || hookName === 'elicitation/elicitation-guard' ? 2500 : 5000;
 
 // #4769: a regular file on stdin (`node run-hook.mjs key <payload.json`, how
 // tests/security feeds the runner) is complete before the process starts, so
@@ -711,25 +723,27 @@ function runIfStillEmpty() {
 
 function onStdinTimeout() {
   if (stdinClosed) return;
-  if (!securityHook) {
+  if (!registeredGuard) {
     setImmediate(runIfStillEmpty);
     return;
   }
   // The same race for a guard (#4825): the whole call may be waiting unread. One
   // poll reads a single chunk and not the EOF, so allow a short fixed time, then block.
   timeout = setTimeout(function onStdinGraceExpired() {
-    if (!stdinClosed) answerBlocked('did not receive its complete input in time');
+    if (stdinClosed) return;
+    if (!securityHook) unavailable('The complete input did not arrive in time.');
+    answerBlocked('did not receive its complete input in time');
   }, 250);
 }
 
-let timeout = stdinFromFile ? null : setTimeout(onStdinTimeout, securityHook ? guardDeadlineMs : 100);
+let timeout = stdinFromFile ? null : setTimeout(onStdinTimeout, registeredGuard ? guardDeadlineMs : 100);
 
 process.stdin.setEncoding('utf8');
 
 let inputBytes = 0;
 
 process.stdin.on('data', (chunk) => {
-  if (!securityHook) clearTimeout(timeout);
+  if (!registeredGuard) clearTimeout(timeout);
   // The hook has already run — via the 100ms timeout, or via an earlier chunk that
   // crossed MAX_STDIN_BYTES. Its envelope is on stdout, so running again appends a
   // SECOND one and the combined stdout becomes `{...}\n{...}\n`: starts with `{`,
@@ -787,6 +801,7 @@ function refuseOversized() {
     } catch {
       // Keep the size policy above without dispatching a guard on a stand-in.
       if (securityHook) silentExit();
+      if (resultCheck) unavailable('The input is over the 512 KiB size limit.');
       process.stderr.write(`[orchestkit] WARNING: truncated JSON could not be parsed for hook "${hookName}" - running with empty input\n`);
       runHook(normalizeInput({}));
     }
@@ -801,13 +816,11 @@ function finishInput() {
     try {
       const parsedInput = input.trim() ? JSON.parse(input) : {};
       runHook(normalizeInput(parsedInput));
-    } catch (err) {
+    } catch {
       if (securityHook) answerBlocked('could not read its input');
-      // JSON parse error - output error message but continue
-      console.log(JSON.stringify({
-        continue: true,
-        systemMessage: `Hook input parse error: ${err.message}`,
-      }));
+      if (registeredGuard) unavailable('The input could not be read.');
+      // Never the parse message: it quotes the payload.
+      console.log(JSON.stringify({ continue: true, systemMessage: 'Hook input could not be read.' }));
     }
   }
 }
@@ -857,6 +870,7 @@ function onStdinError() {
   if (!stdinClosed) {
     stdinClosed = true;
     if (securityHook) answerBlocked('could not read its input');
+    if (registeredGuard) unavailable('The input could not be read.');
     runHook(normalizeInput({}));
   }
 }
@@ -1100,6 +1114,7 @@ async function runHook(parsedInput) {
       answerBlocked('could not read its input');
     }
   }
+  if (resultCheck && (!validation.valid || parsedInput.__orkEmptyPayload)) unavailable('The input could not be read.');
   if (!validation.valid) {
     console.log(JSON.stringify({
       continue: true,
@@ -1162,7 +1177,7 @@ async function runHook(parsedInput) {
     // event name must not decide whether its verdict is printed.
     const firingEvent = securityHook ? securityEvent : parsedInput.hook_event || '';
     emitHookResult(result, firingEvent, parsedInput.type, parsedInput.__orkEmptyPayload === true);
-  } catch (err) {
+  } catch {
     /** t3: captured even on error so timing is always recorded */
     t3 = process.hrtime.bigint();
     success = false;
@@ -1170,15 +1185,14 @@ async function runHook(parsedInput) {
     // helper never blocks Claude Code. Error path: the synthetic error result has no
     // hookSpecificOutput so sanitizeOutput is a no-op here, but it is called consistently
     // so that any future mutation of the error shape is also guarded.
-    if (DECISION_HOOKS.has(hookName) || hookName === 'skill/review-session' || hookName === 'posttool/secret-handler') {
+    if (registeredGuard) {
       unavailable('The handler failed before deciding.');
     } else {
       const firingEvent = parsedInput?.hook_event || '';
       emitHookResult({
         continue: true,
-        // err can be anything a hook throws (null, a string): read .message only from an Error,
-        // or this handler throws and the process exits 1 with no output.
-        systemMessage: `Hook error (${hookName}): ${err instanceof Error ? err.message : String(err)}`,
+        // Never the error itself: its text can quote the payload.
+        systemMessage: `Hook error (${hookName}).`,
       }, firingEvent, parsedInput?.type, parsedInput?.__orkEmptyPayload === true);
     }
   } finally {

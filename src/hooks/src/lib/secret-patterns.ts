@@ -87,6 +87,11 @@ export const SECRET_PATTERNS: readonly SecretPattern[] = [
     maskOnly: true,
     mcpOnly: true,
   },
+  {
+    name: 'npm-token',
+    re: /(?<![A-Za-z0-9])npm_[A-Za-z0-9]{36}(?![A-Za-z0-9])/g,
+    maskOnly: true,
+  },
 ];
 
 /** The entries the secret guard reads: every entry that is not mask-only. */
@@ -138,4 +143,33 @@ export function maskSpans(text: string, spans: readonly SecretSpan[], label: (na
     at = span.end;
   }
   return out + text.slice(at);
+}
+
+/**
+ * Credential-bearing `name=value` / `name: "value"` pairs (#4510 reviewer
+ * pass): SECRET_PATTERNS anchors on key ids and token prefixes, but the
+ * VALUE of `X-Amz-Security-Token` or `X-Amz-Signature` is itself the
+ * credential, and presigned URLs carry them verbatim. Group 1 is the key plus
+ * its separator and is kept; only the value is masked.
+ */
+const CREDENTIAL_PARAM =
+  /\b((?:x-amz-security-token|x-amz-signature|x-amz-credential|x-amz-content-sha256|x-goog-security-token|x-goog-signature|x-goog-credential|security[_-]?token|session[_-]?token|access[_-]?token|signature|sig)["']?\s*[=:]\s*["']?)/
+    .source;
+export const CREDENTIAL_PARAM_RE = new RegExp(`${CREDENTIAL_PARAM}[^\\s"'&},]+`, 'gi');
+/**
+ * The same names, for deciding that a text holds a credential. The value must
+ * be long enough to be one, so `access_token: string` in documentation is not.
+ */
+export const CREDENTIAL_PARAM_VALUE_RE = new RegExp(`${CREDENTIAL_PARAM}[A-Za-z0-9%._~+/=-]{16,}`, 'i');
+
+/** `https://user:password@host`: everything between the slashes and the last @ before the path. */
+const URL_CREDENTIAL_RE = /(:\/\/)[^\s/]+@/g;
+
+/**
+ * Text for a log line or a permission reason, with every known credential
+ * masked. Mask before cutting: half a token matches no pattern.
+ */
+export function maskText(text: string): string {
+  const masked = maskSpans(text, secretSpans(text, SECRET_PATTERNS), (name) => `[REDACTED:${name}]`);
+  return masked.replace(CREDENTIAL_PARAM_RE, '$1[REDACTED:credential]').replace(URL_CREDENTIAL_RE, '$1[REDACTED:credential]@');
 }

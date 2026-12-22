@@ -88,10 +88,12 @@ export function stashOriginal(redactedText: string, home: string = homedir()): S
   const path = stashPath(hash, home);
 
   if (existsSync(path)) {
+    // A file from an earlier release has the process umask.
+    chmodSync(path, 0o600);
     return { hash, path, written: false };
   }
 
-  atomicWriteSync(path, redactedText);
+  atomicWriteSync(path, redactedText, 'utf8', 0o600);
   return { hash, path, written: true };
 }
 

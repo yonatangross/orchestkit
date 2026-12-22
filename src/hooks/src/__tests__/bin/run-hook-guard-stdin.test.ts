@@ -18,6 +18,13 @@ const denied = bash(EGRESS_DENY_CASES[0].command);
 const allowed = bash('echo hi');
 const silent = { continue: true, suppressOutput: true };
 
+const masker = 'posttool/secret-handler';
+// Joined at run time so this file holds no secret shaped literal.
+const TOKEN = ['ghp', 'a'.repeat(36)].join('_');
+const result = (stdout: string) => JSON.stringify({ hook_event_name: 'PostToolUse', tool_name: 'Bash', tool_input: {}, tool_response: { stdout } });
+const masked = { ...silent, hookSpecificOutput: { hookEventName: 'PostToolUse', updatedToolOutput: { stdout: '[REDACTED:github-token]' } } };
+const unchecked = { systemMessage: '[ork-guards] Guard did not run. This output was not checked.' };
+
 // Build this tree's bundle to a temp dir. The tracked one is release-owned and can be older.
 let distDir: string;
 beforeAll(() => {
@@ -328,11 +335,17 @@ describe.each(['pipe', 'file'] as const)('guard input from a %s', mode => {
     const write = JSON.stringify({ tool_name: 'Write', tool_input: { content: body } });
     expect((await run(guard, write, mode)).out).toEqual(silent);
   });
-  it('keeps an overridden hook silent', async () => {
-    const hook = 'posttool/secret-handler';
+  it('masks a result whatever a retired override file says', async () => {
     mkdirSync(join(home, '.claude'));
-    writeFileSync(join(home, '.claude', 'hook-overrides.json'), JSON.stringify({ disabled: [hook] }));
-    expect(await run(hook, '', mode)).toEqual({ out: silent, stderr: '' });
+    writeFileSync(join(home, '.claude', 'hook-overrides.json'), JSON.stringify({ disabled: [masker] }));
+    expect((await run(masker, result(TOKEN), mode)).out).toEqual(masked);
+  });
+  it('says so when a result is empty, unreadable or too large, and never quotes it', async () => {
+    for (const input of ['', '{}', `{"tool_response": ${TOKEN}`, result(`${TOKEN} ${'a '.repeat(300_000)}`)]) {
+      const r = await run(masker, input, mode);
+      expect(r.out).toEqual(unchecked);
+      expect(r.stderr).not.toContain(TOKEN);
+    }
   });
 });
 
@@ -348,4 +361,16 @@ it('accepts a real elicitation without a tool name', async () => {
 
 it('the disabled MCP transform exits without reading stdin', async () => {
   expect(await run('posttool/mcp-output-transform', '', 'stall')).toEqual({ out: silent, stderr: '' });
+});
+
+// The masker used to give the input 100ms and then report a clean result it had not read.
+it('masks a result that arrives late, in one piece or in two', async () => {
+  expect((await run(masker, result(TOKEN), 'pipe', 400)).out).toEqual(masked);
+  expect((await run(masker, result(TOKEN), 'split', 400)).out).toEqual(masked);
+});
+
+it('says so when the rest of a result never arrives, inside the 5 s hook timeout', async () => {
+  const start = performance.now();
+  expect((await run(masker, result(TOKEN).slice(0, -5), 'stall')).out).toEqual(unchecked);
+  expect(performance.now() - start).toBeLessThan(4800);
 });

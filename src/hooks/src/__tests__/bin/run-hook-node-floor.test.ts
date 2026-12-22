@@ -140,7 +140,7 @@ describe('a Node below the floor (faked)', CASE_TIMEOUT, () => {
 
   it('a hook that is not a guard is skipped with the same message, and the tool call goes on', () => {
     const r = run('posttool/secret-handler', MASK_PAYLOAD, '14.21.3');
-    expectGuardNotice({ code: r.exit, stdout: r.stdout });
+    expectGuardNotice({ code: r.exit, stdout: r.stdout }, 'output');
     expect(r.stderr).toContain('needs Node 16 or newer');
   });
 

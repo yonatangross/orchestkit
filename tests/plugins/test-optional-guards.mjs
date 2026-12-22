@@ -159,6 +159,17 @@ for (const tool_name of ['Write', 'Edit']) {
   assert.equal(run(edit), 'deny', tool_name);
   assert.equal(run(edit, ['review_post_gate']), 'pass');
 }
+// Tools that write a file, start a command or post without being Bash, Write or Edit.
+const others = [
+  { tool_name:'NotebookEdit', tool_input:{ notebook_path:join(cwd, 'a.ipynb'), new_source:'x' } },
+  { tool_name:'PowerShell', tool_input:{ command:'gh pr comment 1 -b hello' } },
+  { tool_name:'Monitor', tool_input:{ command:'gh pr comment 1 -b hello' } },
+  { tool_name:'RemoteTrigger', tool_input:{ action:'run' } },
+];
+for (const input of others) {
+  assert.equal(run(input), 'deny', input.tool_name);
+  assert.equal(run({ ...input, session_id:'another' }), 'pass', input.tool_name);
+}
 assert.equal(run(post, ['review_post_gate']), 'pass');
 for (const value of [undefined, '', 'unexpected']) {
   assert.equal(run(post, ['review_post_gate'], { CLAUDE_PLUGIN_OPTION_REVIEW_POST_GATE:value }), 'deny');
@@ -171,6 +182,20 @@ assert.equal(run(bash('cat ' + join(config, 'settings.json'))), 'deny');
 assert.equal(run(bash(gitRead + ' ' + join(config, 'settings.json'))), 'deny');
 assert.equal(run(bash(read.replace('/ork/', '/copy/'))), 'deny', 'a lookalike helper is refused');
 assert.equal(run(bash('gh pr comment 1 -b hello')), 'deny');
+// A refusal names the mismatch, and carries no token into the reason or the log.
+const reasonOf = input => {
+  const args = groups('PreToolUse', input.tool_name)[0].args.map(arg => arg.replace('${CLAUDE_PLUGIN_ROOT}', root));
+  return JSON.parse(spawnSync('node', args, { cwd, encoding:'utf8', env:{ PATH:process.env.PATH, HOME:home, CLAUDE_PROJECT_DIR:cwd },
+    input:JSON.stringify({ ...base, hook_event_name:'PreToolUse', ...input }) }).stdout).hookSpecificOutput.permissionDecisionReason;
+};
+assert(!reasonOf(bash('gh pr view 1 --' + sample)).includes(sample));
+assert(!readFileSync(join(config, 'logs/ork/permission-feedback.log'), 'utf8').includes(sample));
+const stage = join(skillRoot, 'skills/review-pr/scripts/stage-input.mjs');
+const stageText = readFileSync(stage, 'utf8');
+writeFileSync(stage, stageText + '// changed');
+assert.match(reasonOf(bash(read)), /Update ork and ork-guards to the same release/);
+writeFileSync(stage, stageText);
+assert.equal(run(bash(read)), 'pass');
 assert.equal(run({ ...post, session_id:'another' }), 'pass');
 run({ prompt:'/ork:review-pr --done' }, [], {}, 'UserPromptSubmit');
 assert.equal(run(post), 'pass');

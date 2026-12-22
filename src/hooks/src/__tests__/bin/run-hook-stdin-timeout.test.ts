@@ -7,10 +7,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-// #3415. Nonsecurity hooks give stdin 100ms, then run against {} and exit
-// 0. That is indistinguishable from a successful no-op, so a producer merely SLOW
-// to write its first byte silently measures nothing. Both sibling degraded paths
-// (stdin truncated, truncated JSON unparsable) already warn; this one did not.
+// #3415. The result checks used to give stdin 100ms, then run against {} and exit
+// 0. That is indistinguishable from a result that was checked. They now wait for the
+// complete input inside their 5s timeout and say so when it never comes.
 //
 // These tests are a matched pair. The slow case is the positive control and FAILS
 // on the pre-fix code, where no warning is emitted. The fast case is the negative
@@ -20,7 +19,7 @@ import { describe, expect, it } from 'vitest';
 const RUN_HOOK = join(__dirname, '../../../bin/run-hook.mjs');
 const HOOK = 'pretool/guards';
 const NON_SECURITY_HOOK = 'posttool/secret-handler';
-const WARNING = /stdin delivered 0 bytes in 100ms/;
+const WARNING = /Guard did not run: The complete input did not arrive in time/;
 // #4136: test-only wrapper that holds run-hook.mjs back by SLOW_BOOT_MS, so a
 // test can make child startup deterministically slower than its own delay.
 const SLOW_BOOT_RUNNER = join(__dirname, 'slow-boot-runner.mjs');
@@ -115,15 +114,9 @@ function runWithDelay(
 }
 
 describe('#3415 run-hook.mjs stdin timeout is observable', () => {
-  it('WARNS when a piped stdin delivers nothing inside the 100ms window', async () => {
+  it('WARNS when a piped stdin never delivers the input', async () => {
     const { stderr } = await runWithDelay(300);
     expect(stderr).toMatch(WARNING);
-    // the message has to be actionable, not just present
-    expect(stderr).toMatch(/EMPTY payload/);
-    // toContain, not a hand-built RegExp: escaping only `/` is incomplete
-    // (CodeQL js/incomplete-sanitization) and unnecessary, since `/` needs no
-    // escape in the RegExp constructor. A substring check is what was meant.
-    expect(stderr).toContain(NON_SECURITY_HOOK);
   }, 15000);
 
   // #4136 regression probe: child startup SLOWER than the parent delay. The
@@ -139,8 +132,6 @@ describe('#3415 run-hook.mjs stdin timeout is observable', () => {
       env: { SLOW_BOOT_MS: '250' },
     });
     expect(stderr).toMatch(WARNING);
-    expect(stderr).toMatch(/EMPTY payload/);
-    expect(stderr).toContain(NON_SECURITY_HOOK);
   }, 15000);
 
   it('stays SILENT when the payload arrives in time (no spurious warning)', async () => {
@@ -272,7 +263,7 @@ function runCapturingStdout(
       } catch {
         parses = false;
       }
-      resolve({ stdout, envelopes: (stdout.match(/\{"continue"/g) ?? []).length, parses });
+      resolve({ stdout, envelopes: (stdout.match(/\{"(?:continue|systemMessage)"/g) ?? []).length, parses });
     });
   });
 }
