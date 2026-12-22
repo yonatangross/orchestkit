@@ -29,15 +29,25 @@ it('uses the host session across compaction and releases only on a typed command
   expect(reviewing(input)).toBe(false);
 });
 
-it.each(['review-pr', 'ork:review-pr'])('tracks both ways to launch %s until typed completion', skill => {
+it.each(['review-pr', 'ork:review-pr', 'ork-alpha:review-pr'])('tracks both ways to launch %s until typed completion', skill => {
   const input: HookInput = { tool_name: '', tool_input: {}, hook_event: 'UserPromptSubmit',
     session_id: 'test', transcript_path: join(dir, 'test.jsonl') };
   for (const launch of [{ prompt: '/' + skill + ' 12' }, { hook_event: 'PreToolUse', tool_name: 'Skill', tool_input: { skill } }]) {
     reviewSession({ ...input, ...launch } as HookInput);
     expect(reviewing(input)).toBe(true);
-    reviewSession({ ...input, prompt: '/' + skill + ' --done' });
+    reviewSession({ ...input, prompt: '/' + skill + ' --done now' });
+    expect(reviewing(input)).toBe(true);
+    reviewSession({ ...input, prompt: ' /' + skill + '   --done ' });
     expect(reviewing(input)).toBe(false);
   }
+});
+
+it.each(['other:review-pr', 'ork:review-pr-notes', 'ork:implement'])('does not start a review for %s', skill => {
+  const input: HookInput = { tool_name: 'Skill', tool_input: { skill }, hook_event: 'PreToolUse',
+    session_id: 'test', transcript_path: join(dir, 'test.jsonl') };
+  reviewSession(input);
+  reviewSession({ ...input, hook_event: 'UserPromptSubmit', prompt: '/' + skill } as HookInput);
+  expect(reviewing(input)).toBe(false);
 });
 
 it.each(['checkout', 'cache', 'alpha'])('pins the matching %s release and rejects changed or linked helpers', layout => {
@@ -53,14 +63,26 @@ it.each(['checkout', 'cache', 'alpha'])('pins the matching %s release and reject
   mkdirSync(scripts, { recursive: true });
   mkdirSync(join(guards, 'hooks'));
   const pins: Record<string, string> = {};
-  for (const name of ['post-review.mjs', 'gh-read.mjs', 'git-read.mjs']) {
+  for (const name of ['post-review.mjs', 'gh-read.mjs', 'git-read.mjs', 'stage-input.mjs', 'resolve-target.sh']) {
     writeFileSync(join(scripts, name), name);
     pins[name] = createHash('sha256').update(name).digest('hex');
   }
   writeFileSync(join(guards, 'hooks/review-scripts.json'), JSON.stringify(pins));
   expect(reviewRoot(guards)).toBe(root);
-  writeFileSync(file, 'changed');
+  // Any file of the folder counts: the scripts import each other.
+  for (const name of Object.keys(pins)) {
+    writeFileSync(join(scripts, name), 'changed');
+    expect(reviewRoot(guards), name).toBe('');
+    writeFileSync(join(scripts, name), name);
+  }
+  expect(reviewRoot(guards)).toBe(root);
+  // So does a script that was added after the build.
+  writeFileSync(join(scripts, 'verdict_writeback.py'), '');
   expect(reviewRoot(guards)).toBe('');
+  rmSync(join(scripts, 'verdict_writeback.py'));
+  writeFileSync(join(guards, 'hooks/review-scripts.json'), '{}');
+  expect(reviewRoot(guards)).toBe('');
+  writeFileSync(join(guards, 'hooks/review-scripts.json'), JSON.stringify(pins));
   rmSync(file);
   writeFileSync(join(dir, 'other'), 'post-review.mjs');
   symlinkSync(join(dir, 'other'), file);

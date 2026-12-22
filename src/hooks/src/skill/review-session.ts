@@ -1,8 +1,13 @@
 import { createHash } from 'node:crypto';
-import { existsSync, readFileSync, realpathSync, unlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, realpathSync, unlinkSync, writeFileSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join } from 'node:path';
 import { outputSilentSuccess } from '../lib/common.js';
 import type { HookInput, HookResult } from '../types.js';
+
+// Both channels: the alpha marketplace entry installs the same skill as ork-alpha.
+const LAUNCH = /^(?:ork(?:-alpha)?:)?review-pr$/;
+const TYPED = /^\/(?:ork(?:-alpha)?:)?review-pr(?:\s|$)/;
+const DONE = /^\/(?:ork(?:-alpha)?:)?review-pr\s+--done$/;
 
 // Scope follows the host session, including compaction. Use an opaque name
 // next to its transcript. Never read a marker or follow a link to write one.
@@ -15,11 +20,11 @@ function marker(input: HookInput): string | undefined {
 export function reviewSession(input: HookInput): HookResult {
   const path = marker(input);
   if (path) {
-    const prompt = input.hook_event === 'UserPromptSubmit' ? input.prompt?.trim() : '';
-    const launch = input.hook_event === 'PreToolUse' && input.tool_name === 'Skill' && (input.tool_input?.skill === 'ork:review-pr' || input.tool_input?.skill === 'review-pr');
-    if (prompt === '/ork:review-pr --done' || prompt === '/review-pr --done') {
+    const prompt = (input.hook_event === 'UserPromptSubmit' && input.prompt?.trim()) || '';
+    const launch = input.hook_event === 'PreToolUse' && input.tool_name === 'Skill' && LAUNCH.test(String(input.tool_input?.skill));
+    if (DONE.test(prompt)) {
       if (existsSync(path)) unlinkSync(path);
-    } else if (launch || /^\/(?:ork:)?review-pr(?:\s|$)/.test(prompt ?? '')) {
+    } else if (launch || TYPED.test(prompt)) {
       try {
         writeFileSync(path, '', { flag: 'wx', mode: 0o600 });
       } catch (error) {
@@ -50,9 +55,14 @@ export function reviewRoot(guards: string, command = ''): string {
     const { version } = JSON.parse(readFileSync(join(guards, '.claude-plugin/plugin.json'), 'utf8'));
     const manifest = JSON.parse(readFileSync(join(root, '.claude-plugin/plugin.json'), 'utf8'));
     if (manifest.name !== 'ork' || manifest.version !== version || realpathSync(root) !== root) return '';
+    // The build pins every file of the folder: the scripts import each other.
+    // A script the build did not pin was added later, so nothing is trusted.
     const pins = JSON.parse(readFileSync(join(guards, 'hooks/review-scripts.json'), 'utf8'));
-    for (const name of ['gh-read.mjs', 'git-read.mjs', 'post-review.mjs']) {
-      const path = join(root, 'skills/review-pr/scripts', name);
+    const scripts = join(root, 'skills/review-pr/scripts');
+    const added = readdirSync(scripts).filter(name => /\.(?:mjs|cjs|js|sh|py)$/.test(name) && !Object.hasOwn(pins, name));
+    if (added.length || !Object.keys(pins).length) return '';
+    for (const name of Object.keys(pins)) {
+      const path = join(scripts, name);
       if (realpathSync(path) !== path || createHash('sha256').update(readFileSync(path)).digest('hex') !== pins[name]) return '';
     }
     return root;

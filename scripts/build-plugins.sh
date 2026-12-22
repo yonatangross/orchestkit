@@ -420,14 +420,15 @@ for manifest in "$MANIFESTS_DIR"/*.json; do
             --exclude='esbuild.config.mjs' \
             "$SRC_DIR/hooks/" "$PLUGIN_DIR/hooks/"
 
-        # Pin the review helpers across the two independently installed packages.
+        # Pin every review script across the two independently installed packages. They import
+        # each other, so the list is the folder itself.
         node --input-type=module - "$SRC_DIR/skills/review-pr/scripts" "$PLUGIN_DIR/hooks/review-scripts.json" <<'JS'
 import { createHash } from 'node:crypto';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 const [, , dir, out] = process.argv;
 const pins = {};
-for (const file of ['gh-read.mjs', 'git-read.mjs', 'post-review.mjs']) {
+for (const file of readdirSync(dir).filter(name => !name.startsWith('.')).sort()) {
   pins[file] = createHash('sha256').update(readFileSync(join(dir, file))).digest('hex');
 }
 writeFileSync(out, JSON.stringify(pins, null, 2) + '\n');

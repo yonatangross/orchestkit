@@ -1341,7 +1341,13 @@ function callPr(command: string): string | null {
 const MAX_COMMAND_BYTES = 64 * 1024;
 
 export function pinnedReviewGate(input: HookInput, root: string, ctx: HookContext): HookResult {
-  return reviewPostGate(input, ctx, { ...DEFAULT_DEPS, pluginRoot: () => root });
+  const result = reviewPostGate(input, ctx, { ...DEFAULT_DEPS, pluginRoot: () => root });
+  // No trusted root: the two plugins differ, or a script was changed. Say that, not a rule about paths.
+  const command = input.tool_input?.command;
+  const refused = result.hookSpecificOutput?.permissionDecision === 'deny';
+  return refused && root === '' && typeof command === 'string' && command.includes('/skills/review-pr/scripts/')
+    ? keepTurnDeny('The review scripts could not be verified: ork and ork-guards are different releases, or a script was changed. Update ork and ork-guards to the same release.')
+    : result;
 }
 
 export function reviewPostGate(
@@ -1352,8 +1358,9 @@ export function reviewPostGate(
   // Keep the same exit guidance even if a dependency throws.
   try {
     return gate(input, ctx, deps);
-  } catch (err) {
-    return keepTurnDeny(`review-post-gate failed (${err instanceof Error ? err.message : String(err)}), so it denies. Print the review and stop.`);
+  } catch {
+    // No error text: it can quote the call.
+    return keepTurnDeny('review-post-gate failed, so it denies. Print the review and stop.');
   }
 }
 

@@ -14,7 +14,7 @@ const ENTRY_MAPS: Record<string, Record<string, unknown>> = { pretool, posttool,
 const REGISTERED = [
   'PreToolUse Bash|Write|Edit pretool/guards',
   'PreToolUse Skill skill/review-session',
-  'PreToolUse mcp__.*[Gg][Ii][Tt][Hh][Uu][Bb].*__.* skill/review-post-gate',
+  'PreToolUse NotebookEdit|PowerShell|Monitor|RemoteTrigger|mcp__.*[Gg][Ii][Tt][Hh][Uu][Bb].*__.* skill/review-post-gate',
   'PreSkillShellCommand * pretool/guards',
   'Elicitation * elicitation/elicitation-guard',
   'PostToolUse mcp__.* posttool/mcp-output-transform',

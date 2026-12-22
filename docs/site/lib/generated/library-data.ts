@@ -1283,12 +1283,12 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "script": "skill/review-session"
   },
   {
-    "id": "hook:PreToolUse:mcp__.*[Gg][Ii][Tt][Hh][Uu][Bb].*__.*:skill/review-post-gate",
+    "id": "hook:PreToolUse:NotebookEdit|PowerShell|Monitor|RemoteTrigger|mcp__.*[Gg][Ii][Tt][Hh][Uu][Bb].*__.*:skill/review-post-gate",
     "kind": "hook",
     "name": "review-post-gate",
     "station": "guard",
     "event": "PreToolUse",
-    "matcher": "mcp__.*[Gg][Ii][Tt][Hh][Uu][Bb].*__.*",
+    "matcher": "NotebookEdit|PowerShell|Monitor|RemoteTrigger|mcp__.*[Gg][Ii][Tt][Hh][Uu][Bb].*__.*",
     "script": "skill/review-post-gate"
   },
   {

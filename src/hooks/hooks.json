@@ -33,7 +33,7 @@
         ]
       },
       {
-        "matcher": "mcp__.*[Gg][Ii][Tt][Hh][Uu][Bb].*__.*",
+        "matcher": "NotebookEdit|PowerShell|Monitor|RemoteTrigger|mcp__.*[Gg][Ii][Tt][Hh][Uu][Bb].*__.*",
         "hooks": [
           {
             "type": "command",

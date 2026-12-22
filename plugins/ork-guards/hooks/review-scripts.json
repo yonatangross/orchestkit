@@ -1,5 +1,9 @@
 {
+  "collect-rules.mjs": "8764f51a10f48546db8fe40eff22fc0e7522d3221335686ff58e45cb8e5a63d1",
   "gh-read.mjs": "3282a02d7bce7af25726acc0516571fee9038ae2efeb6408a0ebeb0aaa30cd73",
   "git-read.mjs": "74ca6de378b4e890a1285b937be6e98a18a9ac76bedb1a85a605e8dd439cd1b7",
-  "post-review.mjs": "5b99fc14b6b4219655abe47f7d144dd43dea3fa4d20e497bce7642bb9629a79f"
+  "post-review.mjs": "5b99fc14b6b4219655abe47f7d144dd43dea3fa4d20e497bce7642bb9629a79f",
+  "resolve-target.sh": "bd4c06fb1d7f06a5eb4c6b83ce8554feb6015a640247eb53b5a043ad4c1d79d1",
+  "review-clean.sh": "044a05640e44c8cd4324e8814f89bdb92e23f589bdffc6641f091a4c99e0aba3",
+  "stage-input.mjs": "9ae51c950d1fb824f51d147a3ecb5b8ec49e537a417104a9e65fe2686ef9cdba"
 }
