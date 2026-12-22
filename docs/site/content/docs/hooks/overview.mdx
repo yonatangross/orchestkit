@@ -1,7 +1,26 @@
 ---
 title: "Hooks: What Fires When"
 seoTitle: "OrchestKit Hooks: What Fires on Each Claude Code Event"
-description: "The few hooks The base install has no hooks. Run `/plugin install ork-guards@orchestkit` to enable <Count k="hooks.total" /> optional hook registrations. A completed Bash call starts one process before execution and one after. Read and Write each start one. MCP starts one after a result, plus one before matched GitHub review writes.
+description: "Which events start a process and which checks you can enable in Claude Code."
+---
+
+import { Count } from "@/components/count";
+
+From 13.0.0, the base install has no hooks. Run `/plugin install ork-guards@orchestkit` to enable <Count k="hooks.total" /> optional hook registrations.
+
+## Processes per event
+
+| Completed event | ork alone | With ork-guards defaults | All options on |
+| --- | ---: | ---: | ---: |
+| Bash | 0 | 2 | 2 |
+| Read, Grep or Glob | 0 | 1 | 1 |
+| Write or Edit | 0 | 1 | 1 |
+| MCP, except matched GitHub writes | 0 | 1 | 1 |
+| Matched GitHub review write | 0 | 2 | 2 |
+| Prompt submission | 0 | 1 | 1 |
+| Skill invocation | 0 | 1 | 1 |
+
+Bash and matched GitHub writes start one process before the call and one after it. A refused call skips the result hook. A switched off check still starts its process. When all checks for that entry are off, the process exits before loading a bundle. This includes the MCP result hook, which starts on every MCP call even with redaction off. Prompt and Skill hooks track when a review starts. No hook matches every tool.
 
 ## Lifecycle
 

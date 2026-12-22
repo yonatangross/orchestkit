@@ -56,7 +56,7 @@ claude plugin install ork --marketplace yonatangross/orchestkit
 
 ## Quick Start
 
-Claude Code and Cursor get skills and agents. Claude Code users can also install `ork-guards` separately.
+From 13.0.0, Claude Code and Cursor get skills and agents. Claude Code users can also install `ork-guards` separately.
 
 #### Host support matrix
 
@@ -142,7 +142,7 @@ OrchestKit gives Claude **persistent knowledge** of production patterns that wor
 
 **Mods:** three optional Claude Code mods (secrets-veil, memory-lens, prompt-enhancer) install separately from the same marketplace. [Read about mods](https://orchestkit.dev/docs/getting-started/claude-code/mods).
 
-The `ork` plugin loads skills on demand and registers no hooks. See [the 13.0 migration guide](docs/migrating-to-13.md).
+From 13.0.0, the `ork` plugin loads skills on demand and registers no hooks. See [the 13.0 migration guide](docs/migrating-to-13.md).
 
 **[Browse everything in the Docs →](https://orchestkit.dev/docs/skills/overview)**
 
@@ -214,7 +214,9 @@ Skills install as files on your disk, but **don't hand-edit the installed copy**
 
 If you use Claude Code in bypass mode, 13.0.0 removes a safety net. Run `/plugin install ork-guards@orchestkit` to restore command checks.
 
-The separate plugin registers <!--ork:hooks-->8<!--/ork--> hooks. Choose the checks when enabling it or in `/config`. Each guard starts on. Both MCP options start off. A command embedded in a skill is refused if it needs approval.
+From 13.0.0, the separate plugin registers <!--ork:hooks-->8<!--/ork--> hooks. Choose the checks when enabling it or in `/config`. Each guard starts on. Both MCP options start off. A command embedded in a skill is refused if it needs approval.
+
+A disabled check still starts its process. The MCP result hook starts for every MCP call and exits early when redaction is off. A prompt starts one process for review scope. [See process counts by event](docs/migrating-to-13.md).
 
 A missing Node executable or crashed runner produces a hook failure warning. Claude Code continues under its own permissions. A guard that denies a call still stops it, including a command it cannot parse. These checks do not replace a sandbox.
 

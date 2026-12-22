@@ -126,6 +126,11 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
     "description": "Automatic tracking of which sub-agents contributed to each branch, with attribution in commit messages and PR bodies."
   },
   {
+    "url": "/docs/foundations/choosing-a-plugin",
+    "title": "Plugin Architecture",
+    "description": "Choose skills and agents, then decide whether to add optional checks."
+  },
+  {
     "url": "/docs/foundations",
     "title": "Foundations",
     "description": "The core concepts behind OrchestKit: skills, agents, hooks, and how they compose."
@@ -319,6 +324,11 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
     "url": "/docs/hooks/memory-hooks",
     "title": "Memory Bridge and Context Injection",
     "description": "OrchestKit ships no memory hooks; the memory skill reads and writes Claude Code's native memory files, with no MCP server."
+  },
+  {
+    "url": "/docs/hooks/overview",
+    "title": "Hooks: What Fires When",
+    "description": "Which events start a process and which checks you can enable in Claude Code."
   },
   {
     "url": "/docs/hooks/safety-hooks",

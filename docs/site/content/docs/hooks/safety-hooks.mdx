@@ -3,7 +3,7 @@ title: "Security Gates and Operator Deny Rules"
 description: "Choose optional command checks and set your own permission rules."
 ---
 
-Install `ork-guards` for the following checks. A guard can deny an unreadable command. If Node is missing or the runner crashes, Claude Code reports the failure and continues under its own permission settings.
+From 13.0.0, install `ork-guards` for the following checks. A guard can deny an unreadable command. If Node is missing or the runner crashes, Claude Code reports the failure and continues under its own permission settings.
 
 | Hook | When it runs | What it does |
 |---|---|---|
@@ -11,6 +11,8 @@ Install `ork-guards` for the following checks. A guard can deny an unreadable co
 | Destructive guard | before Bash, Write, Edit | denies recursive `rm` outside the worktree and temp folders, `terraform destroy`, `op item delete` and removing a production env file; asks before editing one |
 | Network guard | before Bash | denies fetched code piped into a shell, a reverse shell, and executing fetched content; does not block or ask about uploads, file copies to other hosts, or a script downloaded and then run (`curl -o x.sh URL && sh x.sh`) (use the [sandbox network and file settings](/docs/reference/skills/setup)) |
 | Clean-install guard | before Bash | denies `npm ci` where `node_modules` is a symlink to a shared tree (it would empty it) |
+| Bun install | before Bash | stops writes through a linked dependency directory |
+| Skill shell | when loading a skill | stops embedded Bash commands that need approval |
 | Headless deferral | before Bash, only in headless runs | holds force pushes, publishes and deploys for a person to approve |
 | Elicitation guard | on an MCP elicitation | declines forms that ask for a secret |
 | Review post gate | during reviews | checks Bash and matched GitHub MCP review writes |

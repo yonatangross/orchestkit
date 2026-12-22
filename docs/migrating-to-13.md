@@ -2,18 +2,21 @@ If you use Claude Code in bypass mode, 13.0.0 removes a safety net. Run `/plugin
 
 # Moving to OrchestKit 13
 
-The usual `ork` install keeps the skills and agents. It starts zero hook processes. Claude Code still applies its own permission mode. In bypass mode you can get neither a prompt nor a guard, so switch back to regular permissions before upgrading if you rely on those checks.
+From 13.0.0, the usual `ork` install keeps the skills and agents. It starts zero hook processes. Claude Code still applies its own permission mode. In bypass mode you can get neither a prompt nor a guard, so switch back to regular permissions before upgrading if you rely on those checks.
 
 Install the optional plugin separately. Claude Code asks for your choices on enable. Review them later in `/config`. Each guard starts on. MCP redaction and retention of credential results start off, including when you previously enabled them in ork. Check your choices after upgrading. Legacy override files have no effect.
 
-| Call | ork | With ork-guards, all checks on |
-| --- | ---: | ---: |
-| Bash | 0 | 2, one before and one after |
-| Read, Grep or Glob | 0 | 1 after |
-| Write or Edit | 0 | 1 before |
-| MCP | 0 | 1 after, plus 1 before matched GitHub review writes |
+| Completed event | ork alone | With ork-guards defaults | All options on |
+| --- | ---: | ---: | ---: |
+| Bash | 0 | 2 | 2 |
+| Read, Grep or Glob | 0 | 1 | 1 |
+| Write or Edit | 0 | 1 | 1 |
+| MCP, except matched GitHub writes | 0 | 1 | 1 |
+| Matched GitHub review write | 0 | 2 | 2 |
+| Prompt submission | 0 | 1 | 1 |
+| Skill invocation | 0 | 1 | 1 |
 
-These are hook processes for a completed call. A refused call skips the result hook. The MCP hook starts even with redaction off and exits before reading the result. The review switch also checks session starts of a review on prompt submission and Skill calls. No hook matches every tool.
+Bash and matched GitHub writes start one process before the call and one after it. A refused call skips the result hook. A switched off check still starts its process. When all checks for that entry are off, the process exits before loading a bundle. This includes the MCP result hook, which starts on every MCP call even with redaction off. Prompt and Skill hooks track when a review starts. No hook matches every tool.
 
 The posting gate covers Bash and matched GitHub MCP writes during a review. Use the same release of both plugins. A missing or changed review script cannot be used to post. This narrower gate does not inspect other tools or protect every file write. Use a read-only token for review.
 
