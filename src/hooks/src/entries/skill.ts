@@ -22,5 +22,6 @@ export { buildContext };
 // its existing contract for direct consumers and verdict comparisons.
 export function scopedReview(input: Parameters<typeof reviewPostGate>[0], root: string) {
   if (!reviewing(input)) return { continue: true, suppressOutput: true };
-  return pinnedReviewGate(input, reviewRoot(root), buildContext());
+  const command = input.tool_input?.command;
+  return pinnedReviewGate(input, reviewRoot(root, typeof command === 'string' ? command : ''), buildContext());
 }

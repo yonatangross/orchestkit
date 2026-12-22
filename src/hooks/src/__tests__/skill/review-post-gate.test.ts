@@ -2896,7 +2896,7 @@ describe('(#4677 layer 2b) the session carries no gh credential', () => {
       expect(denied(reviewPostGate(input, ctx, withCred(null))), `${name} with no credential`).toBe(false);
     }
   });
-  test('wiring: only the separate plugin dispatches the gate for Bash and GitHub review writes', () => {
+  test('wiring: only the separate plugin dispatches the gate for command checks and GitHub servers', () => {
     const skill = readFileSync(join(__dirname, '../../../../skills/review-pr/SKILL.md'), 'utf8');
     expect(load(skill.split('\n---\n')[0].slice(4))).not.toHaveProperty('hooks');
     type Group = { matcher: string; hooks: { args: string[] }[] };
@@ -2904,12 +2904,14 @@ describe('(#4677 layer 2b) the session carries no gh credential', () => {
     const dispatch = (tool: string) => groups.filter(g => new RegExp('^(?:' + g.matcher + ')$').test(tool))
       .flatMap(g => g.hooks.filter(h => h.args.includes('scoped')).map(h => h.args[1]));
     expect(dispatch('Bash')).toEqual(['pretool/guards']);
-    for (const tool of ['mcp__github__create_pull_request_review', 'mcp__github__pull_request_review_write', 'mcp__github__add_issue_comment']) {
+    for (const tool of ['mcp__github__create_pull_request_review', 'mcp__github__pull_request_review_write', 'mcp__github__add_issue_comment',
+      'mcp__github__get_issue', 'mcp__claude_ai_GitHub__add_reply_to_pull_request_comment', 'mcp__GITHUB__issue_write',
+      'mcp__work_gItHuB_server__new_tool']) {
       expect(dispatch(tool)).toEqual(['skill/review-post-gate']);
     }
     // Write shares Bash's entry for the command checks. The real runner test covers its scope.
     expect(dispatch('Write')).toEqual(['pretool/guards']);
-    for (const tool of ['Read', 'Skill', 'Agent', 'mcp__github__get_issue', 'mcp__other__add_issue_comment']) {
+    for (const tool of ['Read', 'Skill', 'Agent', 'mcp__other__github', 'mcp__other__add_issue_comment']) {
       expect(dispatch(tool)).toEqual([]);
     }
   });

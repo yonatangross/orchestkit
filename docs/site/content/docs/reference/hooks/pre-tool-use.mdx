@@ -17,6 +17,6 @@ PreToolUse
 |------|---------|----------|-------------|
 | <span id="hook-bash-write-edit-pretool-guards"></span>`guards` | `Bash\|Write\|Edit` | Blocks | Checks Bash, Write and Edit before tool use and injected Bash commands while a skill loads. Order: secret guard, destructive guard, network egress guard, the npm and bun symlink guards, headless deferral. A deny wins over a defer, a defer over an ask. |
 | <span id="hook-skill-skill-review-session"></span>`review-session` | `Skill` | Silent | - |
-| <span id="hook-mcp-github-create-pull-request-review-pull-request-review-write-add-comment-to-pending-review-add-pull-request-review-comment-add-issue-comment-submit-pending-pull-request-review-create-pending-pull-request-review-skill-review-post-gate"></span>`review-post-gate` | `mcp__.*github.*__(create_pull_request_review\|pull_request_review_write\|add_comment_to_pending_review\|add_pull_request_review_comment\|add_issue_comment\|submit_pending_pull_request_review\|create_pending_pull_request_review)` | Blocks | Review Post Gate (session-scoped checks for /ork:review-pr) |
+| <span id="hook-mcp-gg-ii-tt-hh-uu-bb-skill-review-post-gate"></span>`review-post-gate` | `mcp__.*[Gg][Ii][Tt][Hh][Uu][Bb].*__.*` | Blocks | Review Post Gate (session-scoped checks for /ork:review-pr) |
 
 Next: [PreSkillShellCommand](/docs/reference/hooks/pre-skill-shell-command)

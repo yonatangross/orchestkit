@@ -14,7 +14,7 @@ const ENTRY_MAPS: Record<string, Record<string, unknown>> = { pretool, posttool,
 const REGISTERED = [
   'PreToolUse Bash|Write|Edit pretool/guards',
   'PreToolUse Skill skill/review-session',
-  'PreToolUse mcp__.*github.*__(create_pull_request_review|pull_request_review_write|add_comment_to_pending_review|add_pull_request_review_comment|add_issue_comment|submit_pending_pull_request_review|create_pending_pull_request_review) skill/review-post-gate',
+  'PreToolUse mcp__.*[Gg][Ii][Tt][Hh][Uu][Bb].*__.* skill/review-post-gate',
   'PreSkillShellCommand * pretool/guards',
   'Elicitation * elicitation/elicitation-guard',
   'PostToolUse mcp__.* posttool/mcp-output-transform',
@@ -32,7 +32,9 @@ describe('hooks.json registry', () => {
   it('registers exactly this set', () => {
     expect(rows).toEqual(REGISTERED);
     for (const [event, id] of Object.entries(commandGuardIds)) {
-      expect(registry[event][0].hooks[0].args.slice(1, event === 'PreToolUse' ? 2 : 3)).toEqual(event === 'PreToolUse' ? [id] : [id, event]);
+      expect(registry[event][0].hooks[0].args).toEqual([
+        '${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs', id, event === 'PreToolUse' ? 'scoped' : event,
+      ]);
       expect(pretool[id]).toBeTypeOf('function');
     }
   });

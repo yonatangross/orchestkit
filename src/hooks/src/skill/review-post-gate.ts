@@ -1448,8 +1448,13 @@ function gate(input: HookInput, ctx: HookContext, deps: ReviewPostGateDeps): Hoo
   const plainGhReadCall = pluginRoot !== '' && GH_READ_CALL.test(command.trim()) && GH_PLAIN_CALL.test(command.trim()) && command.trim().split(/\s+/)[1] === `${pluginRoot}/${GH_READ_REL}`;
   // Two views of the command: each sh -c program blanked (the cwd outside it)
   // and inlined (a cd inside it); a hit in either counts.
-  const views = checkShellPrograms(command);
-  const pathViews = [...new Set([views.rest, views.flat, command])];
+  // Only the exact installed reader in argv[1] may live in the config tree.
+  // Inspect every argument after it, even a second copy of the same path.
+  const pathCommand = plainGitReadCall || plainGhReadCall
+    ? command.replace(/^(\s*node\s+)\S+/, '$1')
+    : command;
+  const views = checkShellPrograms(pathCommand);
+  const pathViews = [...new Set([views.rest, views.flat, pathCommand])];
   const envCdpath = Boolean((deps.cdpath?.() ?? '').trim());
   for (const { seg, paths } of pathViews.flatMap((v) => pathSegments(v, input.cwd ?? '', deps.home?.() ?? '', envCdpath))) {
     if (seg === UNRESOLVED_CD) return deny(ctx, input, 'review-pr: a cd or pushd target the gate cannot resolve (cd -, a variable, a command) is denied, because the paths after it would be unseen.');

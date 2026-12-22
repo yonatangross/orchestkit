@@ -485,12 +485,13 @@ const effectiveDistDir = resolvedDist || distDir;
  * every hook no-oped on Windows through this dispatcher and the catch below
  * reported silent success for it.
  */
-async function loadBundleFallback(hookName) {
+async function loadBundleFallback(hookName, optional = false) {
   const { name: bundleName, conflict } = pickBundle(hookName, effectiveDistDir);
   if (!bundleName) return null;
   // Two bundles that may hold this hook come from different builds: a leftover skill.mjs
   // would shadow a newer pretool.mjs. Neither can be trusted to be the current handler.
   if (conflict) {
+    if (optional) throw new Error('Review bundles disagree');
     unavailable(`hook "${hookName}" has bundles from different builds in ${effectiveDistDir} (${conflict}). Rebuild (cd src/hooks && npm run build) or reinstall the plugin.`);
   }
 
@@ -1131,11 +1132,16 @@ async function runHook(parsedInput) {
       response = commandsOff ? { continue: true, suppressOutput: true }
         : await hookFn(parsedInput, ctx, undefined, remainingMs, disabled);
       // Never overwrite an existing denial if the optional gate cannot load.
-      if (!skillShell && reviewEnabled && parsedInput.tool_name === 'Bash' &&
+      if (!skillShell && reviewEnabled && ['Bash', 'Write', 'Edit'].includes(parsedInput.tool_name) &&
           process.argv.includes('scoped') && response?.hookSpecificOutput?.permissionDecision !== 'deny') {
-        const gate = await loadBundleFallback('skill/review-post-gate');
-        const decision = gate.scopedReview(parsedInput, pluginRoot);
-        if (decision?.hookSpecificOutput?.permissionDecision === 'deny') response = decision;
+        try {
+          const gate = await loadBundleFallback('skill/review-post-gate', true);
+          const decision = gate.scopedReview(parsedInput, pluginRoot);
+          if (decision?.hookSpecificOutput?.permissionDecision === 'deny') response = decision;
+        } catch {
+          // Preserve an ask or defer even when the independent review check fails.
+          response = { ...response, systemMessage: '[ork-guards] Review check did not run. Reinstall ork-guards.' };
+        }
       }
     } else {
       response = await hookFn(parsedInput, ctx);

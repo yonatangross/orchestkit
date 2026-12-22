@@ -34,7 +34,7 @@ writeFileSync(join(mutant, 'SKILL.md'), '---\nhooks: {}\n---\n');
 assert.throws(() => noHooks(mutant), /SKILL.md/);
 console.log('PASS: no hook files, dependencies or frontmatter in either default plugin');
 
-const config = join(home, 'config');
+const config = join(home, '.claude');
 const cache = join(config, 'plugins/cache/orchestkit');
 const version = json(join(built, '.claude-plugin/plugin.json')).version;
 const root = join(cache, 'ork-guards', version);
@@ -59,7 +59,8 @@ symlinkSync(join(home, 'shared'), join(cwd, 'node_modules'), 'dir');
 writeFileSync(join(cwd, 'package.json'), JSON.stringify({ dependencies: { example: '1.0.0' } }));
 writeFileSync(join(cwd, '.claude/hook-overrides.json'), JSON.stringify({ disabled: ['pretool/guards','posttool/secret-handler'] }));
 writeFileSync(join(cwd, '.claude/settings.json'), JSON.stringify({ env: { CLAUDE_PLUGIN_OPTION_SECRET_GUARD: 'false', ORK_SECRET_HOOK: 'OFF' } }));
-const base = { cwd, session_id: 'guard-test', transcript_path: join(home, 'transcript.jsonl') };
+mkdirSync(join(config, 'projects/repo'), { recursive:true });
+const base = { cwd, session_id: 'guard-test', transcript_path: join(config, 'projects/repo/transcript.jsonl') };
 const bash = command => ({ tool_name: 'Bash', tool_input: { command } });
 function save(values) {
   writeFileSync(join(config, 'settings.json'), JSON.stringify({ pluginConfigs: { 'ork-guards@orchestkit': { options:values } } }));
@@ -81,6 +82,7 @@ function run(input, off = [], extra = {}, event = 'PreToolUse', settings, instal
     assert.equal(result.stderr.split('Could not verify your switch').length, 2, result.stderr);
   }
   const out = JSON.parse(result.stdout);
+  if (input.session_id === 'partial') assert.match(out.systemMessage, /review/i);
   if (input.session_id === 'sess-switch') return JSON.stringify(out.hookSpecificOutput?.updatedToolOutput);
   return out.decision || out.hookSpecificOutput?.permissionDecision || (out.hookSpecificOutput?.updatedToolOutput ? 'masked' : 'pass');
 }
@@ -126,6 +128,11 @@ const noKeep = run(secretResult, [], { ...enabled, TMPDIR:home }, 'PostToolUse',
 assert.match(noKeep, /masked and not stored/);
 assert(!noKeep.includes(sample));
 assert(!readdirSync(home).includes('claude-session-sess-switch'));
+const keep = run(secretResult, [], { ...enabled, TMPDIR:home }, 'PostToolUse', {mcp_output_redaction:true, mcp_keep_secret_results:true});
+assert(!keep.includes(sample));
+assert(readdirSync(join(home, 'claude-session-sess-switch')).length > 0);
+assert.deepEqual(Object.keys(options).sort(), [...matrix.map(([key]) => key),
+  'review_post_gate', 'mcp_output_redaction', 'mcp_keep_secret_results'].sort(), 'add a behavior case for each switch');
 console.log('PASS: unreadable settings and forged config, MCP and guard environment values');
 // A private copy without bundles must be able to return before loading code.
 const empty = join(cache, 'ork-guards', 'empty');
@@ -147,13 +154,21 @@ const post = { tool_name:'mcp__github__add_issue_comment', tool_input:{} };
 assert.equal(run(post), 'pass');
 run({ tool_name:'Skill', tool_input:{ skill:'ork:review-pr' } });
 assert.equal(run(post), 'deny');
-assert.equal(run({ tool_name:'Write', tool_input:{ file_path:join(cwd,'note.txt'),content:'ok' } }), 'pass');
+for (const tool_name of ['Write', 'Edit']) {
+  const edit = { tool_name, tool_input:{ file_path:base.transcript_path, content:'note', old_string:'old', new_string:'new' } };
+  assert.equal(run(edit), 'deny', tool_name);
+  assert.equal(run(edit, ['review_post_gate']), 'pass');
+}
 assert.equal(run(post, ['review_post_gate']), 'pass');
 for (const value of [undefined, '', 'unexpected']) {
   assert.equal(run(post, ['review_post_gate'], { CLAUDE_PLUGIN_OPTION_REVIEW_POST_GATE:value }), 'deny');
 }
 const read = 'node ' + join(skillRoot, 'skills/review-pr/scripts/gh-read.mjs') + ' pr view 12';
 assert.equal(run(bash(read)), 'pass', 'the installed review helper is pinned');
+const gitRead = 'node ' + join(skillRoot, 'skills/review-pr/scripts/git-read.mjs') + ' status';
+assert.equal(run(bash(gitRead)), 'pass');
+assert.equal(run(bash('cat ' + join(config, 'settings.json'))), 'deny');
+assert.equal(run(bash(gitRead + ' ' + join(config, 'settings.json'))), 'deny');
 assert.equal(run(bash(read.replace('/ork/', '/copy/'))), 'deny', 'a lookalike helper is refused');
 assert.equal(run(bash('gh pr comment 1 -b hello')), 'deny');
 assert.equal(run({ ...post, session_id:'another' }), 'pass');
@@ -161,6 +176,24 @@ run({ prompt:'/ork:review-pr --done' }, [], {}, 'UserPromptSubmit');
 assert.equal(run(post), 'pass');
 run({ prompt:'/ork:review-pr 12' }, [], {}, 'UserPromptSubmit');
 assert.equal(run(post), 'deny');
+run({ prompt:'/review-pr --done' }, [], {}, 'UserPromptSubmit');
+assert.equal(run(post), 'pass');
+run({ prompt:'/review-pr 12' }, [], {}, 'UserPromptSubmit');
+assert.equal(run(post), 'deny');
+run({ prompt:'/review-pr --done' }, [], {}, 'UserPromptSubmit');
+run({ tool_name:'Skill', tool_input:{ skill:'review-pr' } });
+assert.equal(run({tool_name:'mcp__claude_ai_GitHub__get_issue',tool_input:{}}), 'deny');
+// Losing an optional handler cannot discard a decision already reached.
+const skillBundle = join(root, 'hooks/dist/skill.mjs');
+rmSync(skillBundle);
+for (const state of ['missing', 'invalid']) {
+  if (state === 'invalid') writeFileSync(skillBundle, 'throw new Error("fixture")');
+  for (const index of [1, 5]) {
+    const [, input, expected] = matrix[index];
+    assert.equal(run({ ...input, session_id:'partial' }), expected, state);
+  }
+  assert.equal(run(matrix[0][1]), 'deny');
+}
 console.log('PASS: guard switches, project isolation, typed and Skill review scope');
 const [registration] = groups('PreToolUse', 'Bash');
 const absent = spawnSync(registration.command, [], { env:{ PATH:join(home,'missing') } });

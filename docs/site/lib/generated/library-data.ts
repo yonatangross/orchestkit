@@ -1283,12 +1283,12 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "script": "skill/review-session"
   },
   {
-    "id": "hook:PreToolUse:mcp__.*github.*__(create_pull_request_review|pull_request_review_write|add_comment_to_pending_review|add_pull_request_review_comment|add_issue_comment|submit_pending_pull_request_review|create_pending_pull_request_review):skill/review-post-gate",
+    "id": "hook:PreToolUse:mcp__.*[Gg][Ii][Tt][Hh][Uu][Bb].*__.*:skill/review-post-gate",
     "kind": "hook",
     "name": "review-post-gate",
     "station": "guard",
     "event": "PreToolUse",
-    "matcher": "mcp__.*github.*__(create_pull_request_review|pull_request_review_write|add_comment_to_pending_review|add_pull_request_review_comment|add_issue_comment|submit_pending_pull_request_review|create_pending_pull_request_review)",
+    "matcher": "mcp__.*[Gg][Ii][Tt][Hh][Uu][Bb].*__.*",
     "script": "skill/review-post-gate"
   },
   {

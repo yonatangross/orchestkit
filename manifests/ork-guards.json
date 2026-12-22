@@ -70,7 +70,7 @@
     "review_post_gate": {
       "type": "boolean",
       "title": "Review posting",
-      "description": "Stops unapproved Bash and GitHub MCP posts during a PR review.",
+      "description": "Restricts Bash, Write, Edit and all MCP tools on servers named with GitHub during a review, excluding other servers, agent launches, child sessions and gh run through other tools.",
       "default": true
     },
     "mcp_output_redaction": {
