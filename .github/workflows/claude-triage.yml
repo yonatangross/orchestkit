@@ -63,7 +63,7 @@ jobs:
         env:
           ISSUE_NUMBER: ${{ inputs.issue_number }}
         run: |
-          CC_FLOOR=$(jq -er '.supported_floor' shared/cc-support.json)
+          CC_FLOOR=$(jq -er '.supported_floor | select(test("\\A[0-9]+[.][0-9]+[.][0-9]+\\z"))' shared/cc-support.json) || { echo "::error::supported_floor in shared/cc-support.json is not a plain version like 2.1.350"; exit 1; }
           echo "cc-floor=$CC_FLOOR" >> "$GITHUB_OUTPUT"
           case "$ISSUE_NUMBER" in
             ''|*[!0-9]*) echo "issue_number must be numeric, got: $ISSUE_NUMBER" >&2; exit 1 ;;

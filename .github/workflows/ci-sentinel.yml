@@ -106,7 +106,7 @@ jobs:
           # sentinel installs the HIGHER of the floor and SENTINEL_CC_MIN,
           # independent of supported_floor.
           SENTINEL_CC_MIN="2.1.295"
-          CC_FLOOR=$(jq -er '.supported_floor' shared/cc-support.json)
+          CC_FLOOR=$(jq -er '.supported_floor | select(test("\\A[0-9]+[.][0-9]+[.][0-9]+\\z"))' shared/cc-support.json) || { echo "::error::supported_floor in shared/cc-support.json is not a plain version like 2.1.350"; exit 1; }
           CC_PIN=$(printf '%s\n%s\n' "$CC_FLOOR" "$SENTINEL_CC_MIN" | sort -V | tail -n 1)
           npm install -g "@anthropic-ai/claude-code@${CC_PIN}" --ignore-scripts
           node "$(npm root -g)/@anthropic-ai/claude-code/install.cjs"

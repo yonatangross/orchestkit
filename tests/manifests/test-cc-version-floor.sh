@@ -229,8 +229,9 @@ fi
 # CI validated the plugin on a build users are not allowed to run.
 #
 # Every `@anthropic-ai/claude-code@<version>` reference must either be the
-# literal SoT floor or a non-literal read of supported_floor from
-# shared/cc-support.json. Zero references is a FAIL, never a vacuous pass.
+# literal SoT floor or the one checked read of supported_floor from
+# shared/cc-support.json, which stops the step unless the value is a plain
+# version. Zero references is a FAIL, never a vacuous pass.
 #
 # scan_cc_pins <workflow-yml>: prints one line per bad pin.
 #   rc 0 = every pin is floor-fed, rc 1 = at least one bad pin,
@@ -241,8 +242,10 @@ fi
 #     step lost the assignment (the second-job removal shape stayed green).
 #   * Code before `#` only, anchored at end of line. A literal left as
 #     `CC_FLOOR=2.1.251` with the jq read inside a trailing comment fails, and
-#     so does `|| CC_FLOOR=2.1.251` after the read: nothing but spaces may
-#     follow the closing parenthesis.
+#     so does `|| CC_FLOOR=2.1.251` after the read: the whole assignment is
+#     compared with the checked line, character by character.
+# shellcheck disable=SC2016 # literal text of the workflow, without the variable name
+CHECKED_READ='=$(jq -er '\''.supported_floor | select(test("\\A[0-9]+[.][0-9]+[.][0-9]+\\z"))'\'' shared/cc-support.json) || { echo "::error::supported_floor in shared/cc-support.json is not a plain version like 2.1.350"; exit 1; }'
 scan_cc_pins() {
     local yml="$1"
     local pin_lines pin_rc=0 pin_total ref pin_var pin_no feed feed_code bad=0
@@ -266,7 +269,7 @@ scan_cc_pins() {
             fi
         elif [[ "$ref" =~ ^\$\{?([A-Za-z_][A-Za-z0-9_]*) ]]; then
             # A variable pin: the LAST non-comment assignment of that variable
-            # inside the pin's own step must be the jq read of supported_floor.
+            # inside the pin's own step must be the checked read of supported_floor.
             # The step start is the most recent `- name:` or `- uses:` line.
             # Only a command-start assignment counts: `echo CC_FLOOR=$(jq ...)`
             # prints the value, it does not feed the pin (CodeRabbit 4241672749).
@@ -281,8 +284,10 @@ scan_cc_pins() {
             # jq text sits in a trailing comment can no longer satisfy the
             # anchored match.
             feed_code="${feed%%#*}"
-            if ! [[ "$feed_code" =~ ^[[:space:]]*$pin_var=\$\(jq\ -e?r\ \'\.supported_floor\'\ shared/cc-support\.json\)[[:space:]]*$ ]]; then
-                echo "line $pin_no installs \$$pin_var, but its last in-step assignment is '${feed_code#"${feed_code%%[![:space:]]*}"}', want $pin_var=\$(jq -er '.supported_floor' shared/cc-support.json) inside the pin's own step"
+            feed_code="${feed_code#"${feed_code%%[![:space:]]*}"}"
+            feed_code="${feed_code%"${feed_code##*[![:space:]]}"}"
+            if [[ "$feed_code" != "$pin_var$CHECKED_READ" ]]; then
+                echo "line $pin_no installs \$$pin_var, but its last in-step assignment is '$feed_code', want $pin_var$CHECKED_READ inside the pin's own step"
                 bad=$((bad + 1))
             fi
         else
@@ -323,20 +328,27 @@ fi
 #     fixtures/cc-version-floor/ carry one shape each; a scan that passes
 #     any of them cannot fail in the way it exists to fail.
 FIXTURE_DIR="$SCRIPT_DIR/fixtures/cc-version-floor"
-for shape in trailing-comment or-fallback second-job-missing echo-assignment; do
+# shape|line of the bad pin|the assignment the scan must report for it
+while IFS='|' read -r shape fx_line fx_feed; do
     fx="$FIXTURE_DIR/$shape.yml"
     if [[ ! -f "$fx" ]]; then
         log_fail "check 6 fixture ($shape)" "missing fixture file"
         continue
     fi
     FX_RC=0
-    scan_cc_pins "$fx" >/dev/null 2>&1 || FX_RC=$?
-    if [[ "$FX_RC" -eq 1 ]]; then
-        log_pass "check 6 rejects the $shape fixture"
+    FX_OUT=$(scan_cc_pins "$fx" 2>&1) || FX_RC=$?
+    if [[ "$FX_RC" -eq 1 && "$FX_OUT" != *$'\n'* && "$FX_OUT" == "line $fx_line installs \$CC_FLOOR, but its last in-step assignment is '$fx_feed', want "* ]]; then
+        log_pass "check 6 rejects the $shape fixture (line $fx_line: '$fx_feed')"
     else
-        log_fail "check 6 fixture ($shape)" "scan rc=$FX_RC (want 1) on a shape that restores #4686"
+        log_fail "check 6 fixture ($shape)" "scan rc=$FX_RC (want 1, only line $fx_line, assignment '$fx_feed'): $FX_OUT"
     fi
-done
+done <<'SHAPES'
+trailing-comment|9|CC_FLOOR=2.1.251
+or-fallback|9|CC_FLOOR=$(jq -er '.supported_floor | select(test("\\A[0-9]+[.][0-9]+[.][0-9]+\\z"))' shared/cc-support.json) || CC_FLOOR=2.1.251
+second-job-missing|13|
+echo-assignment|9|
+bare-read|9|CC_FLOOR=$(jq -er '.supported_floor' shared/cc-support.json)
+SHAPES
 
 # 6b. plugin-validation.yml :: a failed CC install must fail the step (#4686 follow-up).
 # "2>/dev/null || true" on the install made a broken install look like "CLI not available"
