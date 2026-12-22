@@ -14,7 +14,7 @@ cd "$PROJECT_ROOT"
 
 echo "Hook Verdict Probes"
 echo "==================="
-if [ ! -f plugins/ork/hooks/bin/run-hook.mjs ]; then
+if [ ! -f plugins/ork-guards/hooks/bin/run-hook.mjs ]; then
   echo "FAIL: plugins/ork is not built; run npm run build"
   exit 1
 fi

@@ -3,14 +3,11 @@
   "defaultOpen": false,
   "pages": [
     "index",
-    "session-start",
-    "session-end",
-    "pre-compact",
-    "stop",
     "pre-tool-use",
     "pre-skill-shell-command",
     "elicitation",
     "post-tool-use",
+    "user-prompt-submit",
     "spotlights"
   ]
 }

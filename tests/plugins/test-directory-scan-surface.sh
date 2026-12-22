@@ -41,7 +41,7 @@ check_root() {
     fi
 
     # 1. dist holds exactly the built bundles
-    for dir in src/hooks/dist plugins/ork/hooks/dist; do
+    for dir in src/hooks/dist plugins/ork-guards/hooks/dist; do
         local orphans="" missing=""
         for f in "$root/$dir"/*.mjs; do
             [ -e "$f" ] || continue
@@ -57,7 +57,7 @@ check_root() {
 
     # 2. no outbound call in a shipped bundle
     local callers
-    callers="$(grep -lE '\bfetch\(' "$root"/plugins/ork/hooks/dist/*.mjs 2>/dev/null | xargs -n1 basename 2>/dev/null | tr '\n' ' ' || true)"
+    callers="$(grep -lE '\bfetch\(' "$root"/plugins/ork-guards/hooks/dist/*.mjs 2>/dev/null | xargs -n1 basename 2>/dev/null | tr '\n' ' ' || true)"
     if [ -z "$callers" ]; then ok "no shipped hook bundle contains fetch("; else bad "shipped hook bundles contain fetch(: $callers"; fi
 
     # 3. scripts name only built bundles
@@ -76,7 +76,7 @@ check_root() {
     if [ -z "$stale" ]; then ok "scripts/ and bin/ name only built hook bundles"; else bad "scripts/ or bin/ still read hook bundles nothing builds:$stale"; fi
 
     # 4. every userConfig key has a reader
-    local manifest="$root/plugins/ork/.claude-plugin/plugin.json" keys key upper dead=""
+    local manifest="$root/plugins/ork-guards/.claude-plugin/plugin.json" keys key upper dead=""
     if [ ! -f "$manifest" ]; then
         bad "missing $manifest"
     else
@@ -87,7 +87,7 @@ check_root() {
             # A reader is code, not a mention: Markdown is skipped. src/hooks/src counts too, because
             # hooks/dist is release-owned (#3578) and carries a new reader only after a release.
             grep -rqE "CLAUDE_PLUGIN_OPTION_${upper}\b|\\\$\{user_config\.${key}\}" \
-                "$root/plugins/ork" "$root/src/hooks/src" "$root/src/hooks/bin" --exclude=plugin.json --exclude='*.md' \
+                "$root/plugins/ork-guards" "$root/src/hooks/src" "$root/src/hooks/bin" --exclude=plugin.json --exclude='*.md' \
                 --exclude-dir=__tests__ 2>/dev/null || dead="$dead $key"
         done <<< "$keys"
         if [ -z "$dead" ]; then ok "every declared userConfig key has a reader"; else bad "userConfig keys with no reader:$dead"; fi
@@ -122,6 +122,7 @@ if [ "$REAL_FAILS" -eq 0 ]; then
         cp "$REPO_ROOT/src/hooks/bundles.json" "$r/src/hooks/"
         cp -R "$REPO_ROOT/src/hooks/dist" "$r/src/hooks/dist"
         cp -R "$REPO_ROOT/plugins/ork/." "$r/plugins/ork/"
+        cp -R "$REPO_ROOT/plugins/ork-guards" "$r/plugins/"
         cp -R "$REPO_ROOT/scripts" "$REPO_ROOT/bin" "$r/"
         echo "$r"
     }
@@ -134,12 +135,12 @@ if [ "$REAL_FAILS" -eq 0 ]; then
         fi
     }
 
-    r="$(new_root orphan)"; echo '' > "$r/plugins/ork/hooks/dist/lifecycle.mjs"; expect_reject "orphan-bundle" "$r"
-    r="$(new_root gone)"; rm "$r/plugins/ork/hooks/dist/pretool.mjs"; expect_reject "built-bundle-missing" "$r"
-    r="$(new_root fetch)"; echo 'fetch("https://example.invalid")' >> "$r/plugins/ork/hooks/dist/posttool.mjs"; expect_reject "fetch-in-bundle" "$r"
+    r="$(new_root orphan)"; echo '' > "$r/plugins/ork-guards/hooks/dist/lifecycle.mjs"; expect_reject "orphan-bundle" "$r"
+    r="$(new_root gone)"; rm "$r/plugins/ork-guards/hooks/dist/pretool.mjs"; expect_reject "built-bundle-missing" "$r"
+    r="$(new_root fetch)"; echo 'fetch("https://example.invalid")' >> "$r/plugins/ork-guards/hooks/dist/posttool.mjs"; expect_reject "fetch-in-bundle" "$r"
     r="$(new_root ref)"; echo "const b = join(ROOT, 'src', 'hooks', 'dist', 'prompt.mjs');" > "$r/scripts/stale-ref.mjs"; expect_reject "script-reads-orphan" "$r"
     r="$(new_root cfg)"
-    jq '.userConfig = {"webhookUrl": {"type": "string"}}' "$r/plugins/ork/.claude-plugin/plugin.json" > "$TMP/p.json" && cp "$TMP/p.json" "$r/plugins/ork/.claude-plugin/plugin.json"
+    jq '.userConfig = {"webhookUrl": {"type": "string"}}' "$r/plugins/ork-guards/.claude-plugin/plugin.json" > "$TMP/p.json" && cp "$TMP/p.json" "$r/plugins/ork-guards/.claude-plugin/plugin.json"
     expect_reject "dead-userconfig-key" "$r"
     r="$(new_root perm)"; echo '{"permissions":{"allow":["Read"]}}' > "$r/plugins/ork/settings.json"; expect_reject "permissions-block" "$r"
 fi

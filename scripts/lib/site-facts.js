@@ -129,7 +129,7 @@ function computeFacts(root, { lenient = false } = {}) {
       }
     }
   }
-  const shippedPath = path.join(root, 'plugins/ork/hooks/hooks.json');
+  const shippedPath = path.join(root, 'plugins/ork-guards/hooks/hooks.json');
   const shipped = fs.existsSync(shippedPath) ? hooksByEvent(JSON.parse(fs.readFileSync(shippedPath, 'utf8'))) : null;
 
   const cc = readJson(root, 'shared/cc-support.json');

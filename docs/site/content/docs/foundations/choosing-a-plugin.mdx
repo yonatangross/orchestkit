@@ -1,51 +1,18 @@
 ---
 title: Plugin Architecture
-description: "OrchestKit ships as one plugin, ork: each session carries names and descriptions, full text loads on use."
----
+description: "Install `ork` for <Count k="ork" /> skills and <Count k="agents" /> agents. It has no hooks. The Codex package has no hooks either.
 
-import { Count } from '@/components/count';
+## Install the base plugin
 
-## One Plugin
-
-OrchestKit ships its skills, agents and hooks as one plugin: **ork**.
-
-Inside a Claude Code session:
-
-```bash
-/plugin install ork --marketplace yonatangross/orchestkit
+```text
+/plugin marketplace add yonatangross/orchestkit
+/plugin install ork@orchestkit
 ```
 
-Or from a terminal:
+## Choose optional checks
 
-```bash
-claude plugin install ork --marketplace yonatangross/orchestkit
-```
+If you use Claude Code in bypass mode, 13.0.0 removes a safety net. Run `/plugin install ork-guards@orchestkit` to restore command checks.
 
-No choices, no configuration required. `ork` installs <Count k="ork" /> skills, <Count k="agents" /> agents, and <Count k="hooks" /> hooks together.
+Choose individual guards on enable or in `/config`. Installing ork never adds ork-guards. Disabling the guards leaves skills and agents available. See [how each guard works](/docs/hooks/overview).
 
-## What Loads When
-
-Each session carries the name and description of the skills and agents Claude can pick. The full text loads when one is used:
-
-| Component | When It Loads | Overhead |
-|-----------|--------------|----------|
-| **Hooks** | Session start; only event-matched hooks fire | ~800 tokens/turn max |
-| **Agents** | When spawned | Name and description every session; the rest when spawned |
-| **Skills** | When opened by you, by Claude or by an agent that lists them | Name and description every session; the rest when opened |
-| **Commands** | Available immediately via `/ork:skillname` | Listing only (~80 tokens/skill) |
-
-## Why One Plugin
-
-Early versions split functionality into multiple plugins (`orkl`, `ork-creative`). This caused:
-- Version conflicts between plugins
-- Duplicate hook registrations
-- Confusing install instructions
-
-Since v7.0, every skill, agent and hook is consolidated into `ork`. A skill you don't use still costs its name and description, unless it is one that only you can invoke.
-
-An opt-in `ork-extras` plugin existed for a while for reference skills. It was removed; the two skills it still carried moved into `ork`, and in the 2026-12-11 skill cut they became guides inside `python-backend` (distributed systems) and `conduct` (migrate mode).
-
-## Next Steps
-
-- **[Installation](/docs/getting-started/installation)**: Full install guide with verification
-- **[First 10 Minutes](/docs/getting-started/first-10-minutes)**: Guided first session
+Use `/ork:memory handoff` to save a note manually and `/ork:memory resume` to verify it later. No session event writes notes.

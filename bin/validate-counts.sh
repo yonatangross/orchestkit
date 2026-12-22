@@ -118,6 +118,9 @@ EXPECTED_VERSION=$(jq -r '.version' "$PROJECT_ROOT/package.json")
 # package.json said 10.0.0-alpha.8x; scripts/stamp-counts.sh sync_versions()
 # now stamps all of them and this gate refuses a tree where any disagrees.
 HARNESS_MANIFESTS=(
+    manifests/ork-guards.json
+    plugins/ork-guards/.claude-plugin/plugin.json
+    plugins/ork-guards/plugin.json
     manifests/codex/ork-codex.json
     src/codex/ork-codex/.codex-plugin/plugin.json
     plugins/ork-codex/.codex-plugin/plugin.json

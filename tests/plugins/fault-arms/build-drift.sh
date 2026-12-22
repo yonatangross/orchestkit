@@ -27,7 +27,7 @@ build_arm() {
   mkdir -p "$root/tests/plugins" \
            "$root/src/skills" "$root/src/agents" "$root/src/hooks/dist" \
            "$root/plugins/ork/skills/doctor/references" \
-           "$root/plugins/ork/agents" "$root/plugins/ork/hooks/dist"
+           "$root/plugins/ork/agents" "$root/plugins/ork-guards/hooks/dist"
   cp "$REPO/tests/plugins/test-build-drift.sh" "$root/tests/plugins/"
 
   # The plugins/ side is fully built in EVERY arm. Only the src/ side varies.
@@ -35,14 +35,14 @@ build_arm() {
     > "$root/plugins/ork/skills/doctor/SKILL.md"
   printf 'compat table\n' > "$root/plugins/ork/skills/doctor/references/version-compatibility.md"
   printf 'const REF="%s";const FALLBACK="%s";\n' "$NUDGE_REF" "$NUDGE_URL" \
-    > "$root/plugins/ork/hooks/dist/lifecycle.mjs"
+    > "$root/plugins/ork-guards/hooks/dist/lifecycle.mjs"
 
   if [[ "$populate_src" == "yes" ]]; then
     mkdir -p "$root/src/skills/doctor/references"
     cp "$root/plugins/ork/skills/doctor/SKILL.md" "$root/src/skills/doctor/SKILL.md"
     cp "$root/plugins/ork/skills/doctor/references/version-compatibility.md" \
        "$root/src/skills/doctor/references/version-compatibility.md"
-    cp "$root/plugins/ork/hooks/dist/lifecycle.mjs" "$root/src/hooks/dist/lifecycle.mjs"
+    cp "$root/plugins/ork-guards/hooks/dist/lifecycle.mjs" "$root/src/hooks/dist/lifecycle.mjs"
   fi
 }
 

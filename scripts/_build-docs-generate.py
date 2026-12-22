@@ -1705,7 +1705,7 @@ def generate_hooks(hooks_json: str, hooks_out: str, shipped_json: str | None = N
         ]
         if shipped_events is not None and cat not in shipped_events:
             lines += [
-                f"> Not in the shipped plugin: `plugins/ork/hooks/hooks.json` does not register "
+                f"> Not in the shipped plugin: `plugins/ork-guards/hooks/hooks.json` does not register "
                 f"`{cat}`, so these hooks do not run. They stay in the registry "
                 "(`src/hooks/hooks.json`) so the build can ship them again.",
                 "",

@@ -1,13 +1,10 @@
-/**
- * skill hooks entry point: hooks a skill registers in its own frontmatter.
- * Today only the review-pr skill's gate. It has its own bundle because it runs only
- * while that skill is active, and in pretool.mjs it took about 30 percent of the bundle.
- */
-
-import { reviewPostGate } from '../skill/review-post-gate.js';
+import { buildContext } from '../lib/context.js';
+import { reviewRoot, reviewSession, reviewing } from '../skill/review-session.js';
+import { reviewPostGate, pinnedReviewGate } from '../skill/review-post-gate.js';
 import type { HookFn } from '../types.js';
 
 export const hooks: Record<string, HookFn> = {
+  'skill/review-session': reviewSession,
   'skill/review-post-gate': reviewPostGate,
 };
 
@@ -19,4 +16,11 @@ export function listHooks(): string[] {
   return Object.keys(hooks);
 }
 
-export { buildContext } from '../lib/context.js';
+export { buildContext };
+
+// Only registered entry points use the session marker. The core gate keeps
+// its existing contract for direct consumers and verdict comparisons.
+export function scopedReview(input: Parameters<typeof reviewPostGate>[0], root: string) {
+  if (!reviewing(input)) return { continue: true, suppressOutput: true };
+  return pinnedReviewGate(input, reviewRoot(root), buildContext());
+}

@@ -2,7 +2,7 @@
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "ork",
   "version": "12.2.1",
-  "description": "Free, open source plugin for Claude Code: 35 skills and 30 agents for code review, testing, security and memory, with checks that run before a risky command. MIT licence, no account.",
+  "description": "35 skills and 30 agents for Claude Code. Review code, run tests and save handoffs on demand. No hooks.",
   "author": {
     "name": "Yonatan Gross",
     "email": "yonaigross@gmail.com",

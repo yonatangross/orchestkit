@@ -674,7 +674,7 @@ const SKILL_MD = readFileSync(path.join(REPO, 'src', 'skills', 'review-pr', 'SKI
 const skillLine = (start) => SKILL_MD.split('\n').find((l) => l.startsWith(start)) || '';
 const CLAIM_RULE = /as the reviewer's claim, not as seen/;
 await test('SKILL.md: step 5, the CI paragraph and the gate paragraph all say a command the gate denies is quoted as the reviewer claim', () => {
-  for (const [name, start] of [['step 5', '5. Report `proof`'], ['CI paragraph', 'CI is the only test evidence'], ['gate paragraph', "The skill's `skill/review-post-gate` hook enforces"]]) {
+  for (const [name, start] of [['step 5', '5. Report `proof`'], ['CI paragraph', 'CI is the only test evidence'], ['gate paragraph', "The optional posting gate enforces"]]) {
     const l = skillLine(start);
     assert.ok(l, `${name}: line not found`);
     assert.match(l, CLAIM_RULE, `${name} must say a denied command is quoted as the reviewer's claim, not as seen`);

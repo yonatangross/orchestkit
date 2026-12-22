@@ -87,7 +87,7 @@ export default function ComparePage() {
 					<tr>
 						<td>Lifecycle / guardrail hooks</td>
 						<td>Write hook scripts yourself</td>
-						<td>{COUNTS.hooks} hooks (security + quality gates)</td>
+						<td>{COUNTS.hooks} optional hooks in ork-guards</td>
 					</tr>
 					<tr>
 						<td>Security &amp; quality gates</td>

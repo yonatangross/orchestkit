@@ -1,0 +1,151 @@
+{
+  "description": "Optional ork-guards checks. 8 global + 0 agent-scoped + 0 skill-scoped = 8 total hooks. MCP output redaction is off by default.",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "timeout": 10,
+            "statusMessage": "Checking for secrets, destructive commands and running fetched code...",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs",
+              "pretool/guards",
+              "secret_guard=${user_config.secret_guard}",
+              "destructive_guard=${user_config.destructive_guard}",
+              "network_egress_guard=${user_config.network_egress_guard}",
+              "npm_ci_symlink_guard=${user_config.npm_ci_symlink_guard}",
+              "bun_install_symlink_guard=${user_config.bun_install_symlink_guard}",
+              "headless_defer=${user_config.headless_defer}",
+              "review_post_gate=${user_config.review_post_gate}",
+              "scoped"
+            ]
+          }
+        ]
+      },
+      {
+        "matcher": "Skill",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "timeout": 10,
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs",
+              "skill/review-session",
+              "review_post_gate=${user_config.review_post_gate}"
+            ]
+          }
+        ]
+      },
+      {
+        "matcher": "mcp__.*github.*__(create_pull_request_review|pull_request_review_write|add_comment_to_pending_review|add_pull_request_review_comment|add_issue_comment|submit_pending_pull_request_review|create_pending_pull_request_review)",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "timeout": 10,
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs",
+              "skill/review-post-gate",
+              "review_post_gate=${user_config.review_post_gate}",
+              "scoped"
+            ]
+          }
+        ]
+      }
+    ],
+    "PreSkillShellCommand": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "timeout": 10,
+            "statusMessage": "Checking the skill shell command...",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs",
+              "pretool/guards",
+              "PreSkillShellCommand",
+              "secret_guard=${user_config.secret_guard}",
+              "destructive_guard=${user_config.destructive_guard}",
+              "network_egress_guard=${user_config.network_egress_guard}",
+              "npm_ci_symlink_guard=${user_config.npm_ci_symlink_guard}",
+              "bun_install_symlink_guard=${user_config.bun_install_symlink_guard}",
+              "headless_defer=${user_config.headless_defer}",
+              "skill_shell_guard=${user_config.skill_shell_guard}"
+            ]
+          }
+        ]
+      }
+    ],
+    "Elicitation": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "timeout": 5,
+            "statusMessage": "Checking elicitation safety...",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs",
+              "elicitation/elicitation-guard",
+              "elicitation_guard=${user_config.elicitation_guard}"
+            ]
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "mcp__.*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "timeout": 5,
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs",
+              "posttool/mcp-output-transform"
+            ]
+          }
+        ]
+      },
+      {
+        "matcher": "Read|Bash|Grep|Glob",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "timeout": 5,
+            "statusMessage": "Scanning for secrets...",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs",
+              "posttool/secret-handler",
+              "secret_handler=${user_config.secret_handler}"
+            ]
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "timeout": 10,
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs",
+              "skill/review-session",
+              "review_post_gate=${user_config.review_post_gate}"
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -101,10 +101,10 @@ function buildLibraryHosts(root) {
   return {
     // hooks: 'claude' all run; 'partial' a measured subset runs (Devin, 9 of 31 events);
     // 'none' the pack registers none; 'unknown' unmeasured.
-    claude: { skills: 'all', agents: 'all', hooks: 'claude' },
+    claude: { skills: 'all', agents: 'all', hooks: 'none' },
     cursor: { skills: sorted(cursor.skills), agents: sorted(cursor.agents), hooks: 'none' },
     codex: { skills: codexSkills, agents: [], roles: codexRoles, hooks: 'none' },
-    devin: { skills: ork.skills, agents: ork.agents, hooks: 'partial' },
+    devin: { skills: ork.skills, agents: ork.agents, hooks: 'none' },
     opencode: { skills: starter, agents: [], hooks: 'none' },
     muse: { skills: ork.skills, agents: [], hooks: 'none' },
     pi: { skills: piSkills, agents: [], hooks: 'none' },

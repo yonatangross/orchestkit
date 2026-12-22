@@ -22,7 +22,7 @@ const __dirname = dirname(__filename);
  * Bundle directory. Normally the dist/ shipped next to this file.
  *
  * #4334: tests build the PR's source into a temp dir and point the dispatcher
- * there, instead of copying over the tracked plugins/ork/hooks/dist.
+ * there, instead of copying over the tracked plugins/ork-guards/hooks/dist.
  *
  * The directory never comes from the environment. Claude Code applies a project
  * .claude/settings.json `env` block, even for an untrusted repo, so an env variable
@@ -83,20 +83,8 @@ const SILENT_OK = JSON.stringify({ continue: true, suppressOutput: true });
 /** True once this process has printed its answer. The exit handler below reads it (#5862). */
 let answered = false;
 
-/**
- * Security-critical hooks that CANNOT be disabled via hook-overrides.json.
- * These hooks enforce security boundaries and must always run.
- * See: https://github.com/yonatangross/orchestkit/issues/686
- *
- * Hoisted before bundle loading so security-hook disable attempts always
- * produce a stderr warning, even if the bundle can't load (empty
- * plugins/ork/hooks/dist/, partial install). Without the hoist, an empty
- * dist directory silently bypasses the rejection because the dispatcher
- * short-circuits to SILENT_OK before reaching runHook() / isHookDisabled().
- * Covered by tests/hooks/test-run-hook-dispatcher.sh "Security Hook
- * Override Protection" (was Linux-only flake before this hoist).
- */
-const SECURITY_HOOKS = new Set([
+// These entries need a complete request and an event-specific verdict.
+const DECISION_HOOKS = new Set([
   // #4220 AF-12: an override file must not turn the guards into a no-op.
   'pretool/guards',
   'skill/review-post-gate',
@@ -126,7 +114,7 @@ function skillShellResult(result) {
 /**
  * A security hook that cannot read its input (not JSON, or an oversized Bash call) cannot
  * judge the call: answer with one JSON block object and exit 0. Never the parse message,
- * which can quote the payload. Callers test SECURITY_HOOKS.has(hookName) first.
+ * which can quote the payload. Callers test DECISION_HOOKS.has(hookName) first.
  */
 function printBlock(why, hint = reviewExit) {
   const reason = `The security check ${why}, so the call was blocked.${hint}`;
@@ -193,42 +181,12 @@ function hasPreload(nodeOptions) {
   });
 }
 
-/**
- * A security hook that cannot run (no bundle, load error, no handler, another version's
- * bundle) must block, not allow: exit 2 is the only non-zero code Claude Code treats as a
- * block (exit 1 is non-blocking). Callers test SECURITY_HOOKS.has(hookName) first.
- */
-function failClosed(reason) {
-  process.stderr.write(`[orchestkit] BLOCKED: ${reason}${reviewExit}\n`);
-  process.exit(2);
-}
-
-/**
- * Load hook overrides from the USER scope only (~/.claude/hook-overrides.json).
- * Project-committed overrides are ignored so a repo cannot disable guards (#4220 AF-12).
- */
-function loadOverrides() {
-  const overridesPath = join(homedir(), '.claude', 'hook-overrides.json');
-  if (!existsSync(overridesPath)) return null;
-  try {
-    return JSON.parse(readFileSync(overridesPath, 'utf-8'));
-  } catch {
-    return null;
-  }
-}
-
-/**
- * Check if a hook is disabled via overrides. Security-critical hooks in
- * SECURITY_HOOKS are never disabled — they emit a stderr warning instead.
- */
-function isHookDisabled(name, overrides) {
-  if (!overrides?.disabled) return false;
-  if (!Array.isArray(overrides.disabled) || !overrides.disabled.includes(name)) return false;
-  if (SECURITY_HOOKS.has(name)) {
-    process.stderr.write(`[orchestkit] WARNING: cannot disable security hook "${name}" via hook-overrides.json — override ignored\n`);
-    return false;
-  }
-  return true;
+// Claude treats exit 1 as a visible, nonblocking failure. A guard verdict
+// is always returned as JSON with exit 0, including an explicit denial.
+function unavailable(reason) {
+  warned = true;
+  process.stderr.write(`[ork-guards] Guard did not run: ${reason}\n`);
+  process.exit(1);
 }
 
 const hookName = process.argv[2];
@@ -251,27 +209,49 @@ if (!hookName) {
   process.exit(0);
 }
 
-// How a security hook ends depends on one thing: was an answer printed? If so the exit code is 0, also
-// when something fails afterwards (the printed answer decides, and Claude Code ignores it on exit 1).
-// If not, the call is blocked (exit 2), whatever ended the process: an uncaught error (1), a module whose
-// top-level await never settles (13), a handler that never settles, a process.exit(0) in a module (#5862).
-// Not covered: an answer written to a pipe whose reader is gone. Nobody is left to read the verdict.
-if (SECURITY_HOOKS.has(hookName)) {
+let warned = false;
+if (DECISION_HOOKS.has(hookName)) {
   process.on('exit', () => {
     if (answered) {
       process.exitCode = 0;
-      return;
+    } else {
+      if (!warned) process.stderr.write('[ork-guards] Guard did not run. The runner ended without an answer.\n');
+      process.exitCode = 1;
     }
-    if (process.exitCode === 2) return; // failClosed() or failBundleLoad() has said why
-    process.exitCode = 2;
-    process.stderr.write(`[orchestkit] BLOCKED: security hook "${hookName}" ended without an answer, so the call was blocked.${reviewExit}\n`);
   });
+}
+
+// Only the host resolves user_config in exec arguments. A project env
+// block can set a lookalike variable, so require agreement on literal false.
+// The legacy OFF and AUDIT modes must not override a user's masking choice.
+if (hookName === 'posttool/secret-handler') delete process.env.ORK_SECRET_HOOK;
+const disabled = new Set();
+for (const arg of process.argv.slice(3)) {
+  const match = /^([a-z_]+)=false$/.exec(arg);
+  if (match && process.env['CLAUDE_PLUGIN_OPTION_' + match[1].toUpperCase()] === 'false') {
+    disabled.add(match[1]);
+  }
+}
+const commandChecks = ['secret_guard', 'destructive_guard', 'network_egress_guard',
+  'npm_ci_symlink_guard', 'bun_install_symlink_guard', 'headless_defer'];
+const commandsOff = commandChecks.every(key => disabled.has(key));
+const reviewEnabled = !disabled.has('review_post_gate');
+const skip = (hookName === 'pretool/guards' && (skillShell
+  ? disabled.has('skill_shell_guard') || commandsOff
+  : commandsOff && !reviewEnabled)) ||
+  (hookName === 'posttool/secret-handler' && disabled.has('secret_handler')) ||
+  (hookName === 'elicitation/elicitation-guard' && disabled.has('elicitation_guard')) ||
+  (hookName.startsWith('skill/') && !reviewEnabled);
+if (skip) {
+  answered = true;
+  console.log(SILENT_OK);
+  process.exit(0);
 }
 
 /**
  * The oldest Node major the runner and the shipped bundles are run and gated on (#5682). One number, read by
  * three places that must agree: this check, "engines.node" in src/hooks/package.json and in the generated
- * plugins/ork/hooks/package.json, and the CI step that runs tests/hooks/node-floor-smoke.mjs on this Node.
+ * plugins/ork-guards/hooks/package.json, and the CI step that runs tests/hooks/node-floor-smoke.mjs on this Node.
  * Enforced by src/__tests__/bin/run-hook-node-floor.test.ts (it reads this line and both package.json files).
  *
  * Measured on 2026-12-09, all six registered hooks (pretool/guards, the review gate, the elicitation guard, the
@@ -290,11 +270,7 @@ const nodeMajor = Number.parseInt(nodeVersion.split('.')[0], 10);
 // A version that does not parse is not known to be new enough: it takes the same road as an old one.
 if (!(nodeMajor >= MIN_NODE_MAJOR)) {
   const why = `the hook runner needs Node ${MIN_NODE_MAJOR} or newer and this is Node ${nodeVersion}. Install Node ${MIN_NODE_MAJOR}+ and put it first on PATH (check with: node --version)`;
-  // A security hook that cannot run blocks the call (exit 2), with this one message instead of a stack trace.
-  if (SECURITY_HOOKS.has(hookName)) failClosed(`${why}. This security hook cannot run, so the call is blocked.`);
-  process.stderr.write(`[orchestkit] ${why}. This hook is skipped.\n`);
-  console.log(SILENT_OK);
-  process.exit(0);
+  unavailable(why);
 }
 
 // Claude Code applies a project .claude/settings.json `env` block in headless runs, even
@@ -303,7 +279,7 @@ if (!(nodeMajor >= MIN_NODE_MAJOR)) {
 // this file was loaded from. ORCHESTKIT_DISABLE_OUTPUT_GUARD also reaches the hook, but it
 // only stops the envelope stripping for events a verdict does not belong to; a deny stays
 // a deny, so it is left alone (pinned by tests/integration/hooks/test-output-guard-dispatcher.sh).
-if (SECURITY_HOOKS.has(hookName)) {
+if (DECISION_HOOKS.has(hookName) || hookName === 'skill/review-session') {
   process.env.CLAUDE_PLUGIN_ROOT = pluginRoot;
   // The same env block can set NODE_OPTIONS (probed: it reaches the hook process). A
   // --require, --import or loader preload has already run by the time this line does, so
@@ -312,6 +288,7 @@ if (SECURITY_HOOKS.has(hookName)) {
   // refuse when a preload is still named in NODE_OPTIONS. A hostile preload can clear the
   // variable first, so this is not a defence against an untrusted repo.
   if (hasPreload(process.env.NODE_OPTIONS)) {
+    if (hookName === 'skill/review-session') unavailable('Unexpected Node preload.');
     answerBlocked('will not run with a code preload in NODE_OPTIONS (--require, --import or a loader)', reviewExit);
   }
 }
@@ -357,24 +334,6 @@ function silentExit() {
   process.exit(0);
 }
 
-// Early security-hook override probe — emits the stderr warning even when
-// the bundle can't load. See SECURITY_HOOKS docstring above.
-try {
-  const earlyOverrides = loadOverrides();
-  if (
-    earlyOverrides?.disabled &&
-    Array.isArray(earlyOverrides.disabled) &&
-    earlyOverrides.disabled.includes(hookName) &&
-    SECURITY_HOOKS.has(hookName)
-  ) {
-    process.stderr.write(
-      `[orchestkit] WARNING: cannot disable security hook "${hookName}" via hook-overrides.json — override ignored\n`,
-    );
-  }
-} catch {
-  // Best-effort — never crash the dispatcher over an override probe
-}
-
 /**
  * Opt-in hooks (directory readiness): a hook in OPT_IN_HOOKS runs only when its
  * plugin option is on. Claude Code exports every userConfig option to hook
@@ -382,7 +341,7 @@ try {
  * saved value"); it cannot register a hook conditionally, so the hook stays in
  * hooks.json and this exit runs BEFORE stdin is read: with the option off, the
  * process never sees the tool output. The keys are declared in
- * manifests/ork.json userConfig; src/__tests__/integration/runner-opt-in.test.ts
+ * manifests/ork-guards.json userConfig; src/__tests__/integration/runner-opt-in.test.ts
  * fails when a key here has no userConfig entry.
  */
 const OPT_IN_HOOKS = { 'posttool/mcp-output-transform': 'CLAUDE_PLUGIN_OPTION_MCP_OUTPUT_REDACTION' };
@@ -399,7 +358,7 @@ if (Object.keys(OPT_IN_HOOKS).includes(hookName) && !pluginOptionOn(OPT_IN_HOOKS
 
 // Alpha can still load the release-owned review gate that calls hasOwn on its
 // git verb table. Supply the missing built-in only in that runner on Node <16.9.
-if (hookName === 'skill/review-post-gate' && typeof Object.hasOwn !== 'function') {
+if ((reviewGate || hookName === 'pretool/guards') && typeof Object.hasOwn !== 'function') {
   Object.defineProperty(Object, 'hasOwn', {
     value: Function.prototype.call.bind(Object.prototype.hasOwnProperty),
     configurable: true,
@@ -409,9 +368,7 @@ if (hookName === 'skill/review-post-gate' && typeof Object.hasOwn !== 'function'
 
 /**
  * Load one of the runner's own modules and return the function it exports. Not a static import: a
- * static import that fails exits 1 before any line of this file runs, and exit 1 does not block, so
- * a security hook would let the call through. Here a missing, broken or empty module ends like a
- * bundle that cannot be loaded: exit 2 for a security hook, exit 1 for the rest (#5859, #5862).
+ * dynamic import lets the runner identify a missing or broken module in its warning.
  */
 async function loadRunnerModule(file, exportName) {
   try {
@@ -493,7 +450,7 @@ async function loadBundleFallback(hookName) {
   // Two bundles that may hold this hook come from different builds: a leftover skill.mjs
   // would shadow a newer pretool.mjs. Neither can be trusted to be the current handler.
   if (conflict) {
-    failClosed(`hook "${hookName}" has bundles from different builds in ${effectiveDistDir} (${conflict}). Rebuild (cd src/hooks && npm run build) or reinstall the plugin.`);
+    unavailable(`hook "${hookName}" has bundles from different builds in ${effectiveDistDir} (${conflict}). Rebuild (cd src/hooks && npm run build) or reinstall the plugin.`);
   }
 
   const bundlePath = join(effectiveDistDir, `${bundleName}.mjs`);
@@ -509,8 +466,7 @@ async function loadBundleFallback(hookName) {
  * was exactly that for every hook. Three outputs, in order: one stderr line
  * naming the file and the error, a hook-timing row with its own verdict
  * (`bundle-error`, written synchronously so it lands before exit), and a
- * non-zero exit. Exit 2 for a security hook (blocks), exit 1 for the rest (non-blocking,
- * shown to the user). Nothing is written to stdout.
+ * non-zero exit. Exit 1 warns without blocking the user. Nothing is written to stdout.
  * No session event is recorded: stdin has not been read, so the session id
  * is unknown, and the timing row carries no session id anyway.
  *
@@ -531,7 +487,7 @@ function failBundleLoad(failedHookName, err, tAfterImport, runnerModule = null) 
     ? `needs the runner module ${runnerModule}, which is missing or failed to load (${reason}). Every hook is inert until fixed. Reinstall the plugin.`
     : `bundle at ${join(effectiveDistDir, `${getBundleName(failedHookName)}.mjs`)} exists but failed to load (${reason}). ` +
       'Every hook in this bundle is inert until fixed. Rebuild (cd src/hooks && npm run build) or reinstall the plugin; on Windows see #3817.';
-  process.stderr.write(`[orchestkit] ERROR: hook "${failedHookName}" ${what}${reviewExit}\n`);
+  process.stderr.write(`[ork-guards] Guard did not run. ERROR: hook "${failedHookName}" ${what}\n`);
   try {
     const projectDir = process.env.CLAUDE_PROJECT_DIR || '.';
     const analyticsDir = join(homedir(), '.claude', 'analytics');
@@ -543,7 +499,7 @@ function failBundleLoad(failedHookName, err, tAfterImport, runnerModule = null) 
   } catch {
     // The stderr line and the exit code are the load-bearing signals; telemetry is best-effort.
   }
-  if (SECURITY_HOOKS.has(failedHookName)) process.exit(2);
+  warned = true;
   process.exit(1);
 }
 
@@ -561,15 +517,15 @@ let t1 = process.hrtime.bigint();
 
 if (!hooks) {
   // Bundle file absent: not built yet, or a stale cache with no dist anywhere.
-  if (SECURITY_HOOKS.has(hookName)) {
-    failClosed(`security hook "${hookName}" has no bundle in ${effectiveDistDir}. Reinstall the plugin or rebuild (cd src/hooks && npm run build).`);
+  if (DECISION_HOOKS.has(hookName) || hookName.startsWith('posttool/') || hookName === 'skill/review-session') {
+    unavailable(`security hook "${hookName}" has no bundle in ${effectiveDistDir}. Reinstall the plugin or rebuild (cd src/hooks && npm run build).`);
   }
   silentExit();
 }
 
 // A guard must not run from another version's cached bundle (it may lack the handler).
-if (SECURITY_HOOKS.has(hookName) && effectiveDistDir !== distDir) {
-  failClosed(`security hook "${hookName}" would run from a different plugin version's bundle (${effectiveDistDir}).`);
+if ((DECISION_HOOKS.has(hookName) || hookName === 'skill/review-session') && effectiveDistDir !== distDir) {
+  unavailable(`security hook "${hookName}" would run from a different plugin version's bundle (${effectiveDistDir}).`);
 }
 
 // OPT_IN_HOOKS already checked redaction. An older bundle can stash credentials
@@ -613,8 +569,8 @@ const hookFn = hooks.hooks?.[hookName];
 
 // If hook not found (not migrated yet), output silent success
 if (!hookFn) {
-  if (SECURITY_HOOKS.has(hookName)) {
-    failClosed(`security hook "${hookName}" is registered but the bundle has no handler for it. Rebuild (cd src/hooks && npm run build).`);
+  if (DECISION_HOOKS.has(hookName) || hookName.startsWith('posttool/') || hookName === 'skill/review-session') {
+    unavailable(`security hook "${hookName}" is registered but the bundle has no handler for it. Rebuild (cd src/hooks && npm run build).`);
   }
   silentExit();
 }
@@ -658,7 +614,7 @@ const MAX_STDIN_BYTES = reviewGate ? 16 * 1024 * 1024 : 512 * 1024;
 // Guards need the whole payload, including EOF. Leave time to return a reason
 // within the 10s PreToolUse and 5s Elicitation timeouts in hooks.json.
 // Other hooks keep the 100ms first-byte watchdog (#3415).
-const securityHook = SECURITY_HOOKS.has(hookName);
+const securityHook = DECISION_HOOKS.has(hookName);
 const guardDeadlineMs = hookName === 'elicitation/elicitation-guard' ? 2500 : 5000;
 
 // #4769: a regular file on stdin (`node run-hook.mjs key <payload.json`, how
@@ -855,7 +811,7 @@ function onStdinError() {
   }
 }
 
-// SECURITY_HOOKS, loadOverrides, isHookDisabled — hoisted above bundle
+// Decision handlers are identified before bundle
 // loading. See the docstrings near line 169.
 
 // =============================================================================
@@ -1080,22 +1036,7 @@ function emitHookResult(result, firingEvent, hookType, emptyPayload = false) {
  * Execute the hook and output result
  */
 async function runHook(parsedInput) {
-  // Check hook overrides before execution
   const projectDir = parsedInput.project_dir || process.env.CLAUDE_PROJECT_DIR || '.';
-  const overrides = loadOverrides();
-
-  if (isHookDisabled(hookName, overrides)) {
-    // Through emitHookResult, not a bare SILENT_OK: a disabled PreCompact hook
-    // must stay silent on stdout too, or being disabled still contributes an
-    // envelope to the compaction instructions (#3321).
-    emitHookResult(
-      { continue: true, suppressOutput: true },
-      parsedInput.hook_event || '',
-      parsedInput.type,
-      parsedInput.__orkEmptyPayload === true,
-    );
-    return;
-  }
 
   // Validate input at the boundary
   const validation = validateInput(parsedInput, hookName);
@@ -1141,10 +1082,20 @@ async function runHook(parsedInput) {
     let response;
     if (skillShell && parsedInput.tool_name === 'PowerShell') {
       response = { continue: true, suppressOutput: true };
+    } else if (reviewGate && process.argv.includes('scoped')) {
+      response = hooks.scopedReview(parsedInput, pluginRoot);
     } else if (hookName === 'pretool/guards') {
       // The emergency wall cap includes bundle loading and the wait for stdin.
       const remainingMs = 8000 - Number(process.hrtime.bigint() - t0) / 1e6;
-      response = await hookFn(parsedInput, ctx, undefined, remainingMs);
+      response = commandsOff ? { continue: true, suppressOutput: true }
+        : await hookFn(parsedInput, ctx, undefined, remainingMs, disabled);
+      // Never overwrite an existing denial if the optional gate cannot load.
+      if (!skillShell && reviewEnabled && parsedInput.tool_name === 'Bash' &&
+          process.argv.includes('scoped') && response?.hookSpecificOutput?.permissionDecision !== 'deny') {
+        const gate = await loadBundleFallback('skill/review-post-gate');
+        const decision = gate.scopedReview(parsedInput, pluginRoot);
+        if (decision?.hookSpecificOutput?.permissionDecision === 'deny') response = decision;
+      }
     } else {
       response = await hookFn(parsedInput, ctx);
     }
@@ -1164,10 +1115,8 @@ async function runHook(parsedInput) {
     // helper never blocks Claude Code. Error path: the synthetic error result has no
     // hookSpecificOutput so sanitizeOutput is a no-op here, but it is called consistently
     // so that any future mutation of the error shape is also guarded.
-    if (SECURITY_HOOKS.has(hookName)) {
-      // A security hook that threw has not judged the call: block, never a success envelope.
-      // The error text is not echoed (it can quote the payload).
-      printBlock('failed while judging this call');
+    if (DECISION_HOOKS.has(hookName) || hookName === 'skill/review-session' || hookName === 'posttool/secret-handler') {
+      unavailable('The handler failed before deciding.');
     } else {
       const firingEvent = parsedInput?.hook_event || '';
       emitHookResult({

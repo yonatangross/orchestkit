@@ -113,7 +113,7 @@ afterAll(() => {
 const CASE_TIMEOUT = { timeout: 20_000 };
 
 describe('the hook override file (real runner)', CASE_TIMEOUT, () => {
-  it('skips a hook named in the user overrides: the same output is masked without the file and left alone with it', () => {
+  it('ignores legacy user overrides for masking', () => {
     const control = mkCase();
     expect(masked(mask(control))).toBe(true);
     expect(auditRows(control)).toHaveLength(1);
@@ -121,9 +121,8 @@ describe('the hook override file (real runner)', CASE_TIMEOUT, () => {
     const c = mkCase();
     userOverrides(c, JSON.stringify({ disabled: [MASKER] }));
     const r = mask(c);
-    expect(masked(r)).toBe(false);
-    expect(r.out).toEqual({ continue: true, suppressOutput: true });
-    expect(auditRows(c)).toEqual([]);
+    expect(masked(r)).toBe(true);
+    expect(auditRows(c)).toHaveLength(1);
   });
 
   it('matches the hook name exactly: a prefix, a longer name and another hook disable nothing', () => {
@@ -148,14 +147,13 @@ describe('the hook override file (real runner)', CASE_TIMEOUT, () => {
     }
   });
 
-  it('never disables a security hook: pretool/guards still denies, and the runner warns that the override was ignored', () => {
+  it('never disables a security hook: pretool/guards still denies', () => {
     const c = mkCase();
     expect(decision(guard(c))).toBe('deny');
 
     userOverrides(c, JSON.stringify({ disabled: [GUARDS, MASKER] }));
     const r = guard(c);
     expect(decision(r)).toBe('deny');
-    expect(r.stderr).toContain(`cannot disable security hook "${GUARDS}"`);
   });
 });
 

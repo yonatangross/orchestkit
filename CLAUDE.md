@@ -77,7 +77,7 @@ Commit after each logical unit of work. Never batch all commits to end of sessio
 
 ## Plugin Architecture
 
-Single plugin `ork`. User-invocable skills surface as `/ork:<skillname>`. Counts + per-session token cost: `claude plugin details ork`.
+The `ork` plugin ships skills and agents without hooks. The independent `ork-guards` plugin ships the hooks. User-invocable skills surface as `/ork:<skillname>`. Counts + per-session token cost: `claude plugin details ork`.
 
 ## Version
 

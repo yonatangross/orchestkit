@@ -58,13 +58,13 @@ function makeSource({ withPluginJson = true, extra = {} } = {}) {
   git('init', '-q', '-b', 'main');
   if (withPluginJson) put('plugins/ork/.claude-plugin/plugin.json', '{"name":"ork","version":"1.2.3"}\n');
   put('plugins/ork/skills/a/SKILL.md', 'skill a\n');
-  put('plugins/ork/hooks/run.sh', '#!/bin/sh\necho hook\n');
+  put('plugins/ork/skills/a/scripts/run.sh', '#!/bin/sh\necho skill\n');
   put('plugins/ork/.claude-plugin/icon.png', Buffer.from([0x89, 0x50, 0x4e, 0x47, 0xff, 0xfe, 0x00, 0x01]));
   put('LICENSE', 'MIT orchestkit\n');
   put('src/outside.md', 'never copied\n');
   put('plugins/other/x.md', 'never copied\n');
   for (const [f, d] of Object.entries(extra)) put(f, d);
-  chmodSync(join(dir, 'plugins/ork/hooks/run.sh'), 0o755);
+  chmodSync(join(dir, 'plugins/ork/skills/a/scripts/run.sh'), 0o755);
   git('add', '-A');
   git('commit', '-q', '-m', 'base');
   return { dir, git, put, head: git('rev-parse', 'HEAD') };
@@ -246,10 +246,10 @@ await check('first sync: plugins/ork at the root, signed commit, main fast-forwa
       '.claude-plugin/plugin.json',
       'LICENSE',
       'README.md',
-      'hooks/run.sh',
       'skills/a/SKILL.md',
+      'skills/a/scripts/run.sh',
     ]);
-    assert.equal(flat['hooks/run.sh'].mode, '100755', 'exec bit kept');
+    assert.equal(flat['skills/a/scripts/run.sh'].mode, '100755', 'exec bit kept');
     assert.equal(flat.LICENSE.sha, gitBlobSha(Buffer.from('MIT dist\n')), "dist repo's own LICENSE kept");
     const icon = readFileSync(join(src.dir, 'plugins/ork/.claude-plugin/icon.png'));
     assert.equal(flat['.claude-plugin/icon.png'].sha, gitBlobSha(icon), 'binary file byte-exact');
@@ -285,35 +285,15 @@ await check('README is a real description with install, source and 40 words of p
   assert.ok(t.includes('Do not edit or open pull requests here.'), 'tells readers not to edit the mirror');
 });
 
-await check('README discloses what the registered hooks do and store', async () => {
+await check('README describes the default install and manual handoff', async () => {
   const { readmeText } = await import(script);
   const t = readmeText('1.2.3');
-  const hooks = readFileSync(join(root, 'plugins/ork/hooks/hooks.json'), 'utf8');
-  // Each registered hook needs its line here: a new one fails until the README says what it does.
-  const said = {
-    'pretool/guards': /destructive/,
-    'elicitation/elicitation-guard': /credential prompt/,
-    'posttool/mcp-output-transform': /email addresses and phone numbers/,
-    'posttool/secret-handler': /secret formats/,
-    'handoff.mjs': /ORK_HANDOFF=0/,
-    'skill/review-post-gate': /gates posting a review/,
-  };
-  // Skills register hooks in their own frontmatter, outside hooks.json.
+  assert.match(t, /base plugin has no hooks/);
+  assert.match(t, /plugin install ork-guards@orchestkit/);
+  assert.match(t, /ork-handoff.md/);
+  assert.doesNotMatch(t, /ORK_HANDOFF=0|hook-timing.jsonl/);
   const { skillHandlerIds } = await import(join(root, 'src/hooks/scripts/check-committed-bundles.mjs'));
-  const fromSkills = skillHandlerIds(join(root, 'plugins/ork/skills'));
-  assert.ok(fromSkills.length > 0, 'found the skill-scoped hooks (the check would pass on nothing)');
-  const registered = [...new Set([...fromSkills, ...Object.values(JSON.parse(hooks).hooks).flatMap((groups) => groups.flatMap((g) => g.hooks.map((h) => {
-    const [file, name] = h.args;
-    return name && file.endsWith('run-hook.mjs') ? name : file.split('/').pop();
-  })))])];
-  assert.deepEqual(registered.filter((r) => !said[r]), [], 'every registered hook has a README claim');
-  for (const r of registered) assert.match(t, said[r], `${r} is described`);
-  for (const f of ['events.jsonl', 'hook-timing.jsonl', 'secret-audit.jsonl', 'mcp-transforms.jsonl', '~/.claude/logs/ork/', 'headroom', 'ork-handoff.md']) {
-    assert.ok(t.includes(f), `names the local file ${f}`);
-  }
-  assert.match(t, /do not store your operating system user name/);
-  assert.match(t, /make no network call/);
-  assert.match(t, /MCP output redaction is off by default/);
+  assert.deepEqual(skillHandlerIds(join(root, 'plugins/ork/skills')), []);
 });
 
 await check('re-run for the same tag and tree is a no-op success', async () => {
@@ -686,7 +666,7 @@ await check('--out-dir writes the dist tree locally, applies DIST_EXCLUDE, and n
       'plugins/ork/hooks/scripts/x.mjs': '//\n',
       'plugins/ork/hooks/dist/001-initial.sql': '--\n',
       'plugins/ork/hooks/dist/bundle-stats.json': '{}\n',
-      'plugins/ork/hooks/dist/pretool.mjs': '// kept\n',
+      'plugins/ork/hooks/dist/pretool.mjs': '// stale bundle\n',
     },
   });
   const out = join(tmp('ork-dist-out-'), 'tree');
@@ -698,10 +678,9 @@ await check('--out-dir writes the dist tree locally, applies DIST_EXCLUDE, and n
     '.claude-plugin/plugin.json',
     'LICENSE',
     'README.md',
-    'hooks/dist/pretool.mjs',
-    'hooks/run.sh',
     'skills/a/SKILL.md',
     'skills/a/references/kept.md',
+    'skills/a/scripts/run.sh',
   ]);
   assert.equal(readFileSync(join(out, 'LICENSE'), 'utf8'), 'MIT orchestkit\n');
   const again = spawnSyncNode([script, '--version', '1.2.3', '--out-dir', out], src.dir);
@@ -709,20 +688,16 @@ await check('--out-dir writes the dist tree locally, applies DIST_EXCLUDE, and n
   assert.match(again.out, /not empty/);
 });
 
-await check('no DIST_EXCLUDE rule drops a file that hooks.json or plugin.json names', async () => {
+await check('the directory keeps the default plugin and excludes stale hook files', async () => {
   const { isDistExcluded } = await import(script);
   const pj = JSON.parse(readFileSync(join(root, 'plugins/ork/.claude-plugin/plugin.json'), 'utf8'));
-  const hooks = JSON.parse(readFileSync(join(root, 'plugins/ork/hooks/hooks.json'), 'utf8'));
-  const named = [
-    ...Object.values(hooks.hooks).flatMap((groups) => groups.flatMap((g) => g.hooks.flatMap((h) => [h.command, ...(h.args || [])]))),
-    pj.icon,
-  ]
-    .filter((v) => typeof v === 'string' && v.includes('/'))
-    .map((v) => v.replace('${CLAUDE_PLUGIN_ROOT}/', '').replace(/^\.\//, ''));
-  assert.ok(named.includes('hooks/bin/run-hook.mjs'), 'read the hook commands (the check would pass on nothing)');
-  for (const p of named) assert.equal(isDistExcluded(p), false, `${p} is loaded at runtime but excluded from the dist`);
-  for (const p of ['hooks/dist/pretool.mjs', 'hooks/dist/posttool.mjs', 'hooks/bin/handoff.mjs', 'skills/a/SKILL.md', 'skills/a/references/x.md', 'skills/a/rules/x.md', 'skills/a/scripts/x.py', 'agents/x.md', 'workflows/x.js']) {
-    assert.equal(isDistExcluded(p), false, `${p} must ship`);
+  assert.ok(pj.icon);
+  assert.ok(!('hooks' in pj));
+  for (const p of ['hooks/dist/pretool.mjs', 'hooks/hooks.json', 'hooks/bin/run-hook.mjs']) {
+    assert.equal(isDistExcluded(p), true, p);
+  }
+  for (const p of [pj.icon.slice(2), 'skills/memory/scripts/handoff.mjs', 'skills/a/SKILL.md', 'skills/a/references/x.md', 'skills/a/rules/x.md', 'skills/a/scripts/x.py', 'agents/x.md', 'workflows/x.js']) {
+    assert.equal(isDistExcluded(p), false, p);
   }
 });
 

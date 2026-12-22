@@ -1,29 +1,24 @@
 # OrchestKit Hooks - TypeScript/ESM
 
-## Overview
+## Optional ork-guards plugin
 
-Only harm prevention is registered: checks that can refuse a call (secrets, destructive commands with no undo, running fetched code, a clean install through a symlinked tree), a headless deferral, an elicitation guard, the review-pr post gate, and two hooks that rewrite output. Advice, context injection, nudges, telemetry and style checks belong in a skill.
+The base plugins have no hooks. See [the migration guide](../../docs/migrating-to-13.md)
+for installation, switches, failure behavior and processes per call.
 
-Uploads are not guarded: no hook judges an upload by its destination or content. The controls for that are the operator's sandbox settings in [operator-scope-settings.md](../skills/setup/references/configure/references/operator-scope-settings.md).
-
-| Event | Matcher | Hook id | What it does |
-|---|---|---|---|
-| PreToolUse | Bash, Write, Edit | `pretool/guards` | `secret-guard`, `destructive-guard`, then for Bash `network-egress-guard`, `npm-ci-symlink-guard`, `bun-install-symlink-guard` and `headless-defer`, one process |
-| PreSkillShellCommand | all | `pretool/guards PreSkillShellCommand` | checks injected Bash commands, denies when approval is needed and leaves valid PowerShell events to the host |
-| Elicitation | all | `elicitation/elicitation-guard` | declines MCP forms that request secrets |
-| PostToolUse | Read, Bash, Grep, Glob | `posttool/secret-handler` | masks secrets in place, keeping the tool's output shape |
-| PostToolUse | `mcp__*` | `posttool/mcp-output-transform` | redacts emails and phone numbers, truncates long results |
-| PreToolUse (review-pr skill) | All parent tools (wildcard) | `skill/review-post-gate` | checks shell commands, file writes and launches, permits review reads, refuses every MCP tool and unknown tools including alternate shells and cloud triggers |
-
-The review gate is on until you type /ork:review-pr --done. It comes back when a new review starts, also one Claude starts for you, and it can come back in a very long conversation. Type the command again to release it, or use /clear. A resumed session starts without the gate, so start the review again there.
-
-A report or a refused start leaves the gate on. A release survives compaction only when the hook can trace it through valid links within the last 32 MiB of the transcript. Posting requires `--post` in the current turn. Consent does not survive compaction. The [skill hook](https://code.claude.com/docs/en/hooks#hooks-in-skills-and-agents) stays registered after release. Other hooks still apply. The review gate reads the complete call up to 16 MiB. Larger calls block even after release because the runner cannot verify the release.
-
-A guard denies only what it has read: a Bash line it cannot parse is blocked, never silently allowed. A guard that cannot run (bundle missing, broken, or without its handler) blocks, exit 2.
+| Event | Match | Checks |
+| --- | --- | --- |
+| PreToolUse | Bash, Write, Edit | Secrets and destructive changes. Bash also checks downloaded code, npm and Bun symlinks, unattended releases and active review posts. |
+| PreToolUse | Skill | Mark an ork review in this session. |
+| UserPromptSubmit | Typed review command | Start or release the session marker. |
+| PreToolUse | GitHub MCP review writes | Apply the posting gate during a review. |
+| PreSkillShellCommand | All | Apply enabled checks to Bash. |
+| Elicitation | All | Decline secret requests. |
+| PostToolUse | Read, Bash, Grep, Glob | Mask credentials. |
+| PostToolUse | MCP | Optional redaction and truncation. |
 
 ### Guard timing and timeout check
 
-The guard chain shares two seconds of CPU time, including the final parse. Each tree walk has at most 300 ms of CPU time. Both budgets measure the change in user and system CPU time since entry. On Node versions with `process.threadCpuUsage` this covers only the current thread. Older versions count all threads in the dedicated hook process. Time waiting to be scheduled does not spend either budget. The runner reserves two seconds of the ten second hook timeout for completion. Its wall clock watchdog interrupts a stuck check even during a blocking wait. Exhausting the shared CPU budget or the wall clock limit denies the call. A walk that runs out of CPU time asks for review and names the limit. A headless deferral or a denial from another check still wins. During skill loading the runner denies the request and keeps the time limit message. A synchronous operating system call can delay interruption until it returns, so the registration also sets `onFailure` to `block`.
+The guard chain shares two seconds of CPU time, including the final parse. Each tree walk has at most 300 ms of CPU time. Both budgets measure the change in user and system CPU time since entry. On Node versions with `process.threadCpuUsage` this covers only the current thread. Older versions count all threads in the dedicated hook process. Time waiting to be scheduled does not spend either budget. The runner reserves two seconds of the ten second hook timeout for completion. Its wall clock watchdog interrupts a stuck check even during a blocking wait. Exhausting the shared CPU budget or the wall clock limit denies the call. A walk that runs out of CPU time asks for review and names the limit. A headless deferral or a denial from another check still wins. During skill loading the runner denies the request and keeps the time limit message. A synchronous operating system call can delay interruption until it returns, so the host may report a hook failure before a decision arrives.
 
 To measure the host timeout separately, use a disposable trusted project with no other hooks and record `claude --version`. In `.claude/settings.json` register one `PreToolUse` entry matching `Bash`. Use a command hook with `command` set to `node`, `args` set to `["-e","setTimeout(() => process.exit(0), 12000)"]`, `timeout` set to 10 and `onFailure` set to `block`. Start a fresh session and request exactly one Bash call, `echo ORK_TIMEOUT_CONTROL`. Capture the hook trace, elapsed time, tool result and whether a Bash output line appeared. Repeat in fresh sessions with a 10 ms delay as a success control and with the 12000 ms delay but no `onFailure` field to measure the host default. Compare tool results, since the model can repeat the marker without running Bash. These are probe instructions, not measured outcomes.
 
@@ -144,7 +139,9 @@ Refuse with `outputDeny` or `outputAsk`, never `continue:false`. `bin/run-hook.m
 
 The committed bundles (`dist/`, `plugins/ork/hooks/dist/`) must carry every handler `hooks.json` registers, because the `ork-alpha` channel installs `plugins/ork` straight from main. `node scripts/check-committed-bundles.mjs` fails CI when they do not. A change to `hooks.json` or a handler is rebuilt (`npm run build`) and committed with its bundles.
 
-## Registry changelog (archived from hooks.json description, 2026-07-18)
+## Registry changelog
+
+13.0 moves checks into ork-guards. Session notes are manual. The review gate shares the Bash process and matches GitHub review writes. (archived from hooks.json description, 2026-07-18)
 
 (count 9 to 10, 2026-12-21, #5892) Added `pretool/guards PreSkillShellCommand` on PreSkillShellCommand. The runner uses the registered event on failure, including unreadable and oversized input. The new hook shares the command checks and their deadline.
 

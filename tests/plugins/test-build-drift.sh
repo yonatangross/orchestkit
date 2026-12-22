@@ -134,7 +134,7 @@ echo "D. Checking hook dist drift..."
 for src_hook in "$PROJECT_ROOT"/src/hooks/dist/*.mjs; do
     [[ -f "$src_hook" ]] || continue
     hook_name=$(basename "$src_hook")
-    check_file "$src_hook" "$PLUGIN_DIR/hooks/dist/$hook_name"
+    check_file "$src_hook" "$PROJECT_ROOT/plugins/ork-guards/hooks/dist/$hook_name"
 done
 echo "   Hook dist checked."
 

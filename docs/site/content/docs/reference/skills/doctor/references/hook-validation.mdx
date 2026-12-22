@@ -1,48 +1,13 @@
 ---
-title: "Doctor: Hook Validation"
-description: "src/hooks/hooks.json is the registry."
+title: "Doctor: Optional guards"
+description: "Report ork: no hooks, by design."
 ---
 
 > Part of the [Doctor](/docs/reference/skills/doctor) skill reference. The main page carries the skill itself; this page holds material that used to sit at the bottom of it.
 
-## What runs
+Report `ork: no hooks, by design`. The absence of a hooks directory in ork or ork-codex is healthy.
 
-`src/hooks/hooks.json` is the registry. `<install>/hooks/bin/run-hook.mjs` loads one of three bundles (`dist/pretool.mjs`, `dist/posttool.mjs`, and `dist/skill.mjs` for the review-pr skill's gate) by hook id. A dist built before `skill.mjs` existed carries the gate in `pretool.mjs`, and the runner falls back to it. `hooks/bin/handoff.mjs` runs on its own for the session handoff.
-
-| Event | Hook | What it does |
-|-------|------|--------------|
-| PreToolUse (Bash, Write, Edit) | `pretool/guards` | Secret, destructive-command, fetched-code, clean-install symlink and headless deferral guards |
-| Elicitation | `elicitation/elicitation-guard` | Declines MCP forms that request secrets |
-| PostToolUse | `posttool/secret-handler`, `posttool/mcp-output-transform` | Masks secrets; redacts and truncates MCP results |
-| SessionStart, SessionEnd, PreCompact, Stop | `handoff.mjs` | Writes and restores a short handoff |
-| review-pr skill only | `skill/review-post-gate` | Keeps a review to its write paths and requested posts |
-
-## Validation checks
-
-```bash
-# Registry parses and lists the events
-jq '.hooks | keys' src/hooks/hooks.json
-
-# Bundles exist (build them with: cd src/hooks && npm run build)
-ls src/hooks/dist/*.mjs
-
-# Run one hook by hand
-echo '{"hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"command":"ls"}}' \
-  | node src/hooks/bin/run-hook.mjs pretool/guards
-```
-
-## Timing and errors
-
-`run-hook.mjs` appends one row per run to `~/.claude/analytics/hook-timing.jsonl`.
-
-## Troubleshooting
-
-### Hook not firing
-
-1. Check the matcher in `hooks.json` matches the tool name.
-2. Verify the bundle exists in `dist/`.
-3. Run the hook by hand as above and read its output and stderr.
-
-### A guard blocks everything
-
-A guard that cannot run (bundle missing or broken) blocks with exit 2. Rebuild the hooks or reinstall the plugin.
+1. Run `claude plugin list --json`. Find the exact ID `ork-guards@orchestkit` and its enabled state. If absent or disabled, say so and stop this check. Do not offer to repair ork. If the command fails, report unknown.
+2. For an enabled install, inspect its own `.claude-plugin/plugin.json` userConfig booleans and the matching options shown in `/config`. If needed, read only the named boolean keys under `pluginConfigs["ork-guards@orchestkit"].options` in user settings. Never print the settings file. Ignore project settings and old override files. If a managed value or effective setting is unclear, report unknown.
+3. List each guard title as on or off. Only explicit false turns off a guard. MCP redaction and credential retention default off. Retention is inactive when redaction is off.
+4. Check `node --version` (16 or newer), the guard plugin's `hooks/hooks.json`, `hooks/bin/run-hook.mjs` and the pretool, posttool and skill bundles in `hooks/dist/`. Report missing files and any hook failure notices separately. Configuration alone does not prove the guard ran.

@@ -1,5 +1,5 @@
 /**
- * Review Post Gate (skill-scoped PreToolUse for /ork:review-pr)
+ * Review Post Gate (session-scoped checks for /ork:review-pr)
  *
  * #4675: /ork:review-pr posted a review nobody asked for. This gate makes
  * posting opt-in in code, not in prose.
@@ -1339,6 +1339,10 @@ function callPr(command: string): string | null {
 
 // Some shapes take the command parser quadratic time. No review command is near this size.
 const MAX_COMMAND_BYTES = 64 * 1024;
+
+export function pinnedReviewGate(input: HookInput, root: string, ctx: HookContext): HookResult {
+  return reviewPostGate(input, ctx, { ...DEFAULT_DEPS, pluginRoot: () => root });
+}
 
 export function reviewPostGate(
   input: HookInput,

@@ -9,7 +9,7 @@
 # =============================================================================
 # The shipped hooks plugin must not carry test and build tooling configs (#4030)
 # =============================================================================
-# scripts/build-plugins.sh rsyncs src/hooks/ into plugins/ork/hooks/ with an
+# scripts/build-plugins.sh rsyncs src/hooks/ into plugins/ork-guards/hooks/ with an
 # exclude list that drops test SOURCES (`__tests__`, `*.d.ts`, `*.map`) but
 # kept the configs of those same tests: vitest.*.ts, tsconfig*.json and
 # esbuild.config.mjs shipped to every install. Nothing inside an installed
@@ -53,7 +53,7 @@ PASS=0; FAIL=0
 pass() { echo "  ${GREEN}PASS${NC} $1"; PASS=$((PASS + 1)); }
 fail() { echo "  ${RED}FAIL${NC} $1"; FAIL=$((FAIL + 1)); }
 
-MIRROR="plugins/ork/hooks"
+MIRROR="plugins/ork-guards/hooks"
 SOURCE="src/hooks"
 
 # The seven files #4030 lists. `vitest.*.ts` plus the explicit `vitest.config.ts`

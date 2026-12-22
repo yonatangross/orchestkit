@@ -7,7 +7,7 @@
 #
 # Scope (shipped only):
 #   src/hooks/hooks.json
-#   plugins/ork/hooks/hooks.json
+#   plugins/ork-guards/hooks/hooks.json
 #   mods/*/hooks/hooks.json
 # Excludes: node_modules, .lane-cache, .worktrees, tests/fixtures, tests/probes,
 # and any deliberate bad-input fixtures (this suite never scans those paths).
@@ -107,8 +107,8 @@ SHIPPED=()
 if [[ -f "$REPO_ROOT/src/hooks/hooks.json" ]]; then
   SHIPPED+=("src/hooks/hooks.json")
 fi
-if [[ -f "$REPO_ROOT/plugins/ork/hooks/hooks.json" ]]; then
-  SHIPPED+=("plugins/ork/hooks/hooks.json")
+if [[ -f "$REPO_ROOT/plugins/ork-guards/hooks/hooks.json" ]]; then
+  SHIPPED+=("plugins/ork-guards/hooks/hooks.json")
 fi
 shopt -s nullglob
 for f in "$REPO_ROOT"/mods/*/hooks/hooks.json; do

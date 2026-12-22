@@ -11,7 +11,9 @@ import { HostInstallGrid } from '@/components/host-install';
 
 ## Choose your host
 
-Pick the host you actually use. Claude Code is the full plugin (<Count k="ork" /> skills, <Count k="agents" /> agents, <Count k="hooks" /> hooks). Cursor gets the same `ork` plugin minus Claude hook scripts. Codex gets the portable `ork-codex` pack. Devin installs the `ork` plugin from git (skills load, hooks do not yet). OpenCode and other Agent Skills clients start with the starter set on skills.sh. Muse Code (Meta) loads skills from `.agents/skills`. Pi installs via the shipped `pi` manifest. Antigravity reads workspace `.agents/skills`.
+The default `ork` install includes <Count k="ork" /> skills and <Count k="agents" /> agents without hooks. Codex uses the hook-free `ork-codex` package.
+
+If you use Claude Code in bypass mode, 13.0.0 removes a safety net. Run `/plugin install ork-guards@orchestkit` to restore command checks. Choose checks in `/config`. [See the optional guards](/docs/hooks/overview).
 
 Click a card to copy its install command. The Cursor card copies the GitHub repository URL for import in Customize.
 

@@ -2,7 +2,7 @@
   "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
   "name": "orchestkit",
   "version": "12.2.1",
-  "description": "The Complete AI Development Toolkit - 35 skills, 30 agents, 10 hooks for full-stack development",
+  "description": "OrchestKit includes 35 skills and 30 agents in ork. Install ork-guards separately for 8 hooks.",
   "owner": {
     "name": "Yonatan Gross",
     "email": "yonaigross@gmail.com"
@@ -18,7 +18,7 @@
     {
       "name": "ork",
       "version": "12.2.1",
-      "description": "Complete AI development toolkit covering AI/LLM, backend, frontend, security, and testing patterns, with specialized agents, commands, and lifecycle hooks.",
+      "description": "Skills and agents for development, review, testing and memory. No hooks.",
       "author": {
         "name": "Yonatan Gross",
         "email": "yonaigross@gmail.com"
@@ -45,6 +45,22 @@
         "url": "https://github.com/yonatangross/orchestkit.git",
         "path": "plugins/ork",
         "ref": "main"
+      }
+    },
+    {
+      "name": "ork-guards",
+      "version": "12.2.1",
+      "description": "Optional Claude Code checks for commands, file edits, review posts and tool results. Choose each check in /config.",
+      "author": {
+        "name": "Yonatan Gross",
+        "email": "yonaigross@gmail.com"
+      },
+      "category": "security",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/yonatangross/orchestkit.git",
+        "path": "plugins/ork-guards",
+        "ref": "v12.2.1"
       }
     },
     {

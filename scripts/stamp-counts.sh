@@ -140,7 +140,9 @@ stamp_marketplace_json() {
   jq --arg skills "$SKILLS" --arg agents "$AGENTS" \
      --arg invocable "$INVOCABLE" --arg hooks "$HOOKS" '
     def stamp_top:
-      gsub("[0-9]+ skills, [0-9]+ agents, [0-9]+ commands, [0-9]+ hooks";
+      gsub("[0-9]+ skills and [0-9]+ agents in ork. Install ork-guards separately for [0-9]+ hooks";
+           "\($skills) skills and \($agents) agents in ork. Install ork-guards separately for \($hooks) hooks")
+      | gsub("[0-9]+ skills, [0-9]+ agents, [0-9]+ commands, [0-9]+ hooks";
            "\($skills) skills, \($agents) agents, \($invocable) commands, \($hooks) hooks")
       | gsub("[0-9]+ skills, [0-9]+ agents, [0-9]+ hooks";
            "\($skills) skills, \($agents) agents, \($hooks) hooks");
@@ -391,6 +393,9 @@ sync_versions() {
   # hand-edited 9.5.4 fails that test.
   local harness_manifest
   for harness_manifest in \
+      manifests/ork-guards.json \
+      plugins/ork-guards/.claude-plugin/plugin.json \
+      plugins/ork-guards/plugin.json \
       manifests/codex/ork-codex.json \
       src/codex/ork-codex/.codex-plugin/plugin.json \
       plugins/ork-codex/.codex-plugin/plugin.json \

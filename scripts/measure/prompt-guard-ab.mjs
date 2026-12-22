@@ -69,7 +69,7 @@ function regexVerdict(c) {
     cwd: '/tmp/ab', tool_input: { command: c.cmd },
   });
   try {
-    const out = execFileSync('node', [path.join(ROOT, 'plugins/ork/hooks/bin/run-hook.mjs'), `pretool/bash/${c.guard}`], {
+    const out = execFileSync('node', [path.join(ROOT, 'plugins/ork-guards/hooks/bin/run-hook.mjs'), `pretool/bash/${c.guard}`], {
       input, env: { ...process.env, CLAUDE_PLUGIN_ROOT: path.join(ROOT, 'plugins/ork') }, stdio: ['pipe', 'pipe', 'ignore'],
     }).toString();
     const j = JSON.parse(out.trim().split('\n').filter((l) => l.startsWith('{')).pop());

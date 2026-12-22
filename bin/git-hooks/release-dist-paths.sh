@@ -12,7 +12,7 @@ fi
 # rename as a delete plus an add.
 list="$(mktemp "${TMPDIR:-/tmp}/ork-dist-paths.XXXXXX")"
 trap 'rm -f "$list"' EXIT
-for dir in src/hooks/dist plugins/ork/hooks/dist; do
+for dir in src/hooks/dist plugins/ork/hooks/dist plugins/ork-guards/hooks/dist; do
   git -c core.quotePath=false diff --cached -z --no-renames --name-status -- "$dir" >> "$list"
 done
 # What the base builds and what the staged tree builds. Never the working tree.

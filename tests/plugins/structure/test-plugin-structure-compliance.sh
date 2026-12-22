@@ -305,7 +305,7 @@ REQUIRED_DIRS=(
     "plugins/ork/.claude-plugin"
     "plugins/ork/skills"
     "plugins/ork/agents"
-    # Note: plugins/ork/hooks is NOT required - hooks are provided by ork-core dependency
+    "plugins/ork-guards/hooks"
 )
 
 for dir in "${REQUIRED_DIRS[@]}"; do

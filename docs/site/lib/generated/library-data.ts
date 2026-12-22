@@ -16,7 +16,7 @@ export const LIBRARY_HOSTS: Record<"claude" | "cursor" | "codex" | "devin" | "op
   "claude": {
     "skills": "all",
     "agents": "all",
-    "hooks": "claude"
+    "hooks": "none"
   },
   "cursor": {
     "skills": [
@@ -181,7 +181,7 @@ export const LIBRARY_HOSTS: Record<"claude" | "cursor" | "codex" | "devin" | "op
       "web-research-analyst",
       "workflow-architect"
     ],
-    "hooks": "partial"
+    "hooks": "none"
   },
   "opencode": {
     "skills": [
@@ -384,7 +384,7 @@ export const LIBRARY_STATIONS: LibraryStation[] = [
     "line": "Hooks check every tool call before it runs.",
     "skills": 2,
     "agents": 1,
-    "hooks": 2
+    "hooks": 4
   },
   {
     "key": "check",
@@ -400,7 +400,7 @@ export const LIBRARY_STATIONS: LibraryStation[] = [
     "line": "Commit, PR, CI and release.",
     "skills": 7,
     "agents": 6,
-    "hooks": 1
+    "hooks": 0
   },
   {
     "key": "remember",
@@ -408,17 +408,17 @@ export const LIBRARY_STATIONS: LibraryStation[] = [
     "line": "Decisions and telemetry carry into the next session.",
     "skills": 3,
     "agents": 0,
-    "hooks": 2
+    "hooks": 0
   }
 ];
 
 export const LIBRARY_COUNTS: LibraryCounts = {
-  "items": 74,
+  "items": 73,
   "skills": 35,
   "agents": 30,
-  "hooks": 9,
-  "skillScopedHooks": 1,
-  "skillsWithHooks": 1
+  "hooks": 8,
+  "skillScopedHooks": 0,
+  "skillsWithHooks": 0
 };
 
 export const LIBRARY_ITEMS: LibraryItem[] = [
@@ -681,7 +681,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "station": "check",
     "description": "Call this first when the user asks for a review of a PR, branch or diff before merging ('review this branch'). It gives approve or request changes with findings. Not for design scores (use assess).",
     "command": true,
-    "scopedHooks": 1
+    "scopedHooks": 0
   },
   {
     "id": "skill:security-patterns",
@@ -1265,42 +1265,6 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "model": "opus"
   },
   {
-    "id": "hook:SessionStart::node ${CLAUDE_PLUGIN_ROOT}/hooks/bin/handoff.mjs inject",
-    "kind": "hook",
-    "name": "handoff.mjs inject",
-    "station": "ask",
-    "event": "SessionStart",
-    "matcher": "",
-    "script": "node ${CLAUDE_PLUGIN_ROOT}/hooks/bin/handoff.mjs inject"
-  },
-  {
-    "id": "hook:SessionEnd::node ${CLAUDE_PLUGIN_ROOT}/hooks/bin/handoff.mjs write",
-    "kind": "hook",
-    "name": "handoff.mjs write",
-    "station": "remember",
-    "event": "SessionEnd",
-    "matcher": "",
-    "script": "node ${CLAUDE_PLUGIN_ROOT}/hooks/bin/handoff.mjs write"
-  },
-  {
-    "id": "hook:PreCompact::node ${CLAUDE_PLUGIN_ROOT}/hooks/bin/handoff.mjs write",
-    "kind": "hook",
-    "name": "handoff.mjs write",
-    "station": "remember",
-    "event": "PreCompact",
-    "matcher": "",
-    "script": "node ${CLAUDE_PLUGIN_ROOT}/hooks/bin/handoff.mjs write"
-  },
-  {
-    "id": "hook:Stop::node ${CLAUDE_PLUGIN_ROOT}/hooks/bin/handoff.mjs write",
-    "kind": "hook",
-    "name": "handoff.mjs write",
-    "station": "ship",
-    "event": "Stop",
-    "matcher": "",
-    "script": "node ${CLAUDE_PLUGIN_ROOT}/hooks/bin/handoff.mjs write"
-  },
-  {
     "id": "hook:PreToolUse:Bash|Write|Edit:pretool/guards",
     "kind": "hook",
     "name": "guards",
@@ -1308,6 +1272,24 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "event": "PreToolUse",
     "matcher": "Bash|Write|Edit",
     "script": "pretool/guards"
+  },
+  {
+    "id": "hook:PreToolUse:Skill:skill/review-session",
+    "kind": "hook",
+    "name": "review-session",
+    "station": "guard",
+    "event": "PreToolUse",
+    "matcher": "Skill",
+    "script": "skill/review-session"
+  },
+  {
+    "id": "hook:PreToolUse:mcp__.*github.*__(create_pull_request_review|pull_request_review_write|add_comment_to_pending_review|add_pull_request_review_comment|add_issue_comment|submit_pending_pull_request_review|create_pending_pull_request_review):skill/review-post-gate",
+    "kind": "hook",
+    "name": "review-post-gate",
+    "station": "guard",
+    "event": "PreToolUse",
+    "matcher": "mcp__.*github.*__(create_pull_request_review|pull_request_review_write|add_comment_to_pending_review|add_pull_request_review_comment|add_issue_comment|submit_pending_pull_request_review|create_pending_pull_request_review)",
+    "script": "skill/review-post-gate"
   },
   {
     "id": "hook:PreSkillShellCommand:*:pretool/guards",
@@ -1344,5 +1326,14 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "event": "PostToolUse",
     "matcher": "Read|Bash|Grep|Glob",
     "script": "posttool/secret-handler"
+  },
+  {
+    "id": "hook:UserPromptSubmit::skill/review-session",
+    "kind": "hook",
+    "name": "review-session",
+    "station": "ask",
+    "event": "UserPromptSubmit",
+    "matcher": "",
+    "script": "skill/review-session"
   }
 ];

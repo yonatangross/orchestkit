@@ -1,12 +1,7 @@
 ---
 title: "Hooks: What Fires When"
 seoTitle: "OrchestKit Hooks: What Fires on Each Claude Code Event"
-description: "The few hooks OrchestKit registers on Claude Code events: what each one blocks, what it never touches, and how to turn them off if they get in your way."
----
-
-import { Count } from "@/components/count";
-
-OrchestKit registers <Count k="hooks.total" /> hooks, all harm prevention. One process runs the checks that can refuse a Bash, Write or Edit call; one guards MCP forms that ask for secrets; one is the review-pr post gate; two only rewrite output. Nothing runs at session start, on your prompts or when a session stops, and no hook adds advice to your conversation.
+description: "The few hooks The base install has no hooks. Run `/plugin install ork-guards@orchestkit` to enable <Count k="hooks.total" /> optional hook registrations. A completed Bash call starts one process before execution and one after. Read and Write each start one. MCP starts one after a result, plus one before matched GitHub review writes.
 
 ## Lifecycle
 
@@ -18,13 +13,15 @@ OrchestKit registers <Count k="hooks.total" /> hooks, all harm prevention. One p
 | Clean-install guard | before Bash | denies `npm ci` where `node_modules` is a symlink to a shared tree (it would empty it) |
 | Headless deferral | before Bash, only in headless runs | holds force pushes, publishes and deploys for a person to approve |
 | Elicitation guard | on an MCP elicitation | declines forms that ask for a secret |
-| Review post gate | inside the review-pr skill | keeps the review to its write paths and to posts you asked for |
-| Secret masker | after Read, Bash, Grep, Glob | replaces known key formats with `[REDACTED:...]` before the model reads them; `ORK_SECRET_HOOK=OFF` or `AUDIT` |
-| MCP redactor | after an MCP tool call | replaces emails and phone numbers with `[REDACTED]` and truncates results between 2K and 50K characters; exempt a tool with `ORK_MCP_REDACT_EXEMPT_TOOLS` |
+| Review post gate | during a review | checks Bash and GitHub MCP review writes after a typed command or Skill call starts a review |
+| Secret masker | after Read, Bash, Grep and Glob | masks credentials |
+| Bun install | before Bash | prevents writes through linked dependency trees |
+| Skill shell | while loading a skill | stops Bash commands that require approval |
+| MCP redactor | after MCP calls | optionally masks personal data and shortens long results |
 
-## Turning hooks off
+## Choosing checks
 
-The guards cannot be disabled by an override file. The secret masker follows `ORK_SECRET_HOOK` (masking is the default, `AUDIT` only logs, `OFF`). A command a guard cannot read (an unbalanced quote) is blocked; a guard that cannot run (a missing or broken hook bundle) blocks the call. These are a backstop for mistakes, not a sandbox: a determined command can get past them. To remove all of them, disable the plugin.
+Each guard starts on after installation. Turn checks off individually in `/config`. The MCP redactor and retention option start off. Old override files do nothing. Use regular permissions when possible. If Node is missing or a runner crashes, Claude Code reports the failure and continues. A denial still stops the call.
 
 ## Your own deny rules
 

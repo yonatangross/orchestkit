@@ -1,0 +1,8 @@
+{
+  "slug": "hooks-opt-in",
+  "source": "docs/feat--hooks-opt-in/index.html",
+  "title": "Which commands get checked?",
+  "description": "Pick a command and compare Claude Code permissions with and without optional guards.",
+  "tags": ["plugin", "hooks"],
+  "date": "2026-12-22"
+}

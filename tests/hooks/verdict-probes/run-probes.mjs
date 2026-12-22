@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Verdict probes: drive each decisive hook through the REAL runner
-// (plugins/ork/hooks/bin/run-hook.mjs, the same process CC spawns) at its
+// (plugins/ork-guards/hooks/bin/run-hook.mjs, the same process CC spawns) at its
 // hooks.json entry (dispatcher level, the way production reaches it), with a
 // fixture built to trip it, and assert the VERDICT, not "did not throw".
 //

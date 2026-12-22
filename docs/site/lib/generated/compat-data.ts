@@ -11,7 +11,7 @@ export const COMPAT_ROWS: CompatRow[] = [
     "hooksIssue": null,
     "skills": 35,
     "agents": 30,
-    "hooks": 10,
+    "hooks": "none",
     "issues": null
   },
   {
@@ -32,10 +32,10 @@ export const COMPAT_ROWS: CompatRow[] = [
     "route": "ork-codex pack",
     "minVersion": null,
     "roles": 4,
-    "hooksIssue": 4004,
+    "hooksIssue": null,
     "skills": 9,
     "agents": null,
-    "hooks": "not yet",
+    "hooks": "none",
     "issues": null
   },
   {
@@ -47,7 +47,7 @@ export const COMPAT_ROWS: CompatRow[] = [
     "hooksIssue": null,
     "skills": 35,
     "agents": 30,
-    "hooks": "6 of 9",
+    "hooks": "none",
     "issues": null
   },
   {

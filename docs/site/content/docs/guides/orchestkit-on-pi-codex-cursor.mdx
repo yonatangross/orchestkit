@@ -27,16 +27,16 @@ folder unless a Claude Code version actually loads that directory.
 
 | Host | Skills | Agents | Hooks | Install | Needs |
 |---|---|---|---|---|---|
-| Claude Code | 35 | 30 | 10 | plugin (CLI) | Claude Code 2.1.350 or newer |
+| Claude Code | 35 | 30 | none | plugin (CLI) | Claude Code 2.1.350 or newer |
 | Cursor | 35 | 30 | not yet (#4004) | plugin (Customize) |  |
-| Codex | 9 | 4 roles | not yet (#4004) | ork-codex pack |  |
-| Devin | 35 | 30 | 6 of 9 | plugin (git) |  |
+| Codex | 9 | 4 roles | none | ork-codex pack |  |
+| Devin | 35 | 30 | none | plugin (git) |  |
 | OpenCode | 8 | none | none | skills.sh |  |
 | Muse Code | 35 | none | none | plugin (muse) |  |
 | Pi | 35 | ? | not yet (#4004) | pi manifest |  |
 | Antigravity | 35 | 30 | none | ork-agy plugin |  |
 
-`?` means not measured yet, never zero. `none` is a measured zero: the host was read and the pack registers nothing there. `not yet` means a tracked issue will bring it. Devin hooks are the hooks.json entries that land on the events Devin fires.
+`?` means not measured yet, never zero. `none` is a measured zero: the host was read and the pack registers nothing there. `not yet` means a tracked issue will bring it. Claude Code users can install ork-guards separately.
 
 {/* compat-table:end */}
 

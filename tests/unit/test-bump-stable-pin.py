@@ -50,6 +50,7 @@ BASE = {
     "plugins": [
         entry("ork", "plugins/ork", "v1.0.0", "1.0.0"),
         entry("ork-alpha", "plugins/ork", "main", "1.0.0"),
+        entry("ork-guards", "plugins/ork-guards", "v1.0.0", "1.0.0"),
         entry("a-mod", "mods/a-mod", "main", "0.0.1"),
     ],
 }
@@ -90,7 +91,7 @@ def case_bump_stable() -> None:
     rc, out, log = run(BASE, "1.1.0")
     expect(rc == 0, f"bump both: exit {rc}, want 0 ({log})")
     got = by_name(out)
-    for name in ("ork",):
+    for name in ("ork", "ork-guards"):
         e = got.get(name, {})
         expect(
             e.get("version") == "1.1.0", f"bump both: {name} version {e.get('version')}, want 1.1.0"
@@ -107,7 +108,7 @@ def case_bump_stable() -> None:
 def case_rerun_noop() -> None:
     pinned = copy.deepcopy(BASE)
     for p in pinned["plugins"]:
-        if p["name"] == "ork":
+        if p["name"] in ("ork", "ork-guards"):
             p["version"] = "1.1.0"
             p["source"]["ref"] = "v1.1.0"
     rc, out, log = run(pinned, "1.1.0")

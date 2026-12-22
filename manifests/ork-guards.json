@@ -1,0 +1,89 @@
+{
+  "name": "ork-guards",
+  "version": "12.2.1",
+  "description": "Optional Claude Code checks for commands, file edits, review posts and tool results. Choose each check in /config.",
+  "author": {
+    "name": "Yonatan Gross",
+    "url": "https://github.com/yonatangross"
+  },
+  "homepage": "https://github.com/yonatangross/orchestkit",
+  "repository": "https://github.com/yonatangross/orchestkit",
+  "license": "MIT",
+  "skills": "none",
+  "agents": "none",
+  "hooks": "all",
+  "userConfig": {
+    "secret_guard": {
+      "type": "boolean",
+      "title": "Secrets in commands and files",
+      "description": "Stops commands and edits that expose credentials.",
+      "default": true
+    },
+    "destructive_guard": {
+      "type": "boolean",
+      "title": "Destructive operations",
+      "description": "Stops irreversible deletes and destructive changes.",
+      "default": true
+    },
+    "network_egress_guard": {
+      "type": "boolean",
+      "title": "Downloaded code",
+      "description": "Stops commands that fetch code and run it directly.",
+      "default": true
+    },
+    "npm_ci_symlink_guard": {
+      "type": "boolean",
+      "title": "npm clean installs",
+      "description": "Stops npm ci when it would follow a linked dependency tree.",
+      "default": true
+    },
+    "bun_install_symlink_guard": {
+      "type": "boolean",
+      "title": "Bun installs",
+      "description": "Stops bun install when it would follow a linked dependency tree.",
+      "default": true
+    },
+    "headless_defer": {
+      "type": "boolean",
+      "title": "Pause unattended releases",
+      "description": "Pauses unattended pushes, deployments and releases for human approval.",
+      "default": true
+    },
+    "skill_shell_guard": {
+      "type": "boolean",
+      "title": "Skill shell commands",
+      "description": "Checks Bash commands embedded in skills and stops those that need approval.",
+      "default": true
+    },
+    "elicitation_guard": {
+      "type": "boolean",
+      "title": "Secret requests",
+      "description": "Declines MCP forms that ask for credentials.",
+      "default": true
+    },
+    "secret_handler": {
+      "type": "boolean",
+      "title": "Secrets in results",
+      "description": "Masks credentials in Read, Bash, Grep and Glob results.",
+      "default": true
+    },
+    "review_post_gate": {
+      "type": "boolean",
+      "title": "Review posting",
+      "description": "Stops unapproved Bash and GitHub MCP posts during a PR review.",
+      "default": true
+    },
+    "mcp_output_redaction": {
+      "type": "boolean",
+      "title": "Redact MCP tool output",
+      "default": false,
+      "description": "Off by default. On: every MCP tool result has email addresses and phone numbers masked and results over 2,000 characters are cut to their start and end before Claude reads them. Off: the hook exits before reading any MCP output."
+    },
+    "mcp_keep_secret_results": {
+      "type": "boolean",
+      "title": "Keep MCP results that hold a credential",
+      "default": false,
+      "description": "Off by default, and only used when MCP output redaction is on. On: a cut MCP result that holds a credential is kept in full in an owner-only file in the session temp folder, so a later step can use it. Off: the credential is masked and nothing is stored."
+    }
+  }
+}

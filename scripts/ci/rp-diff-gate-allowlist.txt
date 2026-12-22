@@ -18,3 +18,4 @@
 ^plugins/[^/]+/\.cursor-plugin/plugin\.json$
 ^plugins/[^/]+/plugin\.json$
 ^plugins/ork/hooks/dist/.+$
+^plugins/ork-guards/hooks/dist/.+$

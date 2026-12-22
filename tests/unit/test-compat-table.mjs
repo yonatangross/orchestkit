@@ -62,10 +62,8 @@ check('Codex skills = plugins/ork-codex/skills dirs, roles = roles/*.toml', () =
   assert.equal(byId.codex.roles, roles);
 });
 
-check('Claude Code hooks = the stamped hooks count (bin/count-hooks.sh via stamp-counts.sh)', () => {
-  const readme = readFileSync(join(root, 'README.md'), 'utf8');
-  const stamped = Number(readme.match(/<!--ork:hooks-->(\d+)<!--\/ork-->/)[1]);
-  assert.equal(byId.claude.hooks, stamped);
+check('Claude Code base install contains no hook registrations', () => {
+  assert.equal(byId.claude.hooks, 'none');
 });
 
 check('minimum Claude Code version is read from shared/cc-support.json', () => {
@@ -88,18 +86,18 @@ check('an unknown number renders "?", never 0 (Pi agents are unmeasured)', () =>
   assert.ok(!/\| 0 \|/.test(piLine), `Pi row must not show 0: ${piLine}`);
 });
 
-check('Devin agents = ork agents dir, hooks = entries on Devin-supported events (#5262)', () => {
+check('Devin agents = ork agents dir, no default hooks', () => {
   assert.equal(byId.devin.agents, readdirSync(join(root, 'plugins/ork/agents')).filter((n) => n.endsWith('.md')).length);
-  assert.match(String(byId.devin.hooks), /^\d+ of \d+$/);
+  assert.equal(byId.devin.hooks, 'none');
 });
 
 check('"none" appears only where a host was measured empty (docs/audits/host-support-2026-11-22.md)', () => {
   const md = renderCompatMarkdown(rows);
-  for (const id of ['cursor', 'codex', 'pi']) {
+  for (const id of ['cursor', 'pi']) {
     assert.equal(byId[id].hooks, 'not yet');
     assert.equal(byId[id].hooksIssue, 4004);
   }
-  for (const id of ['muse', 'agy', 'opencode']) assert.equal(byId[id].hooks, 'none', `${id} hooks`);
+  for (const id of ['muse', 'agy', 'opencode', 'codex']) assert.equal(byId[id].hooks, 'none', `${id} hooks`);
   assert.equal(byId.agy.agents, readdirSync(join(root, 'plugins/ork/agents')).filter((n) => n.endsWith('.md')).length, 'agy agents');
   for (const id of ['muse', 'opencode']) assert.equal(byId[id].agents, 'none', `${id} agents`);
   assert.equal(byId.pi.agents, null, 'pi agents unmeasured');

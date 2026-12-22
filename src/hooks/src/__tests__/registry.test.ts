@@ -12,16 +12,14 @@ const ENTRY_MAPS: Record<string, Record<string, unknown>> = { pretool, posttool,
 
 // The whole registry. Adding a hook means editing this list, so it cannot happen by accident.
 const REGISTERED = [
-  // The automatic session handoff (operator pick 2026-12-09): one standalone script, not a bundle handler.
-  'SessionStart * inject',
-  'SessionEnd * write',
-  'PreCompact * write',
-  'Stop * write',
   'PreToolUse Bash|Write|Edit pretool/guards',
+  'PreToolUse Skill skill/review-session',
+  'PreToolUse mcp__.*github.*__(create_pull_request_review|pull_request_review_write|add_comment_to_pending_review|add_pull_request_review_comment|add_issue_comment|submit_pending_pull_request_review|create_pending_pull_request_review) skill/review-post-gate',
   'PreSkillShellCommand * pretool/guards',
   'Elicitation * elicitation/elicitation-guard',
   'PostToolUse mcp__.* posttool/mcp-output-transform',
   'PostToolUse Read|Bash|Grep|Glob posttool/secret-handler',
+  'UserPromptSubmit * skill/review-session',
 ];
 
 type Registry = Record<string, Array<{ matcher?: string; hooks: Array<{ args: string[] }> }>>;
@@ -31,29 +29,19 @@ describe('hooks.json registry', () => {
   const rows = Object.entries(registry).flatMap(([event, groups]) =>
     groups.flatMap((g) => g.hooks.map((h) => `${event} ${g.matcher ?? '*'} ${h.args[1]}`)),
   );
-  // Entries that run bin/handoff.mjs directly are not bundle handlers, so they have no entry-map id.
-  const handoffRows = Object.entries(registry).flatMap(([event, groups]) =>
-    groups.flatMap((g) =>
-      g.hooks.filter((h) => h.args[0].endsWith('/hooks/bin/handoff.mjs')).map((h) => `${event} ${g.matcher ?? '*'} ${h.args[1]}`),
-    ),
-  );
-
   it('registers exactly this set', () => {
     expect(rows).toEqual(REGISTERED);
     for (const [event, id] of Object.entries(commandGuardIds)) {
-      expect(registry[event][0].hooks[0].args.slice(1)).toEqual(event === 'PreToolUse' ? [id] : [id, event]);
+      expect(registry[event][0].hooks[0].args.slice(1, event === 'PreToolUse' ? 2 : 3)).toEqual(event === 'PreToolUse' ? [id] : [id, event]);
       expect(pretool[id]).toBeTypeOf('function');
     }
   });
 
   it('every registered id resolves in an entry map, and no map holds more', () => {
-    // The review gate is registered by the review-pr skill's own frontmatter, not hooks.json.
     const skill = readFileSync(join(__dirname, '../../../skills/review-pr/SKILL.md'), 'utf8');
-    expect(skill).toContain('run-hook.mjs skill/review-post-gate');
+    expect(skill.split('\n---\n')[0]).not.toMatch(/^hooks:/m);
     const mapped = Object.keys({ ...pretool, ...posttool, ...skillHooks }).sort();
-    const bundled = rows.filter((r) => !handoffRows.includes(r));
-    expect(handoffRows).toHaveLength(4);
-    expect(mapped).toEqual([...new Set(bundled.map((r) => r.split(' ')[2])), 'skill/review-post-gate'].sort());
+    expect(mapped).toEqual([...new Set(rows.map((r) => r.split(' ')[2]))].sort());
   });
 
   it('every handler id is in the entry map of its first candidate bundle', () => {

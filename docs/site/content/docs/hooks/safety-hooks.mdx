@@ -1,9 +1,9 @@
 ---
 title: "Security Gates and Operator Deny Rules"
-description: "How OrchestKit blocks dangerous commands, protects sensitive files, and auto-approves safe operations: the defense-in-depth hooks that run before every tool use."
+description: "Choose optional command checks and set your own permission rules."
 ---
 
-Safety hooks are the only hooks OrchestKit ships. A command a guard cannot read (an unbalanced quote) is blocked; a guard that cannot run (a missing or broken hook bundle) blocks the call. These are a backstop for mistakes, not a sandbox: a determined command can get past them.
+Install `ork-guards` for the following checks. A guard can deny an unreadable command. If Node is missing or the runner crashes, Claude Code reports the failure and continues under its own permission settings.
 
 | Hook | When it runs | What it does |
 |---|---|---|
@@ -13,8 +13,8 @@ Safety hooks are the only hooks OrchestKit ships. A command a guard cannot read 
 | Clean-install guard | before Bash | denies `npm ci` where `node_modules` is a symlink to a shared tree (it would empty it) |
 | Headless deferral | before Bash, only in headless runs | holds force pushes, publishes and deploys for a person to approve |
 | Elicitation guard | on an MCP elicitation | declines forms that ask for a secret |
-| Review post gate | inside the review-pr skill | keeps the review to its write paths and to posts you asked for |
-| Secret masker | after Read, Bash, Grep, Glob | replaces known key formats with `[REDACTED:...]` before the model reads them; `ORK_SECRET_HOOK=OFF` or `AUDIT` |
+| Review post gate | during reviews | checks Bash and matched GitHub MCP review writes |
+| Secret masker | after Read, Bash, Grep or Glob | masks credentials unless disabled in /config |
 | MCP redactor | after an MCP tool call | replaces emails and phone numbers with `[REDACTED]` and truncates results between 2K and 50K characters; exempt a tool with `ORK_MCP_REDACT_EXEMPT_TOOLS` |
 
 ## What hooks do not cover

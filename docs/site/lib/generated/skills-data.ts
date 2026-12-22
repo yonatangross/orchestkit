@@ -935,7 +935,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "doctor",
     "description": "Health check of OrchestKit and the project: hooks, skills, MCP, permissions. Use for doctor checks or pre-release health. Not CC's built-in /doctor.",
     "version": "3.3.0",
-    "sha256": "5eb1098b05ccb068d8ba1d13704e4fe19f88eca3b9d7f9d826eb39b404ca37cd",
+    "sha256": "0cc0081e9fc8e90950848ecb7ea74af46ae4ed5fc0090a917c31f959c145ee0f",
     "author": "OrchestKit",
     "tags": [
       "health-check",
@@ -1312,7 +1312,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "memory",
     "description": "Remember, search, dream, handoff and resume. Use to store, recall or clean up memory and decisions.",
     "version": "3.0.0",
-    "sha256": "eece3bbff963d78a0b0c36c497a4079ffd3793ffef28ef29c5a6280a609fdcff",
+    "sha256": "714a95c2e6f74ffc4572b501c1800a40d4abeb5419a4c365fd4bbc9809fa9590",
     "author": "OrchestKit",
     "tags": [
       "memory",
@@ -1351,6 +1351,7 @@ export const SKILLS: Record<string, SkillMeta> = {
         "verb-handoff.md"
       ],
       "scripts": [
+        "handoff-file.mjs",
         "handoff.mjs",
         "index-budget.mjs",
         "native-memory.mjs"
@@ -1473,7 +1474,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "review-pr",
     "description": "Call this first when the user asks for a review of a PR, branch or diff before merging ('review this branch'). It gives approve or request changes with findings. Not for design scores (use assess).",
     "version": "1.9.0",
-    "sha256": "806a29ec94d4b5eed12a68a7ebe3fb53dfc4f0b7e09538e384af300777ece38d",
+    "sha256": "5cd7eca47b9737431a7eb042c8b41be2f4222d2ffb2eda22d2e07a7e35243420",
     "author": "OrchestKit",
     "tags": [
       "code-review",
@@ -1610,7 +1611,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "setup",
     "description": "Onboarding wizard: recommends skills and MCP servers. Use when setting up OrchestKit in a project or rescanning after big changes.",
     "version": "2.1.0",
-    "sha256": "20c5f97665c00320692d16f1e629b564ae71e029216479929d8d10a9425debcc",
+    "sha256": "02082b7a9e901a05fdbd46a2631e23004a1d7655ebf205c641d379afa0a072c0",
     "author": "OrchestKit",
     "tags": [
       "onboarding",

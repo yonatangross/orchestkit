@@ -5,16 +5,7 @@ replay reader for passive Jev observations. It has no network client, no model
 client, no queue, and no default state directory. `emitJevShadow()` does
 nothing until its caller explicitly supplies an absolute `JEV_SHADOW_ROOT`.
 
-The generated Codex plugin copies one dependency-free runtime module and pins
-its SHA-256 in `manifests/codex/ork-codex.json`; its hook verifies that same
-hash before importing it. Other adapters must pin this runtime artifact, not
-reimplement the schema or sink.
-
-The tracked runtime is deliberately available to CI builds that do not install
-TypeScript. After changing `src/runtime.ts`, regenerate it with
-`npm run --workspace=@orchestkit/jev-shadow build && cp packages/jev-shadow/dist/esm/runtime.js src/codex/ork-codex/runtime/jev-shadow-runtime.mjs`,
-then update the manifest SHA-256. The package test rejects any source/runtime
-drift.
+The offline report uses the typed module directly. Codex ships no collector.
 
 Journals are stored as `<root>/<namespace>/<harness>/session-<sha256>/journal.jsonl`.
 Namespace and harness segments are validated, session values are hashed for the

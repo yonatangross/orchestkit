@@ -92,7 +92,7 @@ const SCRATCH = mkdtempSync(join(process.env.TMPDIR || tmpdir(), 'ork-docs-facts
 const GATE = join(ROOT, 'scripts/check-docs-facts.mjs');
 const COPY = [
   'bin/count-hooks.sh', 'src/agents', 'src/skills', 'src/rules', 'src/shared/rules', 'src/hooks/hooks.json', 'manifests/ork.json',
-  'shared/cc-support.json', 'package.json', 'plugins/ork/hooks/hooks.json',
+  'shared/cc-support.json', 'package.json', 'plugins/ork-guards/hooks/hooks.json',
   'plugins/ork/.cursor-plugin', 'docs/site/lib/host-installs.ts',
   'docs/site/components/setup-wizard.tsx', 'docs/site/lib/host-support.ts',
   'docs/site/content/docs', 'docs/site/lib/generated/site-facts.ts', 'README.md',
