@@ -1,4 +1,4 @@
-"""scripts/bump-stable-pin.sh pins the stable set, today ork alone (#4936).
+"""scripts/bump-stable-pin.sh pins the stable set, including the first ork-guards listing (#4936).
 
 Runs the real script on fixture copies under TMPDIR and reads the file it
 wrote, so the gate checks the rendered marketplace, not two records agreeing.
@@ -59,14 +59,20 @@ failures: list[str] = []
 ran = 0
 
 
-def run(fixture: dict, version: str) -> tuple[int, dict, str]:
+def run(fixture: dict, version: str, omit: str = "") -> tuple[int, dict, str]:
     global ran
     tmp = Path(tempfile.mkdtemp(prefix="bump-stable-pin-"))
     try:
         mkt = tmp / "marketplace.json"
         mkt.write_text(json.dumps(fixture, indent=2) + "\n", encoding="utf-8")
+        repo = tmp / "fixture.git"
+        subprocess.run(
+            ["bash", str(ROOT / "tests/unit/guard-tag-fixture.sh"), str(repo), version, omit], check=True
+        )
         proc = subprocess.run(
+
             ["bash", str(SCRIPT), version, str(mkt)],
+            env={**os.environ, "GIT_DIR": str(repo)},
             capture_output=True,
             text=True,
             timeout=60,
@@ -124,6 +130,25 @@ def case_stable_missing() -> None:
     expect(out == fixture, "ork missing: file changed on a refusal")
 
 
+def case_first_listing() -> None:
+    fixture = copy.deepcopy(BASE)
+    fixture["plugins"] = [p for p in fixture["plugins"] if p["name"] != "ork-guards"]
+    fixture["description"] = "Previous release"
+    for missing in (".claude-plugin/plugin.json", "hooks/dist/skill.mjs"):
+        rc, out, log = run(fixture, "13.0.0", missing)
+        expect(rc == 1 and missing in log, f"incomplete tag: {log}")
+        expect(out == fixture, "incomplete tag: the stable listing changed")
+    rc, out, log = run(fixture, "13.0.0")
+    got = by_name(out)
+    expect(rc == 0, f"first listing failed: {log}")
+    expect("ork-guards" in out["description"] and "No hooks" in got["ork"]["description"], "stale descriptions")
+    expect(got.get("ork-guards", {}).get("source") == {
+        **got["ork"]["source"], "path": "plugins/ork-guards", "ref": "v13.0.0"
+    }, "first listing used wrong path or tag")
+    expect(out["plugins"][1] == BASE["plugins"][1], "alpha moved")
+    expect(got.get("ork-guards", {}).get("version") == "13.0.0", "first listing version")
+
+
 def case_other_pinned() -> None:
     fixture = copy.deepcopy(BASE)
     fixture["plugins"].append(entry("another", "plugins/another", "v0.9.0", "0.9.0"))
@@ -149,9 +174,10 @@ def main() -> int:
     case_bump_stable()
     case_rerun_noop()
     case_stable_missing()
+    case_first_listing()
     case_other_pinned()
     case_prerelease()
-    expect(ran == 5, f"harness: ran the script {ran} times, want 5")
+    expect(ran == 8, f"harness: ran the script {ran} times, want 8")
     if failures:
         print(f"FAIL test-bump-stable-pin: {len(failures)} problem(s)")
         for f in failures:

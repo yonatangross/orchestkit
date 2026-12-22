@@ -315,6 +315,7 @@ else
     fixture_dir=$(mktemp -d "${TMPDIR:-/tmp}/ork.XXXXXX")
     trap 'rm -rf "$fixture_dir"' EXIT
     fixture="$fixture_dir/marketplace.json"
+    bash "$(dirname "$BUMP_SCRIPT")/../tests/unit/guard-tag-fixture.sh" "$fixture_dir/release.git" 99.0.0
 
     # The real file, so the writer is exercised against the shape that actually
     # ships rather than a hand-built stub that can drift away from it.
@@ -322,7 +323,7 @@ else
 
     # --- GA: both fields move, together, on the PINNED entry ---
     rc=0
-    "$BUMP_SCRIPT" 99.0.0 "$fixture" >/dev/null 2>&1 || rc=$?
+    GIT_DIR="$fixture_dir/release.git" "$BUMP_SCRIPT" 99.0.0 "$fixture" >/dev/null 2>&1 || rc=$?
     if [[ "$rc" -ne 0 ]]; then
         bad "GA bump exited $rc (expected 0) — the writer refused a plain GA version"
     else
@@ -367,12 +368,12 @@ else
 
     # --- Idempotence: re-running a tag's workflow must not re-commit ---
     rc=0
-    "$BUMP_SCRIPT" 99.0.0 "$fixture" >/dev/null 2>&1 || rc=$?
+    GIT_DIR="$fixture_dir/release.git" "$BUMP_SCRIPT" 99.0.0 "$fixture" >/dev/null 2>&1 || rc=$?
     if [[ "$rc" -ne 0 ]]; then
         bad "idempotence setup: first bump exited $rc, expected 0"
     fi
     rc=0
-    "$BUMP_SCRIPT" 99.0.0 "$fixture" >/dev/null 2>&1 || rc=$?
+    GIT_DIR="$fixture_dir/release.git" "$BUMP_SCRIPT" 99.0.0 "$fixture" >/dev/null 2>&1 || rc=$?
     if [[ "$rc" -eq 3 ]]; then
         ok "re-running an already-applied bump is a no-op (exit 3)"
     else
