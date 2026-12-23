@@ -51,7 +51,7 @@ state() { if [[ "$1" -ne 0 ]]; then echo refused; else echo passed; fi; }
 present() { if [[ "$1" -gt 0 ]]; then echo yes; else echo no; fi; }
 
 TMP="$(mktemp -d "${TMPDIR:-/tmp}/ork.auditgate.XXXXXX")"
-cleanup() { rm -rf "$TMP"; }
+cleanup() { rm -rf "$TMP"; cleanup_test_env; }
 trap cleanup EXIT
 git_isolate "$TMP"
 

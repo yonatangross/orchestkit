@@ -16,20 +16,6 @@ PROJECT_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 HOOKS_DIR="$PROJECT_ROOT/src/hooks"
 FIXTURES_DIR="$PROJECT_ROOT/tests/fixtures"
 
-# A test started directly (not through scripts/ci/run-tests.sh) starts again inside its own temp
-# folder. The EXIT trap below is lost as soon as a test sets one of its own, so the owner of the
-# folder has to be a parent process.
-#   ORK_OWN_TEMP set  already inside one; this is also what stops a second restart.
-#   last BASH_SOURCE  the script the shell was started with, so never a `bash -c` or a subshell.
-#   EXIT trap set     the test did work before it loaded this file; a restart would do it twice.
-#   -x                keep the trace of a debug run.
-#   no wrapper file   a copy of this file in a fixture repo; it keeps the trap only.
-OWN_TEMP_WRAPPER="$PROJECT_ROOT/scripts/ci/in-own-temp.mjs"
-if [[ -z "${ORK_OWN_TEMP:-}" && "${BASH_SOURCE[${#BASH_SOURCE[@]}-1]}" == "$0" && -f "$0" \
-      && -z "$(trap -p EXIT)" && $- != *x* && -f "$OWN_TEMP_WRAPPER" ]] && command -v node >/dev/null; then
-  exec node "$OWN_TEMP_WRAPPER" "$BASH" "$0" "$@"
-fi
-
 # Cross-platform temp directory handling
 # On Windows (Git Bash/MSYS), use repo-relative temp to avoid path translation issues
 if [[ "$OSTYPE" == "msys" || "$OSTYPE" == "cygwin" || "${OS:-}" == "Windows_NT" ]]; then
@@ -90,7 +76,8 @@ cleanup_test_env() {
 # Store main shell PID for cleanup check
 MAIN_SHELL_PID=$$
 
-# Register cleanup on exit (only runs in main shell)
+# Register cleanup on exit (only runs in main shell). A shell keeps one EXIT trap: a test that sets
+# its own after loading this file has to call cleanup_test_env in it.
 trap cleanup_test_env EXIT
 
 # ============================================================================

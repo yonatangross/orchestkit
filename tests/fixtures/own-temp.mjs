@@ -7,7 +7,13 @@ import path from 'node:path';
 
 export function ownTemp(prefix) {
   const made = mkdtempSync(path.join(tmpdir(), prefix));
-  process.on('exit', () => rmSync(made, { recursive: true, force: true, maxRetries: 5 }));
+  process.on('exit', () => {
+    try {
+      rmSync(made, { recursive: true, force: true, maxRetries: 5 });
+    } catch (err) {
+      console.error(`own-temp: could not remove ${made}: ${err.message}`); // the test keeps its status
+    }
+  });
   // Node runs no exit handler for a signal nobody listens to.
   for (const signal of ['SIGTERM', 'SIGINT', 'SIGHUP']) {
     process.once(signal, () => process.exit(128 + constants.signals[signal]));
