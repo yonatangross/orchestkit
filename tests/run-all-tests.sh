@@ -146,6 +146,9 @@ BASELINES_FILE="${ORK_WARNINGS_BASELINES_FILE:-$SCRIPT_DIR/warnings-baselines.tx
 # The transcript of the category that is running; a stopped run removes it too.
 section_out=""
 trap 'rm -f "$RESULTS_FILE" "$CATEGORY_FILE" ${section_out:+"$section_out"}' EXIT
+# Without this, Ctrl-C ends only the category that runs: the next one starts, and a stop between
+# two categories could still end in "ALL TESTS PASSED".
+trap 'exit 130' INT
 
 # ---------------------------------------------------------------------------
 # Executable-bit preflight (#4084): verify, never mutate.

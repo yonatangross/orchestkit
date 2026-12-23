@@ -155,6 +155,20 @@ for (const [signal, group] of [['SIGTERM', true], ['SIGTERM', false], ['SIGINT',
   });
 }
 
+await check('full run: stopped halfway by SIGINT, it leaves nothing and starts no further category', async ({ box, env, left }) => {
+  const tree = path.join(box, 'tree');
+  file(path.join(tree, 'tests/integration/test-a.sh'), halfway);
+  file(path.join(tree, 'tests/external/test-b.sh'), 'touch "$BOX/second"\n');
+  mkdirSync(path.join(tree, 'scripts/ci'), { recursive: true });
+  for (const name of ['tests/run-all-tests.sh', 'scripts/ci/run-tests.sh', 'scripts/ci/in-own-temp.mjs']) {
+    if (existsSync(path.join(root, name))) copyFileSync(path.join(root, name), path.join(tree, name));
+  }
+  const end = await stopHalfway('bash', [path.join(tree, 'tests/run-all-tests.sh'), '--integration'], { box, env, signal: 'SIGINT', group: true });
+  assert.equal(end.code, 130);
+  assert.deepEqual(left(), []);
+  assert.equal(existsSync(path.join(box, 'second')), false);
+});
+
 // ---- a test file that is run directly ----
 for (const bash of ['bash', ...(existsSync('/bin/bash') ? ['/bin/bash'] : [])]) {
   await check(`direct (${bash}): runs once, same arguments, $0, working folder, stdin and status`, ({ box, env, left }) => {
