@@ -2,13 +2,18 @@
 // Plugin install scopes and unattended updates, for /ork:doctor (#5955, #5956).
 // Read only: it reads plugin records and settings, and writes nothing.
 //
-// Which copy loads when one plugin is installed more than once was measured on
-// Claude Code 2.1.357 (throwaway config dirs, session init event): the FIRST
-// record in installed_plugins.json that applies to the folder. It is not
-// local over project over user. That order only decides which settings file
-// enables the plugin, and which record `claude plugin update` picks when
-// --scope is omitted. A project or local record applies in its folder, and in
-// git subfolders and linked worktrees of it.
+// Which record Claude Code selects when one plugin is installed more than once
+// was measured on 2026-12-23, on a release newer than the newest one this repo
+// tracks (throwaway config dirs, session init event): the FIRST record in
+// installed_plugins.json that applies to the folder. It is not local over
+// project over user. That order only decides which settings file enables the
+// plugin, and which record `claude plugin update` picks when --scope is
+// omitted. A project or local record applies in its folder, and in git
+// subfolders and linked worktrees of it. Selected is not loaded: a plugin that
+// is off, or blocked by marketplace policy, does not load.
+//
+// Every setting is read as a value or as "could not tell". A level that cannot
+// be read is never skipped over to reach a lower one.
 //
 // Usage:
 //   check-plugin-scopes.cjs [--config-dir DIR] [--project-dir DIR]
@@ -101,25 +106,74 @@ function projectRoots(dir) {
 
 const roots = projectRoots(projectDir);
 
+// In a linked worktree the main checkout's local settings apply, over the
+// worktree's own file (measured with the record order above). A worktree file
+// alone was not measured, so it makes the level unreadable below.
+const mainLocal = path.join(roots.main, '.claude', 'settings.local.json');
+const localFile = roots.main !== roots.top && fs.existsSync(mainLocal)
+  ? mainLocal : path.join(roots.top, '.claude', 'settings.local.json');
+
 // Settings, lowest precedence first.
 const settings = [
   ['user', path.join(configDir, 'settings.json')],
   ['project', path.join(roots.top, '.claude', 'settings.json')],
-  ['local', path.join(roots.top, '.claude', 'settings.local.json')],
+  ['local', localFile],
   ['managed', managedFile],
 ].map(([level, file]) => ({ level, file, ...readJson(file) }));
 // A home folder used as the project reads the user file twice; keep the first.
 const layers = settings.filter((s, i) => settings.findIndex((o) => o.file === s.file) === i);
-const brokenSettings = layers.filter((s) => s.state === 'broken').map((s) => s.level);
 
-// Highest-precedence value, as {value, level}.
-function setting(pick) {
+// Files this check does not merge, so their level is unreadable to it.
+const mark = (level) => { for (const l of layers) if (l.level === level) l.state = 'broken'; };
+const exists = (...p) => fs.existsSync(path.join(...p));
+try {
+  if (fs.readdirSync(path.join(path.dirname(managedFile), 'managed-settings.d')).some((f) => f.endsWith('.json'))) mark('managed');
+} catch (e) { if (e.code !== 'ENOENT') mark('managed'); }
+if (projectDir !== roots.top) {
+  if (exists(projectDir, '.claude', 'settings.json')) mark('project');
+  if (exists(projectDir, '.claude', 'settings.local.json')) mark('local');
+}
+if (roots.main !== roots.top && localFile !== mainLocal && exists(roots.top, '.claude', 'settings.local.json')) mark('local');
+
+const ALL = ['user', 'project', 'local', 'managed'];
+// What a session in some other folder sees.
+const EVERYWHERE = ['user', 'managed'];
+const INVALID = Symbol('invalid');
+
+// The value that wins by settings precedence, as {value, level}; null when no
+// level sets it; {unknown: level} when a level that could decide is unreadable.
+// https://code.claude.com/docs/en/settings#settings-precedence
+function setting(pick, levels = ALL) {
   for (const layer of [...layers].reverse()) {
-    if (layer.state !== 'ok') continue;
+    if (!levels.includes(layer.level) || layer.state === 'missing') continue;
+    if (layer.state === 'broken') return { unknown: layer.level };
     const value = pick(layer.data);
+    if (value === INVALID) return { unknown: layer.level };
     if (value !== undefined) return { value, level: layer.level };
   }
   return null;
+}
+
+// data[key], or data[key][inner]: undefined when absent, INVALID when a parent
+// is not an object or the value fails the test.
+function read(data, keys, valid) {
+  let value = data;
+  for (const key of keys) {
+    if (!isObject(value)) return INVALID;
+    if (!Object.hasOwn(value, key)) return undefined;
+    value = value[key];
+  }
+  return valid(value) ? value : INVALID;
+}
+const isBool = (v) => typeof v === 'boolean';
+
+// 'on' | 'off' | 'absent' | 'unknown', with the deciding level. A marketplace
+// plugin with no entry at any level stays off.
+function enablement(id) {
+  const hit = setting((d) => read(d, ['enabledPlugins', id], isBool));
+  if (!hit) return { state: 'absent' };
+  if (hit.unknown) return { state: 'unknown', level: hit.unknown };
+  return { state: hit.value ? 'on' : 'off', level: hit.level };
 }
 
 // Ids and versions go into commands the reader may paste, so anything outside
@@ -128,8 +182,31 @@ const NAME = /^[A-Za-z0-9][A-Za-z0-9._-]{0,100}$/;
 const SCOPES = ['user', 'project', 'local', 'managed'];
 const safeId = (id) => { const p = id.split('@'); return p.length === 2 && p.every((s) => NAME.test(s)); };
 const safeVersion = (v) => (typeof v === 'string' && /^[A-Za-z0-9][A-Za-z0-9.+_-]{0,60}$/.test(v) ? v : 'unknown');
-const semver = (v) => { const m = /^(\d+)\.(\d+)\.(\d+)(-.*)?$/.exec(v); return m && [+m[1], +m[2], +m[3], m[4] ? 0 : 1]; };
-const compare = (a, b) => { for (let i = 0; i < 4; i++) if (a[i] !== b[i]) return a[i] - b[i]; return 0; };
+// SemVer 2.0.0: build metadata does not order, a prerelease sorts before its
+// release. null when the string is not SemVer.
+const NUM = '(0|[1-9]\\d*)';
+const IDS = '[0-9A-Za-z-]+(?:\\.[0-9A-Za-z-]+)*';
+const SEMVER = new RegExp(`^${NUM}\\.${NUM}\\.${NUM}(?:-(${IDS}))?(?:\\+${IDS})?$`);
+function semver(v) {
+  const m = SEMVER.exec(v);
+  if (!m) return null;
+  const pre = m[4] ? m[4].split('.') : [];
+  if (pre.some((p) => /^0\d+$/.test(p))) return null;
+  return { core: [Number(m[1]), Number(m[2]), Number(m[3])], pre };
+}
+function compare(a, b) {
+  for (let i = 0; i < 3; i++) if (a.core[i] !== b.core[i]) return a.core[i] - b.core[i];
+  if (!a.pre.length || !b.pre.length) return b.pre.length - a.pre.length;
+  for (let i = 0; i < Math.min(a.pre.length, b.pre.length); i++) {
+    const [x, y] = [a.pre[i], b.pre[i]];
+    if (x === y) continue;
+    const [nx, ny] = [/^\d+$/.test(x), /^\d+$/.test(y)];
+    if (nx && ny) return Number(x) - Number(y);
+    if (nx !== ny) return nx ? -1 : 1;
+    return x < y ? -1 : 1;
+  }
+  return a.pre.length - b.pre.length;
+}
 
 const installedFile = path.join(pluginsDir, 'installed_plugins.json');
 const installed = readJson(installedFile);
@@ -176,38 +253,40 @@ function checkScopes() {
     }
 
     const first = records[0];
-    const enabled = setting((d) => (isObject(d.enabledPlugins) ? d.enabledPlugins[id] : undefined));
+    const enabled = enablement(id);
     const running = records.find((r) => r.installPath && real(r.installPath) === ownRoot);
-    let loads;
-    if (enabled && enabled.value === false) {
-      loads = `none, the plugin is disabled by ${enabled.level} settings`;
+    let selects;
+    if (enabled.state === 'off') {
+      selects = `no copy loads, the plugin is disabled by ${enabled.level} settings`;
+    } else if (enabled.state === 'absent') {
+      selects = 'no copy loads, no settings level enables the plugin';
+    } else if (enabled.state === 'unknown') {
+      selects = `could not check (the ${enabled.level} settings could not be read)`;
     } else if (records.some((r) => r.scope === 'managed')) {
-      loads = 'could not check (a managed copy is present, and its order was not measured)';
-      unobserved = true;
+      selects = 'could not check (a managed copy is present, and its order was not measured)';
     } else if (!first.installPath || !fs.existsSync(first.installPath)) {
-      loads = `could not check (the ${first.scope} copy's folder is missing from the cache)`;
-      unobserved = true;
+      selects = `could not check (the ${first.scope} copy's folder is missing from the cache)`;
     } else {
-      loads = `${first.version} (${first.scope}), the first matching record`;
+      selects = `Claude Code selects ${first.version} (${first.scope}), the first matching record (measured). Marketplace policy or folder trust can still keep it from loading`;
       if (running && running.version !== first.version) {
-        loads += `; this session still runs ${running.version} (${running.scope})`;
+        selects += `; this session runs ${running.version} (${running.scope})`;
       }
     }
-    warn(`plugin-scopes ${id}: installed here as ${list}. Loads in this folder: ${loads}.`);
+    warn(`plugin-scopes ${id}: installed here as ${list}. In this folder: ${selects}.`);
 
+    // The order is certain only when every version is SemVer and two that
+    // compare equal are the same string.
     const parsed = records.map((r) => semver(r.version));
-    const newest = parsed.every(Boolean) ? [...parsed].sort(compare).pop() : null;
-    const stale = records.filter((r, i) => !newest || compare(parsed[i], newest) !== 0);
-    const scopes = [...new Set(stale.map((r) => r.scope))];
+    const certain = parsed.every(Boolean)
+      && parsed.every((a, i) => parsed.every((b, k) => compare(a, b) !== 0 || records[i].version === records[k].version));
+    const newest = certain ? [...parsed].sort(compare).pop() : null;
+    const targets = records.filter((r, i) => !certain || compare(parsed[i], newest) < 0);
+    const scopes = [...new Set(targets.map((r) => r.scope))];
     const own = scopes.filter((s) => s !== 'managed');
     if (own.length) {
-      say(`  ${newest ? 'Update the older copy' : 'Versions cannot be ordered, so update each copy'} (run in this folder, then restart or /reload-plugins):`);
+      say(`  ${certain ? 'Update the older copy' : 'The version order is not certain, so update each copy'} (run in this folder, then restart or /reload-plugins):`);
       for (const s of own) say(`    claude plugin update ${id} --scope ${s}`);
-      say('  Or remove that copy:');
-      for (const s of own) {
-        const note = s === 'project' ? '   # edits the shared .claude/settings.json' : s === 'user' ? '   # removes it for your other folders too' : '';
-        say(`    claude plugin uninstall ${id} --scope ${s}${note}`);
-      }
+      say('  A copy you do not need can be removed with `claude plugin uninstall`.');
     }
     if (scopes.includes('managed')) say('  The managed copy is set by your administrator; ask them to update it.');
   }
@@ -217,71 +296,111 @@ function checkScopes() {
 const ORK = 'ork@orchestkit';
 const GUARDS = 'ork-guards@orchestkit';
 
+// The environment switches as sessions see them: 'off', 'on' or 'unknown'. A
+// settings `env` value overwrites the shell's, by settings precedence.
+// https://code.claude.com/docs/en/settings-reference#env
+function envSwitch(levels) {
+  const get = (key) => {
+    const hit = setting((d) => read(d, ['env', key], (v) => typeof v === 'string'), levels);
+    if (!hit) return env[key] ?? '';
+    return hit.unknown ? null : hit.value;
+  };
+  const [updates, updater, traffic, force] = ['DISABLE_UPDATES', 'DISABLE_AUTOUPDATER',
+    'CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC', 'FORCE_AUTOUPDATE_PLUGINS'].map(get);
+  if ([updates, updater, traffic, force].includes(null)) return 'unknown';
+  if (force === '1') return 'on';
+  const off = updates === '1' || updater === '1' || traffic === '1';
+  // The docs disagree on whether any value or only 1 counts for this one.
+  if (!off) return traffic === '' ? 'on' : 'unknown';
+  return ['', '0', 'false'].includes(force) ? 'off' : 'unknown';
+}
+
+// autoUpdate for the orchestkit marketplace: a settings declaration wins, then
+// known_marketplaces.json, and a third-party marketplace defaults to off.
+// https://code.claude.com/docs/en/plugins/loading#when-auto-update-runs
+function declaredAutoUpdate(levels) {
+  const hit = setting((d) => {
+    if (d.extraKnownMarketplaces === undefined) return undefined;
+    return read(d, ['extraKnownMarketplaces', 'orchestkit', 'autoUpdate'], isBool);
+  }, levels);
+  if (hit) {
+    return hit.unknown
+      ? { value: null, why: `the ${hit.unknown} settings could not be read` }
+      : { value: hit.value, source: `extraKnownMarketplaces in ${hit.level} settings`, level: hit.level };
+  }
+  const known = readJson(path.join(pluginsDir, 'known_marketplaces.json'));
+  const entry = known.state === 'ok' ? known.data.orchestkit : undefined;
+  if (!isObject(entry)) return { value: null, why: 'known_marketplaces.json is missing, broken or has no orchestkit entry' };
+  if (Object.hasOwn(entry, 'autoUpdate') && !isBool(entry.autoUpdate)) {
+    return { value: null, why: 'autoUpdate in known_marketplaces.json is not true or false' };
+  }
+  return { value: entry.autoUpdate === true, source: 'known_marketplaces.json' };
+}
+
+// {on: true|false|null} for sessions that see these settings levels.
+function autoUpdate(levels) {
+  const declared = declaredAutoUpdate(levels);
+  if (declared.value === false) return { on: false, ...declared };
+  const switches = envSwitch(levels);
+  if (switches === 'off') return { on: false, source: 'an environment variable' };
+  if (declared.value === null) return { on: null, why: declared.why };
+  if (switches === 'unknown') return { on: null, why: 'the auto-update environment variables could not be resolved' };
+  return { on: true, ...declared };
+}
+
 function checkGuardMove() {
   if (installed.state !== 'ok' || !isObject(installed.data.plugins)) return;
   const ork = applicable.get(ORK) || [];
-  const majors = ork.map((r) => { const v = semver(r.version); return v ? v[0] : null; });
   if (!ork.length) {
     if (recordsOk) say('OK guard-move: ork from the orchestkit marketplace is not installed for this folder.');
     return;
   }
-  if (!majors.some((m) => m !== null && m < 13)) {
-    if (majors.includes(null)) cannot('guard-move: the installed ork version is not readable.');
-    else say('OK guard-move: ork is already 13 or newer, so this check of the coming move does not apply.');
+  const parsed = ork.map((r) => semver(r.version));
+  if (!parsed.some((v) => v && v.core[0] < 13)) {
+    // A 13.0.0 prerelease may or may not carry the guards.
+    if (parsed.every((v) => v && (v.core[0] > 13 || !v.pre.length))) {
+      say('OK guard-move: ork is already 13 or newer, so this check of the coming move does not apply.');
+    } else cannot('guard-move: the installed ork version does not say whether it still has the guards.');
     return;
   }
 
-  const enabled = setting((d) => (isObject(d.enabledPlugins) ? d.enabledPlugins[GUARDS] : undefined));
-  if (applicable.has(GUARDS) && !(enabled && enabled.value === false)) {
-    say('OK guard-move: ork-guards is installed.');
-    return;
-  }
-
-  if (brokenSettings.length) {
-    cannot(`guard-move: ${brokenSettings.join(', ')} settings are not readable JSON, so auto-update was not determined.`);
-    return;
-  }
-
-  // Environment switches. Only the process and the user or managed env blocks
-  // count: a project's block does not cover sessions in other folders.
-  const envBlocks = [env, ...layers.filter((s) => s.state === 'ok' && (s.level === 'user' || s.level === 'managed') && isObject(s.data.env)).map((s) => s.data.env)];
-  const has = (key, test) => envBlocks.some((b) => test(String(b[key] ?? '')));
-  const off = has('DISABLE_UPDATES', (v) => v === '1') || has('DISABLE_AUTOUPDATER', (v) => v === '1')
-    || has('CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC', (v) => v !== '');
-  if (off && !has('FORCE_AUTOUPDATE_PLUGINS', (v) => v === '1')) {
-    say('OK guard-move: plugin auto-update is turned off by an environment variable.');
-    return;
-  }
-
-  // autoUpdate: a settings declaration wins, then known_marketplaces.json, and
-  // a third-party marketplace defaults to off.
-  const declared = setting((d) => {
-    const entry = isObject(d.extraKnownMarketplaces) ? d.extraKnownMarketplaces.orchestkit : undefined;
-    return isObject(entry) && typeof entry.autoUpdate === 'boolean' ? entry.autoUpdate : undefined;
-  });
-  let auto;
-  let source;
-  if (declared) {
-    auto = declared.value;
-    source = `extraKnownMarketplaces in ${declared.level} settings`;
-  } else {
-    const known = readJson(path.join(pluginsDir, 'known_marketplaces.json'));
-    if (known.state !== 'ok' || !isObject(known.data.orchestkit)) {
-      cannot('guard-move: known_marketplaces.json is missing, broken or has no orchestkit entry, so auto-update was not determined.');
-      return;
+  const guards = applicable.get(GUARDS);
+  if (guards) {
+    const enabled = enablement(GUARDS);
+    const needed = guards.some((r) => r.scope === 'managed') ? guards : guards.slice(0, 1);
+    const policy = layers.some((l) => l.level === 'managed' && l.state === 'ok'
+      && (l.data.strictKnownMarketplaces !== undefined || l.data.blockedMarketplaces !== undefined));
+    if (enabled.state === 'unknown') {
+      cannot(`guard-move: ork-guards is installed, but the ${enabled.level} settings could not be read, so it may be off.`);
+    } else if (enabled.state !== 'on') {
+      const why = enabled.state === 'off' ? `disabled by ${enabled.level} settings` : 'no settings level enables it';
+      warn(`guard-move: ork-guards is installed but not on here (${why}). 13.0.0 moves the command guards to it; turn it on in /plugin.`);
+    } else if (!needed.every((r) => r.installPath && fs.existsSync(r.installPath))) {
+      warn('guard-move: ork-guards is enabled, but its folder is missing from the plugin cache, so its guards cannot run.');
+    } else if (policy) {
+      cannot('guard-move: ork-guards is installed and enabled, but managed settings restrict marketplaces and this check does not evaluate that.');
+    } else {
+      say('OK guard-move: ork-guards is installed and enabled for this folder.');
     }
-    auto = known.data.orchestkit.autoUpdate === true;
-    source = 'known_marketplaces.json';
-  }
-  if (!auto) {
-    say(`OK guard-move: auto-update is off for the orchestkit marketplace (${source}).`);
     return;
   }
 
-  warn(`guard-move: auto-update is on for the orchestkit marketplace (${source}), ork is below 13.0.0 and ork-guards is not installed.`);
+  const here = autoUpdate(ALL);
+  const elsewhere = autoUpdate(EVERYWHERE);
+  const on = here.on === true ? here : elsewhere.on === true ? elsewhere : null;
+  if (!on) {
+    const unclear = [here, elsewhere].find((v) => v.on === null);
+    if (unclear) cannot(`guard-move: ${unclear.why}, so auto-update was not determined.`);
+    else say(`OK guard-move: auto-update is off for the orchestkit marketplace (${here.source}).`);
+    return;
+  }
+
+  const where = here.on === true ? ''
+    : ` for sessions in other folders${here.on === null ? ' (not determined for this one)' : ' (off for this one)'}`;
+  warn(`guard-move: auto-update is on for the orchestkit marketplace${where} (${on.source}), ork is below 13.0.0 and ork-guards is not installed.`);
   say('  13.0.0 moves the built-in command guards to a separate plugin, ork-guards. Auto-update can bring 13.0.0 in without asking, and the guards go with it.');
   say('  When this ork version shipped, ork-guards was not released, so there is no install command here. Either:');
-  say(`  - turn auto-update off: /plugin, Marketplaces, orchestkit${declared ? `, and set autoUpdate to false in the ${declared.level} settings declaration` : ''}. You then update ork by hand.`);
+  say(`  - turn auto-update off: /plugin, Marketplaces, orchestkit${on.level ? `, and set autoUpdate to false in the ${on.level} settings declaration` : ''}. You then update ork by hand.`);
   say('  - or keep it on and plan to install ork-guards as soon as it is released, on every machine that runs unattended.');
 }
 

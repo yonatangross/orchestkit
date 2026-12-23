@@ -42,7 +42,17 @@ MANAGED="$TMP/managed.json"
 fresh() {
   rm -rf "${TMP:?}/home" "${TMP:?}/proj" "${TMP:?}/wt" "${TMP:?}/other" "${TMP:?}/managed.json"
   mkdir -p "$CFG/plugins" "$PROJ/.claude" "$PROJ/.git" "$PROJ/sub" "$TMP/other"
+  settings "$CFG/settings.json" '"ork@orchestkit":true,"hq@mk":true'
 }
+
+# settings FILE ENABLED_PLUGINS_BODY [EXTRA_TOP_LEVEL]
+settings() {
+  printf '{"enabledPlugins":{%s}%s}\n' "$2" "${3:+,$3}" > "$1"
+}
+
+ORK_ON='"ork@orchestkit":true'
+GUARDS_ON='"ork@orchestkit":true,"ork-guards@orchestkit":true'
+SECRET='"apiKeyHelper":"sk-fixture-top","env":{"API_TOKEN":"sk-fixture-secret"}'
 
 # records ID SCOPE:VERSION[:FOLDER]... writes installed_plugins.json, in order.
 # Further IDs follow an "and".
@@ -87,22 +97,24 @@ fresh; marketplace false
 records ork@orchestkit project:12.2.1:proj user:12.3.0
 run
 expect "older project copy first: warns and names it" 1 \
-  "+installed here as project 12.2.1, user 12.3.0. Loads in this folder: 12.2.1 (project)" \
+  "+installed here as project 12.2.1, user 12.3.0. In this folder: Claude Code selects 12.2.1 (project)" \
+  "+Marketplace policy or folder trust can still keep it from loading" \
   "+claude plugin update ork@orchestkit --scope project" \
-  "+claude plugin uninstall ork@orchestkit --scope project" \
+  "+can be removed with \`claude plugin uninstall\`." \
+  "-claude plugin uninstall ork" \
   "-update ork@orchestkit --scope user"
 
 fresh; marketplace false
 records ork@orchestkit user:12.3.0 project:12.2.1:proj
 run
 expect "user record first: the user copy loads, the older project copy gets the command" 1 \
-  "+Loads in this folder: 12.3.0 (user)" \
+  "+selects 12.3.0 (user)" \
   "+claude plugin update ork@orchestkit --scope project"
 
 fresh; marketplace false
 records hq@mk local:1.0.0:proj user:2.0.0
 run
-expect "any plugin, local scope" 1 "+Loads in this folder: 1.0.0 (local)" \
+expect "any plugin, local scope" 1 "+selects 1.0.0 (local)" \
   "+claude plugin update hq@mk --scope local"
 
 fresh; marketplace false
@@ -118,22 +130,22 @@ expect "a record for another project does not count" 0 "+OK plugin-scopes" "-WAR
 fresh; marketplace false
 records ork@orchestkit project:12.2.1:proj user:12.3.0
 run "$PROJ/sub"
-expect "git subfolder: the project copy still applies" 1 "+Loads in this folder: 12.2.1 (project)"
+expect "git subfolder: the project copy still applies" 1 "+selects 12.2.1 (project)"
 
 mkdir -p "$PROJ/.git/worktrees/wt" "$TMP/wt"
 printf 'gitdir: %s\n' "$PROJ/.git/worktrees/wt" > "$TMP/wt/.git"
 printf '../..\n' > "$PROJ/.git/worktrees/wt/commondir"
 run "$TMP/wt"
-expect "linked worktree: the main checkout's project copy applies" 1 "+Loads in this folder: 12.2.1 (project)"
+expect "linked worktree: the main checkout's project copy applies" 1 "+selects 12.2.1 (project)"
 
 run "$TMP/other"
 expect "unrelated folder: only the user copy applies" 0 "+OK plugin-scopes"
 
 fresh; marketplace false
 records ork@orchestkit project:12.2.1:proj user:12.3.0
-printf '{"enabledPlugins":{"ork@orchestkit":false}}\n' > "$PROJ/.claude/settings.local.json"
+settings "$PROJ/.claude/settings.local.json" '"ork@orchestkit":false'
 run
-expect "disabled plugin: says no copy loads" 1 "+none, the plugin is disabled by local settings"
+expect "disabled plugin: says no copy loads" 1 "+no copy loads, the plugin is disabled by local settings"
 
 fresh; marketplace false
 records ork@orchestkit managed:12.0.0 user:12.3.0
@@ -154,7 +166,65 @@ CHECK_SRC="$CHECK"
 CHECK="$CFG/plugins/cache/ork-orchestkit/12.3.0/skills/doctor/scripts/check-plugin-scopes.cjs"
 run
 CHECK="$CHECK_SRC"
-expect "session still on another copy: says so" 1 "+12.2.1 (project), the first matching record; this session still runs 12.3.0 (user)"
+expect "session still on another copy: says so" 1 "+selects 12.2.1 (project)" "+this session runs 12.3.0 (user)"
+
+fresh; marketplace false
+records ork@orchestkit project:12.2.1:proj user:12.3.0
+settings "$CFG/settings.json" '"hq@mk":true'
+run
+expect "no enablement entry: no copy loads" 1 "+no copy loads, no settings level enables" "-selects"
+
+fresh; marketplace false
+records ork@orchestkit project:12.2.1:proj user:12.3.0
+printf '{"enabledPlugins":' > "$PROJ/.claude/settings.local.json"
+run
+expect "broken local settings, two copies: could not check, no copy named" 1 \
+  "+could not check (the local settings could not be read)" "-selects" "-claude plugin uninstall ork"
+
+fresh; marketplace false
+records ork@orchestkit project:12.2.1:proj user:12.3.0
+settings "$PROJ/.claude/settings.json" '"ork@orchestkit":false'
+settings "$PROJ/.claude/settings.local.json" "$ORK_ON"
+run
+expect "local enablement wins over project" 1 "+selects 12.2.1 (project)"
+settings "$MANAGED" '"ork@orchestkit":false'
+run
+expect "managed enablement wins over local" 1 "+disabled by managed settings"
+
+mkdir -p "$PROJ/.git/worktrees/wt" "$TMP/wt/.claude"
+printf 'gitdir: %s\n' "$PROJ/.git/worktrees/wt" > "$TMP/wt/.git"
+printf '../..\n' > "$PROJ/.git/worktrees/wt/commondir"
+rm "$MANAGED"
+settings "$PROJ/.claude/settings.local.json" '"ork@orchestkit":false'
+settings "$TMP/wt/.claude/settings.local.json" "$ORK_ON"
+run "$TMP/wt"
+expect "worktree: the main checkout's local settings win" 1 "+disabled by local settings"
+
+fresh; marketplace false
+records ork@orchestkit user:12.3.0 local:12.2.1:proj
+run
+expect "older local copy: update names the local scope" 1 \
+  "+update ork@orchestkit --scope local" "-update ork@orchestkit --scope user"
+
+for pair in "12.2.1+build.1 12.4.0 project" "12.4.0-rc.1 12.4.0-rc.2 project" "12.4.0-rc.10 12.4.0-rc.9 user" "12.4.0 12.4.0-rc.1 user"; do
+  read -r a b older <<< "$pair"
+  fresh; marketplace false
+  records ork@orchestkit "project:$a:proj" "user:$b"
+  run
+  other=user; [[ "$older" == user ]] && other=project
+  expect "SemVer order $a vs $b: only the $older copy is updated" 1 \
+    "+Update the older copy" "+--scope $older" "-update ork@orchestkit --scope $other"
+done
+
+for pair in "12.4.0+a 12.4.0+b" "abc123 12.4.0"; do
+  read -r a b <<< "$pair"
+  fresh; marketplace false
+  records ork@orchestkit "project:$a:proj" "user:$b"
+  run
+  expect "uncertain order $a vs $b: update each copy and say so" 1 \
+    "+order is not certain" "+update ork@orchestkit --scope project" \
+    "+update ork@orchestkit --scope user" "-claude plugin uninstall ork"
+done
 
 echo "guard move (#5956)"
 
@@ -179,14 +249,76 @@ expect "a settings declaration wins over known_marketplaces.json" 1 \
 fresh; marketplace true
 records ork@orchestkit user:12.4.0
 run "$PROJ" DISABLE_AUTOUPDATER=1
-expect "DISABLE_AUTOUPDATER turns it off" 0 "+turned off by an environment variable"
+expect "DISABLE_AUTOUPDATER turns it off" 0 "+auto-update is off" "+(an environment variable)"
 run "$PROJ" DISABLE_AUTOUPDATER=1 FORCE_AUTOUPDATE_PLUGINS=1
 expect "FORCE_AUTOUPDATE_PLUGINS turns it back on" 1 "+WARN guard-move"
 
-fresh; marketplace true
-records ork@orchestkit user:12.4.0 and ork-guards@orchestkit user:13.0.0
-run
-expect "ork-guards installed" 0 "+OK guard-move: ork-guards is installed"
+guarded() { # enabled-body
+  fresh; marketplace true
+  records ork@orchestkit user:12.4.0 and ork-guards@orchestkit user:13.0.0
+  settings "$CFG/settings.json" "$1"
+}
+
+guarded "$GUARDS_ON"; run
+expect "ork-guards installed and enabled" 0 "+OK guard-move: ork-guards is installed and enabled"
+guarded "$ORK_ON"; run
+expect "ork-guards with no enablement entry: warns" 1 "+installed but not on here (no settings level" "-OK guard-move"
+guarded "$GUARDS_ON"; settings "$PROJ/.claude/settings.local.json" '"ork-guards@orchestkit":false'; run
+expect "ork-guards disabled: warns" 1 "+installed but not on here (disabled by local" "-OK guard-move"
+guarded "$GUARDS_ON"; rm -rf "${CFG:?}/plugins/cache/ork-guards-orchestkit"; run
+expect "ork-guards folder missing: warns" 1 "+folder is missing from the plugin cache" "-OK guard-move"
+guarded "$GUARDS_ON"; printf '{' > "$PROJ/.claude/settings.local.json"; run
+expect "ork-guards enabled but local settings broken" 2 "+UNOBSERVABLE guard-move" "-OK guard-move"
+guarded "$GUARDS_ON"; printf '{' > "$MANAGED"; run
+expect "ork-guards enabled but managed settings broken" 2 "+UNOBSERVABLE guard-move" "-OK guard-move"
+guarded '"ork@orchestkit":true,"ork-guards@orchestkit":"false"'; run
+expect "ork-guards enablement that is not a boolean" 2 "+UNOBSERVABLE guard-move" "-OK guard-move"
+guarded "$GUARDS_ON"; printf '{"strictKnownMarketplaces":[]}' > "$MANAGED"; run
+expect "managed marketplace restriction: no OK" 2 "+UNOBSERVABLE guard-move" "-OK guard-move"
+
+for value in '"true"' 1 null '{}'; do
+  fresh; marketplace "$value"
+  records ork@orchestkit user:12.4.0
+  run
+  expect "known autoUpdate $value: could not check" 2 "+is not true or false" "-OK guard-move"
+  fresh; marketplace false
+  records ork@orchestkit user:12.4.0
+  settings "$CFG/settings.json" "$ORK_ON" "\"extraKnownMarketplaces\":{\"orchestkit\":{\"autoUpdate\":$value}}"
+  run
+  expect "declared autoUpdate $value: could not check" 2 "+UNOBSERVABLE guard-move" "-OK guard-move"
+done
+
+declare_auto() { # FILE true|false
+  settings "$1" "$ORK_ON" "\"extraKnownMarketplaces\":{\"orchestkit\":{\"autoUpdate\":$2}}"
+}
+fresh; marketplace false; records ork@orchestkit user:12.4.0
+declare_auto "$CFG/settings.json" true; declare_auto "$MANAGED" false; run
+expect "managed declaration wins over user" 0 "+auto-update is off" "+in managed settings"
+fresh; marketplace false; records ork@orchestkit user:12.4.0
+declare_auto "$CFG/settings.json" false; declare_auto "$PROJ/.claude/settings.json" true
+declare_auto "$PROJ/.claude/settings.local.json" false; run
+expect "local declaration wins over project and user" 0 "+auto-update is off" "+in local settings"
+fresh; marketplace false; records ork@orchestkit user:12.4.0
+declare_auto "$PROJ/.claude/settings.json" true; declare_auto "$CFG/settings.json" false; run
+expect "project declaration wins over user in this folder" 1 "+in project settings"
+fresh; marketplace true; records ork@orchestkit user:12.4.0
+declare_auto "$PROJ/.claude/settings.json" false; run
+expect "project false does not hide auto-update elsewhere" 1 "+for sessions in other folders (off for this one)"
+
+envfile() { settings "$1" "$ORK_ON" "\"env\":{\"$2\":\"$3\"}"; }
+env_case() { fresh; marketplace true; records ork@orchestkit user:12.4.0; }
+env_case; envfile "$CFG/settings.json" DISABLE_AUTOUPDATER 1; envfile "$MANAGED" DISABLE_AUTOUPDATER 0; run
+expect "managed env 0 wins over user env 1" 1 "+WARN guard-move"
+env_case; envfile "$CFG/settings.json" DISABLE_AUTOUPDATER 0; envfile "$MANAGED" DISABLE_AUTOUPDATER 1; run
+expect "managed env 1 wins over user env 0" 0 "+auto-update is off" "+(an environment variable)"
+env_case; envfile "$CFG/settings.json" DISABLE_AUTOUPDATER 0; run "$PROJ" DISABLE_AUTOUPDATER=1
+expect "a settings env value overwrites the shell" 1 "+WARN guard-move"
+env_case; envfile "$PROJ/.claude/settings.json" DISABLE_UPDATES 1; run
+expect "project env off does not cover other folders" 1 "+for sessions in other folders (off for this one)"
+env_case; envfile "$CFG/settings.json" CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC 0; run
+expect "nonessential traffic 0: docs disagree, could not check" 2 "+could not be resolved" "-OK guard-move"
+env_case; run "$PROJ" DISABLE_AUTOUPDATER=1 FORCE_AUTOUPDATE_PLUGINS=true
+expect "an unclear FORCE value: could not check" 2 "+could not be resolved" "-OK guard-move"
 
 fresh; marketplace true
 records ork@orchestkit user:13.0.0
@@ -213,7 +345,7 @@ records ork@orchestkit user:12.4.0
 printf '{"env":{"API_TOKEN":"sk-fixture-secret"},' > "$CFG/settings.json"
 run
 expect "broken settings: could not check, content not echoed" 2 \
-  "+user settings are not readable JSON" "-OK guard-move" "-sk-fixture-secret"
+  "+the user settings could not be read" "-OK guard-move" "-sk-fixture-secret"
 
 fresh; marketplace true
 records ork@orchestkit user:12.4.0
@@ -226,6 +358,17 @@ fresh; marketplace false
 records 'x$(id)@mk' user:1.0.0
 run
 expect "an id that is not a plain name is not echoed" 2 "+unexpected shape" '-x$(id)'
+
+fresh; marketplace true
+records ork@orchestkit project:12.2.1:proj user:12.3.0
+for f in "$CFG/settings.json" "$PROJ/.claude/settings.json" "$PROJ/.claude/settings.local.json" "$MANAGED"; do
+  settings "$f" "$ORK_ON" "$SECRET"
+done
+run
+expect "no settings content from any level is printed" 1 "-sk-fixture" "-API_TOKEN" "-apiKeyHelper"
+# Every line is a finding or its indented detail, so a stray dump shows up.
+STRAY="$(printf '%s\n' "$OUT" | grep -vE '^(WARN|INFO|OK|UNOBSERVABLE) |^  ' || true)"
+if [[ -z "$STRAY" ]]; then ok "only finding lines are printed"; else bad "stray output: $STRAY"; fi
 
 # Read only: the config dir is unchanged by a run.
 fresh; marketplace true
