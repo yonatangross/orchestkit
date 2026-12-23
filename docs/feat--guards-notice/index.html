@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>One notice before OrchestKit 13.0.0</title>
+<meta name="description" content="OrchestKit shows one line at session start: 13.0.0 moves the command guards to a separate plugin.">
+<style>
+:root{font:17px/1.55 system-ui,sans-serif;color:#172b32;background:#f8faf8}
+main{max-width:700px;margin:auto;padding:5vw 4vw}h1{font-size:clamp(1.8rem,5vw,2.6rem);line-height:1.1;letter-spacing:-.03em}
+button{font:inherit;padding:.5rem .8rem;margin:0 .4rem .5rem 0;border:1px solid #06694e;background:#fff;color:#172b32;border-radius:.3rem;cursor:pointer}
+button[aria-pressed=true]{background:#06694e;color:#fff}
+pre{background:#172b32;color:#e1efe9;padding:1rem;border-radius:.3rem;white-space:pre-wrap;min-height:7rem}
+</style>
+<main>
+<h1>One notice before OrchestKit 13.0.0</h1>
+<p>Version 13.0.0 moves the command guards to a separate plugin. OrchestKit says so once, in the terminal, before that version arrives. Pick a session to see what appears.</p>
+<div id="pick"></div>
+<pre id="out" aria-live="polite"></pre>
+<p id="why"></p>
+</main>
+<script>
+const notice = "OrchestKit 13.0.0 is coming and removes the built-in command guards. They move to a separate plugin, ork-guards. Install it right after you update to 13.0.0 to keep them.";
+const cases = [
+  ["First session", notice, "The person sees the line. Claude does not get it. An empty file in the plugin data folder remembers that it was shown."],
+  ["Later sessions", "(nothing)", "The file exists, so the line stays away."],
+  ["claude -p", "(nothing)", "Nobody watches this run. The line is kept for the next session that someone watches."],
+];
+const pick = document.getElementById("pick");
+function show(i) {
+  document.getElementById("out").textContent = cases[i][1];
+  document.getElementById("why").textContent = cases[i][2];
+  [...pick.children].forEach((b, k) => b.setAttribute("aria-pressed", k === i));
+}
+cases.forEach((c, i) => {
+  const b = document.createElement("button");
+  b.textContent = c[0];
+  b.onclick = () => show(i);
+  pick.append(b);
+});
+show(0);
+</script>
+</html>
