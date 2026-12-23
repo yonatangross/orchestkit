@@ -6,9 +6,9 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, utimesSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { ownTemp } from '../../fixtures/own-temp.mjs';
 import {
   WRITER, buildMemoryFile, findDuplicates, history, indexLine, load, parseMemoryFile, projectSlug,
   remember, resolveMemoryDir, search, status, upsertIndexLine,
@@ -16,7 +16,8 @@ import {
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 const script = path.join(root, 'src/skills/memory/scripts/native-memory.mjs');
-const fresh = () => mkdtempSync(path.join(tmpdir(), 'native-memory-'));
+const work = ownTemp('native-memory-');
+const fresh = () => mkdtempSync(path.join(work, 'case-'));
 let passed = 0;
 const t = (name, fn) => { fn(); passed += 1; console.log(`  ok  ${name}`); };
 

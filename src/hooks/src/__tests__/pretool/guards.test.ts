@@ -3,6 +3,7 @@ import { homedir, tmpdir } from 'node:os';
 import { deleteRoots, isDisposableOrInside, pathProbe } from '../../lib/delete-scope.js';
 import { join } from 'node:path';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { expectUnderMs } from '../helpers/speed-limit.js';
 import { LIMITS } from '../../lib/shell-runs.js';
 import { destructiveGuard } from '../../pretool/destructive-guard.js';
 import { guards } from '../../pretool/guards.js';
@@ -235,7 +236,7 @@ describe('secret guard: text a shell runs (#5688)', () => {
     expect([undefined, 'ask']).toContain(judgeRuns(parts((i) => `bash -c '[[ $f == *.ts ]]; echo ${i}'`))?.decision);
     expect(judgeRuns(parts(() => "bash -c 'echo $GITHUB_TOKEN'"))?.decision).toBe('ask');
     const { user, system } = process.cpuUsage(started);
-    expect((user + system) / 1000).toBeLessThan(5000);
+    expectUnderMs((user + system) / 1000, 5000);
     // With a clock that is always late, the shared deadline stops it and it asks.
     let t = 0;
     const late = { ...LIMITS, deadline: 1, now: () => (t += 5) };
@@ -639,7 +640,7 @@ describe('text only the shell tree refuses', () => {
   it('answers quickly on long text', () => {
     const started = performance.now();
     expect(bash(`${ODD} ${'rm '.repeat(40_000)}`)).toBe('allow');
-    expect(performance.now() - started).toBeLessThan(5000);
+    expectUnderMs(performance.now() - started, 5000);
   });
 });
 
@@ -656,7 +657,7 @@ describe('a command too large to read to the end', () => {
     const result = destructiveGuard(input).hookSpecificOutput;
     expect(result?.permissionDecision).toBe('ask');
     expect(result?.permissionDecisionReason).toContain('too long or too nested');
-    expect(performance.now() - started).toBeLessThan(3000);
+    expectUnderMs(performance.now() - started, 3000);
   });
 
   it('keeps a deny of the first reading', () => {
@@ -725,7 +726,7 @@ describe('a command too large to read to the end', () => {
   ])('judges %s quickly, never denying it', (_name, command) => {
     const started = performance.now();
     expect(['allow', 'ask']).toContain(bash(command));
-    expect(performance.now() - started).toBeLessThan(3000);
+    expectUnderMs(performance.now() - started, 3000);
   });
 
   it('reads a wrapper named by its path', () => {

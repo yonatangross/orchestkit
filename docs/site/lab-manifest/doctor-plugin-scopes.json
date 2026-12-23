@@ -1,0 +1,8 @@
+{
+  "slug": "doctor-plugin-scopes",
+  "source": "docs/feat--doctor-plugin-scopes/index.html",
+  "title": "What /ork:doctor says about plugin copies and guards",
+  "description": "Pick install records, the auto-update setting and the guard plugin state, and read the doctor output for them.",
+  "tags": ["doctor", "plugin"],
+  "date": "2026-12-23"
+}

@@ -60,9 +60,11 @@ scratch() {
   return 1
 }
 
-OUT="$(scratch)" || { echo "ratchet-run: cannot create a scratch file; this is not a pass." >&2; exit 1; }
-FUNCS="$(scratch)" || { echo "ratchet-run: cannot create a scratch file; this is not a pass." >&2; rm -f "$OUT"; exit 1; }
+OUT=""
+FUNCS=""
 trap 'rm -f "$OUT" "$FUNCS"' EXIT
+OUT="$(scratch)" || { echo "ratchet-run: cannot create a scratch file; this is not a pass." >&2; exit 1; }
+FUNCS="$(scratch)" || { echo "ratchet-run: cannot create a scratch file; this is not a pass." >&2; exit 1; }
 
 sed -n -e '/^# BEGIN warnings-count$/,/^# END warnings-count$/p' \
        -e '/^# BEGIN warnings-ratchet$/,/^# END warnings-ratchet$/p' "$RUNNER" > "$FUNCS"

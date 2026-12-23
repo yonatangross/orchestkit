@@ -57,11 +57,16 @@ if [[ "${PR_NUMBER:-}" != "" ]]; then
 if [[ "${HEAD_REF:-}" == $RELEASE_HEAD_GLOB ]]; then
 if [[ "${PR_AUTHOR:-}" == "$RELEASE_BOT" ]]; then
 
+  # Every API response and list goes into one folder, removed when the script ends or is stopped.
+  WORK_DIR=""
+  trap 'if [[ -n "$WORK_DIR" ]]; then rm -rf "$WORK_DIR"; fi' EXIT
+  WORK_DIR="$(mktemp -d "${TMPDIR:-/tmp}/rp-gate.XXXXXX")"
+
   # The pull object carries the truth the list endpoints are measured
   # against: changed_files, commits and head.sha.
   PR_JSON="${RP_PR_JSON_FILE:-}"
   if [[ -z "$PR_JSON" ]]; then
-    PR_JSON="$(mktemp "${TMPDIR:-/tmp}/rp-gate-pr.XXXXXX")"
+    PR_JSON="$WORK_DIR/pr"
     if ! gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" > "$PR_JSON"; then
       PR_JSON=""
       echo "pulls API read failed; not skipping"
@@ -93,7 +98,7 @@ if [[ "${PR_AUTHOR:-}" == "$RELEASE_BOT" ]]; then
     FILES_JSON="${RP_FILES_JSON_FILE:-}"
     files_ok=true
     if [[ -z "$FILES_JSON" ]]; then
-      FILES_JSON="$(mktemp "${TMPDIR:-/tmp}/rp-gate-files.XXXXXX")"
+      FILES_JSON="$WORK_DIR/files"
       if ! gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/files?per_page=100" --paginate > "$FILES_JSON"; then
         files_ok=false
       fi
@@ -111,7 +116,7 @@ if [[ "${PR_AUTHOR:-}" == "$RELEASE_BOT" ]]; then
     elif [[ "$got_files" != "$expected_files" ]]; then
       echo "changed-file list incomplete ($got_files objects, PR reports $expected_files); not skipping"
     else
-      FILES_SRC="$(mktemp "${TMPDIR:-/tmp}/rp-gate-paths.XXXXXX")"
+      FILES_SRC="$WORK_DIR/paths"
       if ! jq -sr 'add[] | (.filename, .previous_filename) | select(type == "string" and length > 0)' < "$FILES_JSON" > "$FILES_SRC"; then
         echo "could not extract changed paths; not skipping"
       elif [[ ! -s "$FILES_SRC" ]]; then
@@ -142,7 +147,7 @@ if [[ "${PR_AUTHOR:-}" == "$RELEASE_BOT" ]]; then
     COMMITS_JSON="${RP_COMMITS_JSON_FILE:-}"
     commits_ok=true
     if [[ -z "$COMMITS_JSON" ]]; then
-      COMMITS_JSON="$(mktemp "${TMPDIR:-/tmp}/rp-gate-commits.XXXXXX")"
+      COMMITS_JSON="$WORK_DIR/commits"
       if ! gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/commits?per_page=100" --paginate > "$COMMITS_JSON"; then
         commits_ok=false
       fi
@@ -173,7 +178,7 @@ if [[ "${PR_AUTHOR:-}" == "$RELEASE_BOT" ]]; then
       # A commit whose author is not linked to a GitHub account reports
       # author=null, which maps to an empty line here; an empty line is a
       # not-bot author, never a missing row (Codex #5479, item 2).
-      AUTHORS="$(mktemp "${TMPDIR:-/tmp}/rp-gate-authors.XXXXXX")"
+      AUTHORS="$WORK_DIR/authors"
       jq -sr 'add[] | .author.login // ""' < "$COMMITS_JSON" > "$AUTHORS"
       while IFS= read -r author; do
         if [[ -z "$author" ]]; then
@@ -199,7 +204,7 @@ if [[ "${PR_AUTHOR:-}" == "$RELEASE_BOT" ]]; then
     EVENTS_JSON="${RP_EVENTS_JSON_FILE:-}"
     events_ok=true
     if [[ -z "$EVENTS_JSON" ]]; then
-      EVENTS_JSON="$(mktemp "${TMPDIR:-/tmp}/rp-gate-events.XXXXXX")"
+      EVENTS_JSON="$WORK_DIR/events"
       if ! gh api "repos/$GITHUB_REPOSITORY/events?per_page=100" > "$EVENTS_JSON"; then
         events_ok=false
       fi

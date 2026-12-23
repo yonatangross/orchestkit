@@ -894,10 +894,10 @@ test_shared_load_backoff_fixture() {
 # The typecheck stage runs src/hooks/node_modules/.bin/tsc directly (#4220),
 # so stub that binary (npx is no longer on this path).
 #
-# Covers both setups the push gate can hit:
-#   - tsc ABSENT: plant a test-owned exit-7 stub; remove it on cleanup.
-#   - tsc is a RELATIVE symlink (npm ci): move it aside, stub, restore with
-#     -L||-f so a dangling $tmp backup is not skipped (#4220 / CodeRabbit).
+# Covers both setups the push gate can hit: .bin/tsc as a regular file (an npm
+# shim) and as a relative symlink (npm ci). Both are fakes in a throwaway clone.
+# This checkout's own node_modules is never touched: this case used to move the
+# real tsc aside, and an interrupted run lost it (#5950 review).
 # The nested hook runs in full mode, whatever the caller's ORK_PRE_PUSH_MODE.
 # A lane push exports targeted, and the nested hook inherited it: targeted mode
 # skips the typecheck stage this case plants a tsc stub for (exit 0, want 7),
@@ -905,171 +905,58 @@ test_shared_load_backoff_fixture() {
 # suite already holds one, so a second holder anywhere failed the case with
 # "could not acquire a test slot". Full mode runs the stage and takes no slot.
 _run_pre_push_for_exit_status() {
-    local hook="$1" rc=0 out
-    out=$(env -u HQ_CI_ONLY ORK_PRE_PUSH_MODE=full /bin/bash "$hook" origin "https://example.invalid/repo.git" \
+    local repo="$1" rc=0 out
+    out=$(cd "$repo" && env -u HQ_CI_ONLY ORK_PRE_PUSH_MODE=full /bin/bash bin/git-hooks/pre-push origin "https://example.invalid/repo.git" \
         <<<'refs/heads/chore/exit-status 1111111111111111111111111111111111111111 refs/heads/chore/exit-status 0000000000000000000000000000000000000000') || rc=$?
     printf '%s\n' "$out"
     return "$rc"
 }
 
-# State the EXIT trap reads lives in script globals (prefix _es_), never in
-# function locals: when a command fails under set -e inside the test, the
-# EXIT trap fires after the function's scope is gone, and a local read there
-# dies as "unbound variable" under set -u before it restores the real tsc.
-_es_tsc_bin="" _es_tsc_dir="" _es_hooks_nm="" _es_hooks_nm_preexisting=0
-_es_tsc_backup="" _es_tsc_park="" _es_planted_stub=0
-_es_fixture_park="" _es_fixture_made=0
-
-cleanup_exit_status_tsc() {
-    # Restore a backed-up original (regular file OR relative symlink).
-    if [[ -n "$_es_tsc_backup" && ( -L "$_es_tsc_backup" || -f "$_es_tsc_backup" ) ]]; then
-        mv -f "$_es_tsc_backup" "$_es_tsc_bin"
-    elif [[ "$_es_planted_stub" -eq 1 ]]; then
-        # No original existed for this case: drop the test-owned stub.
-        rm -f "$_es_tsc_bin"
-    fi
-    _es_tsc_backup="" _es_planted_stub=0
-    # Park holds the real tree binary while the absent case runs.
-    if [[ -n "$_es_tsc_park" && ( -L "$_es_tsc_park" || -f "$_es_tsc_park" ) ]]; then
-        mv -f "$_es_tsc_park" "$_es_tsc_bin"
-    fi
-    _es_tsc_park=""
-}
-
-# Undo the relative-symlink fixture of case B: drop the fixture link and its
-# target, then put back the real tsc it displaced (an npm shim is a regular
-# file, not a symlink, so the fixture has to move it aside first).
-cleanup_exit_status_fixture() {
-    local link_target=""
-    if [[ "$_es_fixture_made" -eq 1 ]]; then
-        if [[ -L "$_es_tsc_bin" ]]; then
-            link_target=$(readlink "$_es_tsc_bin")
-            if [[ "$link_target" == "./tsc.fixture-bin" ]]; then
-                rm -f "$_es_tsc_bin"
-            fi
-        fi
-        rm -f "$_es_tsc_dir/tsc.fixture-bin"
-    fi
-    _es_fixture_made=0
-    if [[ -n "$_es_fixture_park" && ( -L "$_es_fixture_park" || -f "$_es_fixture_park" ) ]]; then
-        mv -f "$_es_fixture_park" "$_es_tsc_bin"
-    fi
-    _es_fixture_park=""
-}
-
-cleanup_exit_status_all() {
-    cleanup_exit_status_tsc
-    cleanup_exit_status_fixture
-    # rmdir refuses a non-empty directory, so a real node_modules (or
-    # anything else that landed meanwhile) is never removed here.
-    if [[ "$_es_hooks_nm_preexisting" -eq 0 && -n "$_es_tsc_dir" ]]; then
-        rmdir "$_es_tsc_dir" "$_es_hooks_nm" 2>/dev/null || true
+# _clone_checkout <dest>: a throwaway copy of this checkout, uncommitted changes
+# to tracked files included. A shallow single-branch clone reproduces CI's
+# checkout exactly: no origin/main and no HEAD~1, so ambient refs decide nothing.
+# (New untracked files must be committed or staged to be visible to the clone.)
+_clone_checkout() {
+    git clone --quiet --single-branch --depth 1 "file://$PROJECT_ROOT" "$1"
+    if ! git -C "$PROJECT_ROOT" diff --quiet HEAD; then
+        git -C "$PROJECT_ROOT" diff HEAD | git -C "$1" apply -q
     fi
 }
 
 test_captured_stage_exit_status() {
     log_section "Test: captured stage exit status is the hook exit status"
 
-    local tmp hook tsc_link_target="" now_target=""
-    local rc out kept
-
+    local tmp repo bin kind rc out real before
+    real="$PROJECT_ROOT/src/hooks/node_modules/.bin/tsc"
     tmp=$(mktemp -d "${TMPDIR:-/tmp}/ork-pre-push-rc.XXXXXX")
-    hook="${PROJECT_ROOT}/bin/git-hooks/pre-push"
-    _es_tsc_bin="${PROJECT_ROOT}/src/hooks/node_modules/.bin/tsc"
-    _es_tsc_dir=$(dirname "$_es_tsc_bin")
-    # In a worktree with no hooks deps, the mkdir -p below leaves an empty
-    # src/hooks/node_modules behind. That flips the build from "skip the
-    # hooks rebuild" to "refresh with esbuild", which then fails on missing
-    # esbuild. Record the prior state so cleanup removes only what it made.
-    _es_hooks_nm="${PROJECT_ROOT}/src/hooks/node_modules"
-    _es_hooks_nm_preexisting=0
-    [[ -d "$_es_hooks_nm" ]] && _es_hooks_nm_preexisting=1
-    mkdir -p "$_es_tsc_dir"
-    trap cleanup_exit_status_all EXIT
+    repo="$tmp/repo"
+    _clone_checkout "$repo"
+    bin="$repo/src/hooks/node_modules/.bin"
+    mkdir -p "$bin"
+    # What the checkout's own compiler looks like before, and while the hook runs.
+    before=$(ls -lid "$real" 2>&1) || true
 
-    # ----- Case A: tsc ABSENT -----
-    if [[ -e "$_es_tsc_bin" || -L "$_es_tsc_bin" ]]; then
-        _es_tsc_park="$tmp/tsc.park"
-        mv "$_es_tsc_bin" "$_es_tsc_park"
-    fi
-    _es_planted_stub=1
-    printf '%s\n' '#!/bin/bash' 'exit 7' > "$_es_tsc_bin"
-    chmod +x "$_es_tsc_bin"
-
-    rc=0
-    out=$(_run_pre_push_for_exit_status "$hook") || rc=$?
-    # No backup for this case: cleanup removes the planted stub, then park.
-    cleanup_exit_status_tsc
-
-    if [[ "$rc" -eq 7 ]]; then
-        log_pass "absent tsc: planted stub exit 7 is the hook exit status"
-    else
-        log_fail "absent tsc: hook exited $rc, want 7. output: $out"
-    fi
-    if [[ -f "$_es_tsc_bin" ]] && ! [[ -L "$_es_tsc_bin" ]] && grep -q 'exit 7' "$_es_tsc_bin" 2>/dev/null; then
-        log_fail "absent tsc: exit-7 stub still present after cleanup"
-    else
-        log_pass "absent tsc: cleanup removed the planted stub"
-    fi
-
-    # ----- Case B: relative-symlink tsc -----
-    if [[ ! -L "$_es_tsc_bin" ]]; then
-        # No real npm link: install a relative-symlink fixture under .bin.
-        # npm writes .bin/tsc as a regular-file shell shim, so "not a
-        # symlink" does not mean "absent": park whatever is there first,
-        # or ln -s fails with "File exists". Case A cleanup may have removed
-        # the directory it created, so recreate it here.
-        mkdir -p "$_es_tsc_dir"
-        if [[ -e "$_es_tsc_bin" ]]; then
-            _es_fixture_park="$tmp/tsc.fixture-park"
-            mv "$_es_tsc_bin" "$_es_fixture_park"
+    for kind in regular-file relative-symlink; do
+        if [[ "$kind" == regular-file ]]; then
+            printf '%s\n' '#!/bin/bash' 'echo "fake tsc ran"' 'ls -lid "$REAL_TSC" > "$SEEN" 2>&1' 'exit 7' > "$bin/tsc"
+            chmod +x "$bin/tsc"
+        else
+            mv "$bin/tsc" "$bin/tsc-real"
+            ln -s ./tsc-real "$bin/tsc"
         fi
-        _es_fixture_made=1
-        printf '%s\n' '#!/bin/bash' 'exit 0' > "$_es_tsc_dir/tsc.fixture-bin"
-        chmod +x "$_es_tsc_dir/tsc.fixture-bin"
-        ln -s ./tsc.fixture-bin "$_es_tsc_bin"
-    fi
-    if [[ ! -L "$_es_tsc_bin" ]]; then
-        log_fail "relative-symlink case: could not obtain a symlink at $_es_tsc_bin"
-        cleanup_exit_status_all
-        trap - EXIT
-        rm -rf "$tmp"
-        return
-    fi
-    tsc_link_target=$(readlink "$_es_tsc_bin")
-    _es_tsc_backup="$tmp/tsc.real"
-    _es_planted_stub=0
-    mv "$_es_tsc_bin" "$_es_tsc_backup"
-    printf '%s\n' '#!/bin/bash' 'exit 7' > "$_es_tsc_bin"
-    chmod +x "$_es_tsc_bin"
-
-    rc=0
-    out=$(_run_pre_push_for_exit_status "$hook") || rc=$?
-    cleanup_exit_status_tsc
-
-    if [[ "$rc" -eq 7 ]]; then
-        log_pass "relative-symlink tsc: stubbed exit 7 is the hook exit status"
-    else
-        log_fail "relative-symlink tsc: hook exited $rc, want 7. output: $out"
-    fi
-    if [[ -L "$_es_tsc_bin" ]]; then
-        now_target=$(readlink "$_es_tsc_bin")
-    fi
-    if [[ -L "$_es_tsc_bin" && "$now_target" == "$tsc_link_target" ]]; then
-        log_pass "relative-symlink tsc restored as the original link ($tsc_link_target)"
-    else
-        log_fail "tsc not restored as original link (was -> $tsc_link_target, now: $(ls -la "$_es_tsc_bin" 2>&1))"
-    fi
-
-    # Drop the fixture (never a real typescript link), put back the parked
-    # real tsc, and take back empty dirs this test created in a dep-less
-    # worktree so the build keeps skipping the hooks esbuild refresh.
-    cleanup_exit_status_all
-    trap - EXIT
-    kept=$(printf '%s\n' "$out" | sed -n 's/.*Full log kept at: //p')
-    if [[ -n "$kept" ]]; then
-        rm -f "$kept"
-    fi
+        rc=0
+        out=$(REAL_TSC="$real" SEEN="$tmp/seen" TMPDIR="$tmp" _run_pre_push_for_exit_status "$repo") || rc=$?
+        if [[ "$rc" -eq 7 && "$out" == *"fake tsc ran"* ]]; then
+            log_pass "$kind tsc: its exit 7 is the hook exit status"
+        else
+            log_fail "$kind tsc: hook exited $rc, want 7 from the fake tsc. output: $out"
+        fi
+        if [[ "$(cat "$tmp/seen" 2>&1)" == "$before" ]]; then
+            log_pass "$kind tsc: this checkout's own tsc stayed in place meanwhile"
+        else
+            log_fail "$kind tsc: this checkout's own tsc changed: was $before, meanwhile $(cat "$tmp/seen" 2>&1)"
+        fi
+    done
     rm -rf "$tmp"
 }
 
@@ -1085,7 +972,7 @@ test_captured_stage_exit_status() {
 #   bash  logs the invocation; `bash -c` is delegated so the hook's own
 #         machinery (_run_test via xargs) still executes, while
 #         `bash <file>` is recorded instead of run
-#   npx/npm/node  logged, exit 0
+#   npx/npm/node  logged, exit 0; `node <wrapper> <command>` starts the command
 #
 # So `BASH tests/unit/test-*` lines in the stub log are exactly the unit
 # files the hook executed, and `tests/security/test-` lines prove the
@@ -1102,23 +989,16 @@ _prepush_stubbed_run() {
     # HEAD~1 readable" without touching real refs. slot-dir overrides the
     # per-run ORK_TEST_SLOT_DIR so a caller can pre-seed held slots.
     local mode="$1" fake="$2" diff_rc="${3:-0}" diff_match="${4:-}" slot_dir="${5:-}"
-    local tmp bin repo real_git real_bash out rc=0
+    local tmp bin repo real_git real_bash real_node out rc=0
     tmp=$(mktemp -d "${TMPDIR:-/tmp}/ork-pre-push-mode.XXXXXX")
     bin="$tmp/bin"
     repo="$tmp/repo"
     mkdir -p "$bin" "$tmp/slots"
     real_git=$(command -v git)
     real_bash=$(command -v bash)
+    real_node=$(command -v node)
 
-    # A shallow single-branch clone reproduces CI's checkout exactly: no
-    # origin/main and no HEAD~1. Running the hook here keeps the targeted
-    # path independent of whatever refs the ambient repo happens to carry.
-    git clone --quiet --single-branch --depth 1 "file://$PROJECT_ROOT" "$repo"
-    # Overlay dirty-worktree state so the clone still mirrors the caller.
-    # (New untracked files must be committed to be visible to the clone.)
-    if ! git -C "$PROJECT_ROOT" diff --quiet HEAD; then
-        git -C "$PROJECT_ROOT" diff HEAD | git -C "$repo" apply -q
-    fi
+    _clone_checkout "$repo"
     # node_modules is gitignored, so it is never in the clone. The hook now
     # requires the local .bin binaries before it runs tsc or vitest (npx
     # must not fetch the unrelated `tsc` package), so stub them here:
@@ -1151,8 +1031,21 @@ _prepush_stubbed_run() {
         'fi' \
         'exit 0' > "$bin/bash"
 
+    # The wrapper that gives a test its temp folder must hand over a command that
+    # starts: the stub starts it, and only the started command is counted. With
+    # REAL_WRAPPER=1 the real wrapper does.
+    printf '%s\n' \
+        '#!/bin/bash' \
+        'if [[ "$1" == scripts/ci/in-own-temp.mjs ]]; then' \
+        "  if [[ \"\${REAL_WRAPPER:-0}\" == 1 ]]; then exec \"${real_node}\" \"\$@\"; fi" \
+        '  shift; exec "$@"' \
+        'fi' \
+        'printf "TOOL=node %s\n" "$*" >> "$STUB_LOG"' \
+        'exit 0' > "$bin/node"
+    chmod +x "$bin/node"
+
     local tool
-    for tool in npx npm node; do
+    for tool in npx npm; do
         printf '%s\n' \
             '#!/bin/bash' \
             "printf 'TOOL=${tool} %s\n' \"\$*\" >> \"\$STUB_LOG\"" \
@@ -1189,6 +1082,7 @@ _prepush_stubbed_run() {
 }
 
 _pp_unit_ran_count() {
+    # Logged by the stub bash or node at its start, so a wrapper that starts nothing counts as 0.
     awk '/^BASH tests\/unit\/test-/ {n++} /^TOOL=node tests\/unit\/test-/ {n++} END {print n+0}' "$1"
 }
 
@@ -1208,8 +1102,8 @@ test_targeted_mode_selection() {
 
     local want_count ran_count sec_count
 
-    # Case A: mode unset behaves exactly as today.
-    _prepush_stubbed_run "" "docs/anywhere.md" 0
+    # Case A: mode unset behaves exactly as today. Every file goes through the real wrapper.
+    REAL_WRAPPER=1 _prepush_stubbed_run "" "docs/anywhere.md" 0
     want_count=$(_pp_unit_total)
     ran_count=$(_pp_unit_ran_count "$PP_RUN_STUB")
     sec_count=$(_pp_security_ran_count "$PP_RUN_STUB")

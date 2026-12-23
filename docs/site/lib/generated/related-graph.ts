@@ -595,7 +595,7 @@ export const RELATED_GRAPH: RelatedGraphData = {
     },
     "/docs/reference/skills/doctor": {
       "title": "Doctor",
-      "inbound": 27
+      "inbound": 28
     },
     "/docs/reference/skills/doctor/references/agent-memory-dir": {
       "title": "Doctor: Per-agent memory directory",
@@ -631,6 +631,10 @@ export const RELATED_GRAPH: RelatedGraphData = {
     },
     "/docs/reference/skills/doctor/references/permission-rules": {
       "title": "Doctor: Permission Rules Analysis",
+      "inbound": 1
+    },
+    "/docs/reference/skills/doctor/references/plugin-scopes": {
+      "title": "Doctor: Plugin scopes and unattended updates (Check 0)",
       "inbound": 1
     },
     "/docs/reference/skills/doctor/references/remediation-guide": {
@@ -1570,6 +1574,7 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "/docs/reference/skills/doctor/references/mcp-version-matrix",
       "/docs/reference/skills/doctor/references/memory-health",
       "/docs/reference/skills/doctor/references/permission-rules",
+      "/docs/reference/skills/doctor/references/plugin-scopes",
       "/docs/reference/skills/doctor/references/remediation-guide",
       "/docs/reference/skills/doctor/references/report-format",
       "/docs/reference/skills/doctor/references/sandbox-posture",
@@ -1609,6 +1614,9 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "/docs/reference/skills/doctor"
     ],
     "/docs/reference/skills/doctor/references/permission-rules": [
+      "/docs/reference/skills/doctor"
+    ],
+    "/docs/reference/skills/doctor/references/plugin-scopes": [
       "/docs/reference/skills/doctor"
     ],
     "/docs/reference/skills/doctor/references/remediation-guide": [

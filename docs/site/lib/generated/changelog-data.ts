@@ -65,6 +65,27 @@ export interface ChangelogEntry {
 
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
+    "version": "12.4.0",
+    "date": "2026-12-23",
+    "compareUrl": "https://github.com/yonatangross/orchestkit/compare/v12.3.0...v12.4.0",
+    "sections": [
+      {
+        "type": "added",
+        "heading": "Features",
+        "items": [
+          "**hooks:** announce that 13.0.0 moves the command guards ([#5951](https://github.com/yonatangross/orchestkit/issues/5951)) ([ecf458b](https://github.com/yonatangross/orchestkit/commit/ecf458b4dfff19d5b0cab6bce7d5521a713fbb3b))"
+        ]
+      },
+      {
+        "type": "changed",
+        "heading": "Documentation",
+        "items": [
+          "**site:** add a line for companies to the install page ([#5949](https://github.com/yonatangross/orchestkit/issues/5949)) [deploy] ([35ddbe1](https://github.com/yonatangross/orchestkit/commit/35ddbe18cf41eaa1d66bfb33a5e8d6bb28f64e71))"
+        ]
+      }
+    ]
+  },
+  {
     "version": "12.3.0",
     "date": "2026-12-22",
     "compareUrl": "https://github.com/yonatangross/orchestkit/compare/v12.2.1...v12.3.0",

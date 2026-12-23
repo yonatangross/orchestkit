@@ -19,6 +19,25 @@ YELLOW='\033[0;33m'
 BLUE='\033[0;34m'
 NC='\033[0m' # No Color
 
+# Every test file runs in its own temp folder, removed when the file ends or is stopped.
+OWN_TEMP="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/in-own-temp.mjs"
+
+# Stopped: pass the signal to the test that runs, wait until its folder is gone, and only then end
+# by the same signal. Whoever stops this run may send KILL as soon as this process has ended.
+TEST_PID=""
+stop_run() {
+  trap - "$1"
+  if [[ -n "$TEST_PID" ]]; then
+    # silent: best-effort; a signal to the whole group may have ended it already
+    kill -s "$1" "$TEST_PID" 2>/dev/null || true
+    wait "$TEST_PID" || true
+  fi
+  kill -s "$1" "$$"
+}
+trap 'stop_run TERM' TERM
+trap 'stop_run INT' INT
+trap 'stop_run HUP' HUP
+
 # Configuration
 TEST_DIR="${1:?Usage: run-tests.sh <test-dir> [--verbose]}"
 VERBOSE=false
@@ -147,10 +166,14 @@ run_test() {
   local exit_code=0
 
   if [[ "$VERBOSE" == "true" ]]; then
-    "$runner" "$test_file" || exit_code=$?
+    node "$OWN_TEMP" "$runner" "$test_file" <&0 &
   else
-    "$runner" "$test_file" > /dev/null 2>&1 || exit_code=$?
+    node "$OWN_TEMP" "$runner" "$test_file" <&0 > /dev/null 2>&1 &
   fi
+  # In the background, so that a signal is handled at once and not after the test.
+  TEST_PID=$!
+  wait "$TEST_PID" || exit_code=$?
+  TEST_PID=""
 
   local test_end
   test_end=$(date +%s)

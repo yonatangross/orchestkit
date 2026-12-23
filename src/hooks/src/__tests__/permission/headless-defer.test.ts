@@ -2,6 +2,7 @@
 // Created: 2026-04-01
 
 import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { expectUnderMs } from '../helpers/speed-limit.js';
 import { mockCommonBasic } from '../fixtures/mock-common.js';
 
 // Mock common before importing handler
@@ -214,7 +215,7 @@ describe('headless-defer', () => {
       const command = 'a'.repeat(50);
       const t0 = Date.now();
       headlessDefer(makeInput('Bash', command), testCtx);
-      expect(Date.now() - t0).toBeLessThan(250);
+      expectUnderMs(Date.now() - t0, 250);
       expect(mockOutputDefer).not.toHaveBeenCalled();
     });
 

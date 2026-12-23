@@ -47,7 +47,7 @@ run_test() {
     local log
     log="$(mktemp "${TMPDIR:-/tmp}/ork-sec-XXXXXX")"
 
-    if bash "$script" > "$log" 2>&1; then
+    if node "$PROJECT_ROOT/scripts/ci/in-own-temp.mjs" bash "$script" > "$log" 2>&1; then
         echo -e "  ${GREEN}PASS${NC}: $name"
         PASSED=$((PASSED + 1))
         rm -f "$log"

@@ -1,6 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import { forEachChild, parse, type SyntaxNode } from 'unbash';
 import { expect, it } from 'vitest';
+import { expectUnderMs } from '../helpers/speed-limit.js';
 import { childLists, readTree, type Pipeline } from '../../lib/shell-tree.js';
 
 // Public syntax fixtures for #5688. Bash only checks syntax.
@@ -450,5 +451,5 @@ it('bounds size, node count and shared nesting without returning a prefix', () =
     expect(result.kind).toBe('unreadable');
     expect('list' in result).toBe(false);
   }
-  expect(performance.now() - start).toBeLessThan(5000);
+  expectUnderMs(performance.now() - start, 5000);
 }, 15000);

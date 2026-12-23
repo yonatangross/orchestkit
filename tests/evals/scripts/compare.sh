@@ -4,8 +4,8 @@
 # =============================================================================
 # Compares with-index vs without-index evaluation results.
 #
-# In dry-run mode (no Claude CLI): reports structural validation only.
-# With Claude CLI: compares agent routing accuracy and quality metrics.
+# In dry-run mode (the default): reports structural validation only.
+# With run-evals.sh --live: compares agent routing accuracy and quality metrics.
 #
 # Usage:
 #   ./compare.sh
@@ -37,6 +37,9 @@ echo -e "${BLUE}  A/B Comparison: With Index vs Without Index${NC}"
 echo -e "${BLUE}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
 echo ""
 
+# The result of an earlier comparison must not pass for the result of this one.
+rm -f "$COMPARISON_FILE"
+
 # Check files exist
 if [[ ! -f "$WITH_FILE" ]]; then
     echo -e "${RED}Error: Missing $WITH_FILE${NC}"
@@ -47,6 +50,14 @@ fi
 if [[ ! -f "$WITHOUT_FILE" ]]; then
     echo -e "${RED}Error: Missing $WITHOUT_FILE${NC}"
     echo "Run: EVAL_MODE=without-index ./scripts/run-evals.sh"
+    exit 1
+fi
+
+# Dry and live results do not compare: a dry run has no agent routing, so a live run would show a
+# gain that nobody measured. Every test counts, because a filtered live run leaves dry ones behind.
+kinds="$(jq -s '[.[] | .dry_run, .tests[].dry_run] | map(if . == true then "dry" elif . == false then "live" else "unknown" end) | unique | join(" and ")' -r "$WITH_FILE" "$WITHOUT_FILE")"
+if [[ "$kinds" != "dry" && "$kinds" != "live" ]]; then
+    echo -e "${RED}Error: cannot compare, the results are $kinds. Run both modes the same way (both with --live or both without).${NC}"
     exit 1
 fi
 
@@ -96,7 +107,7 @@ jq -n \
 dry_run=$(jq -r '.dry_run // false' "$COMPARISON_FILE")
 
 if [[ "$dry_run" == "true" ]]; then
-    echo -e "${YELLOW}⚠ Dry-run mode — Claude CLI was not available${NC}"
+    echo -e "${YELLOW}⚠ Dry-run mode: run-evals.sh ran without --live${NC}"
     echo -e "${YELLOW}  Structural validation only. Agent routing not evaluated.${NC}"
     echo ""
 
@@ -105,7 +116,7 @@ if [[ "$dry_run" == "true" ]]; then
     echo -e "|---------------------|-----------------------------|"
     printf  "| %-19s | %-27s |\n" "Golden YAML parsed" "${total} test cases"
     printf  "| %-19s | %-27s |\n" "Scaffold integrity" "Files created"
-    printf  "| %-19s | %-27s |\n" "Agent routing" "Skipped (no Claude CLI)"
+    printf  "| %-19s | %-27s |\n" "Agent routing" "Skipped (dry run)"
 
     echo ""
     echo -e "${GREEN}✅ Structural validation passed${NC}"

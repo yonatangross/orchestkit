@@ -60,7 +60,7 @@ printf 'VERSION_SKIP_PATTERN=%s\n' "'^release-please'" > "$FIX/scripts/ci/versio
 # first (#4753 should 1).
 printf 'touch agents-ran\nexit 0\n' > "$FIX/tests/agents/test-agent-frontmatter.sh"
 printf 'touch skills-ran\nexit 0\n' > "$FIX/tests/skills/structure/test-skill-md.sh"
-printf 'touch budget-ran\nexit 0\n' > "$FIX/tests/performance/test-token-overhead.sh"
+printf 'touch budget-ran\nexit "${FIX_BUDGET_RC:-0}"\n' > "$FIX/tests/performance/test-token-overhead.sh"
 printf '#!/bin/sh\ntouch unit-tier-ran\nexit 0\n' > "$FIX/tests/unit/test-canary.sh"
 printf '#!/bin/sh\ntouch security-ran\nexit 0\n' > "$FIX/tests/security/run-security-tests.sh"
 chmod +x "$FIX/tests/security/run-security-tests.sh"
@@ -76,8 +76,8 @@ pre_push_select_wants_security() { [[ "${FIX_WANT_SECURITY:-0}" == 1 ]]; }
 pre_push_select_wants_src_stages() { [[ "${FIX_WANT_SRC:-0}" == 1 ]]; }
 SEL
 cat > "$FIX/scripts/lib/test-slot.sh" <<'SLOT'
-acquire_test_slot() { touch slot-taken; }
-release_test_slot() { :; }
+acquire_test_slot() { touch slot-taken slot-held; }
+release_test_slot() { rm -f slot-held; }
 SLOT
 
 git -C "$FIX" init -q
@@ -214,6 +214,31 @@ git -C "$FIX" add -A
 git -C "$FIX" commit -qm hooks
 slot_arm "targeted + HQ_CI_ONLY=1 + src/hooks change"
 git -C "$FIX" reset -q --hard HEAD~1
+
+# Arms 10 and 11: the exit cleanup under set -u. The skipped unit tier never
+# sets its folder, and an unbound name in the trap drops the rest of it: the
+# temp log and the slot stay behind.
+cleanup_arm() {
+  local label="$1" want_rc="$2"; shift 2
+  local rc=0 arm_ok=1 left
+  reset_markers
+  rm -rf "$WORK/hook-tmp"; mkdir "$WORK/hook-tmp"
+  # As above, the caller's -u goes first.
+  run_hook "$@" TMPDIR="$WORK/hook-tmp" ORK_PRE_PUSH_MODE=targeted FIX_WANT_SECURITY=1 || rc=$?
+  [[ "$rc" -eq "$want_rc" ]] || { fail "$label: rc=$rc, expected $want_rc: $(tail_out 15)"; arm_ok=0; }
+  ran slot-taken || { fail "$label: no slot was taken, so nothing was proven"; arm_ok=0; }
+  has 'unbound variable' && { fail "$label: the exit trap hit an unset name"; arm_ok=0; }
+  ran slot-held && { fail "$label: test slot left behind"; arm_ok=0; }
+  left=$(ls -A "$WORK/hook-tmp")
+  [[ -z "$left" ]] || { fail "$label: temp files left behind: $left"; arm_ok=0; }
+  rm -f "$FIX/slot-held"
+  [[ "$arm_ok" == 1 ]] && ok "$label: slot and temp files released"
+  return 0
+}
+cleanup_arm "HQ_CI_ONLY=1, passing push" 0 HQ_CI_ONLY=1
+cleanup_arm "HQ_CI_ONLY=1, failing token stage" 1 HQ_CI_ONLY=1 FIX_BUDGET_RC=1
+cleanup_arm "unit tier on, passing push" 0 -u HQ_CI_ONLY
+cleanup_arm "unit tier on, failing token stage" 1 -u HQ_CI_ONLY FIX_BUDGET_RC=1
 
 echo "  $PASS passed, $FAILS failed"
 [[ "$FAILS" == 0 ]] || exit 1
