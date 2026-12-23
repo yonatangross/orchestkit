@@ -12,7 +12,7 @@ effort: low
 model: haiku
 metadata:
   category: document-asset-creation
-  version: "3.3.0"
+  version: "3.4.0"
   author: "OrchestKit"
   complexity: "low"
   tags: "health-check, diagnostics, validation, permissions, hooks, skills, agents, memory"
@@ -132,10 +132,12 @@ doctor --json    # Machine-readable for CI
 
 | Category | What It Checks | Reference |
 |----------|---------------|-----------|
-| **0. Installed Plugins** | Run `scripts/check-peer-skill.py --retired` and show each warning verbatim. Never uninstall. Count installed skills and agents | load `rules/diagnostic-checks.md` |
+| **0. Installed Plugins** | Run `scripts/check-peer-skill.py --retired` and show each warning verbatim. Never uninstall. Run `scripts/check-plugin-scopes.cjs` (below). Count installed skills and agents | load `rules/diagnostic-checks.md` |
 | **1. Skills** | Frontmatter, context field, token budget, links, **activation-channel reachability** (no orphaned user-invocable skills) | load `references/skills-validation.md` |
 | **2. Agents** | Frontmatter, model, skill refs, tool refs | load `references/agents-validation.md` |
 | **3. Hooks** | hooks.json schema, bundles, async patterns — across all three hook scopes: **global**, **agent-scoped**, and **skill-scoped**. Detects the common hook problems: missing files (registered but not on disk), syntax errors in hooks.json or bundles, permission issues (non-executable scripts), and stale references (entries pointing at renamed/removed handlers) | load `references/hook-validation.md` |
+
+> **Plugin scopes and unattended updates (category 0, #5955, #5956):** from the session's project directory run `node "${CLAUDE_SKILL_DIR}/scripts/check-plugin-scopes.cjs"` and show each line, with the commands under it, as printed. It reads only and runs no plugin command. It warns when a plugin has copies with different versions that apply to this folder (same version at two scopes is one info line), and names the copy that loads. It also warns when marketplace auto-update is on for orchestkit, ork is below 13.0.0 and ork-guards is missing. Exit 0 clean, 1 warning, 2 could not check: report `UNOBSERVABLE` as unknown, never as pass. Load `references/plugin-scopes.md` to explain a result.
 
 > **Activation-channel orphans (repo / pre-release):** a user-invocable skill should be reachable by more than a human typing it — via a chain (another skill references `/ork:<skill>`), a subagent grant (`skills:` in `src/agents/*.md`), or a background trigger. A skill with none is an "island" that silently rots. In a repo checkout, run `npm run test:manifests:channels` (gated in CI via `test:manifests`). Fix an island by wiring any one channel, or add it to `STANDALONE_ALLOWLIST` with a justification.
 
@@ -267,6 +269,7 @@ Load on demand with `Read("references/<file>")` or `Read("rules/<file>")`:
 |------|---------|
 | `rules/diagnostic-checks.md` | Bash commands and validation logic per category |
 | `rules/mcp-status-checks.md` | Credential validation and misconfiguration detection |
+| `references/plugin-scopes.md` | Which install record loads when a plugin is installed more than once, and how marketplace auto-update is set (Check 0) |
 | `scripts/check-agent-browser-version.sh` | Check 11: WARN when agent-browser on PATH is below `MIN_VERSION` (the one place the minimum lives), with the upgrade command (#5289) |
 | `references/remediation-guide.md` | Results interpretation and troubleshooting steps |
 | `references/health-check-outputs.md` | Sample output per category |

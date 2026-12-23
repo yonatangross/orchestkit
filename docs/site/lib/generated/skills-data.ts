@@ -934,8 +934,8 @@ export const SKILLS: Record<string, SkillMeta> = {
   "doctor": {
     "name": "doctor",
     "description": "Health check of OrchestKit and the project: hooks, skills, MCP, permissions. Use for doctor checks or pre-release health. Not CC's built-in /doctor.",
-    "version": "3.3.0",
-    "sha256": "5eb1098b05ccb068d8ba1d13704e4fe19f88eca3b9d7f9d826eb39b404ca37cd",
+    "version": "3.4.0",
+    "sha256": "bb9e82170b7c165170d48576211b976bd8a60d649c1c8762f7ef105be06cd1e8",
     "author": "OrchestKit",
     "tags": [
       "health-check",
@@ -971,6 +971,7 @@ export const SKILLS: Record<string, SkillMeta> = {
         "mcp-version-matrix.md",
         "memory-health.md",
         "permission-rules.md",
+        "plugin-scopes.md",
         "remediation-guide.md",
         "report-format.md",
         "sandbox-posture.md",
@@ -990,6 +991,7 @@ export const SKILLS: Record<string, SkillMeta> = {
         "check-orphan-processes.sh",
         "check-peer-skill.py",
         "check-plugin-health.sh",
+        "check-plugin-scopes.cjs",
         "check-sandbox-violations.sh",
         "check-update-leftovers.sh"
       ]

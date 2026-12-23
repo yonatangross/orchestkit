@@ -1,0 +1,239 @@
+#!/usr/bin/env bash
+# Fixture tests for src/skills/doctor/scripts/check-plugin-scopes.cjs
+# (#5955, #5956). Every case runs in a throwaway HOME; the real ~/.claude is
+# never read.
+
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+CHECK="$ROOT/src/skills/doctor/scripts/check-plugin-scopes.cjs"
+[[ -f "$CHECK" ]] || { echo "FAIL: $CHECK missing"; exit 1; }
+
+TMP="$(mktemp -d "${TMPDIR:-/tmp}/ork-scopes.XXXXXX")"
+TMP="$(cd "$TMP" && pwd -P)"
+trap 'rm -rf "$TMP"' EXIT
+
+PASS=0
+FAIL=0
+ok() { echo "  ✓ $1"; PASS=$((PASS + 1)); }
+bad() { echo "  ✗ $1"; FAIL=$((FAIL + 1)); }
+
+# has PATTERN: OUT contains the literal text (no pipe, no here-string)
+has() { case "$OUT" in *"$1"*) return 0 ;; esac; return 1; }
+
+# expect NAME RC [+text | -text]...
+expect() {
+  local name="$1" rc="$2" want good=1
+  shift 2
+  [[ "$RC" -eq "$rc" ]] || good=0
+  for want in "$@"; do
+    case "$want" in
+      +*) has "${want:1}" || good=0 ;;
+      -*) if has "${want:1}"; then good=0; fi ;;
+    esac
+  done
+  if [[ "$good" -eq 1 ]]; then ok "$name"; else bad "$name rc=$RC out=$OUT"; fi
+}
+
+CFG="$TMP/home/.claude"
+PROJ="$TMP/proj"
+MANAGED="$TMP/managed.json"
+
+fresh() {
+  rm -rf "${TMP:?}/home" "${TMP:?}/proj" "${TMP:?}/wt" "${TMP:?}/other" "${TMP:?}/managed.json"
+  mkdir -p "$CFG/plugins" "$PROJ/.claude" "$PROJ/.git" "$PROJ/sub" "$TMP/other"
+}
+
+# records ID SCOPE:VERSION[:FOLDER]... writes installed_plugins.json, in order.
+# Further IDs follow an "and".
+records() {
+  node -e '
+    const fs = require("fs"), path = require("path");
+    const [cfg, tmp, ...rest] = process.argv.slice(1);
+    const plugins = {};
+    let id = null;
+    for (const a of rest) {
+      if (a === "and") { id = null; continue; }
+      if (!id) { id = a; plugins[id] = []; continue; }
+      const [scope, version, folder] = a.split(":");
+      const installPath = path.join(cfg, "plugins", "cache", id.replace("@", "-"), version);
+      fs.mkdirSync(installPath, { recursive: true });
+      const r = { scope, version, installPath };
+      if (folder) r.projectPath = path.join(tmp, folder);
+      plugins[id].push(r);
+    }
+    fs.writeFileSync(path.join(cfg, "plugins", "installed_plugins.json"), JSON.stringify({ version: 2, plugins }));
+  ' "$CFG" "$TMP" "$@"
+}
+
+marketplace() { # autoUpdate value
+  printf '{"orchestkit":{"source":{"source":"github","repo":"yonatangross/orchestkit"},"autoUpdate":%s}}\n' "$1" \
+    > "$CFG/plugins/known_marketplaces.json"
+}
+
+# run [FOLDER] [VAR=VALUE]...
+run() {
+  local dir="${1:-$PROJ}"
+  if [[ $# -gt 0 ]]; then shift; fi
+  set +e
+  OUT=$(env -i PATH="$PATH" HOME="$TMP/home" "$@" node "$CHECK" --project-dir "$dir" --managed-settings "$MANAGED" 2>&1)
+  RC=$?
+  set -e
+}
+
+echo "plugin scopes (#5955)"
+
+fresh; marketplace false
+records ork@orchestkit project:12.2.1:proj user:12.3.0
+run
+expect "older project copy first: warns and names it" 1 \
+  "+installed here as project 12.2.1, user 12.3.0. Loads in this folder: 12.2.1 (project)" \
+  "+claude plugin update ork@orchestkit --scope project" \
+  "+claude plugin uninstall ork@orchestkit --scope project" \
+  "-update ork@orchestkit --scope user"
+
+fresh; marketplace false
+records ork@orchestkit user:12.3.0 project:12.2.1:proj
+run
+expect "user record first: the user copy loads, the older project copy gets the command" 1 \
+  "+Loads in this folder: 12.3.0 (user)" \
+  "+claude plugin update ork@orchestkit --scope project"
+
+fresh; marketplace false
+records hq@mk local:1.0.0:proj user:2.0.0
+run
+expect "any plugin, local scope" 1 "+Loads in this folder: 1.0.0 (local)" \
+  "+claude plugin update hq@mk --scope local"
+
+fresh; marketplace false
+records ork@orchestkit user:12.4.0 project:12.4.0:proj
+run
+expect "same version at two scopes: info only" 0 "+INFO plugin-scopes ork@orchestkit" "-WARN" "-claude plugin"
+
+fresh; marketplace false
+records ork@orchestkit project:12.2.1:elsewhere user:12.3.0
+run
+expect "a record for another project does not count" 0 "+OK plugin-scopes" "-WARN"
+
+fresh; marketplace false
+records ork@orchestkit project:12.2.1:proj user:12.3.0
+run "$PROJ/sub"
+expect "git subfolder: the project copy still applies" 1 "+Loads in this folder: 12.2.1 (project)"
+
+mkdir -p "$PROJ/.git/worktrees/wt" "$TMP/wt"
+printf 'gitdir: %s\n' "$PROJ/.git/worktrees/wt" > "$TMP/wt/.git"
+printf '../..\n' > "$PROJ/.git/worktrees/wt/commondir"
+run "$TMP/wt"
+expect "linked worktree: the main checkout's project copy applies" 1 "+Loads in this folder: 12.2.1 (project)"
+
+run "$TMP/other"
+expect "unrelated folder: only the user copy applies" 0 "+OK plugin-scopes"
+
+fresh; marketplace false
+records ork@orchestkit project:12.2.1:proj user:12.3.0
+printf '{"enabledPlugins":{"ork@orchestkit":false}}\n' > "$PROJ/.claude/settings.local.json"
+run
+expect "disabled plugin: says no copy loads" 1 "+none, the plugin is disabled by local settings"
+
+fresh; marketplace false
+records ork@orchestkit managed:12.0.0 user:12.3.0
+run
+expect "managed copy: does not guess which loads" 1 "+could not check (a managed copy" "+ask them to update it"
+
+fresh; marketplace false
+records ork@orchestkit project:12.2.1:proj user:12.3.0
+rm -rf "$CFG/plugins/cache/ork-orchestkit/12.2.1"
+run
+expect "missing cache folder: does not guess" 1 "+could not check (the project copy's folder is missing"
+
+fresh; marketplace false
+records ork@orchestkit project:12.2.1:proj user:12.3.0
+mkdir -p "$CFG/plugins/cache/ork-orchestkit/12.3.0/skills/doctor/scripts"
+cp "$CHECK" "$CFG/plugins/cache/ork-orchestkit/12.3.0/skills/doctor/scripts/"
+CHECK_SRC="$CHECK"
+CHECK="$CFG/plugins/cache/ork-orchestkit/12.3.0/skills/doctor/scripts/check-plugin-scopes.cjs"
+run
+CHECK="$CHECK_SRC"
+expect "session still on another copy: says so" 1 "+12.2.1 (project), the first matching record; this session still runs 12.3.0 (user)"
+
+echo "guard move (#5956)"
+
+fresh; marketplace true
+records ork@orchestkit user:12.4.0
+run
+expect "auto-update on, ork 12, no ork-guards: warns" 1 "+WARN guard-move" "+ork-guards was not released" \
+  "+turn auto-update off" "-plugin install"
+
+fresh; marketplace false
+records ork@orchestkit user:12.4.0
+run
+expect "auto-update off" 0 "+OK guard-move: auto-update is off"
+
+fresh; marketplace false
+records ork@orchestkit user:12.4.0
+printf '{"extraKnownMarketplaces":{"orchestkit":{"autoUpdate":true}}}\n' > "$CFG/settings.json"
+run
+expect "a settings declaration wins over known_marketplaces.json" 1 \
+  "+extraKnownMarketplaces in user settings" "+set autoUpdate to false"
+
+fresh; marketplace true
+records ork@orchestkit user:12.4.0
+run "$PROJ" DISABLE_AUTOUPDATER=1
+expect "DISABLE_AUTOUPDATER turns it off" 0 "+turned off by an environment variable"
+run "$PROJ" DISABLE_AUTOUPDATER=1 FORCE_AUTOUPDATE_PLUGINS=1
+expect "FORCE_AUTOUPDATE_PLUGINS turns it back on" 1 "+WARN guard-move"
+
+fresh; marketplace true
+records ork@orchestkit user:12.4.0 and ork-guards@orchestkit user:13.0.0
+run
+expect "ork-guards installed" 0 "+OK guard-move: ork-guards is installed"
+
+fresh; marketplace true
+records ork@orchestkit user:13.0.0
+run
+expect "ork already 13" 0 "+OK guard-move: ork is already 13"
+
+echo "fail closed and no secrets"
+
+fresh; marketplace true
+run
+expect "no plugin records: could not check, never OK" 2 "+UNOBSERVABLE plugin records are missing" "-OK "
+
+printf '{"version":2,' > "$CFG/plugins/installed_plugins.json"
+run
+expect "broken plugin records" 2 "+UNOBSERVABLE plugin records are not readable" "-OK "
+
+fresh
+records ork@orchestkit user:12.4.0
+run
+expect "no known_marketplaces.json" 2 "+UNOBSERVABLE guard-move" "-OK guard-move"
+
+fresh; marketplace false
+records ork@orchestkit user:12.4.0
+printf '{"env":{"API_TOKEN":"sk-fixture-secret"},' > "$CFG/settings.json"
+run
+expect "broken settings: could not check, content not echoed" 2 \
+  "+user settings are not readable JSON" "-OK guard-move" "-sk-fixture-secret"
+
+fresh; marketplace true
+records ork@orchestkit user:12.4.0
+printf '{"env":{"API_TOKEN":"sk-fixture-secret"}}\n' > "$CFG/settings.json"
+run
+expect "settings values are never printed" 1 "-sk-fixture-secret" "-API_TOKEN"
+
+fresh; marketplace false
+# shellcheck disable=SC2016 # the hostile id must stay literal
+records 'x$(id)@mk' user:1.0.0
+run
+expect "an id that is not a plain name is not echoed" 2 "+unexpected shape" '-x$(id)'
+
+# Read only: the config dir is unchanged by a run.
+fresh; marketplace true
+records ork@orchestkit project:12.2.1:proj user:12.3.0
+BEFORE="$(find "$CFG" "$PROJ" -type f -exec shasum {} + | sort)"
+run
+AFTER="$(find "$CFG" "$PROJ" -type f -exec shasum {} + | sort)"
+if [[ "$BEFORE" == "$AFTER" ]]; then ok "writes nothing"; else bad "files changed"; fi
+
+echo "PASS=$PASS FAIL=$FAIL"
+[[ "$FAIL" -eq 0 ]]
