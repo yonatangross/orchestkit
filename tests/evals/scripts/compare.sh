@@ -50,6 +50,14 @@ if [[ ! -f "$WITHOUT_FILE" ]]; then
     exit 1
 fi
 
+# Dry and live results do not compare: a dry run has no agent routing, so a live run would show a
+# gain that nobody measured. Every test counts, because a filtered live run leaves dry ones behind.
+kinds="$(jq -s '[.[] | .dry_run, .tests[].dry_run] | map(if . == true then "dry" elif . == false then "live" else "unknown" end) | unique | join(" and ")' -r "$WITH_FILE" "$WITHOUT_FILE")"
+if [[ "$kinds" != "dry" && "$kinds" != "live" ]]; then
+    echo -e "${RED}Error: cannot compare, the results are $kinds. Run both modes the same way (both with --live or both without).${NC}"
+    exit 1
+fi
+
 # Read summaries
 WITH=$(cat "$WITH_FILE")
 WITHOUT=$(cat "$WITHOUT_FILE")
