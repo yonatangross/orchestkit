@@ -47,5 +47,14 @@ printf '%s\n' 'local dir=$(mkte''mp -d "${TMPDIR:-/tmp}/ork.XXXXXX")' > "$probe"
 gate
 fault5_rc=$?
 
-printf 'RESULT gate=ci-no-bare-mktemp control=%s fault=%s fault2=%s fault3=%s split_control=%s fault4=%s fault5=%s\n' \
-  "$control_rc" "$fault_rc" "$fault2_rc" "$fault3_rc" "$split_rc" "$fault4_rc" "$fault5_rc"
+# Split the command name so this fixture is itself safe to scan.
+for prefix in 'cd -P "' 'pushd "' 'local -r x=' 'typeset x='; do
+    suffix=""
+    case "$prefix" in *'"') suffix='"' ;; esac
+    printf '%s$(mkte''mp -d "${TMPDIR:-/tmp}/ork.XXXXXX")%s\n' "$prefix" "$suffix" > "$probe"
+    gate
+    variants+=("$?")
+done
+
+printf 'RESULT gate=ci-no-bare-mktemp control=%s fault=%s fault2=%s fault3=%s split_control=%s fault4=%s fault5=%s fault6=%s fault7=%s fault8=%s fault9=%s\n' \
+  "$control_rc" "$fault_rc" "$fault2_rc" "$fault3_rc" "$split_rc" "$fault4_rc" "$fault5_rc" "${variants[@]}"
