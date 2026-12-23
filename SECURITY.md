@@ -61,9 +61,9 @@ Out of scope:
 - **CI gates.** CodeQL, an OpenSSF Scorecard run, and hook-contract tests run on
   the repository. Dependabot major bumps get the `dependabot-major-held` label and
   wait for human review; there is no dependency-review action.
-  Runtime secret controls ship in the plugin: `secret-handler` masks known secret
-  formats in Read, Bash, Grep and Glob output by default and never blocks
-  (`ORK_SECRET_HOOK=AUDIT` only logs, `OFF` disables). There is no Bash command audit log: the
+  The optional `ork-guards` plugin masks known secret formats in Read, Bash,
+  Grep and Glob output by default. Choose checks in `/config`.
+  There is no Bash command audit log: the
   `security-command-audit` hook that claimed one was removed on 2026-12-05
   after it was found never to run. Third-party GitHub Actions are pinned by
   commit SHA.
@@ -77,12 +77,9 @@ Out of scope:
 
 Hooks are the highest-privilege surface here: they run shell or Node/Python on
 your machine on agent events. If you are evaluating OrchestKit for a team, read
-`src/hooks/` and `src/hooks/README.md` first. Most hooks are designed to
-**fail open** so an error does not block your work; security-critical hooks are
-the exception and exit 2 when their bundle is absent, fails to load, or lacks
-the handler (see `failClosed` in `src/hooks/bin/run-hook.mjs`). None should
-ever transmit repository contents off-machine. A hook that violates either property is
-a security bug under this policy; please report it.
+`src/hooks/` and `src/hooks/README.md` first. A denial still stops a call. If a check cannot start or a hook times
+out, Claude Code continues under its own permissions and may show no warning.
+Report unexpected transmission of repository contents privately.
 
 ## Supported versions
 

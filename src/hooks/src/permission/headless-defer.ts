@@ -23,6 +23,7 @@ import type { HookInput, HookResult , HookContext} from '../types.js';
 import { outputSilentSuccess, outputDefer } from '../lib/common.js';
 import type { Limits } from '../lib/shell-runs.js';
 import { NOOP_CTX } from '../lib/context.js';
+import { maskText } from '../lib/secret-patterns.js';
 import { commandCandidates, type Candidate } from './defer-candidates.js';
 
 const HOOK_NAME = 'headless-defer';
@@ -144,7 +145,7 @@ export function headlessDefer(input: HookInput, ctx: HookContext = NOOP_CTX, lim
     const hit = found.find((candidate) => matchesPattern(toolName, candidate.text, pattern));
     if (hit !== undefined) {
       // The source as written, not the matcher's normalised text: a single-quoted `$5` stays `$5`.
-      const reason = `Deferred for human approval: ${toolName}(${hit.source.slice(0, 80)})`;
+      const reason = `Deferred for human approval: ${toolName}(${maskText(hit.source).slice(0, 80)})`;
       ctx.log(HOOK_NAME, reason);
       return outputDefer(reason);
     }
@@ -153,7 +154,7 @@ export function headlessDefer(input: HookInput, ctx: HookContext = NOOP_CTX, lim
   // The command runs text that is not in it (eval "$(...)", bash -c "$CMD", xargs $CMD), so no
   // pattern can be matched against what will run. Hold it: fail closed.
   if (opaque !== null) {
-    const reason = `Deferred for human approval: ${toolName}(${opaque.slice(0, 80)}) runs text that is not in the command`;
+    const reason = `Deferred for human approval: ${toolName}(${maskText(opaque).slice(0, 80)}) runs text that is not in the command`;
     ctx.log(HOOK_NAME, reason);
     return outputDefer(reason);
   }

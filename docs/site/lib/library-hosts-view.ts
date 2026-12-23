@@ -20,15 +20,16 @@ function ships(set: string[] | "all" | null, name: string): boolean {
 }
 
 /**
- * Hosts a list row is on, from the manifests. Hooks run in Claude Code only:
- * Devin's partial hook overlap is surfaced in hostLine, not on a hook's badge.
+ * Hosts a list row is on, from the manifests. Hooks run in Claude Code only,
+ * through the separate ork-guards plugin.
  */
 export function onHosts(item: LibraryItem): string[] {
   const names: string[] = [];
   for (const id of HOST_ORDER) {
     const sets: LibraryHostSets = LIBRARY_HOSTS[id];
     if (item.kind === "hook") {
-      if (sets.hooks === "claude") names.push(HOST_NAME[id]);
+      // The hooks ship in ork-guards, a Claude Code plugin. `sets` describes ork, which has none.
+      if (id === "claude") names.push(HOST_NAME[id]);
       continue;
     }
     const set = item.kind === "skill" ? sets.skills : sets.agents;

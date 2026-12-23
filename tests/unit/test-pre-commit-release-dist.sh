@@ -14,21 +14,21 @@ git init -q
 git config user.email fixture@example.invalid
 git config user.name Fixture
 git config commit.gpgsign false
-mkdir -p src/hooks/dist plugins/ork/hooks/dist
+mkdir -p src/hooks/dist plugins/ork-guards/hooks/dist
 printf old > src/hooks/dist/bundle.mjs
-printf old > plugins/ork/hooks/dist/bundle.mjs
+printf old > plugins/ork-guards/hooks/dist/bundle.mjs
 git add .
 git commit -qm base
 base=$(git rev-parse HEAD)
 printf release > src/hooks/dist/bundle.mjs
-printf release > plugins/ork/hooks/dist/bundle.mjs
+printf release > plugins/ork-guards/hooks/dist/bundle.mjs
 git add .
 git commit -qm release
 release=$(git rev-parse HEAD)
 git update-ref refs/remotes/origin/main "$release"
 git reset -q --hard "$base"
 git read-tree "$release"
-paths=$'src/hooks/dist/bundle.mjs\nplugins/ork/hooks/dist/bundle.mjs'
+paths=$'src/hooks/dist/bundle.mjs\nplugins/ork-guards/hooks/dist/bundle.mjs'
 check() {
   local expected="$1" label="$2" actual
   actual=$(bash "$GUARD")  # the helper reads the staged list itself
@@ -49,8 +49,8 @@ check 'src/hooks/dist/bundle.mjs' 'feature modification during merge rejected'
 git read-tree "$release"
 printf '%s\n' "$base" > .git/MERGE_HEAD
 printf other > src/hooks/dist/bundle.mjs
-printf other > plugins/ork/hooks/dist/bundle.mjs
-git add src/hooks/dist/bundle.mjs plugins/ork/hooks/dist/bundle.mjs
+printf other > plugins/ork-guards/hooks/dist/bundle.mjs
+git add src/hooks/dist/bundle.mjs plugins/ork-guards/hooks/dist/bundle.mjs
 check "$paths" 'index must match incoming parent or origin/main tip'
 printf '%s\n' "$release" > .git/MERGE_HEAD
 git read-tree "$release"
@@ -98,6 +98,30 @@ printf x > "$accent"
 git add "$accent"
 paths="$accent"
 check "$paths" 'a non-ASCII bundle name is listed literally'
+
+# Only removal of the retired tree is allowed, and only after the split.
+git reset -q --hard HEAD
+mkdir -p plugins/ork/hooks/dist
+printf old > plugins/ork/hooks/dist/pretool.mjs
+printf registry > plugins/ork/hooks/hooks.json
+git add plugins
+git commit -qm 'legacy bundle fixture'
+git update-ref refs/remotes/origin/main HEAD
+git rm -q plugins/ork/hooks/dist/pretool.mjs
+check 'plugins/ork/hooks/dist/pretool.mjs' 'refuse removal while the old plugin is active'
+git rm -q plugins/ork/hooks/hooks.json
+check 'plugins/ork/hooks/dist/pretool.mjs' 'refuse removal without the opt-in registry'
+printf registry > plugins/ork-guards/hooks/hooks.json
+git add plugins/ork-guards/hooks/hooks.json
+check '' 'allow removal of the retired plugin runtime'
+mkdir -p plugins/ork/hooks/dist
+printf changed > plugins/ork/hooks/dist/pretool.mjs
+git add plugins/ork/hooks/dist/pretool.mjs
+check 'plugins/ork/hooks/dist/pretool.mjs' 'refuse changes to the old runtime'
+
+printf added > plugins/ork/hooks/dist/extra.mjs
+git add plugins/ork/hooks/dist/extra.mjs
+check $'plugins/ork/hooks/dist/extra.mjs\nplugins/ork/hooks/dist/pretool.mjs' 'refuse additions to the old runtime'
 
 # Exercise the installed pre-commit hook in a minimal repository. The helper
 # is intentionally replaced for each case so the hook must distinguish a

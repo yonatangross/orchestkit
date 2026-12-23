@@ -420,11 +420,25 @@ for manifest in "$MANIFESTS_DIR"/*.json; do
             --exclude='esbuild.config.mjs' \
             "$SRC_DIR/hooks/" "$PLUGIN_DIR/hooks/"
 
+        # Pin every review script across the two independently installed packages. They import
+        # each other, so the list is the folder itself.
+        node --input-type=module - "$SRC_DIR/skills/review-pr/scripts" "$PLUGIN_DIR/hooks/review-scripts.json" <<'JS'
+import { createHash } from 'node:crypto';
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+const [, , dir, out] = process.argv;
+const pins = {};
+for (const file of readdirSync(dir).filter(name => !name.startsWith('.')).sort()) {
+  pins[file] = createHash('sha256').update(readFileSync(join(dir, file))).digest('hex');
+}
+writeFileSync(out, JSON.stringify(pins, null, 2) + '\n');
+JS
+
         # Strip devDependencies from the mirrored manifest (#3971).
         #
-        # plugins/ork/hooks/package.json is a TRACKED generated file inside
+        # plugins/ork-guards/hooks/package.json is a TRACKED generated file inside
         # ci.yml's build-drift roster (the roster is `plugins/` minus only
-        # `plugins/ork/hooks/dist`). Dependabot edits src/hooks/package.json and
+        # `plugins/ork-guards/hooks/dist`). Dependabot edits src/hooks/package.json and
         # by design never runs a build, so every bump left the mirror at the old
         # versions and the required Build check failed. The gate was right and
         # the automation could not satisfy it, so the whole src/hooks dependabot
@@ -463,7 +477,7 @@ for manifest in "$MANIFESTS_DIR"/*.json; do
     # build machinery that reads as "OrchestKit ships an MCP server".
 
     # Copy shared resources if they exist
-    if [[ -d "$SRC_DIR/shared" ]]; then
+    if [[ "$PLUGIN_NAME" != "ork-guards" && -d "$SRC_DIR/shared" ]]; then
         cp -R "$SRC_DIR/shared" "$PLUGIN_DIR/"
     fi
     # doctor check 10 tells the model to read shared/cc-support.json as the
@@ -524,7 +538,7 @@ for manifest in "$MANIFESTS_DIR"/*.json; do
         # #1270: pass manifest.userConfig through verbatim — CC injects each
         # key into hook processes as CLAUDE_PLUGIN_OPTION_<KEY> (sensitive
         # values are keychain-backed). Without this the block in
-        # manifests/ork.json was dead config that never reached the install.
+        # manifests/ork-guards.json was dead config that never reached the install.
         + if $ucfg != null then {userConfig: $ucfg} else {} end
         + if $has_workflows then {workflows: "./workflows/"} else {} end' \
         > "$PLUGIN_DIR/.claude-plugin/plugin.json"
@@ -542,10 +556,12 @@ for manifest in "$MANIFESTS_DIR"/*.json; do
     # (its rules are a repo convention, not a plugin surface), so this stays a
     # Cursor-only addition rather than a field added to both.
     # Export after copying agents so the listing uses the final build counts.
-    python3 "$SCRIPT_DIR/_cursor-export.py" "$PLUGIN_DIR" "$SRC_DIR" "$skill_count" "$agent_count" || {
-        echo -e "${RED}  ERROR: Cursor export failed, aborting (#3941)${NC}"
-        exit 1
-    }
+    if [[ "$PLUGIN_NAME" == "ork" ]]; then
+        python3 "$SCRIPT_DIR/_cursor-export.py" "$PLUGIN_DIR" "$SRC_DIR" "$skill_count" "$agent_count" || {
+            echo -e "${RED}  ERROR: Cursor export failed, aborting (#3941)${NC}"
+            exit 1
+        }
+    fi
 
     # Generate the Agent Plugins manifest at the PLUGIN ROOT.
     #

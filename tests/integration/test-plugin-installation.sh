@@ -110,7 +110,7 @@ echo "--- Test 3: Hook paths validation ---"
 
 # Claude Code expects hooks in hooks/hooks.json (not inline in plugin.json)
 # This is the correct architecture for Claude Code plugins
-# With build system, hooks.json is in src/hooks/ (source) or plugins/ork/hooks/ (built)
+# With build system, hooks.json is in src/hooks/ (source) or plugins/ork-guards/hooks/ (built)
 HOOKS_CONFIG="$SRC_ROOT/hooks/hooks.json"
 if [[ -f "$HOOKS_CONFIG" ]]; then
   # Check that hooks configuration exists

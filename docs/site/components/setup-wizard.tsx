@@ -336,7 +336,7 @@ export function SetupWizard() {
 										Hooks
 									</dt>
 									<dd className="font-mono text-sm text-fd-foreground">
-										{host === "cursor" ? "off" : COUNTS.hooks}
+										{host === "cursor" ? "off" : `${COUNTS.hooks}, optional`}
 									</dd>
 								</div>
 							</dl>

@@ -1,9 +1,9 @@
 ---
 title: "Security Gates and Operator Deny Rules"
-description: "How OrchestKit blocks dangerous commands, protects sensitive files, and auto-approves safe operations: the defense-in-depth hooks that run before every tool use."
+description: "Choose optional command checks and set your own permission rules."
 ---
 
-Safety hooks are the only hooks OrchestKit ships. A command a guard cannot read (an unbalanced quote) is blocked; a guard that cannot run (a missing or broken hook bundle) blocks the call. These are a backstop for mistakes, not a sandbox: a determined command can get past them.
+From 13.0.0, install `ork-guards` for the following checks. A guard can deny an unreadable command. Claude Code continues under its own permissions if a guard cannot start. You may see no warning.
 
 | Hook | When it runs | What it does |
 |---|---|---|
@@ -11,11 +11,13 @@ Safety hooks are the only hooks OrchestKit ships. A command a guard cannot read 
 | Destructive guard | before Bash, Write, Edit | denies recursive `rm` outside the worktree and temp folders, `terraform destroy`, `op item delete` and removing a production env file; asks before editing one |
 | Network guard | before Bash | denies fetched code piped into a shell, a reverse shell, and executing fetched content; does not block or ask about uploads, file copies to other hosts, or a script downloaded and then run (`curl -o x.sh URL && sh x.sh`) (use the [sandbox network and file settings](/docs/reference/skills/setup)) |
 | Clean-install guard | before Bash | denies `npm ci` where `node_modules` is a symlink to a shared tree (it would empty it) |
-| Headless deferral | before Bash, only in headless runs | holds force pushes, publishes and deploys for a person to approve |
+| Bun install | before Bash | stops writes through a linked dependency directory |
+| Skill shell | when loading a skill | stops embedded Bash commands that need approval |
+| Headless deferral | before Bash, only in headless runs | holds a fixed list of force push, publish and deploy commands for a person to approve; other spellings can pass |
 | Elicitation guard | on an MCP elicitation | declines forms that ask for a secret |
-| Review post gate | inside the review-pr skill | keeps the review to its write paths and to posts you asked for |
-| Secret masker | after Read, Bash, Grep, Glob | replaces known key formats with `[REDACTED:...]` before the model reads them; `ORK_SECRET_HOOK=OFF` or `AUDIT` |
-| MCP redactor | after an MCP tool call | replaces emails and phone numbers with `[REDACTED]` and truncates results between 2K and 50K characters; exempt a tool with `ORK_MCP_REDACT_EXEMPT_TOOLS` |
+| Review post gate | during reviews | checks Bash, Write, Edit, NotebookEdit, PowerShell, Monitor, RemoteTrigger and every GitHub MCP call in the parent session |
+| Secret masker | after Read, Bash, Grep or Glob | masks credentials unless disabled in /config |
+| MCP redactor | after an MCP tool call | replaces emails and phone numbers with `[REDACTED]` and truncates results between 2K and 50K characters; exempt a tool with `ORK_MCP_REDACT_EXEMPT_TOOLS` under `env` in your own user settings.json |
 
 ## What hooks do not cover
 

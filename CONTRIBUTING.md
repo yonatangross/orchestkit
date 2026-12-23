@@ -231,13 +231,13 @@ src/
 │       ├── assets/            # Optional: Templates and copyable files
 │       └── checklists/        # Optional: Implementation checklists
 ├── agents/               # <!--ork:agents-->30<!--/ork--> specialized AI personas
-└── hooks/                # <!--ork:hooks-->10<!--/ork--> TypeScript hooks in 2 split bundles
+└── hooks/                # <!--ork:hooks-->8<!--/ork--> TypeScript hooks in 2 split bundles
 
 manifests/                # Plugin definition
-└── ork.json              # Single plugin (<!--ork:skills-->35<!--/ork--> skills, <!--ork:agents-->30<!--/ork--> agents, <!--ork:hooks-->10<!--/ork--> hooks)
+└── ork.json              # Single plugin (<!--ork:skills-->35<!--/ork--> skills, <!--ork:agents-->30<!--/ork--> agents, <!--ork:hooks-->8<!--/ork--> hooks)
 ```
 
-The hook count comes from `bin/count-hooks.sh`: <!--ork:hooks-global-->9<!--/ork--> entries in `src/hooks/hooks.json` plus <!--ork:hooks-skill-->1<!--/ork--> `type: command` or `type: http` handlers in skill frontmatter, <!--ork:hooks-->10<!--/ork--> in total. Write any count in docs as a marker, so `scripts/stamp-counts.sh` keeps it current.
+The hook count comes from `bin/count-hooks.sh`: <!--ork:hooks-global-->8<!--/ork--> entries in `src/hooks/hooks.json` plus <!--ork:hooks-skill-->0<!--/ork--> `type: command` or `type: http` handlers in skill frontmatter, <!--ork:hooks-->8<!--/ork--> in total. Write any count in docs as a marker, so `scripts/stamp-counts.sh` keeps it current.
 
 ### Generated Files (Do Not Edit, But Do Commit)
 
@@ -246,7 +246,7 @@ them from `src/`. They **are** tracked in git, so commit the regenerated diff
 along with the `src/` change that caused it.
 
 One exception (#3578): the hook bundles `src/hooks/dist/` and
-`plugins/ork/hooks/dist/` are **release-owned**. Build them locally (tests read
+`plugins/ork-guards/hooks/dist/` are **release-owned**. Build them locally (tests read
 them) but never commit them from a feature branch: a bundle is a whole-file
 rewrite, so two PRs touching any two hooks conflicted on the same four files,
 and a conflicting PR gets no CI at all. The release-please branch rebuilds

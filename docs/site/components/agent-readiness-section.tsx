@@ -135,8 +135,8 @@ export function AgentReadinessSection() {
 				</h2>
 				<p className="mt-2 max-w-[72ch] leading-7 text-fd-muted-foreground">
 					OrchestKit is a free, open-source library of {COUNTS.skills} skills, {COUNTS.agents} agents and{" "}
-					{COUNTS.hooks} hooks. Skills and agents work in Claude Code, Codex, Cursor and other harnesses;
-					hooks currently need Claude Code. Everything below is how an agent reads, searches and calls this
+					{COUNTS.hooks} optional hooks. Skills and agents work in Claude Code, Codex, Cursor and other harnesses;
+					hooks currently need Claude Code and the ork-guards plugin. Everything below is how an agent reads, searches and calls this
 					site, with how we know it is live.
 				</p>
 

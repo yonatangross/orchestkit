@@ -161,50 +161,11 @@ keep-coding-instructions: true   # CC 2.1.94+: for plugin output styles only —
 - `disable-model-invocation: true` (default): Claude Code only loads the skill via `/ork:name`. Use for workflow skills that orchestrate subagents (implement, verify, review-pr).
 - `disable-model-invocation: false`: CC auto-selects the skill when the user's prompt matches the `description`. Use for knowledge/reference skills (api-design, security-patterns, testing-unit) that should activate contextually without requiring a slash command. Descriptions may keep `/ork:` for CC slash routing; the body must not require it.
 
-### Skill-Scoped Hooks
+### Optional hooks
 
-Skills can declare hooks in frontmatter. Claude Code registers them when the skill is invoked and keeps them for the rest of the session (see Lifetime below):
+Keep hook registrations out of skill and agent frontmatter. The base packages must work without a hook runtime. Register checks only in `src/hooks/hooks.json` and the matching entry map under `src/hooks/src/entries/`. Add an option in `manifests/ork-guards.json` and test both states.
 
-```yaml
-hooks:
-  PreToolUse:
-    - matcher: "Read"
-      command: "${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs skill/my-handler"
-      once: true   # CC 2.1.69: runs once then auto-removes (context loaders)
-```
-
-Use `once: true` for one-shot setup (context loading, env detection, precondition checks). Omit `once` for guards that must run on every tool call (security, pattern enforcement).
-
-Lifetime: Claude Code registers a skill's hooks when the skill is invoked and keeps running them for the rest of the session, not only during the skill's own turn (https://code.claude.com/docs/en/hooks, "Hooks in skills and agents"). That is what makes an on-demand guard possible: a skill registers a PreToolUse hook that stays on once the operator invokes it. A guard like that ships as a self-contained script in the skill's own `scripts/` (Node stdlib, deny with exit 2 and the reason on stderr, fail closed on unreadable input) and uses the documented nested shape:
-
-```yaml
-hooks:
-  PreToolUse:
-    - matcher: "Bash"
-      hooks:
-        - type: command
-          command: 'node "${CLAUDE_PLUGIN_ROOT}/skills/<name>/scripts/guard.mjs"'
-```
-
-It does not go through `run-hook.mjs`, which fails open on a bundle error and depends on the release-built `hooks/dist`.
-
-> **CC 2.1.94 unlock**: Before CC 2.1.94, plugin skill hooks declared in YAML frontmatter were **silently ignored** — the commands were never executed. CC 2.1.94 fixed this, activating the context loaders across OrchestKit skills (assess, implement, verify, brainstorm, review-pr, fix-issue, doctor, explore, cover, setup, commit, visualize-plan). These previously-dead hooks now fire on every skill invocation.
->
-> **Handler requirement**: Every `skill/<name>` reference must be registered in `src/hooks/src/entries/skill.ts`. `src/hooks/src/__tests__/registry.test.ts` checks the review gate's reference against the entry maps, and `src/hooks/scripts/check-committed-bundles.mjs` (CI) fails on any skill frontmatter reference that the shipped bundles have no handler for.
-
-> **Fail closed on a bundle mismatch**: `skill/*` handlers load from `dist/skill.mjs`, then `dist/pretool.mjs`. When both are present and their build ids differ (or either id line is present but unreadable), `bin/run-hook.mjs` exits 2 for every `skill/*` hook, whatever the event. That is right for the one handler registered today, `skill/review-post-gate` (PreToolUse, a security gate). It is wrong for an advisory handler: on UserPromptSubmit or Stop, exit 2 blocks the prompt or the stop. A non-security handler therefore does not belong under `skill/*`. Give it a script in the skill's own `scripts/` (see Lifetime above), or change the runner so the mismatch check applies per handler, in the same PR.
-
-### Invocation Hooks (CC 2.1.89+)
-
-Shell commands that run when a skill activates — before the skill body is loaded. Use for precondition checks and setup:
-
-```yaml
-invocation_hooks:
-  - "command -v vitest >/dev/null || npm install -D vitest"   # install if missing
-  - "test -f playwright.config.ts || echo 'Warning: no Playwright config'"
-```
-
-Keep commands fast (<2s) and idempotent. They run in the user's shell, not in a sandbox.
+Use an explicit denial for a guard decision. If a guard cannot start, Claude Code continues under its own permissions. Do not rely on a failed module load to block a call.
 
 ### Referencing Supporting Files
 

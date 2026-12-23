@@ -32,7 +32,7 @@ export function buildAgentsViewMarkdown(host: HostId = "claude"): string {
 		"---",
 		"",
 		`# ${SITE.name}`,
-		`Free, open-source skill and agent library for ${hostSummary()}: ${COUNTS.skills} skills, ${COUNTS.agents} agents, ${COUNTS.hooks} hooks. MIT, no account.`,
+		`Free, open-source skill and agent library for ${hostSummary()}: ${COUNTS.skills} skills, ${COUNTS.agents} agents, ${COUNTS.hooks} hooks (optional, in ork-guards). MIT, no account.`,
 		"",
 		`## Install (${picked.name})`,
 		// Claude Code's command speaks for itself; the others need the place.

@@ -37,6 +37,7 @@ jobs:
         uses: ./.github/actions/setup
         with:
           build-plugins: 'true'
+          install-hooks-deps: 'true'
           run-ci-setup: 'false'
 
       - name: Upload built plugins
@@ -340,7 +341,7 @@ jobs:
           # CC 2.1.129 and emit a hard error during plugin validate.
           # Scorecard pinned-deps (npmCommand): accepted risk — npm has no SHA-pin; --ignore-scripts
           # mitigates the postinstall. Dropped from code-scanning by the SARIF filter in scorecard.yml.
-          CC_FLOOR=$(jq -er '.supported_floor' shared/cc-support.json)
+          CC_FLOOR=$(jq -er '.supported_floor | select(test("\\A[0-9]+[.][0-9]+[.][0-9]+\\z"))' shared/cc-support.json) || { echo "::error::supported_floor in shared/cc-support.json is not a plain version like 2.1.350"; exit 1; }
           npm install -g "@anthropic-ai/claude-code@${CC_FLOOR}" --ignore-scripts
           # `--ignore-scripts` skips the package's own postinstall which
           # fetches the native `claude` binary. Without this explicit
@@ -371,6 +372,7 @@ jobs:
             echo "::warning::claude plugin validate reported issues"
             exit 1
           }
+          claude plugin validate ./plugins/ork-guards
           echo "Plugin validation passed!"
 
   # Job 6b: --restricted smoke lane (#3774, CC 2.1.248+)
@@ -410,7 +412,7 @@ jobs:
           # (supported_floor in shared/cc-support.json, #4686), --ignore-scripts,
           # then install.cjs to fetch the native binary the skipped postinstall
           # would have.
-          CC_FLOOR=$(jq -er '.supported_floor' shared/cc-support.json)
+          CC_FLOOR=$(jq -er '.supported_floor | select(test("\\A[0-9]+[.][0-9]+[.][0-9]+\\z"))' shared/cc-support.json) || { echo "::error::supported_floor in shared/cc-support.json is not a plain version like 2.1.350"; exit 1; }
           npm install -g "@anthropic-ai/claude-code@${CC_FLOOR}" --ignore-scripts
           INSTALL_CJS="$(npm root -g)/@anthropic-ai/claude-code/install.cjs"
           [ -f "$INSTALL_CJS" ] && node "$INSTALL_CJS"
@@ -419,7 +421,7 @@ jobs:
       - name: Run restricted smoke lane
         env:
           SMOKE_ARTIFACT_DIR: ${{ runner.temp }}/restricted-smoke
-        run: bash tests/ci/restricted-smoke/run-restricted-smoke.sh ./plugins/ork
+        run: bash tests/ci/restricted-smoke/run-restricted-smoke.sh ./plugins/ork-guards
 
       # #4764: the stub log shows which request offered Bash or WebFetch.
       - name: Upload restricted smoke logs

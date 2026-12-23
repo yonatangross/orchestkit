@@ -455,7 +455,7 @@ Your memory is the conversation, and it runs out. Hand off when the operator say
 
 One handoff, not two:
 
-1. The automatic session file is the base: `/ork:memory handoff` adds a note to it and `/ork:memory resume` re-checks every claim in it as LIVE, STALE or GONE.
+1. Save a note with `/ork:memory handoff`. Then `/ork:memory resume` re-checks every claim in it as LIVE, STALE or GONE.
 2. What only the conductor knows lives in `<WORK>/STATE.md`: the **In flight** table (job id, lane, branch, sha, state, next step), the **Rules learned** list (the operator's corrections), **Do not redo**, and any timers (scheduled or repeating work) the old conductor owns, so the next one restarts what it still needs.
 3. The note is a pointer, for example: `conductor: read <WORK>/STATE.md In flight, then run a beat`.
 4. The old conductor stops. The new one reads that it stopped, and sends nothing before that. It runs `resume` and trusts only LIVE lines (LIVE means the branch is still at that sha, not that the lane is running), reads every lane on the host, and writes "taken over" in `STATE.md`.

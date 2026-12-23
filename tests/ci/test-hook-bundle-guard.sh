@@ -84,16 +84,16 @@ git config user.email "fixture@test" && git config user.name "fixture"
 git config commit.gpgsign false
 git checkout --quiet -b main
 
-mkdir -p src/hooks/dist plugins/ork/hooks/dist scripts/ci
+mkdir -p src/hooks/dist plugins/ork-guards/hooks/dist scripts/ci
 # The step asks scripts/ci/hook-bundle-names.sh which bundles the build makes.
 cp "$REPO_ROOT/scripts/ci/hook-bundle-names.sh" scripts/ci/
 printf '{"pretool": "./a.ts"}\n' > src/hooks/bundles.json
 echo "built-v1" > src/hooks/dist/pretool.mjs
-echo "built-v1" > plugins/ork/hooks/dist/pretool.mjs
+echo "built-v1" > plugins/ork-guards/hooks/dist/pretool.mjs
 echo "stale" > src/hooks/dist/lifecycle.mjs
-echo "stale" > plugins/ork/hooks/dist/lifecycle.mjs
+echo "stale" > plugins/ork-guards/hooks/dist/lifecycle.mjs
 echo "bundle-v1" > src/hooks/dist/bundle.mjs
-echo "bundle-v1" > plugins/ork/hooks/dist/bundle.mjs
+echo "bundle-v1" > plugins/ork-guards/hooks/dist/bundle.mjs
 echo "app" > src/app.ts
 git add -A && git commit --quiet -m "v1"
 git push --quiet origin main
@@ -121,7 +121,7 @@ PR_HEAD_A=$(git rev-parse HEAD)
 
 git checkout --quiet main
 echo "bundle-v2" > src/hooks/dist/bundle.mjs
-echo "bundle-v2" > plugins/ork/hooks/dist/bundle.mjs
+echo "bundle-v2" > plugins/ork-guards/hooks/dist/bundle.mjs
 git add -A && git commit --quiet -m "bundle rebuild on main"
 git push --quiet origin main
 
@@ -149,7 +149,7 @@ fi
 # authored relative to the v1 fork point, inherited relative to the tip.
 git checkout --quiet -b feat-z "$V1"
 echo "bundle-v2" > src/hooks/dist/bundle.mjs
-echo "bundle-v2" > plugins/ork/hooks/dist/bundle.mjs
+echo "bundle-v2" > plugins/ork-guards/hooks/dist/bundle.mjs
 git add -A && git commit --quiet -m "pr built bundles matching main"
 git checkout --quiet feat-z   # HEAD = PR head, head-only checkout shape
 run_guard "$CLONE" 0 "C: dist identical to current base tip is inherited, not authored"
@@ -177,7 +177,7 @@ run_guard "$SHALLOW_B" 1 "F: depth-1 head-only clone, authored dist still reds"
 pr_branch() { git checkout --quiet -f -B "$1" origin/main; git clean -qfd; }
 
 pr_branch del-orphan
-git rm -q src/hooks/dist/lifecycle.mjs plugins/ork/hooks/dist/lifecycle.mjs
+git rm -q src/hooks/dist/lifecycle.mjs plugins/ork-guards/hooks/dist/lifecycle.mjs
 git commit --quiet -m "remove orphan bundle"
 run_guard "$CLONE" 0 "G: deleting an orphan bundle is not a bundle rewrite"
 if grep -q "Orphan bundle removed: src/hooks/dist/lifecycle.mjs" "$WORK/out.txt"; then
@@ -205,7 +205,7 @@ run_guard "$CLONE" 1 "J: unreadable head inventory fails closed"
 
 pr_branch drop-built
 printf '{"posttool": "./b.ts"}\n' > src/hooks/bundles.json
-git rm -q src/hooks/dist/pretool.mjs plugins/ork/hooks/dist/pretool.mjs
+git rm -q src/hooks/dist/pretool.mjs plugins/ork-guards/hooks/dist/pretool.mjs
 git add -A && git commit --quiet -m "drop pretool from the inventory and delete it"
 run_guard "$CLONE" 1 "K: the base inventory still protects a bundle the head dropped"
 
@@ -262,7 +262,7 @@ GUARD_BASE=legacy-broken run_guard "$CLONE" 1 "P: an incomplete base inventory i
 git checkout --quiet -f -B legacy-drop origin/legacy
 git clean -qfd
 printf 'const entryPoints = {\n  posttool: "./b.ts",\n};\n' > src/hooks/esbuild.config.mjs
-git rm -q src/hooks/dist/pretool.mjs plugins/ork/hooks/dist/pretool.mjs
+git rm -q src/hooks/dist/pretool.mjs plugins/ork-guards/hooks/dist/pretool.mjs
 git add -A && git commit --quiet -m "head drops pretool and deletes it, legacy config"
 GUARD_BASE=legacy run_guard "$CLONE" 1 "K2: legacy config, head drops pretool and deletes it"
 

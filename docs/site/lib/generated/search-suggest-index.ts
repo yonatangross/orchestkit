@@ -305,7 +305,7 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Step 5: Fix and Re-Audit",
       "Step 6: Run Security Tests in CI",
       "Behind the Scenes",
-      "Hooks That Fire During the Audit",
+      "Checks During the Audit",
       "Skills the agents load",
       "Tips",
       "Next Steps"
@@ -351,7 +351,7 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
     "title": "Agent Attribution",
     "headings": [
       "How It Works",
-      "The Branch Activity Ledger",
+      "The Branch Activity File",
       "Commit Attribution",
       "1. \"Agents Involved\" Section",
       "2. Per-Agent Co-Authored-By Trailers",
@@ -360,19 +360,15 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Agent Team Sheet",
       "Credits Roll",
       "Parallel Execution Stages",
-      "Data Storage",
-      "Cleanup",
-      "Configuration"
+      "Data Storage"
     ]
   },
   {
     "url": "/docs/foundations/choosing-a-plugin",
     "title": "Plugin Architecture",
     "headings": [
-      "One Plugin",
-      "What Loads When",
-      "Why One Plugin",
-      "Next Steps"
+      "Install the base plugin",
+      "Choose optional checks"
     ]
   },
   {
@@ -425,7 +421,7 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
     "headings": [
       "Before vs After",
       "How It Works",
-      "One Plugin",
+      "Choose your plugins",
       "Next Steps"
     ]
   },
@@ -451,8 +447,7 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "How Agents Activate",
       "Agent Anatomy",
       "Parallel Agents",
-      "Hooks: Invisible Automation",
-      "Example: What Happens on a Git Push",
+      "Optional hooks in Claude Code",
       "How They Connect",
       "Next Steps"
     ]
@@ -551,7 +546,7 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Setting Variables",
       "Memory",
       "MCP Servers",
-      "Hook Behavior",
+      "Permissions and optional hooks",
       "Keybindings",
       "Fullscreen Rendering",
       "Status Line",
@@ -804,8 +799,9 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
     "url": "/docs/hooks/overview",
     "title": "Hooks: What Fires When",
     "headings": [
+      "Processes per event",
       "Lifecycle",
-      "Turning hooks off",
+      "Choosing checks",
       "Your own deny rules"
     ]
   },
@@ -1784,11 +1780,6 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
     "headings": []
   },
   {
-    "url": "/docs/reference/hooks/pre-compact",
-    "title": "PreCompact",
-    "headings": []
-  },
-  {
     "url": "/docs/reference/hooks/pre-skill-shell-command",
     "title": "PreSkillShellCommand",
     "headings": []
@@ -1796,16 +1787,6 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
   {
     "url": "/docs/reference/hooks/pre-tool-use",
     "title": "PreToolUse",
-    "headings": []
-  },
-  {
-    "url": "/docs/reference/hooks/session-end",
-    "title": "SessionEnd",
-    "headings": []
-  },
-  {
-    "url": "/docs/reference/hooks/session-start",
-    "title": "SessionStart",
     "headings": []
   },
   {
@@ -1834,8 +1815,8 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
     "headings": []
   },
   {
-    "url": "/docs/reference/hooks/stop",
-    "title": "Stop",
+    "url": "/docs/reference/hooks/user-prompt-submit",
+    "title": "UserPromptSubmit",
     "headings": []
   },
   {
@@ -3720,15 +3701,8 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
   },
   {
     "url": "/docs/reference/skills/doctor/references/hook-validation",
-    "title": "Doctor: Hook Validation",
-    "headings": [
-      "What runs",
-      "Validation checks",
-      "Timing and errors",
-      "Troubleshooting",
-      "Hook not firing",
-      "A guard blocks everything"
-    ]
+    "title": "Doctor: Optional guards",
+    "headings": []
   },
   {
     "url": "/docs/reference/skills/doctor/references/mcp-pinning-check",
@@ -4741,8 +4715,6 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "When NOT to Use",
       "Related Skills",
       "Verb Handoff",
-      "What writes it (automatic, no model call)",
-      "What reads it",
       "Verb: resume",
       "Conductor In flight table",
       "Verb: handoff",
@@ -4918,13 +4890,6 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Related Skills",
       "vs. the built-in /review and /code-review",
       "References",
-      "Companion pages"
-    ]
-  },
-  {
-    "url": "/docs/reference/skills/review-pr/references",
-    "title": "Review Pr: References",
-    "headings": [
       "References (10)",
       "Adversarial Refutation",
       "Bindings",
@@ -5234,6 +5199,7 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
     "headings": [
       "When to Use",
       "Quick Start",
+      "Optional guard checks",
       "Argument Resolution",
       "Task Tracking",
       "The Phases",

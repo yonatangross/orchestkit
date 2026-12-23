@@ -3,7 +3,7 @@
 
 <img src="docs/banner.png" alt="OrchestKit - Stop explaining your stack. Start shipping." width="100%" />
 
-**<!--ork:skills-->35<!--/ork--> skills · <!--ork:agents-->30<!--/ork--> agents · <!--ork:hooks-->10<!--/ork--> hooks**
+**<!--ork:skills-->35<!--/ork--> skills · <!--ork:agents-->30<!--/ork--> agents · <!--ork:hooks-->8<!--/ork--> optional hooks**
 
 [![Claude Code](https://img.shields.io/badge/Claude_Code-≥2.1.350-7C3AED?style=for-the-badge&logo=anthropic)](https://claude.ai/claude-code)
 [![License](https://img.shields.io/badge/License-MIT-yellow?style=for-the-badge)](./LICENSE)
@@ -20,7 +20,13 @@
 
 ## Start here
 
-OrchestKit is free and open source (MIT, no account): skills and agents for Claude Code, Cursor, Codex and five more coding agents, plus hooks in Claude Code, for review, testing, security and memory. [Where it runs](https://orchestkit.dev/docs/compatibility).
+Updating to 13.0.0 removes the guards that OrchestKit ran until now. Nothing in Claude Code will tell you. To keep them, run: `/plugin install ork-guards@orchestkit`
+
+In 12.x, a guard that could not start blocked the call. In ork-guards, Claude Code continues under its own permissions. You may see no warning if Node fails to start or a hook times out.
+
+The command works once the marketplace lists `ork-guards`. Until then, use regular permissions, especially if you normally run in bypass mode.
+
+OrchestKit is free and open source (MIT, no account): skills and agents for Claude Code, Cursor, Codex and five more coding agents, plus optional guards in Claude Code, for review, testing, security and memory. [Where it runs](https://orchestkit.dev/docs/compatibility).
 
 ```bash
 claude plugin install ork --marketplace yonatangross/orchestkit
@@ -56,7 +62,7 @@ claude plugin install ork --marketplace yonatangross/orchestkit
 
 ## Quick Start
 
-Pick the host you actually use. Claude Code is the full plugin (skills + agents + hooks). Cursor gets the same `ork` plugin minus Claude hook scripts. For skills.sh, start with the selection below.
+From 13.0.0, Claude Code and Cursor get skills and agents. Claude Code users can also install `ork-guards` separately.
 
 #### Host support matrix
 
@@ -66,16 +72,16 @@ Measured 2026-09-08 on pi 0.85, Codex CLI and cursor-agent. Details, commands an
 
 | Host | Skills | Agents | Hooks | Install | Needs |
 |---|---|---|---|---|---|
-| Claude Code | 35 | 30 | 10 | plugin (CLI) | Claude Code 2.1.350 or newer |
+| Claude Code | 35 | 30 | none | plugin (CLI) | Claude Code 2.1.350 or newer |
 | Cursor | 35 | 30 | not yet (#4004) | plugin (Customize) |  |
-| Codex | 9 | 4 roles | not yet (#4004) | ork-codex pack |  |
-| Devin | 35 | 30 | 6 of 9 | plugin (git) |  |
+| Codex | 9 | 4 roles | none | ork-codex pack |  |
+| Devin | 35 | 30 | none | plugin (git) |  |
 | OpenCode | 8 | none | none | skills.sh |  |
 | Muse Code | 35 | none | none | plugin (muse) |  |
 | Pi | 35 | ? | not yet (#4004) | pi manifest |  |
 | Antigravity | 35 | 30 | none | ork-agy plugin |  |
 
-`?` means not measured yet, never zero. `none` is a measured zero: the host was read and the pack registers nothing there. `not yet` means a tracked issue will bring it. Devin hooks are the hooks.json entries that land on the events Devin fires.
+`?` means not measured yet, never zero. `none` is a measured zero: the host was read and the pack registers nothing there. `not yet` means a tracked issue will bring it. Claude Code users can install ork-guards separately.
 
 <!-- compat-table:end -->
 
@@ -138,11 +144,11 @@ OrchestKit gives Claude **persistent knowledge** of production patterns that wor
 |-----------|---------|
 | **<!--ork:skills-->35<!--/ork--> Skills** | Workflows, FastAPI, React 19, testing, security, database design. Each session carries the names and descriptions; the full text loads when a skill opens |
 | **<!--ork:agents-->30<!--/ork--> Agents** | Specialized personas (backend-architect, frontend-dev, security-auditor) — route tasks to the right expert |
-| **<!--ork:hooks-->10<!--/ork--> Hooks** | Harm prevention only: secrets, destructive commands, fetched code, output redaction. No nudges, no injected context |
+| **Optional guards** | Install `ork-guards` separately for command checks and output masking |
 
 **Mods:** three optional Claude Code mods (secrets-veil, memory-lens, prompt-enhancer) install separately from the same marketplace. [Read about mods](https://orchestkit.dev/docs/getting-started/claude-code/mods).
 
-`/plugin install ork --marketplace yonatangross/orchestkit` gives every skill, agent and hook. A skill's full text loads when it opens. Hooks work automatically.
+From 13.0.0, the `ork` plugin loads skills on demand and registers no hooks. See [the 13.0 migration guide](docs/migrating-to-13.md).
 
 **[Browse everything in the Docs →](https://orchestkit.dev/docs/skills/overview)**
 
@@ -210,12 +216,15 @@ Skills install as files on your disk, but **don't hand-edit the installed copy**
 
 ---
 
-## What OrchestKit observes
+## Optional checks in ork-guards
 
-OrchestKit registers <!--ork:hooks-->10<!--/ork--> hooks. The command guards check Bash, Write and Edit calls.
-They also check Bash commands injected while a skill loads. A command that needs approval is blocked
-during loading. Other hooks guard MCP forms and review actions, redact output and manage session handoff.
-A command a guard cannot read (an unbalanced quote) is blocked. A guard that cannot run (a missing or broken hook bundle) blocks the call. These are a backstop for mistakes, not a sandbox: a determined command can get past them.
+From 13.0.0, the separate plugin registers <!--ork:hooks-->8<!--/ork--> hooks. Choose the checks when enabling it or in `/config`. Each guard starts on. Both MCP options start off. A command embedded in a skill is refused if it needs approval.
+
+A trusted project's `enabledPlugins` can disable the entire plugin. Its `disableAllHooks` can turn off all hooks. Its `env` settings such as `PATH` and `NODE_OPTIONS` can prevent Node from starting. Its own npm or Bun configuration can change what the install checks see. Unattended `claude -p` runs load them without a trust prompt. Enable the plugin at user scope and use `--setting-sources user` to exclude project and local settings. Managed policy still applies. The guards catch common mistakes. They are no sandbox.
+
+A disabled check still starts its process. The MCP result hook starts for every MCP call and exits early when redaction is off. A prompt starts one process for review scope. [See process counts by event](docs/migrating-to-13.md).
+
+During a review, the gate checks Bash, Write, Edit, NotebookEdit, PowerShell, Monitor, RemoteTrigger and every MCP tool on a server whose name contains GitHub, regardless of case. It does not cover other MCP servers, WebFetch, WebSearch, workflows, agent launches, child sessions or gh invoked through other tools. A guard that denies a call still stops it, including a command it cannot parse.
 
 | Hook | When it runs | What it does |
 |---|---|---|
@@ -223,17 +232,18 @@ A command a guard cannot read (an unbalanced quote) is blocked. A guard that can
 | Destructive guard | before Bash, Write, Edit | denies recursive `rm` outside the worktree and temp folders, `terraform destroy`, `op item delete` and removing a production env file; asks before editing one |
 | Network guard | before Bash | denies fetched code piped into a shell, a reverse shell, and executing fetched content; does not block or ask about uploads, file copies to other hosts, or a script downloaded and then run (`curl -o x.sh URL && sh x.sh`) (use the [sandbox network and file settings](src/skills/setup/references/configure/references/operator-scope-settings.md)) |
 | Clean-install guard | before Bash | denies `npm ci` where `node_modules` is a symlink to a shared tree (it would empty it) |
-| Headless deferral | before Bash, only in headless runs | holds force pushes, publishes and deploys for a person to approve |
+| Bun install guard | before Bash | stops bun install through linked dependency trees |
+| Headless deferral | before Bash, only in headless runs | holds a fixed list of force push, publish and deploy commands for a person to approve; other spellings can pass |
 | Elicitation guard | on an MCP elicitation | declines forms that ask for a secret |
-| Review post gate | inside the review-pr skill | keeps the review to its write paths and to posts you asked for |
-| Secret masker | after Read, Bash, Grep, Glob | replaces known key formats with `[REDACTED:...]` before the model reads them; `ORK_SECRET_HOOK=OFF` or `AUDIT` |
-| MCP redactor | after an MCP tool call | replaces emails and phone numbers with `[REDACTED]` and truncates results between 2K and 50K characters; exempt a tool with `ORK_MCP_REDACT_EXEMPT_TOOLS` |
+| Review post gate | during review | checks Bash, Write, Edit, NotebookEdit, PowerShell, Monitor, RemoteTrigger and all GitHub MCP tools in the parent session. Other servers, agents and other tools are outside its scope |
+| Secret masker | after Read, Bash, Grep, Glob | replaces known key formats with `[REDACTED:...]` before the model reads them |
+| MCP redactor | after an MCP tool call | replaces emails and phone numbers with `[REDACTED]` and truncates results between 2K and 50K characters; exempt a tool with `ORK_MCP_REDACT_EXEMPT_TOOLS` under `env` in your own user settings.json |
 
-**Where data goes: local files only.** The hook runner appends timing rows to
+**Where data goes: local files only.** The review gate stores an empty session marker beside the transcript until you type `/ork:review-pr --done`. The hook runner appends timing rows to
 `~/.claude/analytics/hook-timing.jsonl` and a per session event log under
 `.claude/memory/sessions/` in your project. The secret handler appends match
 counts (never the secret) to `.claude/state/secret-audit.jsonl`. The MCP redactor logs one row per rewritten result, and when a truncated result
-carries a credential it keeps the full text in an owner only file in the session
+carries a credential and you enabled retention it keeps the full text in an owner only file in the session
 temp folder. Hooks write
 their debug log under `~/.claude/logs/`.
 
@@ -471,9 +481,9 @@ which neither
 path surfaces through `devin plugins info`. That subpath is what this repo's own
 `.claude-plugin/marketplace.json` already points Claude Code at.
 
-OrchestKit's plugin hooks work under Claude Code only today; none of the <!--ork:hooks-->10<!--/ork-->
+OrchestKit's plugin hooks work under Claude Code only today; none of the <!--ork:hooks-->8<!--/ork-->
 fire under Devin. Two reasons. Location: OrchestKit ships hooks at
-`plugins/ork/hooks/hooks.json`, while Devin's own plugin format reads a bare
+`plugins/ork-guards/hooks/hooks.json`, while Devin's own plugin format reads a bare
 `hooks.json` at the plugin root instead. Shape and tool names: OrchestKit's
 file matches Claude Code tool names such as `Bash` and `Write|Edit` and
 expands `${CLAUDE_PLUGIN_ROOT}` in command args, both Claude Code specific.
@@ -519,9 +529,9 @@ as the workspace and needs no flag.
 
 Two honest gaps. `npx skills add -g` lands in `~/.agents/skills`, which agy
 does not read; user scope lives at `~/.gemini/config/skills` (or
-`~/.gemini/skills`). And none of ork's <!--ork:hooks-->10<!--/ork--> hooks port: agy's `hooks.json` uses
+`~/.gemini/skills`). And none of ork-guards' <!--ork:hooks-->8<!--/ork--> hooks port: agy's `hooks.json` uses
 its own event names and payload shape, and `agy plugin validate plugins/ork`
-reports hooks skipped because ork keeps them at `hooks/hooks.json`, not the
+reports hooks skipped because ork-guards keeps them at `hooks/hooks.json`, not the
 plugin-root `hooks.json` agy looks for.
 
 A fuller install exists but needs a local checkout: install `plugins/ork-agy`,
@@ -557,7 +567,7 @@ It installs as `ork`, namespaced `ork:<name>`, which matches the
 <details>
 <summary><strong>Hooks not firing?</strong></summary>
 
-Run `/ork:doctor` to diagnose.
+`ork` has no hooks. The checks come with the optional `ork-guards` plugin, for Claude Code only. Run `/ork:doctor` to see whether it is installed and enabled.
 </details>
 
 <details>
@@ -571,7 +581,7 @@ Claude Code ships often, so this floor rises often. A higher floor ships in a mi
 <details>
 <summary><strong>Superpowers vs OrchestKit?</strong></summary>
 
-Complementary, not a rival listing. Superpowers (official Anthropic marketplace) is process: how the agent works a task. OrchestKit is production patterns plus lifecycle hooks. Honest split: [docs](https://orchestkit.dev/docs/getting-started/superpowers) · [yonyon.ai](https://yonyon.ai/compare/orchestkit-superpowers).
+Complementary, not a rival listing. Superpowers (official Anthropic marketplace) is process: how the agent works a task. OrchestKit offers production patterns and optional checks. Honest split: [docs](https://orchestkit.dev/docs/getting-started/superpowers) · [yonyon.ai](https://yonyon.ai/compare/orchestkit-superpowers).
 </details>
 
 ---

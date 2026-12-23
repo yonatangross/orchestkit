@@ -10,6 +10,7 @@ import { bufferWrite } from './analytics-buffer.js';
 import type { HookInput } from '../types.js';
 import { getLogDir, getSessionId, shouldLog } from './env.js';
 import { fnv1aHash } from './output.js';
+import { maskText } from './secret-patterns.js';
 
 // -----------------------------------------------------------------------------
 // Logging (with log level guard for performance)
@@ -71,7 +72,7 @@ export function logHook(hookName: string, message: string, level: 'debug' | 'inf
     rotateLogFile(logFile, LOG_ROTATION_MAX_SIZE);
 
     const timestamp = new Date().toISOString().replace('T', ' ').slice(0, 19);
-    bufferWrite(logFile, `[${timestamp}] [${level.toUpperCase()}] [${hookName}] ${message}\n`);
+    bufferWrite(logFile, `[${timestamp}] [${level.toUpperCase()}] [${hookName}] ${maskText(message)}\n`);
   } catch {
     // Ignore logging errors - don't block hook execution
   }
@@ -99,7 +100,7 @@ export function logPermissionFeedback(
 
     bufferWrite(
       logFile,
-      `${timestamp} | ${decision} | ${reason} | tool=${toolName} | session=${sessionId}\n`
+      `${timestamp} | ${decision} | ${maskText(reason)} | tool=${toolName} | session=${sessionId}\n`
     );
   } catch {
     // Ignore logging errors

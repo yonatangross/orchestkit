@@ -16,7 +16,7 @@ Status: DRAFT, not submitted. Any submission is a PR to the list's repository, o
 
 Draft entry:
 
-> [OrchestKit](https://github.com/yonatangross/orchestkit) - Claude Code plugin bundling reusable skills, specialist agents, and lifecycle hooks into one installable plugin.
+> [OrchestKit](https://github.com/yonatangross/orchestkit) - Claude Code plugin bundling reusable skills and specialist agents, with hooks in the optional ork-guards plugin.
 
 ### 2. Registries and directories
 
@@ -34,7 +34,7 @@ Status: DRAFT, not posted.
 
 Draft reply shape, for threads that genuinely ask for plugin or workflow recommendations:
 
-> Worth a look: [OrchestKit](https://github.com/yonatangross/orchestkit), a plugin that bundles reusable skills, specialist agents, and lifecycle hooks for Claude Code.
+> Worth a look: [OrchestKit](https://github.com/yonatangross/orchestkit), a plugin that bundles reusable skills and specialist agents for Claude Code, with hooks in the optional ork-guards plugin.
 
 Never as a standalone promotional post; only as a reply where it genuinely answers the question.
 
@@ -44,7 +44,7 @@ Why: a walk-through ranks for "Claude Code plugin" style searches and keeps feed
 
 Status: DRAFT outline only; no account action taken.
 
-Outline: what the plugin is, one workflow shown end to end (implementing a small feature through a few skills), what the lifecycle hooks catch, the kit credit line in the intro and the footer.
+Outline: what the plugin is, one workflow shown end to end (implementing a small feature through a few skills), what the optional ork-guards hooks catch, the kit credit line in the intro and the footer.
 
 ### 5. Hacker News (Show HN)
 
@@ -54,9 +54,9 @@ Status: DRAFT, not submitted; submission only on the operator's explicit word.
 
 Draft title:
 
-> Show HN: OrchestKit - skills, agents, and hooks for Claude Code as one plugin
+> Show HN: OrchestKit - skills and agents for Claude Code, with optional hooks
 
-Draft first comment: what it is, what the hooks do, what is genuinely different from a dotfiles repo, the kit credit line, no superlatives.
+Draft first comment: what it is, what the optional hooks do, what is genuinely different from a dotfiles repo, the kit credit line, no superlatives.
 
 ### 6. Claude Code community forums and chat servers
 

@@ -7,7 +7,7 @@ tags: presets, conflict-detection, safety, phase-3
 
 ## Preset Conflict Detection
 
-Before applying any preset (complete, standard, lite, hooks-only, monorepo), check for existing `.claude/` configuration and warn the user about conflicts.
+Before applying any preset (complete, standard, lite, monorepo), check for existing `.claude/` configuration and warn the user about conflicts.
 
 ## Problem
 

@@ -8,7 +8,7 @@
 set -euo pipefail
 
 PROJECT_ROOT="${CLAUDE_PROJECT_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}"
-RUN_HOOK="$PROJECT_ROOT/plugins/ork/hooks/bin/run-hook.mjs"
+RUN_HOOK="$PROJECT_ROOT/plugins/ork-guards/hooks/bin/run-hook.mjs"
 
 PASS=0
 FAIL=0
@@ -145,19 +145,19 @@ echo '{"disabled":["pretool/guards"]}' > "$HOME_SEC/.claude/hook-overrides.json"
 cp "$HOME_SEC/.claude/hook-overrides.json" "$TEMP_PROJECT/.claude/hook-overrides.json"
 
 run_hook "pretool/guards" "$DESTROY" "CLAUDE_PROJECT_DIR=$TEMP_PROJECT" "HOME=$HOME_SEC"
-if [[ $LAST_EXIT -eq 0 && "$LAST_STDERR" == *"cannot disable security hook"* ]] && denied; then
-  pass "AF-12: pretool/guards override rejected (warning + hook ran)"
+if [[ $LAST_EXIT -eq 0 ]] && denied; then
+  pass "AF-12: pretool/guards override rejected (hook ran)"
 else
   fail "AF-12: pretool/guards still disableable (exit=$LAST_EXIT, stderr=$LAST_STDERR, stdout=$LAST_STDOUT)"
 fi
 
-# A non-security hook CAN be disabled from HOME.
+# The old user file cannot switch off masking.
 echo '{"disabled":["posttool/secret-handler"]}' > "$HOME_SEC/.claude/hook-overrides.json"
 run_hook "posttool/secret-handler" "$MASK_PAYLOAD" "CLAUDE_PROJECT_DIR=$TEMP_PROJECT" "HOME=$HOME_SEC" "ORK_SECRET_HOOK="
-if [[ $LAST_EXIT -eq 0 ]] && continued && ! masked; then
-  pass "Non-security hook disabled by the user-scope override"
+if [[ $LAST_EXIT -eq 0 ]] && continued && masked; then
+  pass "Legacy user file ignored"
 else
-  fail "User-scope override ignored (exit=$LAST_EXIT, stdout=$LAST_STDOUT)"
+  fail "Legacy file disabled masking (exit=$LAST_EXIT, stdout=$LAST_STDOUT)"
 fi
 
 # AF-12: a project-level override is ignored (user scope only).
@@ -238,7 +238,7 @@ echo "--------------------------------------------------------------------"
 
 # CC's hasWorktreeCreateHook() flips on ANY registered WorktreeCreate hook and
 # then skips native provisioning entirely.
-HOOKS_JSON="$PROJECT_ROOT/plugins/ork/hooks/hooks.json"
+HOOKS_JSON="$PROJECT_ROOT/plugins/ork-guards/hooks/hooks.json"
 for event in WorktreeCreate WorktreeRemove; do
   if jq -e --arg e "$event" '.hooks | has($e)' "$HOOKS_JSON" >/dev/null; then
     fail "$event is registered again (#3315)"
@@ -315,7 +315,7 @@ echo "-----------------------------------------------"
 # ORK_HOOKS_DIST_DIR, and it announces the override on stderr.
 TEST_ENTRY="$PROJECT_ROOT/tests/hooks/run-hook-with-dist.mjs"
 DIST_TMP=$(mktemp -d "${TMPDIR:-/tmp}/ork-dist-4334.XXXXXX")
-cp -R "$PROJECT_ROOT/plugins/ork/hooks/dist/." "$DIST_TMP/"
+cp -R "$PROJECT_ROOT/plugins/ork-guards/hooks/dist/." "$DIST_TMP/"
 RUN_SCRIPT="$TEST_ENTRY" run_hook "posttool/secret-handler" "$MASK_PAYLOAD" \
   "CLAUDE_PROJECT_DIR=$DIST_TMP" "ORK_HOOKS_DIST_DIR=$DIST_TMP" "ORK_TEST_MODE=1" "ORK_TEST_RUNNER=$RUN_HOOK"
 if [[ "$LAST_STDERR" == *"ORK_HOOKS_DIST_DIR overrides hook bundles to \"$DIST_TMP\""* ]]; then

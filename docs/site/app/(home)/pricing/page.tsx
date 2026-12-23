@@ -46,7 +46,7 @@ export default function PricingPage() {
 						<td>$0</td>
 						<td>
 							All {COUNTS.skills} skills, {COUNTS.agents} agents, and{" "}
-							{COUNTS.hooks} hooks
+							{COUNTS.hooks} optional hooks (ork-guards)
 						</td>
 						<td>None</td>
 					</tr>
@@ -55,7 +55,8 @@ export default function PricingPage() {
 
 			<h2>What's included</h2>
 			<p>
-				Every OrchestKit capability is in the single free, open-source package.
+				Every OrchestKit capability is free and open source: skills and agents
+				in ork, hooks in the optional ork-guards plugin.
 				There is no premium tier, no seat licensing, and no telemetry-gated
 				features. You own and run everything locally inside Claude Code.
 			</p>

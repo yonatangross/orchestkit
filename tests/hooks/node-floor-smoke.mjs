@@ -35,7 +35,7 @@ const CASES = [
 ];
 
 // The MCP output transform is opt-in (plugin option mcp_output_redaction); turn it on so its case runs.
-const env = { ...process.env, HOME: home, USERPROFILE: home, CLAUDE_PROJECT_DIR: proj, ORK_SESSION_IDENTITY: '0', CLAUDE_PLUGIN_OPTION_MCP_OUTPUT_REDACTION: 'true' };
+const env = { ...process.env, ORK_TEST_RUNNER: runner, HOME: home, USERPROFILE: home, CLAUDE_PROJECT_DIR: proj, ORK_SESSION_IDENTITY: '0', CLAUDE_PLUGIN_OPTION_MCP_OUTPUT_REDACTION: 'true' };
 for (const k of ['CLAUDE_SESSION_ID', 'CLAUDE_CONFIG_DIR', 'CLAUDE_PLUGIN_ROOT', 'NODE_OPTIONS']) delete env[k];
 
 function kindOf(stdout) {
@@ -53,7 +53,8 @@ function kindOf(stdout) {
 console.log(`node ${process.version} (${process.execPath})`);
 let failed = 0;
 for (const [name, hook, input, want] of CASES) {
-  const r = spawnSync(process.execPath, [runner, hook, ...(input.hook_event_name === 'PreSkillShellCommand' ? [input.hook_event_name] : [])], { input: JSON.stringify({ session_id: 's', ...input }), encoding: 'utf8', env, cwd: proj, timeout: 30_000 });
+  const entry = hook === 'posttool/mcp-output-transform' ? join(here, 'run-hook-with-dist.mjs') : runner;
+  const r = spawnSync(process.execPath, [entry, hook, ...(input.hook_event_name === 'PreSkillShellCommand' ? [input.hook_event_name] : [])], { input: JSON.stringify({ session_id: 's', ...input }), encoding: 'utf8', env, cwd: proj, timeout: 30_000 });
   const kind = kindOf(r.stdout);
   const ok = r.status === 0 && (want === 'answer' ? kind !== 'unparseable' : kind === want);
   if (!ok) failed++;

@@ -17,7 +17,7 @@ metadata:
   tags: "analytics, metrics, usage, teams, agents, skills, hooks, data-visualization, dashboard, recharts, charts, widgets, session, cost, tokens, model-delegation"
 ---
 
-> Since the 2026-12-08 hook cut, ork writes only `hook-timing.jsonl` (from the hook runner). The agent, skill and session files below stop growing; read them as history.
+> The agent, skill, team and session summary files below have had no writer since 11.0; read them as history. From 13.0.0 only the optional ork-guards plugin writes here: its hook runner writes `hook-timing.jsonl`, and with MCP output redaction on it also writes `mcp-transforms.jsonl`. The runner also adds a row per hook run to `.claude/memory/sessions/<session id>/events.jsonl` in the project.
 
 # Cross-Project Analytics
 

@@ -12,7 +12,7 @@ export function GET() {
 	const card = {
 		protocolVersion: "0.3.0",
 		name: SITE.name,
-		description: `Documentation and capability discovery for ${SITE.name}, ${PRODUCT_LINE} (${COUNTS.skills} skills, ${COUNTS.agents} agents, and ${COUNTS.hooks} hooks on Claude Code).`,
+		description: `Documentation and capability discovery for ${SITE.name}, ${PRODUCT_LINE} (${COUNTS.skills} skills, ${COUNTS.agents} agents, and ${COUNTS.hooks} hooks on Claude Code (optional, in ork-guards)).`,
 		url: `${d}/api/mcp`,
 		preferredTransport: "JSONRPC",
 		version: SITE.version,

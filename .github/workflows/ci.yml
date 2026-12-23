@@ -132,7 +132,7 @@ jobs:
       # Drift gate covers BOTH committed dist copies (#2360): the setup step
       # above installs src/hooks deps, so build-plugins.sh rebuilds the hook
       # bundles from source before this diff — a stale committed lifecycle.mjs
-      # (src/hooks/dist OR plugins/ork/hooks/dist) now fails here, including on
+      # (src/hooks/dist OR plugins/ork-guards/hooks/dist) now fails here, including on
       # push to main (cross-PR staleness, the #2360 incident class).
       #
       # README.md and docs/site/lib/generated/ were ADDED to this list after
@@ -153,7 +153,7 @@ jobs:
       # a file CI rewrites and never diffs.
       #
       # Hook bundles are RELEASE-OWNED (#3578): src/hooks/dist/ and
-      # plugins/ork/hooks/dist/ are excluded from this roster on purpose. Every
+      # plugins/ork-guards/hooks/dist/ are excluded from this roster on purpose. Every
       # hooks PR used to commit the regenerated bundles, and because a bundle is
       # a whole-file rewrite, two PRs touching any two hooks conflicted on the
       # same four files; a conflicting PR has no merge ref and therefore gets no
@@ -182,7 +182,7 @@ jobs:
           # owns that directory as a pure function of the fragments (it deletes
           # an orphan copy on rebuild), so a page edited without a rebuild, or a
           # copy left behind by a removed fragment, is drift like any other.
-          GENERATED=(plugins/ ':!plugins/ork/hooks/dist' README.md docs/site/lib/generated/ docs/site/public/lab/ plugin.json)
+          GENERATED=(plugins/ ':!plugins/ork-guards/hooks/dist' README.md docs/site/lib/generated/ docs/site/public/lab/ plugin.json)
           # `git diff` does not error on a pathspec that matches nothing, so a
           # roster entry naming a moved or deleted path contributed nothing and
           # the gate stayed green (gate-fault-arm audit 2026-09-06). Every
@@ -265,7 +265,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -uo pipefail
-          DIST=(src/hooks/dist plugins/ork/hooks/dist)
+          DIST=(src/hooks/dist plugins/ork-guards/hooks/dist)
           # Both bundle dirs must exist: an unmatched pathspec makes every diff
           # below empty, which read as "bundles untouched" (gate-fault-arm
           # audit 2026-09-06).
@@ -276,7 +276,7 @@ jobs:
             fi
           done
           if [[ "$HEAD_REF" == release-please--* ]]; then
-            if ! git diff --quiet -- "${DIST[@]}"; then
+            if [[ -n "$(git ls-files --others --exclude-standard -- "${DIST[@]}")" ]] || ! git diff --quiet -- "${DIST[@]}"; then
               # Observed fact only. A diff here is either a rebuild that has
               # not landed yet, or a rebuild the release-owned-bundle guard
               # refused. Re-running this job, or dispatching release-please,
@@ -298,19 +298,11 @@ jobs:
             echo "Release branch: hook bundles match a fresh build."
             exit 0
           fi
-          # One-time exemption: the hook cut changes which handlers hooks.json registers, and
-          # the ork-alpha channel installs plugins/ork straight from main, so the committed
-          # bundles must carry the new handlers in the same merge. This branch may author
-          # dist only if every committed bundle equals a fresh build (a stale or hand-edited
-          # bundle still fails). Remove this block after the PR merges.
-          if [[ "$HEAD_REF" == refactor/brutal-hook-cut ]]; then
-            if ! git diff --quiet -- "${DIST[@]}"; then
-              echo "::error::The committed hook bundles differ from a fresh build of this head."
-              git diff --stat -- "${DIST[@]}"
-              exit 1
-            fi
-            echo "Hook cut: committed bundles match a fresh build (one-time exemption)."
-            exit 0
+          # No additions or edits under the retired path. Its removal
+          # is part of the split, never a release bundle replacement.
+          if [[ -n "$(git ls-tree -r --name-only HEAD -- plugins/ork/hooks/dist)" ]]; then
+            echo "::error::The base plugin must not ship a hook runtime."
+            exit 1
           fi
           # Compare against the CURRENT base tip, not the event's frozen
           # base.sha: a bundle rebuild landing on main after the PR opened
@@ -402,17 +394,9 @@ jobs:
 
       - name: Install Claude Code CLI
         run: |
-          # Pinned to the mod API version (2.1.300), not the supported floor
-          # used by plugin-validation.yml: hooks modules registered on newer
-          # events (session.start) only validate on newer CLIs, and users'
-          # installs auto-update, so the gate should match what runs in
-          # production. Disable install scripts for supply chain protection.
-          # plugin-validation.yml uses the same protection. Fetch the binary next.
-          npm_config_ignore_scripts=true npm install -g @anthropic-ai/claude-code@2.1.300 2>/dev/null || true
-          INSTALL_CJS="$(npm root -g)/@anthropic-ai/claude-code/install.cjs"
-          if [ -f "$INSTALL_CJS" ]; then
-            node "$INSTALL_CJS" 2>/dev/null || true
-          fi
+          CC_FLOOR=$(jq -er '.supported_floor | select(test("\\A[0-9]+[.][0-9]+[.][0-9]+\\z"))' shared/cc-support.json) || { echo "::error::supported_floor in shared/cc-support.json is not a plain version like 2.1.350"; exit 1; }
+          npm install -g "@anthropic-ai/claude-code@${CC_FLOOR}" --ignore-scripts
+          node "$(npm root -g)/@anthropic-ai/claude-code/install.cjs"
           command -v claude >/dev/null || { echo "::error::claude CLI not available"; exit 1; }
 
       - name: Validate, typecheck and test every mod
@@ -465,13 +449,10 @@ jobs:
         with:
           persist-credentials: false
 
-      # Manifest-to-bundle gate. It runs FIRST, on the checked-out files: the next steps
-      # replace plugins/ with a fresh build and rebuild src/hooks/dist, and a fresh
-      # bundle always has every handler. Every handler a hooks.json (or a skill's
-      # frontmatter) registers must exist in the bundle COMMITTED beside it, because
-      # the ork-alpha channel installs plugins/ork straight from main. The bundles
-      # are plain ESM with no dependencies, so no install is needed.
+      # Feature branches carry source only. Check committed runtime files
+      # on the release PR before downloading the freshly built artifact.
       - name: Hook manifest matches committed bundles
+        if: startsWith(github.head_ref, 'release-please--')
         run: node src/hooks/scripts/check-committed-bundles.mjs
 
       - name: Reject client-only names in source and committed plugins
@@ -482,6 +463,11 @@ jobs:
         with:
           name: built-plugins
           path: plugins/
+
+      - name: Verify the built guard handlers and hook-free base installs
+        run: |
+          node src/hooks/scripts/check-committed-bundles.mjs plugins/ork-guards/hooks
+          node tests/plugins/test-optional-guards.mjs
 
       - name: Setup environment
         uses: ./.github/actions/setup

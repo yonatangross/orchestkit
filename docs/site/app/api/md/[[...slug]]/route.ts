@@ -34,7 +34,7 @@ function homepageMarkdown(): string {
 	return [
 		`# ${SITE.name}`,
 		"",
-		`> AI development toolkit for Claude Code: ${COUNTS.skills} skills, ${COUNTS.agents} agents, ${COUNTS.hooks} hooks.`,
+		`> AI development toolkit for Claude Code: ${COUNTS.skills} skills, ${COUNTS.agents} agents, ${COUNTS.hooks} hooks (optional, in ork-guards).`,
 		"",
 		// The facts the HTML carries in JSON-LD, for crawlers that get this body.
 		homeFactsMarkdown(),

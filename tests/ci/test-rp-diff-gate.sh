@@ -126,7 +126,7 @@ fi
 
 section "8. A non-release branch touching only dist and the lockfile does not skip"
 DIST_ONLY="$WORK_DIR/files-dist-only.json"
-jq -n '["src/hooks/dist/pretool.mjs", "plugins/ork/hooks/dist/pretool.mjs", "package-lock.json", "pyproject.toml"] | map({filename: .})' > "$DIST_ONLY"
+jq -n '["src/hooks/dist/pretool.mjs", "plugins/ork/hooks/dist/pretool.mjs", "plugins/ork-guards/hooks/dist/pretool.mjs", "package-lock.json", "pyproject.toml"] | map({filename: .})' > "$DIST_ONLY"
 decide "$DIST_ONLY" "fix/hand-pushed" "orchestkit-release-bot[bot]" "9999" "" "" "$(mk_pr 4 3 "$HEAD_5463")"
 if grep -qx 'skip=false' "$OUT"; then
   log_pass "dist/lockfile-only diff on a non-release branch runs the suites"

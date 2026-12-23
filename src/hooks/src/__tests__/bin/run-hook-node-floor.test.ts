@@ -7,7 +7,7 @@
  * tests/hooks/node-floor-smoke.mjs on that Node.
  *
  * - The three places agree (read from the files, enforced here).
- * - On a Node below the floor a security hook BLOCKS the call (exit 2) and says why once, the other hooks
+ * - On a Node below the floor a security hook warns without deciding and says why once, the other hooks
  *   are skipped with the same message; an unreadable version is treated as too old. The old Node is faked
  *   through the process-global the test entry sets, so no second Node is needed.
  * - At the floor and above the runner decides normally.
@@ -15,6 +15,7 @@
  *   must not be able to make the runner skip a security hook by claiming an old Node.
  */
 
+import { expectGuardNotice } from './expect-guard-notice.js';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -112,7 +113,7 @@ describe('one floor, said in three places', () => {
   });
 
   it('engines.node in both package.json files is that floor', () => {
-    for (const file of [join(HOOKS_PKG, 'package.json'), join(REPO_ROOT, 'plugins', 'ork', 'hooks', 'package.json')]) {
+    for (const file of [join(HOOKS_PKG, 'package.json'), join(REPO_ROOT, 'plugins', 'ork-guards', 'hooks', 'package.json')]) {
       const engines = (JSON.parse(readFileSync(file, 'utf8')) as { engines?: { node?: string } }).engines?.node;
       expect(engines, file).toBe(`>=${floor()}.0.0`);
     }
@@ -127,31 +128,26 @@ describe('one floor, said in three places', () => {
 });
 
 describe('a Node below the floor (faked)', CASE_TIMEOUT, () => {
-  it.each(['pretool/guards', 'skill/review-post-gate', 'elicitation/elicitation-guard'])('%s blocks the call (exit 2) with one clear message', (hook) => {
+  it.each(['pretool/guards', 'skill/review-post-gate', 'elicitation/elicitation-guard'])('%s warns without deciding with one clear message', (hook) => {
     const r = run(hook, DENY_PAYLOAD, '15.14.0');
-    expect(r.exit).toBe(2);
-    expect(r.stdout).toBe('');
+    expectGuardNotice({ code: r.exit, stdout: r.stdout });
     const lines = r.stderr.split('\n').filter((l) => l.includes('Node'));
     expect(lines).toHaveLength(1);
-    expect(lines[0]).toContain('BLOCKED');
+    expect(lines[0]).toContain('Guard did not run');
     expect(lines[0]).toContain('needs Node 16 or newer');
     expect(lines[0]).toContain('this is Node 15.14.0');
-    expect(lines[0]).toContain('call is blocked');
   });
 
   it('a hook that is not a guard is skipped with the same message, and the tool call goes on', () => {
     const r = run('posttool/secret-handler', MASK_PAYLOAD, '14.21.3');
-    expect(r.exit).toBe(0);
-    expect(rewritten(r)).toBe(false);
-    expect(JSON.parse(r.stdout)).toEqual({ continue: true, suppressOutput: true });
+    expectGuardNotice({ code: r.exit, stdout: r.stdout }, 'output');
     expect(r.stderr).toContain('needs Node 16 or newer');
-    expect(r.stderr).toContain('This hook is skipped');
   });
 
   it('a version that does not parse is treated as too old, not as new enough', () => {
     for (const bad of ['abc', 'v', '.', 'NaN.1.2']) {
       const r = run('pretool/guards', DENY_PAYLOAD, bad);
-      expect(r.exit, bad).toBe(2);
+      expectGuardNotice({ code: r.exit, stdout: r.stdout });
       expect(r.stderr, bad).toContain('needs Node 16 or newer');
     }
   });
@@ -199,7 +195,7 @@ describe('the environment cannot fake the version', CASE_TIMEOUT, () => {
     const r = run('pretool/guards', DENY_PAYLOAD, undefined, RUN_HOOK, { ORK_NODE_VERSION_FOR_TEST: '12.0.0', ORK_TEST_MODE: '0' });
     // The shipped runner has no dist override, so it runs the tracked or built bundle next to it.
     expect(r.stderr).not.toContain('needs Node');
-    expect(r.exit).not.toBe(2);
+    expect(r.exit).not.toBe(1);
   });
 });
 

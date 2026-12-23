@@ -88,10 +88,12 @@ export function stashOriginal(redactedText: string, home: string = homedir()): S
   const path = stashPath(hash, home);
 
   if (existsSync(path)) {
+    // A file from an earlier release has the process umask.
+    chmodSync(path, 0o600);
     return { hash, path, written: false };
   }
 
-  atomicWriteSync(path, redactedText);
+  atomicWriteSync(path, redactedText, 'utf8', 0o600);
   return { hash, path, written: true };
 }
 
@@ -187,10 +189,12 @@ export function stashSecretResult(
 
   // Create-missing then enforce privacy on both levels. mkdirSync applies
   // its mode only to dirs it actually creates, so the stat pass below is
-  // what covers pre-existing 0755 session dirs.
-  mkdirSync(dir, { recursive: true, mode: 0o700 });
-  ensurePrivateDir(sessionDir);
-  ensurePrivateDir(dir);
+  // what covers pre-existing 0755 session dirs. One level at a time: a
+  // planted link must be refused before anything is created behind it.
+  for (const level of [sessionDir, dir]) {
+    mkdirSync(level, { recursive: true, mode: 0o700 });
+    ensurePrivateDir(level);
+  }
 
   if (existsSync(path)) {
     // Dedup hit, but never through a symlink or a foreign-owned file: lstat

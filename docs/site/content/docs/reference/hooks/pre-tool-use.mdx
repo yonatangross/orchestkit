@@ -1,13 +1,13 @@
 ---
 title: "PreToolUse"
-description: "Hooks triggered on PreToolUse events (1 hooks)."
+description: "Hooks triggered on PreToolUse events (3 hooks)."
 ---
 
 <span className="badge badge-gray">hook event</span>
 
 # PreToolUse Hooks
 
-**1 hooks** registered for the `PreToolUse` lifecycle event.
+**3 hooks** registered for the `PreToolUse` lifecycle event.
 
 ```text title="Fires on"
 PreToolUse
@@ -16,5 +16,7 @@ PreToolUse
 | Hook | Matcher | Behavior | Description |
 |------|---------|----------|-------------|
 | <span id="hook-bash-write-edit-pretool-guards"></span>`guards` | `Bash\|Write\|Edit` | Blocks | Checks Bash, Write and Edit before tool use and injected Bash commands while a skill loads. Order: secret guard, destructive guard, network egress guard, the npm and bun symlink guards, headless deferral. A deny wins over a defer, a defer over an ask. |
+| <span id="hook-skill-skill-review-session"></span>`review-session` | `Skill` | Silent | - |
+| <span id="hook-notebookedit-powershell-monitor-remotetrigger-mcp-gg-ii-tt-hh-uu-bb-skill-review-post-gate"></span>`review-post-gate` | `NotebookEdit\|PowerShell\|Monitor\|RemoteTrigger\|mcp__.*[Gg][Ii][Tt][Hh][Uu][Bb].*__.*` | Blocks | Review Post Gate (session-scoped checks for /ork:review-pr) |
 
-Previous: [Stop](/docs/reference/hooks/stop) | Next: [PreSkillShellCommand](/docs/reference/hooks/pre-skill-shell-command)
+Next: [PreSkillShellCommand](/docs/reference/hooks/pre-skill-shell-command)

@@ -39,7 +39,7 @@ QUERY = "$ARGUMENTS[1]"       # Second token onward: search query, text to remem
 ```bash
 memory remember <text> # Store a decision or pattern (flags below)
 memory dream            # Consolidate memory files (--dry-run)
-memory handoff <note>   # Add a human note to the automatic session handoff
+memory handoff <note>   # Save a note and current git state
 memory resume           # Read the handoff and re-check each claim: LIVE, STALE or GONE
 memory search <query>  # Search memory files
 memory load             # Load the MEMORY.md index at session start
@@ -192,7 +192,7 @@ Load on demand with `Read("references/<file>")`:
 
 | File | Content |
 |------|---------|
-| `verb-handoff.md` | Handoff and resume: what the hooks write, the LIVE/STALE/GONE re-check, what else already covers continuity |
+| `verb-handoff.md` | Handoff and resume: what the note includes, the LIVE/STALE/GONE re-check, what else already covers continuity |
 | `verb-dream.md`, `housekeeping.md`, `index-budget.md`, `safe-deletes.md` | Dream: the full verb, housekeeping, MEMORY.md budget, safe deletes |
 | `category-detection.md`, `confirmation-templates.md`, `examples.md` | Remember: categories, confirmation and examples |
 | `memory-commands.md`, `session-resume-patterns.md` | Search: subcommands, resume |
@@ -1185,22 +1185,9 @@ grep -l -i "<topic-key>" ~/.claude/projects/*/memory/MEMORY.md \
 
 # Verbs: handoff and resume
 
-A small session handoff. Hooks write it, one line points at it, and `resume` checks it before you trust it.
-
-## What writes it (automatic, no model call)
-
-`hooks/bin/handoff.mjs` runs on SessionEnd, PreCompact and Stop and writes `<git-dir>/ork-handoff.md`. The file sits in the git dir, so it never shows in `git status`, is never committed, and each worktree has its own. Outside a git repo nothing is written.
-
-It records only names and ids: branch, head sha, dirty file names, the last 5 commit subjects, the open task titles when Claude Code persisted a task list for the session, the session id and the transcript path. Never an env value, never file content, no network, no `gh`.
-
-- SessionEnd and PreCompact always write. Stop (end of each turn) writes only when the branch, the sha or the dirty list changed, so a killed session still leaves a file.
-- Each write is atomic (temp file and rename) and carries the time the hook started. A write older than the file is skipped, so a late PreCompact never replaces a newer SessionEnd.
-- A write that cannot finish its reads in about 200 ms is skipped. A hook never blocks a session.
-- Opt out with `ORK_HANDOFF=0`.
-
-## What reads it
-
-SessionStart prints one line, and only when the file is for this branch and under 24 hours old: `Handoff from 3 h ago on feat/x: run /ork:memory resume`. Nothing else is injected and nothing is injected per prompt.
+Run handoff to save a note, branch, head, dirty paths and recent commits in
+`<git-dir>/ork-handoff.md`. Each worktree has its own file outside the working tree.
+Nothing runs automatically. Run resume to check the saved claims.
 
 ## Verb: resume
 
@@ -1228,7 +1215,7 @@ When the note names a conductor `STATE.md` (a path ending in `STATE.md`) or `ORK
 node ${CLAUDE_SKILL_DIR}/scripts/handoff.mjs note "what the next session must know, in a sentence or two"
 ```
 
-Adds a human note to the file. The note survives the automatic rewrites. Keep it to pointers (paths, PR numbers), not dumps.
+Replaces the previous note and refreshes the git snapshot. Keep it to pointers (paths, PR numbers), not dumps.
 
 ## What already covers the rest
 

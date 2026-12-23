@@ -125,7 +125,7 @@ When an agent is spawned, it follows this lifecycle:
 ```
 1. PROMPT           User types a request
                     |
-2. KEYWORD MATCH    Hooks analyze prompt, suggest matching agent
+2. MATCH            Claude reads the agent descriptions and picks one
                     |
 3. AGENT SPAWNS     Claude Code creates a new task with:
                     - Model from frontmatter

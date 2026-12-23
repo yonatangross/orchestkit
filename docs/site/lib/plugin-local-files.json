@@ -1,5 +1,5 @@
 {
-  "$comment": "Every local file the ork plugin's hooks write, rendered on /privacy. src/hooks/src/__tests__/build/privacy-write-paths.test.ts builds the shipped bundles, finds every function that calls a write (writeFileSync, appendFile, renameSync, atomicWriteSync, bufferWrite and the rest) and fails when one is not listed under files[].writers, plumbing or unreached, or when a listed writer no longer exists.",
+  "$comment": "Every local file the hooks of the ork-guards plugin write, rendered on /privacy. src/hooks/src/__tests__/build/privacy-write-paths.test.ts builds the shipped bundles, finds every function that calls a write (writeFileSync, appendFile, renameSync, atomicWriteSync, bufferWrite and the rest) and fails when one is not listed under files[].writers, plumbing or unreached, or when a listed writer no longer exists.",
   "files": [
     {
       "path": "<project>/.claude/memory/sessions/<session id>/events.jsonl",
@@ -44,20 +44,6 @@
       "writers": ["hooks/dist/pretool.mjs#cacheSessionId", "hooks/dist/posttool.mjs#cacheSessionId", "hooks/dist/skill.mjs#cacheSessionId"]
     },
     {
-      "path": "<git directory>/ork-handoff.md",
-      "contents": "The session handoff note: branch, commit, changed file names, recent commit subjects, open task titles, the session id and the transcript path. A short-lived .lock file sits beside it while it is written.",
-      "when": "At session end, before a compaction and when Claude stops. Set ORK_HANDOFF=0 to turn it off.",
-      "lifetime": "Overwritten on each write and kept until you delete it. The next session start reads it only if it is under 24 hours old and on the same branch.",
-      "writers": ["hooks/bin/handoff.mjs#writeHandoff"]
-    },
-    {
-      "path": "<plugin data folder>/guards-notice-13",
-      "contents": "Nothing: an empty file that remembers that you have seen the notice about 13.0.0.",
-      "when": "Once, when the notice is shown at a session start.",
-      "lifetime": "Kept until you delete it or the plugin data is removed, which can happen when you uninstall the plugin. Without it the notice shows once more.",
-      "writers": ["hooks/bin/handoff.mjs#guardsNotice"]
-    },
-    {
       "path": "~/.claude/analytics/mcp-transforms.jsonl",
       "contents": "One row per MCP result that was redacted or cut: the tool name, the session id, the lengths before and after, and how many items were redacted.",
       "when": "Only with the plugin option mcp_output_redaction on (off by default).",
@@ -67,16 +53,23 @@
     {
       "path": "<system temp folder>/claude-session-<session id>/headroom/<hash>.txt",
       "contents": "The full text of a cut MCP result that held a credential, in a file only your user can read, so a later step can use it. This file holds the credential.",
-      "when": "Only with both plugin options mcp_output_redaction and mcp_keep_secret_results on (both off by default).",
+      "when": "Only with both plugin options mcp_output_redaction and mcp_keep_secret_results on (both off by default). Usually in /tmp on macOS and Linux, unless your user settings set TMPDIR, TMP or TEMP under env. On Windows only when they set TEMP or TMP.",
       "lifetime": "Until your system clears its temp folder.",
       "writers": ["hooks/dist/posttool.mjs#stashSecretResult"]
     },
     {
       "path": "~/.claude/state/orchestkit/headroom/<hash>.txt",
-      "contents": "The full text of a cut MCP result after email addresses and phone numbers were masked. A result that held a credential is never stored here.",
-      "when": "Only with mcp_output_redaction on and the environment variable ORK_HEADROOM_REVERSIBLE=1 (both off by default).",
+      "contents": "The full text of a cut MCP result after email addresses and phone numbers were masked, in a file only your user can read. A result that held a credential is never stored here.",
+      "when": "Only with mcp_output_redaction on and the environment variable ORK_HEADROOM_REVERSIBLE=1 set under env in your user settings (both off by default).",
       "lifetime": "Kept until you delete it; nothing removes old files.",
       "writers": ["hooks/dist/posttool.mjs#stashOriginal"]
+    },
+    {
+      "path": "<Claude Code transcript folder>/.ork-review-<hash of the session id>",
+      "contents": "Nothing: an empty file that marks the session as a review.",
+      "when": "When you start /ork:review-pr with the review posting check on.",
+      "lifetime": "Until you type /ork:review-pr --done, or delete it.",
+      "writers": ["hooks/dist/skill.mjs#startReview"]
     }
   ],
   "plumbing": {

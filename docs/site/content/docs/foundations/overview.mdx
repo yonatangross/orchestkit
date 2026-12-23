@@ -1,7 +1,7 @@
 ---
 title: "OrchestKit docs and API"
 seoTitle: "OrchestKit Docs and API: The Claude Code Plugin Explained"
-description: "OrchestKit is one Claude Code plugin. Hooks run on every action, agents start from your prompt, and skills load the right patterns. Stop explaining your stack."
+description: "OrchestKit adds skills and agents to Claude Code, so you stop explaining your stack in every prompt. Optional guard checks come in the ork-guards plugin."
 ---
 
 import { Card, Cards } from 'fumadocs-ui/components/card';
@@ -17,7 +17,7 @@ OrchestKit is a **Claude Code plugin** that gives your AI assistant deep experti
 | "Use FastAPI with async, SQLAlchemy 2.0..." | Just describe the feature |
 | Manual code review checklists | `/ork:review-pr` runs 3 agents in parallel |
 | Copy-paste commit conventions | `/ork:commit` writes conventional commits |
-| "Remember to check OWASP..." | Security hooks fire automatically |
+| Manual checks for secrets | Optional checks in ork-guards |
 | Context lost between sessions | Native memory files persist decisions |
 
 ## How It Works
@@ -26,9 +26,9 @@ When you type a prompt, OrchestKit works in three layers:
 
 <Steps>
   <Step>
-    ### Hooks (<Count k="hooks" />) fire automatically
+    ### Optional checks in ork-guards
 
-    Guards check Bash, Write and Edit calls, and secrets in tool output are masked; you never invoke them directly.
+    After a separate install, choose command and result checks in `/config`.
   </Step>
   <Step>
     ### Agents (<Count k="agents" />) activate from keywords
@@ -42,9 +42,9 @@ When you type a prompt, OrchestKit works in three layers:
   </Step>
 </Steps>
 
-## One Plugin
+## Choose your plugins
 
-OrchestKit ships as a single plugin: **ork**, with <Count k="skills" /> skills, <Count k="agents" /> agents, <Count k="hooks" /> hooks.
+From 13.0.0, `ork` includes <Count k="skills" /> skills and <Count k="agents" /> agents. Add `ork-guards` only if you want the [optional checks](/docs/hooks/overview).
 
 ## Next Steps
 

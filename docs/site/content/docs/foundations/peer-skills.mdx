@@ -35,10 +35,10 @@ claude plugin update typesafe@typesafe-ai
 ### What OrchestKit adds
 
 - **`/ork:doctor`** prints one line for `typesafe@typesafe-ai`: the installed version against the marketplace. A missing marketplace and a missing plugin are separate verdicts, and each prints the commands above as the fix.
-- **`/ork:auto` Jev routing seam**, off by default. Set `ORK_ROUTE_JEV=shadow` to log a Jev verdict for each build-shaped prompt without changing what you see, or `steer` to let a confident verdict name the executor in the one-line reminder. It needs `ORK_TYPESAFE_API_KEY`. Every failure path (no key, timeout, bad answer, low confidence, spent daily budget) falls back to the existing routing table. What leaves your machine, and the redaction that runs first, are described under the hook environment variables in the repository README.
-- **Session category provider**, also opt-in, which uses Jev to label a session.
 
-None of these is on by default, and none is required to use OrchestKit.
+The routing hook and the session label hook that used TypeSafe were removed with the other prompt hooks. `ORK_ROUTE_JEV` does nothing now.
+
+TypeSafe is not required to use OrchestKit.
 
 ## Adding another peer skill
 

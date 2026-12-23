@@ -4,10 +4,10 @@
 import type { Totals, AgentSummary, CategoryMeta } from "./types";
 
 export const TOTALS: Totals = {
-  "plugins": 1,
+  "plugins": 2,
   "skills": 35,
   "agents": 30,
-  "hooks": 10,
+  "hooks": 8,
   "commands": 28,
   "compositions": 10
 };

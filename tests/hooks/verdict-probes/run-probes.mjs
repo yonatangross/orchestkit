@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Verdict probes: drive each decisive hook through the REAL runner
-// (plugins/ork/hooks/bin/run-hook.mjs, the same process CC spawns) at its
+// (plugins/ork-guards/hooks/bin/run-hook.mjs, the same process CC spawns) at its
 // hooks.json entry (dispatcher level, the way production reaches it), with a
 // fixture built to trip it, and assert the VERDICT, not "did not throw".
 //
@@ -20,7 +20,7 @@ import { fileURLToPath } from 'node:url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..', '..', '..');
-const PLUGIN_ROOT = path.resolve(process.env.PLUGIN_ROOT || path.join(ROOT, 'plugins', 'ork'));
+const PLUGIN_ROOT = path.resolve(process.env.PLUGIN_ROOT || path.join(ROOT, 'plugins', 'ork-guards'));
 const RUNNER = path.join(PLUGIN_ROOT, 'hooks', 'bin', 'run-hook.mjs');
 const specFile = process.argv[2] && !process.argv[2].startsWith('--') ? process.argv[2] : path.join(HERE, 'probes.json');
 const onlyIdx = process.argv.indexOf('--only');
@@ -94,7 +94,9 @@ function runCase(probe, variant) {
     for (const k of Object.keys(variant.env || probe.env || {})) env[k] = (variant.env || probe.env)[k];
     for (const k of variant.unsetEnv || probe.unsetEnv || []) delete env[k];
     const t0 = Date.now();
-    const r = spawnSync('node', [RUNNER, probe.hook, ...(probe.args ?? [])], { input: JSON.stringify(payload), cwd: real, env, encoding: 'utf8', timeout: 20000 });
+    const entry = probe.hook === 'posttool/mcp-output-transform' ? path.join(HERE, '../run-hook-with-dist.mjs') : RUNNER;
+    env.ORK_TEST_RUNNER = RUNNER;
+    const r = spawnSync('node', [entry, probe.hook, ...(probe.args ?? [])], { input: JSON.stringify(payload), cwd: real, env, encoding: 'utf8', timeout: 20000 });
     const ms = Date.now() - t0;
     const line = String(r.stdout || '').trim().split('\n').filter((l) => l.startsWith('{')).pop();
     let result = null;

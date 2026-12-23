@@ -2,7 +2,7 @@
 
 > Also reachable directly via `/ork:setup --configure` — skips phases 1-3.
 
-This phase asks for the hook log level and writes it to the correct project settings file. When running the full wizard, show this phase AFTER the safety/install check. When running `--configure` alone, start here.
+This phase asks for the log level of the optional ork-guards hooks and writes it to the correct project settings file. When running the full wizard, show this phase AFTER the safety/install check. When running `--configure` alone, start here.
 
 ## Step 0: Detect config target and read current settings
 
@@ -24,7 +24,7 @@ Ask it with `AskUserQuestion`.
 
 ```python
 AskUserQuestion(questions=[{
-  "question": "What log level should OrchestKit hooks use?",
+  "question": "What log level should the ork-guards hooks use?",
   "header": "Log level",
   "options": [
     {
@@ -85,7 +85,7 @@ To see full readiness: /ork:setup --score-only
 
 | Env Var | Default | Values | Effect |
 |---------|---------|--------|--------|
-| `ORCHESTKIT_LOG_LEVEL` | `warn` | `debug` \| `info` \| `warn` \| `error` | Hook log verbosity |
+| `ORCHESTKIT_LOG_LEVEL` | `info` | `debug` \| `info` \| `warn` \| `error` | Log verbosity of the ork-guards hooks |
 | `ENABLE_TOOL_SEARCH` | `auto:5` | `auto:N` \| `off` | MCP tool discovery limit |
 | `CLAUDE_CODE_SCRIPT_CAPS` | (unset) | integer | Limit per-session script invocations (CC 2.1.98). Recommended for production. |
 | `CLAUDE_CODE_SUBPROCESS_ENV_SCRUB` | (unset) | `1` | Strip credentials from subprocess env vars (CC 2.1.98). Enables PID namespace isolation on Linux. |

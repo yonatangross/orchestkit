@@ -139,17 +139,12 @@ stamp_marketplace_json() {
   # single-entry layout with no tracking ref.
   jq --arg skills "$SKILLS" --arg agents "$AGENTS" \
      --arg invocable "$INVOCABLE" --arg hooks "$HOOKS" '
-    def stamp_top:
-      gsub("[0-9]+ skills, [0-9]+ agents, [0-9]+ commands, [0-9]+ hooks";
-           "\($skills) skills, \($agents) agents, \($invocable) commands, \($hooks) hooks")
-      | gsub("[0-9]+ skills, [0-9]+ agents, [0-9]+ hooks";
-           "\($skills) skills, \($agents) agents, \($hooks) hooks");
     def stamp_plugin:
       gsub("[0-9]+ skills covering"; "\($skills) skills covering")
       | gsub("Includes [0-9]+ specialized agents, [0-9]+ commands, and [0-9]+ lifecycle hooks";
            "Includes \($agents) specialized agents, \($invocable) commands, and \($hooks) lifecycle hooks");
-    .description |= stamp_top
-    | (if any(.plugins[]; (.source.ref? == "main" and ((.source.path? // "") | startswith("mods/") | not)))
+    # The pin writer owns the stable description, including the transition to 13.
+    (if any(.plugins[]; (.source.ref? == "main" and ((.source.path? // "") | startswith("mods/") | not)))
        then (.plugins[] | select((.source.ref? == "main" and ((.source.path? // "") | startswith("mods/") | not))) | .description) |= stamp_plugin
        else (.plugins[0].description) |= stamp_plugin
        end)
@@ -391,6 +386,9 @@ sync_versions() {
   # hand-edited 9.5.4 fails that test.
   local harness_manifest
   for harness_manifest in \
+      manifests/ork-guards.json \
+      plugins/ork-guards/.claude-plugin/plugin.json \
+      plugins/ork-guards/plugin.json \
       manifests/codex/ork-codex.json \
       src/codex/ork-codex/.codex-plugin/plugin.json \
       plugins/ork-codex/.codex-plugin/plugin.json \

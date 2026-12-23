@@ -133,7 +133,7 @@ Missing file or `verdict == "pass"` → no gate; continue to Step 0.
 
 ## Step 0: Effort-Aware Phase Scaling (CC 2.1.76; `xhigh` added in 2.1.111)
 
-Read the `/effort` setting to scale implementation depth. The effort-aware context budgeting hook detects effort level automatically — adapt the phase plan accordingly:
+Read the `/effort` setting to scale implementation depth. No hook detects it for you. Adapt the phase plan accordingly:
 
 | Effort Level | Phases Run | Agents | Token Budget |
 |-------------|------------|--------|--------------|

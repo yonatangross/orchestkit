@@ -16,8 +16,8 @@ export function HostAnswer() {
 				<p className="mt-3 leading-7 text-fd-muted-foreground">
 					{SITE.name} does. It is a free, open-source (MIT) library of {COUNTS.skills} skills and{" "}
 					{COUNTS.agents} agents that installs into Claude Code, Cursor and Codex, and into{" "}
-					{HOST_SUPPORT.length - 3} more agent hosts. Claude Code gets the full plugin, lifecycle
-					hooks included; the other hosts get the parts their formats load.
+					{HOST_SUPPORT.length - 3} more agent hosts. Claude Code gets the full plugin, and its
+					users can add the optional ork-guards hooks; the other hosts get the parts their formats load.
 				</p>
 				<ul className="mt-4 space-y-1.5 text-sm leading-6 text-fd-muted-foreground">
 					{HOST_SUPPORT.map((h) => (

@@ -39,7 +39,7 @@ export const WALK_TIMEOUT_REASON = `A shell walk reached its ${LIMITS.deadline} 
 const TIMEOUT = new Error('guard time budget');
 const wallTimeout = () => outputDeny('The watchdog stopped the security checks at the elapsed time limit.');
 
-export function guards(input: HookInput, ctx: HookContext = NOOP_CTX, budgetMs = 2000, wallMs = 8000): HookResult {
+export function guards(input: HookInput, ctx: HookContext = NOOP_CTX, budgetMs = 2000, wallMs = 8000, disabled: ReadonlySet<string> = new Set()): HookResult {
   if (wallMs < 1) return wallTimeout();
   const wallEnd = performance.now() + wallMs;
   try {
@@ -56,7 +56,7 @@ export function guards(input: HookInput, ctx: HookContext = NOOP_CTX, budgetMs =
       },
       onTimeout() { walkTimedOut = true; },
     };
-    const result: HookResult = check.runInNewContext({ judge: () => judge(input, ctx, limits) }, { timeout: Math.floor(wallMs) });
+    const result: HookResult = check.runInNewContext({ judge: () => judge(input, ctx, limits, disabled) }, { timeout: Math.floor(wallMs) });
     limits.now(); // include the final parse and the return from a native call
     if (performance.now() >= wallEnd) return wallTimeout();
     const decision = result.hookSpecificOutput?.permissionDecision;
@@ -69,13 +69,14 @@ export function guards(input: HookInput, ctx: HookContext = NOOP_CTX, budgetMs =
   }
 }
 
-function judge(input: HookInput, ctx: HookContext, limits: Limits): HookResult {
+function judge(input: HookInput, ctx: HookContext, limits: Limits, disabled: ReadonlySet<string>): HookResult {
   if (input.tool_name === 'Bash' && typeof input.tool_input?.command !== 'string') {
     return outputDeny('This Bash call has no command text, so the security check could not run. Blocked because a check that cannot decide must not allow the call.');
   }
   let deferred: HookResult | null = null;
   let asked: HookResult | null = null;
   for (const guard of GUARDS) {
+    if (disabled.has(guard.name.replace(/-/g, '_'))) continue;
     if (guard.bashOnly && input.tool_name !== 'Bash') continue;
     limits.now();
     try {
@@ -94,7 +95,7 @@ function judge(input: HookInput, ctx: HookContext, limits: Limits): HookResult {
     }
   }
   // A Bash line the reader cannot parse (an unbalanced quote) was not judged by either guard: block it.
-  if (input.tool_name === 'Bash' && readCommand(input.tool_input?.command || '') === null) {
+  if ((!disabled.has('secret_guard') || !disabled.has('destructive_guard')) && input.tool_name === 'Bash' && readCommand(input.tool_input?.command || '') === null) {
     return outputDeny('This command could not be read (an unbalanced quote or similar), so the secret and destructive checks could not judge it. Fix the quoting and run it again.');
   }
   return deferred ?? asked ?? outputSilentSuccess();

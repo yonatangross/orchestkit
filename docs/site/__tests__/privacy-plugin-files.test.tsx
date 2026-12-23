@@ -39,7 +39,7 @@ describe("/privacy lists the plugin's local files", () => {
 		const runner = readFileSync(resolve(__dirname, "../../../src/hooks/bin/run-hook.mjs"), "utf8");
 		const cap = /reviewGate \? 16 \* 1024 \* 1024 : (\d+) \* 1024;/.exec(runner);
 		expect(cap, "MAX_STDIN_BYTES not found in run-hook.mjs").not.toBeNull();
-		expect(t).toContain(`reads at most ${cap?.[1]} KiB of hook input`);
+		expect(t).toContain(`stops reading after the chunk that takes the hook input over ${cap?.[1]} KiB`);
 		expect(t).toContain("applies to the whole encoded hook input, not to the tool result alone");
 		expect(t).toContain("passes to Claude Code unredacted");
 		// The runner keeps the crossing chunk and tries to parse it (refuseOversized), so a complete call over the

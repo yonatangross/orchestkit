@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Which commands get checked?</title>
+<meta name="description" content="Compare Claude Code permissions with and without optional OrchestKit guards.">
+<style>
+*{box-sizing:border-box}
+body{background:#f6f5ef;color:#1e312f;font:17px/1.5 system-ui,sans-serif;margin:0}
+main{margin:auto;max-width:840px;padding:6vh 5vw}
+header{display:flex;justify-content:space-between;border-bottom:2px solid;padding-bottom:.7rem;font:600 .82rem monospace;letter-spacing:.08em}
+h1{font-size:clamp(2rem,6vw,3.4rem);line-height:1.06;letter-spacing:-.04em;margin:.8em 0 .35em}
+p{max-width:64ch}label{display:block;font-weight:650;margin-top:2rem}
+select{width:100%;font:1rem monospace;color:white;background:#173e37;padding:1rem;border:0;border-radius:.35rem;margin:.5rem 0 1.4rem}
+select:focus-visible{outline:3px solid #b65a21;outline-offset:3px}
+table{width:100%;border-collapse:collapse;font-size:clamp(.84rem,2.4vw,1rem)}
+th,td{text-align:left;padding:.85rem .5rem;border-bottom:1px solid #bbc8c2}
+th:first-child{padding-left:0}td{vertical-align:top}
+.stop{color:#983615;font-weight:650}footer{padding-top:1rem;font-size:.92rem}
+code{overflow-wrap:anywhere;background:#e1ebe4;padding:.18rem}
+</style>
+<main>
+<header><span>ORCHESTKIT / 13</span><span>PERMISSIONS LAB</span></header>
+<h1>Which commands get checked?</h1>
+<p>Choose an example to see where a command can stop. This simulation never runs a command.</p>
+<label for="example">Bash command</label>
+<select id="example">
+<option>npm ci</option>
+<option>bun install</option>
+<option>git status</option>
+</select>
+<section aria-live="polite">
+<p id="reason"></p>
+<table><thead><tr><th>Permission mode</th><th>ork alone</th><th>With ork-guards</th></tr></thead>
+<tbody>
+<tr><th>Regular</th><td>Claude Code decides</td><td id="regular"></td></tr>
+<tr><th>Bypass</th><td>No ork check or usual prompt</td><td id="bypass"></td></tr>
+</tbody></table>
+</section>
+<footer>
+<p>Bypass skips normal permission prompts. Host restrictions can still apply. These examples assume working guards with default settings. A failed start or timeout may leave a call unchecked without a warning. Claude Code continues under its own rules.</p>
+<p>Install separately with <code>/plugin install ork-guards@orchestkit</code>. Choose checks in <code>/config</code>.</p>
+<p>ork starts zero hook processes. With guards, a completed Bash call starts two, a Read or Write starts one, and MCP starts one plus a second for any GitHub server call.</p>
+</footer>
+</main>
+<script>
+const choice = document.querySelector('select');
+const reasons = [
+  'Here node_modules is a symlink. A clean install could empty the shared directory.',
+  'Here node_modules points to a shared dependency tree. The Bun guard stops the install.',
+  'Reading repository status passes the command checks outside a review.'
+];
+function update() {
+  const blocked = choice.selectedIndex !== 2;
+  document.getElementById('reason').textContent = reasons[choice.selectedIndex];
+  for (const mode of ['regular','bypass']) {
+    const cell = document.getElementById(mode);
+    cell.textContent = blocked ? 'Stopped before execution' : mode === 'regular' ? 'Claude Code decides' : 'Passes without the usual prompt';
+    cell.classList.toggle('stop', blocked);
+  }
+}
+choice.addEventListener('change',update);
+update();
+</script>
+</html>

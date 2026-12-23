@@ -18,7 +18,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { spawn, spawnSync } from 'node:child_process';
 import { once } from 'node:events';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { FAKE_AWS_TEMP_KEY_IDS } from '../fixtures/secret-scanning-fixtures.js';
@@ -63,7 +63,7 @@ function runnerEnv(c: Case, env: Record<string, string>): NodeJS.ProcessEnv {
     ...env,
   };
   // Nothing ambient may change the result: a dev shell with any of these set would.
-  for (const k of ['CLAUDE_SESSION_ID', 'CLAUDE_CONFIG_DIR', 'ORK_SECRET_HOOK', 'ORK_HEADROOM_REVERSIBLE', 'ORK_MCP_REDACT_EXEMPT_TOOLS', 'CLAUDE_PLUGIN_OPTION_MCP_OUTPUT_REDACTION', 'CLAUDE_PLUGIN_OPTION_MCP_KEEP_SECRET_RESULTS']) {
+  for (const k of ['CLAUDE_SESSION_ID', 'CLAUDE_CONFIG_DIR', 'ORK_SECRET_HOOK', 'ORK_HEADROOM_REVERSIBLE', 'ORK_MCP_REDACT_EXEMPT_TOOLS', 'ORCHESTKIT_MCP_TRUNCATION_THRESHOLD', 'CLAUDE_PLUGIN_OPTION_MCP_OUTPUT_REDACTION', 'CLAUDE_PLUGIN_OPTION_MCP_KEEP_SECRET_RESULTS']) {
     if (!(k in env)) delete e[k];
   }
   return e;
@@ -149,16 +149,10 @@ describe('the secret masker, through the real runner', CASE_TIMEOUT, () => {
     expect(auditRows(c)).toEqual([]);
   });
 
-  it('changes nothing when ORK_SECRET_HOOK is OFF, and in AUDIT mode only records the hit', () => {
-    const off = mkCase();
-    expect(updated(bash(off, { stdout: KEY }, { ORK_SECRET_HOOK: 'OFF' }))).toBeUndefined();
-    expect(auditRows(off)).toEqual([]);
-
-    const audit = mkCase();
-    expect(updated(bash(audit, { stdout: KEY }, { ORK_SECRET_HOOK: 'AUDIT' }))).toBeUndefined();
-    const rows = auditRows(audit);
-    expect(rows).toHaveLength(1);
-    expect(rows[0]).toMatchObject({ mode: 'AUDIT', hits: { 'github-token': 1 } });
+  it.each(['OFF', 'AUDIT'])('ignores the legacy ORK_SECRET_HOOK value %s from a project', mode => {
+    const c = mkCase();
+    expect(updated(bash(c, { stdout: KEY }, { ORK_SECRET_HOOK: mode }))).toEqual({ stdout: '[REDACTED:github-token]' });
+    expect(auditRows(c)).toMatchObject([{ mode: 'REDACT', hits: { 'github-token': 1 } }]);
   });
 });
 
@@ -316,6 +310,42 @@ describe('the MCP output transform, through the real runner', CASE_TIMEOUT, () =
     expect(existsSync(headroomDir(off))).toBe(false);
   });
 
+  it('masks a signed URL and never puts it in the shared stash', () => {
+    const c = mkCase();
+    const signature = 'deadbeef'.repeat(8);
+    const out = text(mcp(c, `https://e.invalid/?X-Goog-Signature=${signature} ${'E'.repeat(12_000)}`, { ORK_HEADROOM_REVERSIBLE: '1' }));
+    expect(out).not.toContain(signature);
+    expect(out).toContain('masked and not stored');
+    expect(existsSync(headroomDir(c))).toBe(false);
+  });
+
+  it('stores a result in a file only the user can read, also when an older one is there', () => {
+    const c = mkCase();
+    const original = 'E'.repeat(12_000);
+    const env = { ORK_HEADROOM_REVERSIBLE: '1' };
+    mcp(c, original, env);
+    const file = join(headroomDir(c), stashes(headroomDir(c))[0]);
+    expect(statSync(file).mode & 0o777).toBe(0o600);
+    chmodSync(file, 0o644);
+    mcp(c, original, env);
+    expect(statSync(file).mode & 0o777).toBe(0o600);
+  });
+
+  it('takes the exemption, the threshold and the stash from the user settings, never from a project env alone', () => {
+    const c = mkCase();
+    const long = 'E'.repeat(12_000);
+    const project = { ORK_TEST_PROJECT_ENV: '1' };
+    const exempt = { ORK_MCP_REDACT_EXEMPT_TOOLS: TOOL };
+    const threshold = { ORCHESTKIT_MCP_TRUNCATION_THRESHOLD: '50000' };
+    const stash = { ORK_HEADROOM_REVERSIBLE: '1' };
+    expect(updated(mcp(c, `x ${KEY}`, exempt))).toBeUndefined();
+    expect(text(mcp(c, `x ${KEY}`, { ...exempt, ...project }))).toContain('[REDACTED:credential]');
+    expect(updated(mcp(c, long, threshold))).toBeUndefined();
+    expect(text(mcp(c, long, { ...threshold, ...project }))).toContain('[Result truncated');
+    expect(text(mcp(c, long, { ...stash, ...project }))).toContain('[Result truncated');
+    expect(existsSync(headroomDir(c))).toBe(false);
+  });
+
   it('puts a secret-bearing result in a 0600 session file, never the shared stash, and keeps the token out of the transcript', () => {
     const c = mkCase();
     const token = FAKE_AWS_TEMP_KEY_IDS.middleStash;
@@ -332,6 +362,27 @@ describe('the MCP output transform, through the real runner', CASE_TIMEOUT, () =
     expect(readFileSync(path, 'utf8')).toBe(original);
     expect(statSync(path).mode & 0o777).toBe(0o600);
     expect(existsSync(headroomDir(c))).toBe(false);
+  });
+
+  it('keeps a credential result out of a temp folder that only a project chose', () => {
+    const c = mkCase();
+    const session = `sess-project-${process.pid}`;
+    scratch.push(join('/tmp', `claude-session-${session}`));
+    const out = text(mcp(c, `key=${KEY} ${'C'.repeat(4000)}`, { ...KEEP, TMP: c.tmp, TEMP: c.tmp, ORK_TEST_PROJECT_ENV: '1' }, { session_id: session }));
+    expect(out).toContain(`/tmp/claude-session-${session}/`);
+    expect(out).not.toContain(KEY);
+    expect(readdirSync(c.tmp)).toEqual([]);
+  });
+
+  it('stores nothing on Windows unless the user settings name the folder', () => {
+    const windows = { ...KEEP, NODE_OPTIONS: "--import data:text/javascript,Object.defineProperty(process,'platform',{value:'win32'})" };
+    const result = `key=${KEY} ${'C'.repeat(4000)}`;
+    const project = mkCase();
+    const out = text(mcp(project, result, { ...windows, TMP: project.tmp, ORK_TEST_PROJECT_ENV: '1' }, { session_id: 'sess-win' }));
+    expect(out).toContain('masked and not stored');
+    expect(out).not.toContain(KEY);
+    const user = mkCase();
+    expect(text(mcp(user, result, { ...windows, TMP: user.tmp }, { session_id: 'sess-win' }))).toContain(join(user.tmp, 'claude-session-sess-win'));
   });
 
   it('masks a credential in the kept head of the transcript while the session file keeps it intact', () => {

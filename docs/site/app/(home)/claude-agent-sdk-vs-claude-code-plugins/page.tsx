@@ -84,8 +84,8 @@ export default function SdkVsPluginsPage() {
 			<h2>Where OrchestKit sits</h2>
 			<p>
 				{SITE.name} is a plugin, the largest open-source one we know of for
-				Claude Code: {COUNTS.skills} skills, {COUNTS.agents} agents, and{" "}
-				{COUNTS.hooks} lifecycle hooks, MIT-licensed, no account or hosted
+				Claude Code: {COUNTS.skills} skills and {COUNTS.agents} agents, plus{" "}
+				{COUNTS.hooks} hooks in the optional ork-guards plugin, MIT-licensed, no account or hosted
 				service. It does not compete with the Agent SDK; if you are building on
 				the SDK, OrchestKit makes the engineers writing that code faster (its
 				skills cover agent architecture, LLM testing, and MCP integration

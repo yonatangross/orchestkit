@@ -9,6 +9,7 @@
  */
 
 import type { HookResult, HookInput, HookEvent } from '../types.js';
+import { maskText } from './secret-patterns.js';
 
 // -----------------------------------------------------------------------------
 // Output Builders (CC 2.1.7+ compliant)
@@ -103,7 +104,7 @@ export function outputPermissionRequestAllow(): HookResult {
 // -----------------------------------------------------------------------------
 
 function decisionBlock(reason: string): HookResult {
-  return { continue: true, decision: 'block', reason };
+  return { continue: true, decision: 'block', reason: maskText(reason) };
 }
 
 /**
@@ -502,7 +503,7 @@ export function outputDeny(reason: string): HookResult {
     hookSpecificOutput: {
       hookEventName: 'PreToolUse',
       permissionDecision: 'deny',
-      permissionDecisionReason: reason,
+      permissionDecisionReason: maskText(reason),
     },
   };
 }
@@ -517,11 +518,11 @@ export function outputDeny(reason: string): HookResult {
 export function outputDenyAndStop(reason: string): HookResult {
   return {
     continue: false,
-    stopReason: reason,
+    stopReason: maskText(reason),
     hookSpecificOutput: {
       hookEventName: 'PreToolUse',
       permissionDecision: 'deny',
-      permissionDecisionReason: reason,
+      permissionDecisionReason: maskText(reason),
     },
   };
 }
@@ -538,7 +539,7 @@ export function outputAsk(reason: string): HookResult {
     hookSpecificOutput: {
       hookEventName: 'PreToolUse',
       permissionDecision: 'ask',
-      permissionDecisionReason: reason,
+      permissionDecisionReason: maskText(reason),
     },
   };
 }
@@ -554,7 +555,7 @@ export function outputDefer(reason: string): HookResult {
     hookSpecificOutput: {
       hookEventName: 'PreToolUse',
       permissionDecision: 'defer',
-      permissionDecisionReason: reason,
+      permissionDecisionReason: maskText(reason),
     },
   };
 }

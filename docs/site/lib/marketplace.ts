@@ -48,7 +48,8 @@ export function readMarketplace(
 /** One plain line per plugin. Keyed by name so a new entry without a line fails
  * __tests__/marketplace-page.test.ts instead of shipping with a blank cell. */
 export const PLUGIN_BLURBS: Readonly<Record<string, string>> = {
-	ork: "The stable plugin: skills, agents and hooks, pinned to a release tag.",
+	ork: "The stable plugin: skills and agents, pinned to a release tag.",
+	"ork-guards": "Optional guards for Claude Code: command checks and output masking.",
 	"ork-alpha": "Prerelease channel. It tracks main, ahead of the stable plugin.",
 	"secrets-veil": "Masks secret values in tool results before the model reads them.",
 	"memory-lens": "Recalls the few memories related to each prompt you send.",

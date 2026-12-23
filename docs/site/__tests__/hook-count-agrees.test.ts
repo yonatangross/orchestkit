@@ -23,13 +23,19 @@ function countedTotal(): number {
 describe("generated docs data agrees with bin/count-hooks.sh", () => {
 	const total = countedTotal();
 
-	it.each(["plugins-data.ts", "shared-data.ts"])("%s", (file) => {
-		const text = readFileSync(
-			path.join(process.cwd(), "lib/generated", file),
-			"utf8",
-		);
-		const match = text.match(/"hooks": (\d+)/);
-		expect(match).not.toBeNull();
-		expect(Number(match?.[1])).toBe(total);
+	const counts = (file: string) =>
+		[
+			...readFileSync(path.join(process.cwd(), "lib/generated", file), "utf8").matchAll(
+				/"hooks": (\d+)/g,
+			),
+		].map((m) => Number(m[1]));
+
+	it("shared-data.ts", () => {
+		expect(counts("shared-data.ts")[0]).toBe(total);
+	});
+
+	it("plugins-data.ts: ork has none, ork-guards has them all", () => {
+		expect(total).toBeGreaterThan(0);
+		expect(counts("plugins-data.ts")).toEqual([0, total]);
 	});
 });

@@ -17,8 +17,8 @@ export const HOOK_PHASES: readonly HookPhase[] = [
 	{
 		id: "session",
 		label: "Session",
-		blurb: "The automatic session handoff: write it as a session ends, read one line at the start.",
-		slugs: ["session-start", "session-end", "pre-compact", "stop"],
+		blurb: "Read the prompt you typed, to see whether it starts or ends a PR review.",
+		slugs: ["user-prompt-submit"],
 	},
 	{
 		id: "tools",

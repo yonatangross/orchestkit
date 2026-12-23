@@ -377,7 +377,7 @@ function getManifestSkills(manifest, allSkillNames) {
   if (manifest.skills === 'all') {
     return allSkillNames;
   }
-  return manifest.skills || [];
+  return Array.isArray(manifest.skills) ? manifest.skills : [];
 }
 
 /**
@@ -1353,7 +1353,7 @@ function generate() {
 
   // Build totals
   const totals = {
-    plugins: 1,
+    plugins: 2,
     skills: allSkillNames.length,
     agents: agentFiles.length,
     hooks: hookCounts.total,
@@ -1365,13 +1365,13 @@ function generate() {
   const plugins = [
     {
       name: "ork",
-      description: `The complete AI development toolkit — ${orkSkills.length} skills, ${agentFiles.length} agents, ${hookCounts.total} hooks.`,
-      fullDescription: "The complete OrchestKit toolkit. Includes all workflow skills (implement, verify, review-pr, commit), all memory skills (remember, memory, mem0, fabric), product/UX skills, accessibility, specialized patterns for Python (FastAPI, SQLAlchemy, Celery), React (RSC, TanStack, Zustand), LLM integration, RAG retrieval, and all specialized agents.",
+      description: manifestData['ork'].description,
+      fullDescription: "Skills and agents for Claude Code. No hooks run with this install.",
       category: "development",
       version: manifestData['ork'].version || "7.0.0",
       skillCount: orkSkills.length,
       agentCount: agentFiles.length,
-      hooks: hookCounts.total,
+      hooks: 0,
       commandCount: userInvocableCount,
       color: "#06b6d4",
       required: false,
@@ -1383,6 +1383,16 @@ function generate() {
         .map(([name]) => name)
         .filter(name => orkSkills.includes(name))
         .sort()
+    },
+    {
+      name: "ork-guards",
+      description: manifestData['ork-guards'].description,
+      fullDescription: "Optional checks for Claude Code. Choose individual guards in /config.",
+      category: "security",
+      version: manifestData['ork-guards'].version,
+      skillCount: 0, agentCount: 0, hooks: hookCounts.total, commandCount: 0,
+      color: "#08745d", required: false, recommended: false,
+      skills: [], agents: [], commands: []
     }
   ];
   // Build agents array for display (category read from frontmatter)
@@ -1392,7 +1402,7 @@ function generate() {
     for (const [pluginName, manifest] of Object.entries(manifestData)) {
       const agentList = manifest.agents === 'all'
         ? Object.keys(agentsData)
-        : (manifest.agents || []);
+        : (Array.isArray(manifest.agents) ? manifest.agents : []);
       if (agentList.includes(name)) {
         plugins.push(pluginName);
       }

@@ -2,7 +2,7 @@
 """A hook event page says so when the shipped plugin does not run that event.
 
 The hook reference pages are generated from src/hooks/hooks.json, the
-per-handler registry. The plugin ships plugins/ork/hooks/hooks.json, built
+per-handler registry. The plugin ships plugins/ork-guards/hooks/hooks.json, built
 from it, which can leave an event out: since 2026-11-11 it drops
 PostToolBatch. Its page still read "1 hooks registered" as if the observer
 ran. The generator now reads the shipped file too and marks such pages.

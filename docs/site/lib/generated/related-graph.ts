@@ -179,7 +179,7 @@ export const RELATED_GRAPH: RelatedGraphData = {
     },
     "/docs/getting-started/first-10-minutes": {
       "title": "Your First 10 Minutes",
-      "inbound": 4
+      "inbound": 3
     },
     "/docs/getting-started/hosts": {
       "title": "Hosts",
@@ -187,7 +187,7 @@ export const RELATED_GRAPH: RelatedGraphData = {
     },
     "/docs/getting-started/installation": {
       "title": "OrchestKit Installation and Setup",
-      "inbound": 9
+      "inbound": 8
     },
     "/docs/getting-started/muse": {
       "title": "Muse Code",
@@ -267,7 +267,7 @@ export const RELATED_GRAPH: RelatedGraphData = {
     },
     "/docs/hooks/overview": {
       "title": "Hooks: What Fires When",
-      "inbound": 14
+      "inbound": 17
     },
     "/docs/hooks/safety-hooks": {
       "title": "Security Gates and Operator Deny Rules",
@@ -455,10 +455,6 @@ export const RELATED_GRAPH: RelatedGraphData = {
     },
     "/docs/reference/hooks/post-tool-use": {
       "title": "PostToolUse",
-      "inbound": 2
-    },
-    "/docs/reference/hooks/pre-compact": {
-      "title": "PreCompact",
       "inbound": 3
     },
     "/docs/reference/hooks/pre-skill-shell-command": {
@@ -467,14 +463,6 @@ export const RELATED_GRAPH: RelatedGraphData = {
     },
     "/docs/reference/hooks/pre-tool-use": {
       "title": "PreToolUse",
-      "inbound": 3
-    },
-    "/docs/reference/hooks/session-end": {
-      "title": "SessionEnd",
-      "inbound": 3
-    },
-    "/docs/reference/hooks/session-start": {
-      "title": "SessionStart",
       "inbound": 2
     },
     "/docs/reference/hooks/spotlights/memory-validator": {
@@ -497,9 +485,9 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "title": "Unified Dispatchers",
       "inbound": 0
     },
-    "/docs/reference/hooks/stop": {
-      "title": "Stop",
-      "inbound": 3
+    "/docs/reference/hooks/user-prompt-submit": {
+      "title": "UserPromptSubmit",
+      "inbound": 2
     },
     "/docs/reference/skills": {
       "title": "OrchestKit Skills Reference",
@@ -626,7 +614,7 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "inbound": 1
     },
     "/docs/reference/skills/doctor/references/hook-validation": {
-      "title": "Doctor: Hook Validation",
+      "title": "Doctor: Optional guards",
       "inbound": 1
     },
     "/docs/reference/skills/doctor/references/mcp-pinning-check": {
@@ -747,11 +735,7 @@ export const RELATED_GRAPH: RelatedGraphData = {
     },
     "/docs/reference/skills/review-pr": {
       "title": "Review Pr",
-      "inbound": 7
-    },
-    "/docs/reference/skills/review-pr/references": {
-      "title": "Review Pr: References",
-      "inbound": 1
+      "inbound": 6
     },
     "/docs/reference/skills/security-patterns": {
       "title": "Security Patterns",
@@ -1023,8 +1007,7 @@ export const RELATED_GRAPH: RelatedGraphData = {
     ],
     "/docs/foundations/agent-attribution": [],
     "/docs/foundations/choosing-a-plugin": [
-      "/docs/getting-started/first-10-minutes",
-      "/docs/getting-started/installation"
+      "/docs/hooks/overview"
     ],
     "/docs/foundations/mcp-servers": [
       "/docs/foundations/choosing-a-plugin",
@@ -1038,6 +1021,7 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "/docs/foundations/skills-agents-hooks",
       "/docs/getting-started/first-10-minutes",
       "/docs/getting-started/installation",
+      "/docs/hooks/overview",
       "/docs/whats-new-v11"
     ],
     "/docs/foundations/peer-skills": [
@@ -1126,7 +1110,8 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "/docs/getting-started/hosts",
       "/docs/getting-started/sandbox",
       "/docs/getting-started/superpowers",
-      "/docs/guides/orchestkit-on-pi-codex-cursor"
+      "/docs/guides/orchestkit-on-pi-codex-cursor",
+      "/docs/hooks/overview"
     ],
     "/docs/getting-started/muse": [
       "/docs/getting-started/claude-code",
@@ -1453,38 +1438,24 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "/docs/hooks/spotlights/unified-dispatchers",
       "/docs/reference/hooks/elicitation",
       "/docs/reference/hooks/post-tool-use",
-      "/docs/reference/hooks/pre-compact",
       "/docs/reference/hooks/pre-skill-shell-command",
       "/docs/reference/hooks/pre-tool-use",
-      "/docs/reference/hooks/session-end",
-      "/docs/reference/hooks/session-start",
-      "/docs/reference/hooks/stop"
+      "/docs/reference/hooks/user-prompt-submit"
     ],
     "/docs/reference/hooks/elicitation": [
       "/docs/reference/hooks/post-tool-use",
       "/docs/reference/hooks/pre-skill-shell-command"
     ],
     "/docs/reference/hooks/post-tool-use": [
-      "/docs/reference/hooks/elicitation"
-    ],
-    "/docs/reference/hooks/pre-compact": [
-      "/docs/reference/hooks/session-end",
-      "/docs/reference/hooks/stop"
+      "/docs/reference/hooks/elicitation",
+      "/docs/reference/hooks/user-prompt-submit"
     ],
     "/docs/reference/hooks/pre-skill-shell-command": [
       "/docs/reference/hooks/elicitation",
       "/docs/reference/hooks/pre-tool-use"
     ],
     "/docs/reference/hooks/pre-tool-use": [
-      "/docs/reference/hooks/pre-skill-shell-command",
-      "/docs/reference/hooks/stop"
-    ],
-    "/docs/reference/hooks/session-end": [
-      "/docs/reference/hooks/pre-compact",
-      "/docs/reference/hooks/session-start"
-    ],
-    "/docs/reference/hooks/session-start": [
-      "/docs/reference/hooks/session-end"
+      "/docs/reference/hooks/pre-skill-shell-command"
     ],
     "/docs/reference/hooks/spotlights/memory-validator": [
       "/docs/hooks/overview"
@@ -1501,9 +1472,8 @@ export const RELATED_GRAPH: RelatedGraphData = {
     "/docs/reference/hooks/spotlights/unified-dispatchers": [
       "/docs/hooks/overview"
     ],
-    "/docs/reference/hooks/stop": [
-      "/docs/reference/hooks/pre-compact",
-      "/docs/reference/hooks/pre-tool-use"
+    "/docs/reference/hooks/user-prompt-submit": [
+      "/docs/reference/hooks/post-tool-use"
     ],
     "/docs/reference/skills": [
       "/docs/reference/skills/analytics",
@@ -1727,12 +1697,7 @@ export const RELATED_GRAPH: RelatedGraphData = {
     "/docs/reference/skills/page-serve": [],
     "/docs/reference/skills/paired-probe": [],
     "/docs/reference/skills/python-backend": [],
-    "/docs/reference/skills/review-pr": [
-      "/docs/reference/skills/review-pr/references"
-    ],
-    "/docs/reference/skills/review-pr/references": [
-      "/docs/reference/skills/review-pr"
-    ],
+    "/docs/reference/skills/review-pr": [],
     "/docs/reference/skills/security-patterns": [],
     "/docs/reference/skills/setup": [],
     "/docs/reference/skills/testing-unit": [],

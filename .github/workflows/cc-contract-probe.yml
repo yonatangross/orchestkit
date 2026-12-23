@@ -5,9 +5,10 @@
 #
 # THE HOLE THIS FILLS
 #
-# scripts/derive-cc-output-keys.mjs derives the hook-output-key contract from the
-# shipped Claude Code binary and writes src/hooks/bin/cc-output-keys.generated.mjs.
-# CI then validates OrchestKit against that COMMITTED file. Measured 2026-08-10:
+# scripts/derive-cc-output-keys.mjs compares src/hooks/bin/cc-output-keys.generated.mjs
+# (hand-mirrored from the spec) to the hook output types the Agent SDK publishes
+# for a CLI version. The CLI binary was the source until it shipped as bytecode.
+# CI validates OrchestKit against that COMMITTED file. Measured 2026-08-10:
 # grepping all 31 workflows for the derive script returned ZERO hits, so nothing
 # ever re-derived the snapshot. CI has been checking OrchestKit against a file no
 # process refreshes — green for as long as the snapshot happens to be current.
@@ -15,15 +16,11 @@
 # WHY @latest AND NOT THE SUPPORT FLOOR
 #
 # Every other CC install in this repo is pinned to the support floor. That pin is
-# correct for jobs that must be reproducible, and fatal here. The drift check at
-# derive-cc-output-keys.mjs:141 is missing-only:
-#
-#     binaryEvents.filter(e => !allowed.has(e))
-#
-# An OLDER binary names a SUBSET of the events, so the difference is empty and the
-# gate prints OK. A floor-pinned host does not merely fail to see newer drift, it
-# PASSES VACUOUSLY. Probing the newest published release is the entire point, so
-# this job installs the newest and accepts that its version moves under it.
+# correct for jobs that must be reproducible, and fatal here: the installed CLI's
+# version picks the SDK release to read, so a floor-pinned host would keep
+# comparing the contract to old types and never see newer drift. Probing the
+# newest published release is the entire point, so this job installs the newest
+# and accepts that its version moves under it.
 #
 # WHY A SEPARATE FILE, AND WHY IT MUST STAY ONE
 #
@@ -33,8 +30,9 @@
 # that policy strictly by reference and never reproduces the pattern. Do not paste
 # the signature here, and do not merge this job into a file that spends quota.
 #
-# This job may be scheduled because it cannot spend quota: it installs the CLI,
-# reads version strings out of the binary, and compares them to a committed file.
+# This job may be scheduled because it cannot spend quota: it installs the CLI for
+# its version, downloads the matching SDK tarball and the pricing docs page, and
+# compares both to committed files.
 # No model is invoked. Do not add a step that invokes one.
 #
 # WHY FAILURE IS LOUD, UNLIKE labs-version-probe.yml
@@ -42,15 +40,16 @@
 # That probe deliberately never fails the nightly, because pin drift is
 # informational. Here ALL THREE non-zero exits are actionable and all fail the job:
 #
-#   1  drift            the binary names an event our allow-list lacks, so hooks
-#                       are writing to a contract the binary contradicts
-#   2  CANNOT-OBSERVE   the binary was not found, so the gate saw nothing. A
-#                       contract gate that cannot observe must never look green;
+#   1  drift            the SDK declares an event, or a key we track on an event,
+#                       that the committed contract lacks; or a price differs
+#   2  CANNOT-OBSERVE   the evidence was not read in full: no CLI version, a failed
+#                       or refused download, or a shape the parser does not know.
+#                       A contract gate that cannot observe must never look green;
 #                       that failure mode is the reason this workflow exists.
-#   3  unreviewed       the allow-list asserts an event neither the binary nor a
-#                       reviewed exception corroborates (#3418) — an unproven
-#                       contract assertion, the other drift direction the
-#                       missing-only check (exit 1) cannot see.
+#   3  unreviewed       the contract asserts an event or key that neither the SDK
+#                       nor a reviewed exception backs (#3418); or the pricing page
+#                       lists a model the display-name table does not know, or one
+#                       our price list does not carry
 #
 # OPEN QUESTION ON FIRST RUN
 #
@@ -128,6 +127,9 @@ jobs:
             echo '```'
           } | tee -a "$GITHUB_STEP_SUMMARY"
 
+      # The script reads the Agent SDK declarations for the installed CLI's
+      # version (one GET of its public registry tarball, no npm, no install); the
+      # binary itself is only located for its version, never scanned.
       - name: Derive the contract and compare to the committed snapshot
         run: |
           # `|| rc=$?` is required, not stylistic: Actions runs this with `bash -e`,
@@ -140,20 +142,19 @@ jobs:
             echo '## CC hook-output-key contract'
             echo ''
             if [ "$rc" -eq 0 ]; then
-              echo 'OK — every event the binary names is present in the committed allow-list.'
+              echo 'OK: the SDK declarations for this CLI match the committed allow-lists and KEY_EVENTS.'
             elif [ "$rc" -eq 1 ]; then
-              echo 'DRIFT — the binary names an event the allow-list lacks, so hooks are writing'
-              echo 'to a contract the binary contradicts. Re-run the derive locally and commit'
-              echo 'the regenerated module.'
+              echo 'DRIFT: the SDK declares an event, or a key KEY_EVENTS tracks on a new event, that'
+              echo 'the committed contract lacks. Settle it in spec/cc-output-keys.spec.yml, then'
+              echo 'mirror the generated module. Untracked keys are listed below, not judged.'
             elif [ "$rc" -eq 2 ]; then
-              echo 'CANNOT-OBSERVE — the binary was not found, so nothing was verified. Read the'
-              echo 'binary-layout summary above and fix the install or the lookup path. A contract'
-              echo 'gate that cannot observe must never look green.'
+              echo 'CANNOT-OBSERVE: no CLI version, no matching SDK tarball, a claudeCodeVersion'
+              echo 'mismatch, or a declaration shape the parser does not know, including a new hook'
+              echo 'output field. Nothing was verified. The output below names which.'
             elif [ "$rc" -eq 3 ]; then
-              echo 'UNREVIEWED — the allow-list asserts an additionalContext event neither the'
-              echo 'binary nor a reviewed exception corroborates (#3418). Settle it by trace-and-'
-              echo 'observe evidence and add it to ADDITIONAL_CONTEXT_REVIEWED_EXCEPTIONS, or'
-              echo 'remove the entry if it is not actually supported. See the output below.'
+              echo 'UNREVIEWED: the committed contract asserts an event or key the SDK does not'
+              echo 'declare and no reviewed exception covers (#3418). Settle it with evidence or'
+              echo 'remove the entry. See the output below.'
             else
               echo "Unexpected exit ${rc}."
             fi
@@ -167,11 +168,10 @@ jobs:
           exit "$rc"
 
       # Pricing canary (#3878). models.vocab.json is the runtime price table the
-      # cost estimator reads; the binary carries the same models as catalog rows
-      # with a pricing tier string. Nothing else prints that catalog, so this is
-      # the one place the two can be compared. Runs even when the contract step
-      # above drifted: a pricing mismatch is a separate finding.
-      - name: Pin the model price table to the binary's pricing tiers
+      # cost estimator reads; the script compares it to the pricing docs page
+      # (one fetch). Runs even when the contract step above drifted: a pricing
+      # mismatch is a separate finding.
+      - name: Pin the model price table to the pricing page
         if: ${{ !cancelled() }}
         run: |
           set -uo pipefail
@@ -181,13 +181,18 @@ jobs:
             echo '## Model pricing tiers vs models.vocab.json'
             echo ''
             if [ "$rc" -eq 0 ]; then
-              echo 'OK: every priced vocab model with a catalog row decodes to the same four numbers.'
+              echo 'OK: every vocab model on the pricing page has the same four numbers.'
             elif [ "$rc" -eq 1 ]; then
-              echo 'DRIFT: a vocab row disagrees with the binary. Update src/hooks/src/lib/models.vocab.json.'
+              echo 'DRIFT: a vocab row disagrees with the pricing page. Update src/hooks/src/lib/models.vocab.json.'
             elif [ "$rc" -eq 2 ]; then
-              echo 'CANNOT-OBSERVE: no binary or no catalog rows parsed. Nothing was verified.'
+              echo 'CANNOT-OBSERVE: the page did not load, its price table shape changed, a model price sits'
+              echo 'outside the table, a vocab model has no row and no reviewed reason, or nothing was'
+              echo 'compared. The output below names which.'
             elif [ "$rc" -eq 3 ]; then
-              echo 'UNKNOWN-TIER: the binary names a tier the decoder cannot read. Extend decodeTier() after reading the binary; never skip it.'
+              echo 'UNMAPPED or UNPRICED, named in the output below. UNMAPPED: the page lists a model the'
+              echo 'display-name table does not know; add it in scripts/lib/claude-pricing-page.mjs.'
+              echo 'UNPRICED: the table maps a model the vocab does not price; price it in'
+              echo 'src/hooks/src/lib/models.vocab.json, or map it to null if that is on purpose.'
             else
               echo "Unexpected exit ${rc}."
             fi

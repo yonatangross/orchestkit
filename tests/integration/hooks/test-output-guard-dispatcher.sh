@@ -19,7 +19,7 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/../../.." && pwd)"
-RUN_HOOK="$REPO_ROOT/src/hooks/bin/run-hook.mjs"
+RUN_HOOK="$REPO_ROOT/tests/hooks/run-hook-with-dist.mjs"
 
 if [[ ! -f "$RUN_HOOK" ]]; then
   echo "ERROR: run-hook.mjs not found at $RUN_HOOK" >&2

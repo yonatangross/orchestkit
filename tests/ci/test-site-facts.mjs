@@ -9,7 +9,7 @@
  *                frontmatter parser (AGENTS in shared-data.ts)
  *   mcpGrant     git grep -l of mcp__<server>__ under src/agents
  *   hooks        bin/count-hooks.sh, the hooks.json description, TOTALS.hooks in shared-data.ts,
- *                and raw `"type": "command"` lines in the shipped plugins/ork/hooks/hooks.json
+ *                and raw `"type": "command"` lines in the shipped plugins/ork-guards/hooks/hooks.json
  *   cc           MIN_CC_VERSION in src/hooks/src/lib/cc-version-matrix.ts and the newest file
  *                in shared/cc-snapshots
  * No release version: release-please bumps package.json but never regenerates this file, so a
@@ -80,7 +80,7 @@ eq('hooks.total = hooks.json description', facts.hooks.total, Number(desc?.[1]))
 eq('hooks.total = TOTALS.hooks in shared-data.ts', facts.hooks.total, Number(shared.match(/"hooks": (\d+)/)[1]));
 eq('hooks.byEvent sums to hooks.global', Object.values(facts.hooks.byEvent).reduce((x, y) => x + y, 0), facts.hooks.global);
 eq('hooks.events = top-level keys of hooks.json', facts.hooks.events, Object.keys(JSON.parse(read('src/hooks/hooks.json')).hooks).length);
-eq('hooks.shipped = "type": "command" lines in plugins/ork/hooks/hooks.json', facts.hooks.shipped, (read('plugins/ork/hooks/hooks.json').match(/"type": "(command|http)"/g) || []).length);
+eq('hooks.shipped = "type": "command" lines in plugins/ork-guards/hooks/hooks.json', facts.hooks.shipped, (read('plugins/ork-guards/hooks/hooks.json').match(/"type": "(command|http)"/g) || []).length);
 
 // Claude Code
 eq('cc.floor = MIN_CC_VERSION in cc-version-matrix.ts', facts.cc.floor, read('src/hooks/src/lib/cc-version-matrix.ts').match(/MIN_CC_VERSION = '([^']+)'/)[1]);

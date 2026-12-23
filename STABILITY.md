@@ -1,5 +1,11 @@
 # Stability contract
 
+Starting with 13.0, `ork` and `ork-codex` register no hooks. The separate
+`ork-guards` package owns the guard options and decisions. Adding a default
+hook to either base plugin or removing a guard option requires a major release.
+See [the migration guide](docs/migrating-to-13.md).
+
+
 What OrchestKit promises about versions, and what it does not.
 
 OrchestKit follows [Semantic Versioning](https://semver.org). The version number is

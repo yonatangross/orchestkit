@@ -9,9 +9,9 @@
 # =============================================================================
 # The hooks manifest mirror must not carry devDependencies (#3971)
 # =============================================================================
-# plugins/ork/hooks/package.json is a TRACKED generated mirror of
+# plugins/ork-guards/hooks/package.json is a TRACKED generated mirror of
 # src/hooks/package.json, and it sits inside ci.yml's build-drift roster
-# (`plugins/` minus only `plugins/ork/hooks/dist`). Dependabot edits the source
+# (`plugins/` minus only `plugins/ork-guards/hooks/dist`). Dependabot edits the source
 # manifest and never runs a build, so before #3971 every src/hooks bump left the
 # mirror stale and failed the required Build check. The gate was correct; the
 # automation could not satisfy it, and the lane was landable by hand only.
@@ -42,7 +42,7 @@ PASS=0; FAIL=0
 pass() { echo "  ${GREEN}PASS${NC} $1"; PASS=$((PASS + 1)); }
 fail() { echo "  ${RED}FAIL${NC} $1"; FAIL=$((FAIL + 1)); }
 
-MIRROR="plugins/ork/hooks/package.json"
+MIRROR="plugins/ork-guards/hooks/package.json"
 SOURCE="src/hooks/package.json"
 
 echo "=========================================="

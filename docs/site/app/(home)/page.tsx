@@ -260,10 +260,9 @@ export default async function HomePage() {
             <a href="https://www.anthropic.com/claude-code" className="text-fd-primary underline underline-offset-2">
               Claude Code
             </a>{" "}
-            it is one plugin that adds{" "}
-            <span className="font-mono text-fd-foreground">{COUNTS.hooks} lifecycle hooks</span>,
-            encoding security patterns and quality gates so the agent works to your standards
-            out of the box. It runs locally inside the agent you use; it is not a hosted service
+            the optional ork-guards plugin adds{" "}
+            <span className="font-mono text-fd-foreground">{COUNTS.hooks} lifecycle hooks</span>{" "}
+            that check commands, edits and tool results. It runs locally inside the agent you use; it is not a hosted service
             and not an editor autocomplete. See the{" "}
             <Link href="/compare" className="text-fd-primary underline underline-offset-2">
               full comparison

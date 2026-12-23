@@ -140,6 +140,16 @@ describe('headless-defer', () => {
       );
     });
 
+    it('masks a token or a URL password before it cuts the reason, in the answer and in the log', () => {
+      const token = ['ghp', 'a'.repeat(36)].join('_');
+      for (const secret of [token, 'hunter2', 'p'.repeat(200)]) {
+        headlessDefer(makeInput('Bash', `git push --force https://bob:${secret}@example.invalid/a.git main`), testCtx);
+        const reason = mockOutputDefer.mock.lastCall?.[0];
+        expect(reason).toContain('https://[REDACTED:credential]@example.invalid');
+        expect(testCtx.log).toHaveBeenLastCalledWith('headless-defer', reason);
+      }
+    });
+
     it('allows safe commands through', () => {
       headlessDefer(makeInput('Bash', 'git status'), testCtx);
       expect(mockOutputSilentSuccess).toHaveBeenCalled();

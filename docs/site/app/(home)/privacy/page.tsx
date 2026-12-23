@@ -180,23 +180,23 @@ export default function PrivacyPage() {
 
 			<h3>What it keeps on your machine</h3>
 			<p>
-				The plugin&apos;s hooks write only the files below, all on your machine.
-				The plugin does not store your operating system user name. The two MCP
+				The hooks of the optional ork-guards plugin write only the files below,
+				all on your machine. The plugin does not store your operating system user name. The two MCP
 				options, <code>mcp_output_redaction</code> and{" "}
 				<code>mcp_keep_secret_results</code>, are off by default: with the first
 				off, the MCP hook exits before it reads any MCP tool output. You can turn
 				them on in Claude Code&apos;s <code>/config</code> panel.
 			</p>
 			<p>
-				Redaction has a size limit. The hook runner reads at most 512 KiB of
-				hook input, and the limit applies to the whole encoded hook input, not
+				Redaction has a size limit. The hook runner stops reading after the
+				chunk that takes the hook input over 512 KiB. The limit applies to the whole encoded hook input, not
 				to the tool result alone: JSON escaping and the other fields of the
 				call add to it, so a result smaller than 512 KiB can still exceed it.
-				When the input crosses the limit, the runner stops reading, keeps the
-				whole chunk that crossed it and tries to parse what it read. If that
+				The runner keeps the whole chunk that crossed the limit and tries to
+				parse what it read. If that
 				is the complete call, the MCP hook still sees the result; if it is
-				cut short, the hook runs with empty input and the result passes to
-				Claude Code unredacted. So a result over the limit may pass
+				cut short, the runner prints a notice, does not run the check, and the
+				result passes to Claude Code unredacted. So a result over the limit may pass
 				unredacted.
 			</p>
 			<ul>
@@ -211,7 +211,7 @@ export default function PrivacyPage() {
 
 			<h3>What reaches the network</h3>
 			<p>
-				Nothing from the plugin's hooks. They make no network call, run no model
+				Nothing from the ork-guards hooks. They make no network call, run no model
 				and send no telemetry. The plugin ships no MCP servers, and no
 				analytics, crash reporting or update checks of its own.
 			</p>

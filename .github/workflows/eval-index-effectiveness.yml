@@ -81,6 +81,10 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile --ignore-scripts
 
+      - name: Install hook dependencies
+        working-directory: src/hooks
+        run: bun install --frozen-lockfile --ignore-scripts
+
       - name: Build plugins (with index)
         run: npm run build
 

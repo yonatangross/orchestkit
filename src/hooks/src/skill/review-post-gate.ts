@@ -1,5 +1,5 @@
 /**
- * Review Post Gate (skill-scoped PreToolUse for /ork:review-pr)
+ * Review Post Gate (session-scoped checks for /ork:review-pr)
  *
  * #4675: /ork:review-pr posted a review nobody asked for. This gate makes
  * posting opt-in in code, not in prose.
@@ -1340,6 +1340,16 @@ function callPr(command: string): string | null {
 // Some shapes take the command parser quadratic time. No review command is near this size.
 const MAX_COMMAND_BYTES = 64 * 1024;
 
+export function pinnedReviewGate(input: HookInput, root: string, ctx: HookContext): HookResult {
+  const result = reviewPostGate(input, ctx, { ...DEFAULT_DEPS, pluginRoot: () => root });
+  // No trusted root: the two plugins differ, or a script was changed. Say that, not a rule about paths.
+  const command = input.tool_input?.command;
+  const refused = result.hookSpecificOutput?.permissionDecision === 'deny';
+  return refused && root === '' && typeof command === 'string' && command.includes('/skills/review-pr/scripts/')
+    ? keepTurnDeny('The review scripts could not be verified: ork and ork-guards are different releases, or a script was changed. Update ork and ork-guards to the same release.')
+    : result;
+}
+
 export function reviewPostGate(
   input: HookInput,
   ctx: HookContext = NOOP_CTX,
@@ -1348,8 +1358,9 @@ export function reviewPostGate(
   // Keep the same exit guidance even if a dependency throws.
   try {
     return gate(input, ctx, deps);
-  } catch (err) {
-    return keepTurnDeny(`review-post-gate failed (${err instanceof Error ? err.message : String(err)}), so it denies. Print the review and stop.`);
+  } catch {
+    // No error text: it can quote the call.
+    return keepTurnDeny('review-post-gate failed, so it denies. Print the review and stop.');
   }
 }
 
@@ -1444,8 +1455,13 @@ function gate(input: HookInput, ctx: HookContext, deps: ReviewPostGateDeps): Hoo
   const plainGhReadCall = pluginRoot !== '' && GH_READ_CALL.test(command.trim()) && GH_PLAIN_CALL.test(command.trim()) && command.trim().split(/\s+/)[1] === `${pluginRoot}/${GH_READ_REL}`;
   // Two views of the command: each sh -c program blanked (the cwd outside it)
   // and inlined (a cd inside it); a hit in either counts.
-  const views = checkShellPrograms(command);
-  const pathViews = [...new Set([views.rest, views.flat, command])];
+  // Only the exact installed reader in argv[1] may live in the config tree.
+  // Inspect every argument after it, even a second copy of the same path.
+  const pathCommand = plainGitReadCall || plainGhReadCall
+    ? command.replace(/^(\s*node\s+)\S+/, '$1')
+    : command;
+  const views = checkShellPrograms(pathCommand);
+  const pathViews = [...new Set([views.rest, views.flat, pathCommand])];
   const envCdpath = Boolean((deps.cdpath?.() ?? '').trim());
   for (const { seg, paths } of pathViews.flatMap((v) => pathSegments(v, input.cwd ?? '', deps.home?.() ?? '', envCdpath))) {
     if (seg === UNRESOLVED_CD) return deny(ctx, input, 'review-pr: a cd or pushd target the gate cannot resolve (cd -, a variable, a command) is denied, because the paths after it would be unseen.');

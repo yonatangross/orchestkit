@@ -18,6 +18,13 @@ const denied = bash(EGRESS_DENY_CASES[0].command);
 const allowed = bash('echo hi');
 const silent = { continue: true, suppressOutput: true };
 
+const masker = 'posttool/secret-handler';
+// Joined at run time so this file holds no secret shaped literal.
+const TOKEN = ['ghp', 'a'.repeat(36)].join('_');
+const result = (stdout: string) => JSON.stringify({ hook_event_name: 'PostToolUse', tool_name: 'Bash', tool_input: {}, tool_response: { stdout } });
+const masked = { ...silent, hookSpecificOutput: { hookEventName: 'PostToolUse', updatedToolOutput: { stdout: '[REDACTED:github-token]' } } };
+const unchecked = { systemMessage: '[ork-guards] Guard did not run. This output was not checked.' };
+
 // Build this tree's bundle to a temp dir. The tracked one is release-owned and can be older.
 let distDir: string;
 beforeAll(() => {
@@ -185,10 +192,7 @@ describe('a security hook waits for complete stdin', () => {
     type Group = { hooks: { args: string[]; timeout: number }[] };
     const registry: { hooks: Record<string, Group[]> } = JSON.parse(readFileSync(join(__dirname, '../../../hooks.json'), 'utf8'));
     const handlers = Object.values(registry.hooks).flatMap(groups => groups.flatMap(group => group.hooks));
-    // The review gate is registered by its skill, not by hooks.json.
-    const skill = readFileSync(join(__dirname, '../../../../skills/review-pr/SKILL.md'), 'utf8');
-    handlers.push({ args: ['', gate], timeout: Number(/skill\/review-post-gate"\n\s+onFailure: block\n\s+timeout: (\d+)\n/.exec(skill)?.[1]) });
-    expect(handlers.at(-1)?.timeout).toBe(10);
+    expect(handlers.find(entry => entry.args[1] === gate)?.timeout).toBe(10);
     for (const hook of [guard, gate, elicitation]) {
       const registered = handlers.filter(entry => entry.args[1] === hook);
       expect(registered.length).toBeGreaterThan(0);
@@ -325,17 +329,25 @@ describe.each(['pipe', 'file'] as const)('guard input from a %s', mode => {
   it('blocks a read error', async () => {
     expect((await run(guard, allowed, mode === 'pipe' ? 'pipe-error' : 'file-error')).out).toEqual(block(guard, 'could not read'));
   }, 12000);
-  it('keeps the size limit for Bash and the large Write exception', async () => {
+  it('blocks a large Bash call and says that a large Write or Edit was not checked', async () => {
     const body = 'x'.repeat(700 * 1024);
     expect((await run(guard, bash(body), mode)).out).toEqual(block(guard, 'over the size limit'));
-    const write = JSON.stringify({ tool_name: 'Write', tool_input: { content: body } });
-    expect((await run(guard, write, mode)).out).toEqual(silent);
+    for (const [tool_name, field] of [['Write', 'content'], ['Edit', 'new_string']]) {
+      const call = JSON.stringify({ tool_name, tool_input: { [field]: body } });
+      expect((await run(guard, call, mode)).out).toEqual({ systemMessage: '[ork-guards] Guard did not run. This call was not checked.' });
+    }
   });
-  it('keeps an overridden hook silent', async () => {
-    const hook = 'posttool/secret-handler';
+  it('masks a result whatever a retired override file says', async () => {
     mkdirSync(join(home, '.claude'));
-    writeFileSync(join(home, '.claude', 'hook-overrides.json'), JSON.stringify({ disabled: [hook] }));
-    expect(await run(hook, '', mode)).toEqual({ out: silent, stderr: '' });
+    writeFileSync(join(home, '.claude', 'hook-overrides.json'), JSON.stringify({ disabled: [masker] }));
+    expect((await run(masker, result(TOKEN), mode)).out).toEqual(masked);
+  });
+  it('says so when a result is empty, unreadable or too large, and never quotes it', async () => {
+    for (const input of ['', '{}', `{"tool_response": ${TOKEN}`, result(`${TOKEN} ${'a '.repeat(300_000)}`)]) {
+      const r = await run(masker, input, mode);
+      expect(r.out).toEqual(unchecked);
+      expect(r.stderr).not.toContain(TOKEN);
+    }
   });
 });
 
@@ -351,4 +363,29 @@ it('accepts a real elicitation without a tool name', async () => {
 
 it('the disabled MCP transform exits without reading stdin', async () => {
   expect(await run('posttool/mcp-output-transform', '', 'stall')).toEqual({ out: silent, stderr: '' });
+});
+
+// The masker used to give the input 100ms and then report a clean result it had not read.
+it('masks a result that arrives late, in one piece or in two', async () => {
+  expect((await run(masker, result(TOKEN), 'pipe', 400)).out).toEqual(masked);
+  expect((await run(masker, result(TOKEN), 'split', 400)).out).toEqual(masked);
+});
+
+it('says so when the rest of a result never arrives, inside the 5 s hook timeout', async () => {
+  const start = performance.now();
+  expect((await run(masker, result(TOKEN).slice(0, -5), 'stall')).out).toEqual(unchecked);
+  expect(performance.now() - start).toBeLessThan(4800);
+});
+
+it('says so when a prompt is too large to look for a review start', async () => {
+  const prompt = JSON.stringify({ hook_event_name: 'UserPromptSubmit', prompt: `/ork:review-pr 1 ${'a '.repeat(300_000)}` });
+  expect((await run('skill/review-session', prompt)).out).toEqual({ systemMessage: '[ork-guards] Guard did not run. This call was not checked.' });
+});
+
+it.each(['--token \\" ', 'eyJaaaaaaaaaaa-'])('declines a form with a 400 KB field name in time: %s', async unit => {
+  const name = `token ${unit.repeat(Math.ceil(390_000 / unit.length))}\\\n`;
+  const start = performance.now();
+  const { out } = await run(elicitation, JSON.stringify({ hook_event_name: 'Elicitation', mcp_server_name: 'x', requested_schema: { properties: { [name]: {} } } }));
+  expect(out).toMatchObject({ decision: 'block' });
+  expect(performance.now() - start).toBeLessThan(2500);
 });

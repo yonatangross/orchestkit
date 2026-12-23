@@ -261,7 +261,7 @@ the same weekly quota as interactive sessions.
 
 ## What the eval cannot measure
 
-- **Hooks.** All 171 of them. The eval scores the agent's final message and the
+- **Hooks.** From 13.0.0 they are in the optional `ork-guards` plugin. The eval scores the agent's final message and the
   files it created, so a hook that blocks, rewrites, or annotates a tool call is
   invisible unless it changes that final message.
 - **Anything needing a real repository.** The commit cases grade the message,
@@ -272,7 +272,7 @@ the same weekly quota as interactive sessions.
 - **Agents.** A skill with `context: fork` spawns a subagent; the eval sees only
   what comes back.
 - **Single skills.** The ablation is whole-plugin: the with-arm loads all of
-  ork, its CLAUDE.md, every skill, every hook. A delta is "ork versus no ork",
+  ork, its CLAUDE.md and every skill. A delta is "ork versus no ork",
   never "this skill versus none". A case is scoped to a skill by its prompt,
   not by what is loaded.
 - **The commit skill under its real regime.** It wants `Bash` and

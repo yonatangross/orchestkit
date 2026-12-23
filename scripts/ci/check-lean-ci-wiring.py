@@ -684,7 +684,7 @@ def rebuilt(
     for rel_path, body in (
         ("src/hooks/package.json", "{}"),
         ("src/hooks/dist/a.mjs", "old"),
-        ("plugins/ork/hooks/dist/a.mjs", "old"),
+        ("plugins/ork-guards/hooks/dist/a.mjs", "old"),
     ):
         (origin / rel_path).parent.mkdir(parents=True, exist_ok=True)
         (origin / rel_path).write_text(body + "\n")

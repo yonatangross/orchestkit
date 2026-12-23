@@ -47,6 +47,23 @@ setup --plan-only  # Just show improvement plan
 setup --configure  # Jump directly to Phase 3.5: project configuration wizard
 ```
 
+## Optional guard checks
+
+During setup, explain that ork enables no hooks. Check whether the user already has ork-guards before offering it. Show the choices below. Only install after a clear yes. Otherwise leave the setup unchanged. The user can run `/plugin install ork-guards@orchestkit` and change each switch in `/config`.
+
+- **Secrets in commands and files**. Stops commands and edits that expose credentials.
+- **Destructive operations**. Stops irreversible deletes and destructive changes.
+- **Downloaded code**. Stops commands that fetch code and run it directly.
+- **npm clean installs**. Stops npm ci when it would follow a linked dependency tree.
+- **Bun installs**. Stops bun install when it would follow a linked dependency tree.
+- **Pause unattended releases**. Pauses unattended pushes, deployments and releases for human approval.
+- **Skill shell commands**. Checks Bash commands embedded in skills and stops those that need approval.
+- **Secret requests**. Declines MCP forms that ask for credentials.
+- **Secrets in results**. Masks credentials in Read, Bash, Grep and Glob results.
+- **Review posting**. Restricts Bash, Write, Edit and all GitHub MCP calls in the parent review session.
+
+The checks start on after installation. MCP output redaction and keeping credential results are separate options that start off. Warn bypass users that a missing Node executable or broken runner leaves these checks unavailable.
+
 ## Argument Resolution
 
 ```python
@@ -132,7 +149,7 @@ Offers three install scopes: User-only (recommended, invisible to teammates), Pr
 
 > **Plugin install (CC 2.1.157+):** Plugins in `.claude/skills` auto-load without a marketplace — for local/dev installs, placing a plugin there is enough. `claude plugin init <name>` scaffolds a new plugin skeleton in `.claude/skills`.
 
-> **`--dangerously-skip-permissions` policy (CC 2.1.121 + 2.1.126, #1583):** the flag's scope expanded substantially. As of 2.1.126 it bypasses prompts for writes to `.claude/`, `.git/`, `.vscode/`, shell config files (`~/.bashrc`, `~/.zshrc`, etc.), and "other previously-protected paths" — on top of `.claude/skills/`, `.claude/agents/`, `.claude/commands/` already bypassed since 2.1.121. Only catastrophic removal commands (e.g., `rm -rf /`) still prompt. **Recommend against this flag for shared workstations, CI runners, and onboarding sessions.** Suggest the auto-approve permission hooks in `src/hooks/README.md` instead — they offer fine-grained allow-listing without disabling the safety net wholesale. The setup wizard should warn (not block) if the user enables this flag during configure.
+> **`--dangerously-skip-permissions` policy (CC 2.1.121 + 2.1.126, #1583):** the flag's scope expanded substantially. As of 2.1.126 it bypasses prompts for writes to `.claude/`, `.git/`, `.vscode/`, shell config files (`~/.bashrc`, `~/.zshrc`, etc.), and "other previously-protected paths" — on top of `.claude/skills/`, `.claude/agents/`, `.claude/commands/` already bypassed since 2.1.121. Only catastrophic removal commands (e.g., `rm -rf /`) still prompt. **Recommend against this flag for shared workstations, CI runners, and onboarding sessions.** The setup wizard should warn (not block) if the user enables this flag during configure.
 
 ## Phase 3.5: Project Configuration Wizard
 
@@ -156,7 +173,7 @@ Check installed vs recommended MCPs by reading `.mcp.json` and `~/.claude/settin
 
 ## Phase 6: Readiness Score
 
-Compute a composite score (0-10) from 6 dimensions. Load `Read("references/readiness-scoring.md")` for dimension weights, score presentation template, memory integration, and improvement plan template.
+Compute a score from applicable dimensions only. If optional guards are absent, show Hook Protection as does not apply and divide the remaining weighted sum by 0.80. Load `Read("references/readiness-scoring.md")` for dimension weights, score presentation template, memory integration, and improvement plan template.
 
 ## Phase 7: Improvement Plan
 
@@ -240,25 +257,19 @@ Both are session-scoped trial paths; for permanent install, use the standard `/p
 | `--configure` | Jump directly to Phase 3.5: project configuration wizard |
 | `--score-only` | Show current readiness score (Phase 6 only) |
 | `--plan-only` | Show improvement plan (Phase 7 only) |
-| `--preset` | Apply a preset (complete/standard/lite/hooks-only/monorepo) |
+| `--preset` | Apply a preset (complete/standard/lite/monorepo) |
 
 ## Presets (via --preset)
 
 Apply a preset to quickly configure OrchestKit without the full wizard:
 
-| Preset | Skills | Agents | Hooks | Best For |
-|--------|--------|--------|-------|----------|
-| **complete** | all | all | all | Full power, everything enabled |
-| **standard** | all | 0 | all | Skills + hooks, no agents |
-| **lite** | 8 | 0 | all | Essential workflow skills only |
-| **hooks-only** | 0 | 0 | all | Just safety hooks |
-| **monorepo** | all | all | all | Complete + monorepo workspace detection |
+Presets select skills and agents only. No preset enables guards. For a hooks-only request, show the optional install step above.
 
 Load preset details: `Read("references/presets.md")`
 
 ## Configure mode (was the configure skill)
 
-Interactive wizard for OrchestKit settings: MCP servers, hook permissions, keybindings, presets, operator-scope sandbox settings, CC version settings and HTTP hooks. Use it when the user wants to customize plugin behavior after setup, or runs `setup --configure`. It writes settings only after a backup and validates after each write (its `rules/backup-before-modify.md` and `rules/validation-after-write.md`).
+Interactive wizard for OrchestKit settings: MCP servers, hook permissions, keybindings, presets, operator-scope sandbox settings and CC version settings. Use it when the user wants to customize plugin behavior after setup, or runs `setup --configure`. It writes settings only after a backup and validates after each write (its `rules/backup-before-modify.md` and `rules/validation-after-write.md`).
 
 Read it with `Read("references/configure/guide.md")`. A bare path inside that guide (`references/`, `rules/`, `scripts/`, `checklists/`, `examples/`) is relative to `references/configure/`; its `Read()` calls spell out `${CLAUDE_SKILL_DIR}` or `${CLAUDE_PLUGIN_ROOT}`.
 

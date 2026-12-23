@@ -11,7 +11,7 @@ export function homeFactsMarkdown(): string {
 	return [
 		"## Key facts",
 		"",
-		`- What: ${SITE.name} is a toolkit for AI coding agents: ${COUNTS.skills} skills, ${COUNTS.agents} agents and ${COUNTS.hooks} hooks in one install.`,
+		`- What: ${SITE.name} is a toolkit for AI coding agents: ${COUNTS.skills} skills and ${COUNTS.agents} agents in one install; ${COUNTS.hooks} hooks in the optional ork-guards plugin.`,
 		`- Hosts: Claude Code and ${SITE_HOSTS.length - 1} more agent hosts.`,
 		"- Licence and price: open source under the MIT licence, free, no account.",
 		`- Install in Claude Code: \`${SITE.installCommand}\``,

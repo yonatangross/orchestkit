@@ -27,11 +27,11 @@ describe("per-host line (generated from the manifests)", () => {
     expect(line).not.toContain("Claude Code only");
   });
 
-  it("Devin ships the run's skills and agents; only some hooks run (measured 22.11)", () => {
+  it("Devin ships the run's skills and agents; ork has no hooks to run there", () => {
     expect(LIBRARY_HOSTS.devin.skills).not.toBeNull();
     const line = hostLine("devin") ?? "";
     expect(line).toContain("all 7 skills and 4 agents of this run ship");
-    expect(line).toContain("only some of this run's 3 hooks run on Devin");
+    expect(line).toContain("this run's 3 hooks do not load on Devin");
   });
 
   it("the starter hosts and Pi each get a generated line", () => {

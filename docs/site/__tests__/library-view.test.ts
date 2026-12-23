@@ -35,7 +35,7 @@ describe("library-view", () => {
 
   it("the hooks note carries LIBRARY_COUNTS numbers, never typed ones", () => {
     expect(hooksNote(LIBRARY_COUNTS)).toBe(
-      `${LIBRARY_COUNTS.hooks} hooks, plus ${LIBRARY_COUNTS.skillScopedHooks} that run inside ${LIBRARY_COUNTS.skillsWithHooks} ${LIBRARY_COUNTS.skillsWithHooks === 1 ? "skill" : "skills"}.`,
+      `${LIBRARY_COUNTS.hooks} hooks, all in the optional ork-guards plugin.`,
     );
     expect(hooksNote({ hooks: 151, skillScopedHooks: 12, skillsWithHooks: 10 })).toBe(
       "151 hooks, plus 12 that run inside 10 skills.",

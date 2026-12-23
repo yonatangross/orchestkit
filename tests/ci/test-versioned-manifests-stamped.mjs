@@ -92,7 +92,7 @@ const inRoster = (file) =>
  * `version` and reported 119 offenders, which is a checker that would be
  * switched off within a day. Most of them are per-skill `metadata.json` and
  * `test-cases.json` files whose `version` is the SKILL's own and has no
- * relationship to the project version. `plugins/ork/hooks/package.json` is at
+ * relationship to the project version. `plugins/ork-guards/hooks/package.json` is at
  * 1.0.0 for the same reason.
  *
  * A plugin manifest is different: its version is what a HOST reads to decide

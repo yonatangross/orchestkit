@@ -9,7 +9,7 @@
  * with no bytes for 100 ms. With the option off and stdin left open, that warning never appears and
  * the process exits; with it on, the same open stdin produces the warning, so the probe can tell
  * the two paths apart. Every OPT_IN_HOOKS key in the runner must also be declared in
- * manifests/ork.json userConfig, or users could never turn the hook on.
+ * manifests/ork-guards.json userConfig, or users could never turn the hook on.
  */
 
 import { afterAll, describe, expect, it } from 'vitest';
@@ -63,13 +63,16 @@ afterAll(() => {
   for (const p of scratch) rmSync(p, { recursive: true, force: true });
 });
 
+/** What the runner writes when it waited for an input that never came. */
+const LATE = 'The complete input did not arrive in time';
+
 describe('the MCP output redactor is off unless the plugin option turns it on', () => {
   it('off by default: exits before reading stdin, prints the no-op envelope, writes nothing', async () => {
     const d = dirs();
     const r = await openStdin(env(d), 8_000);
     expect(r.code).toBe(0);
     expect(JSON.parse(r.stdout)).toEqual({ continue: true, suppressOutput: true });
-    expect(r.stderr).not.toContain('stdin delivered 0 bytes');
+    expect(r.stderr).not.toContain(LATE);
     expect(tree(d.home)).toEqual([]);
     expect(tree(d.proj)).toEqual([]);
     expect(tree(d.tmp)).toEqual([]);
@@ -88,10 +91,10 @@ describe('the MCP output redactor is off unless the plugin option turns it on', 
     const d = dirs();
     const r = await openStdin(env(d, { CLAUDE_PLUGIN_OPTION_MCP_OUTPUT_REDACTION: v }), 8_000);
     expect(r.code).toBe(0);
-    expect(r.stderr).not.toContain('stdin delivered 0 bytes');
+    expect(r.stderr).not.toContain(LATE);
   }, 20_000);
 
-  it('on with a compatible bundle: the runner goes on to read stdin (the probe sees the open-stdin warning)', async () => {
+  it('on with a compatible bundle: the runner goes on to read stdin (the probe sees the open-stdin notice)', async () => {
     const d = dirs();
     // The release-owned bundle in the checkout can predate the retention option.
     const dist = mkdtempSync(join(tmpdir(), 'ork-optin-dist-'));
@@ -105,21 +108,21 @@ describe('the MCP output redactor is off unless the plugin option turns it on', 
     });
     const e = env(d, { CLAUDE_PLUGIN_OPTION_MCP_OUTPUT_REDACTION: 'true', ORK_HOOKS_DIST_DIR: dist });
     const r = await openStdin(e, 8_000, join(REPO_ROOT, 'tests/hooks/run-hook-with-dist.mjs'));
-    expect(r.stderr).toContain('stdin delivered 0 bytes');
+    expect(r.stderr).toContain(LATE);
   }, 20_000);
 
-  it('every opt-in key in the runner is a boolean userConfig option, off by default, in manifests/ork.json', () => {
+  it('every opt-in key in the runner is a boolean userConfig option, off by default, in manifests/ork-guards.json', () => {
     const runner = readFileSync(RUNNER, 'utf8');
     const block = runner.match(/const OPT_IN_HOOKS = \{([^}]*)\}/);
     expect(block, 'OPT_IN_HOOKS not found in run-hook.mjs').not.toBeNull();
     const keys = [...(block?.[1] ?? '').matchAll(/:\s*'CLAUDE_PLUGIN_OPTION_([A-Z0-9_]+)'/g)].map((m) => m[1]);
     expect(keys).toEqual(['MCP_OUTPUT_REDACTION']);
-    const manifest = JSON.parse(readFileSync(join(REPO_ROOT, 'manifests', 'ork.json'), 'utf8')) as {
+    const manifest = JSON.parse(readFileSync(join(REPO_ROOT, 'manifests', 'ork-guards.json'), 'utf8')) as {
       userConfig?: Record<string, { type: string; default?: unknown }>;
     };
     for (const k of [...keys, 'MCP_KEEP_SECRET_RESULTS']) {
       const opt = manifest.userConfig?.[k.toLowerCase()];
-      expect(opt, `${k.toLowerCase()} missing from manifests/ork.json userConfig`).toBeDefined();
+      expect(opt, `${k.toLowerCase()} missing from manifests/ork-guards.json userConfig`).toBeDefined();
       expect(opt?.type).toBe('boolean');
       expect(opt?.default).toBe(false);
     }

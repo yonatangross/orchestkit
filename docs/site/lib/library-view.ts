@@ -113,6 +113,7 @@ export function hooksNote(counts: {
   skillScopedHooks: number;
   skillsWithHooks: number;
 }): string {
+  if (counts.skillScopedHooks === 0) return `${counts.hooks} hooks, all in the optional ork-guards plugin.`;
   return `${counts.hooks} hooks, plus ${counts.skillScopedHooks} that run inside ${counts.skillsWithHooks} ${counts.skillsWithHooks === 1 ? "skill" : "skills"}.`;
 }
 

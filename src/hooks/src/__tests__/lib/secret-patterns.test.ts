@@ -8,9 +8,10 @@
  */
 
 import { describe, test, expect } from 'vitest';
-import { SECRET_PATTERNS, GUARD_SECRET_PATTERNS, MASKER_SECRET_PATTERNS } from '../../lib/secret-patterns.js';
+import { SECRET_PATTERNS, GUARD_SECRET_PATTERNS, MASKER_SECRET_PATTERNS, maskText } from '../../lib/secret-patterns.js';
 import { maskSecrets } from '../../posttool/secret-handler.js';
 import { looksSecretBearing, mcpOutputTransform } from '../../posttool/mcp-output-transform.js';
+import { outputAsk, outputDefer, outputDeny, outputDenyAndStop, outputElicitationBlock } from '../../lib/output.js';
 import { createTestContext } from '../fixtures/test-context.js';
 import { POSITIVE_SEEDS } from '../fixtures/positive-seeds.js';
 import { NEGATIVE_CORPUS } from '../fixtures/negative-corpus.js';
@@ -35,11 +36,14 @@ const GUARD_SNAPSHOT: ReadonlyArray<readonly [string, string, string]> = [
 
 const aws = FAKE_AWS_TEMP_KEY_IDS.middleStash;
 const github = `gh${'p'}_${'a1B2c3D4'.repeat(5)}`;
+const npm = `np${'m'}_${'a1B2c3D4'.repeat(5).slice(0, 36)}`;
 const jwt = `ey${'J'}${'x'.repeat(12)}.${'y'.repeat(12)}.${'z'.repeat(12)}`;
 // Shapes only a mask-only entry matches: both maskers read these.
 const MASKER_SHAPES: ReadonlyArray<readonly [string, string, string]> = [
   ['an AWS key id after letters', `SSS${aws}`, aws],
   ['a GitHub token after letters', `token${github}`, github],
+  ['an npm token', `token ${npm} end`, npm],
+  ['an npm token in an .npmrc line', `//registry.npmjs.org/:_authToken=${npm}`, npm],
   ['a Slack token followed by an underscore', `${FAKE_SLACK_BOT_TOKEN}_note`, FAKE_SLACK_BOT_TOKEN.slice(-10)],
 ];
 // Shapes only an MCP-only entry matches: the MCP transform reads these.
@@ -59,6 +63,7 @@ const PATHS_AND_CODE: ReadonlyArray<readonly [string, string]> = [
   ['a handler file name', 'src/auth/bearer-token-validation-handler.ts'],
   ['a metadata file name', 'config/authorization-server-metadata.json'],
   ['a header built from a call', 'Authorization: getAccessTokenFromStorage()'],
+  ['npm environment names', 'npm_config_registry npm_package_dependencies_typescript npm_lifecycle_event'],
   ['a member chain in code', 'return this.keyJsonParsers.registryEntries.resolveAllPending();'],
   ['a package name', `pip install s${'k'}-learn-preprocessing-pipeline-v2`],
 ];
@@ -203,4 +208,111 @@ describe('lib/secret-patterns', () => {
   test.each(shapes)('masker, %s: 1 MiB in under 500 ms', (_label, unit) => {
     expect(bestOf3(fill(unit, 1 << 20))).toBeLessThan(500);
   }, 30_000);
+});
+
+// Joined at run time so this file holds no secret shaped literal.
+const pemHeader = ['-----BEGIN', 'PRIVATE KEY-----'].join(' ');
+
+describe('maskText, for log lines and permission reasons', () => {
+  test.each([
+    ['a token', `gh pr view 1 --${github}`, github],
+    ['a user and password in a URL', 'git push https://bob:hunter2@example.invalid/a.git', 'hunter2'],
+    ['a password that holds an @', 'git push https://bob:hun@ter2@example.invalid/a.git', 'ter2'],
+    ['an npm registry token of another shape', 'npm publish --//registry.npmjs.org/:_authToken=abc123', 'abc123'],
+    ['a token flag', 'tool --token abc123 run', 'abc123'],
+    ['a quoted password flag', `tool --password="hunter2 two" run`, 'two'],
+    ['a password flag with an open quote', `tool --password 'hunter2`, 'hunter2'],
+    ['a signed URL parameter', 'curl https://example.invalid/?X-Goog-Signature=deadbeef01', 'deadbeef01'],
+  ])('masks %s', (_label, text, secret) => {
+    expect(maskText(text)).not.toContain(secret);
+    expect(maskText(text)).toContain('[REDACTED:');
+  });
+
+  test('leaves ordinary text alone', () => {
+    for (const text of ['rm -rf /tmp/a outside the worktree', 'https://example.invalid/a?b=c', 'mail bob@example.invalid', 'npm ci', 'docker login --password-stdin', 'gh auth --token']) {
+      expect(maskText(text)).toBe(text);
+    }
+  });
+
+  test.each([
+    ['outputDeny', outputDeny], ['outputAsk', outputAsk], ['outputDefer', outputDefer], ['outputDenyAndStop', outputDenyAndStop],
+    ['outputElicitationBlock', outputElicitationBlock],
+  ])('%s masks its reason', (_name, build) => {
+    expect(JSON.stringify(build(`refused --${github}`))).not.toContain(github);
+  });
+
+  test('hides all of a long quoted value, and the rest of the text after an open quote', () => {
+    const long = 'ab cd '.repeat(200);
+    expect(maskText(`npm publish --token "${long}MARKER" next`)).toBe('npm publish --token [REDACTED:credential] next');
+    expect(maskText(`npm publish --token '${long}MARKER' next`)).toBe('npm publish --token [REDACTED:credential] next');
+    expect(maskText('{"_authToken": "a b MARKER", "x": 1}')).toBe('{"_authToken": [REDACTED:credential] "x": 1}');
+    expect(maskText('tool --token "open value MARKER')).toBe('tool --token [REDACTED:credential]');
+    expect(maskText(String.raw`tool --token "a\"b c" next`)).toBe('tool --token [REDACTED:credential] next');
+  });
+
+  test('keeps the start of a long text and never half a token at the cut', () => {
+    const at = (offset: number) => maskText(`${'a '.repeat(8192).slice(0, 16_384 - offset)} ${github} tail`);
+    for (const offset of [1, 10, 41, 60]) expect(at(offset)).not.toContain(github.slice(0, 8));
+    expect(maskText(`--token "${'ab '.repeat(9000)}MARKER"`)).toBe('--token [REDACTED:credential]');
+    expect(maskText('x'.repeat(20_000))).toBe('[cut]');
+  });
+
+  test('hides a private key that the cut splits', () => {
+    const body = `${'MIIabcDEF0123456'.repeat(4)}\n`.repeat(400);
+    expect(maskText(`key ${pemHeader}\n${body}`)).toBe('key [REDACTED:private-key][cut]');
+  });
+
+  // The name of an MCP form field reaches maskText, so no text may make it slow.
+  test.each([
+    ['escaped quotes', '--token \\" '], ['double quotes', '--token "'], ['single quotes', "--token '"], ['mixed quotes', '--token "a\' '],
+    ['header like words', 'eyJaaaaaaaaaaa-'], ['parameter names', 'signature= '], ['key names', '_authToken\\" '],
+  ])('is fast on %s', (_label, unit) => {
+    for (const end of ['', '\\', '\\\n', '"']) {
+      const text = unit.repeat(Math.ceil(400_000 / unit.length)) + end;
+      const begin = performance.now();
+      maskText(text);
+      expect(performance.now() - begin).toBeLessThan(250);
+    }
+  });
+
+  test('stays linear on long input', () => {
+    const start = performance.now();
+    for (const text of ['://'.repeat(100_000), `://${'a'.repeat(300_000)}`, 'npm_'.repeat(75_000), '--token "'.repeat(35_000), `--password ${'"'.repeat(300_000)}`]) maskText(text);
+    expect(performance.now() - start).toBeLessThan(2000);
+  });
+});
+
+describe('the masking twin of the jwt entry', () => {
+  const entry = SECRET_PATTERNS.find((p) => p.name === 'jwt' && p.maskRe);
+  if (!entry?.maskRe) throw new Error('no jwt entry with a maskRe');
+  const covered = (text: string, re: RegExp) => [...text.matchAll(re)].map((m) => [m.index, m.index + m[0].length] as const);
+
+  test('hides everything the guard entry matches, on generated text', () => {
+    let seed = 7;
+    const pick = <T>(list: readonly T[]): T => {
+      seed = (seed * 48_271) % 2_147_483_647;
+      return list[seed % list.length];
+    };
+    const parts = ['eyJ', 'eyJaaaaaaaaaa', 'eyJbbbbbbbbb', '.', '.', '.eyJcccccccccc.', '-', '_', ' ', 'a', 'dddddddddd', '\u00e9'];
+    let matched = 0;
+    for (let i = 0; i < 40_000; i++) {
+      const text = Array.from({ length: 8 }, () => pick(parts)).join('');
+      const twin = covered(text, entry.maskRe as RegExp);
+      for (const [from, to] of covered(text, entry.re)) {
+        matched++;
+        expect(twin.some(([a, b]) => a <= from && b >= to), text).toBe(true);
+      }
+    }
+    expect(matched).toBeGreaterThan(100);
+  });
+
+  test('both maskers are fast on 500 KB', () => {
+    for (const unit of ['eyJaaaaaaaaaaa-', 'eyJaaaaaaaaaaa.', 'eyJaaaaaaaaaaa.eyJ', 'a']) {
+      const text = unit.repeat(Math.ceil(500_000 / unit.length));
+      const start = performance.now();
+      maskSecrets(text, new Map());
+      looksSecretBearing(text);
+      expect(performance.now() - start, unit).toBeLessThan(1000);
+    }
+  });
 });

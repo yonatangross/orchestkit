@@ -106,7 +106,7 @@ export function parseArgs(argv) {
 // reviewer, so it carries only what Claude Code loads. plugins/ork itself keeps
 // every file: Cursor, Codex and the marketplace install read it from orchestkit,
 // never from the dist repo. tests/ci/test-release-dist-sync.mjs fails when a rule
-// matches a path that hooks.json or plugin.json names.
+// matches a path that plugin.json names.
 export const DIST_EXCLUDE = [
   { re: /^(README\.md|LICENSE)$/, why: 'Cursor listing files. The mirror supplies its own README and LICENSE' },
   { re: /^plugin\.json$/, why: 'Agent Plugins manifest. Claude Code uses .claude-plugin/plugin.json' },
@@ -115,9 +115,7 @@ export const DIST_EXCLUDE = [
   { re: /^\.claude-plugin\/(skill-indexes\/|agent-index\.md$)/, why: 'generated indexes for the eval suite; Claude Code reads neither' },
   { re: /^skills\/[^/]+\/(test-cases|metadata)\.json$/, why: 'eval fixtures and authoring metadata; no skill loads them' },
   { re: /^skills\/CONTRIBUTING-SKILLS\.md$/, why: 'authoring guide for contributors' },
-  { re: /^hooks\/(README\.md|biome\.json|package\.json)$/, why: 'hook developer docs and build config; the bundles need no install' },
-  { re: /^hooks\/(docs|scripts)\//, why: 'hook design notes and CI checks; no hook runs them' },
-  { re: /^hooks\/dist\/(\d{3}-[a-z0-9-]+\.sql|bundle-stats\.json)$/, why: 'retired SQL migrations and build stats; no bundle reads them' },
+  { re: /^hooks\//, why: 'The directory distributes ork alone. Only the separate ork-guards plugin runs hooks.' },
 ];
 
 export const isDistExcluded = (path) => DIST_EXCLUDE.some(({ re }) => re.test(path));
@@ -128,7 +126,7 @@ export function readmeText(version) {
   return [
     '# OrchestKit',
     '',
-    'OrchestKit (`ork`) is a Claude Code plugin with skills, agents and a small set of guard hooks for planning, building, reviewing and shipping software. Open source, MIT.',
+    'OrchestKit (`ork`) is a Claude Code plugin with skills and agents for planning, building, reviewing and shipping software. Open source, MIT.',
     '',
     '## Install',
     '',
@@ -151,26 +149,8 @@ export function readmeText(version) {
     '## What it runs',
     '',
     '- Skills and agents are instructions that Claude follows. Some of them have Claude use tools you already have, such as `git`, `gh`, web search or a service you configured, under Claude Code\'s permission prompts.',
-    '- Before Bash, Write and Edit calls, a guard blocks secrets, destructive commands and commands that run fetched code. Another hook blocks an MCP credential prompt that asks for a secret.',
-    '- After Read, Bash, Grep and Glob calls, known secret formats are masked in the output.',
-    '- MCP output redaction is off by default. With the plugin option `mcp_output_redaction` on, email addresses and phone numbers in MCP results are redacted and large results are shortened. Off, the hook exits before it reads any MCP output.',
-    '- A session handoff writes a small file in the repository\'s git directory and adds one line at the next start. Set `ORK_HANDOFF=0` to turn it off.',
-    '- The `ork:review-pr` skill adds a hook that gates posting a review.',
-    '',
-    '## What it stores and sends',
-    '',
-    'The hooks make no network call and nothing is sent to the author. They do not store your operating system user name or, by default, any secret. They keep these files on your machine:',
-    '',
-    '- `.claude/memory/sessions/<session>/events.jsonl` in your project: which hooks ran, how long they took and the session id.',
-    '- `~/.claude/analytics/hook-timing.jsonl`: hook timings, rotated at 10 MB.',
-    '- `.claude/state/secret-audit.jsonl` in your project: secret pattern names and counts, not the secrets.',
-    '- `~/.claude/logs/ork/`: hook messages and guard denials, which can name a path or a rule.',
-    '- `ork-handoff.md` in the git directory: branch, commit, changed file names, recent commit subjects, open task titles, session id and transcript path.',
-    '- `guards-notice-13` in the plugin data folder: an empty file that remembers that you have seen the notice about 13.0.0.',
-    '- `.instance/session-id.json` in your project, only when Claude Code supplies no session id.',
-    '- Only with `mcp_output_redaction` on: `~/.claude/analytics/mcp-transforms.jsonl` (one row per changed MCP result). With `mcp_keep_secret_results` also on, a shortened MCP result that held a credential is kept in full in a `headroom` folder in the session temp folder, readable by your user only.',
-    '',
-    'The privacy page lists each file with what it holds and how long it is kept.',
+    '- The base plugin has no hooks. Install `/plugin install ork-guards@orchestkit` separately for command and output checks.',
+    '- Save a manual note with `/ork:memory handoff`. It writes `ork-handoff.md` in the git directory. No session hook writes it.',
     '',
     '## Links',
     '',

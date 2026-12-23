@@ -27,7 +27,7 @@ Your team needs JWT-based authentication for a FastAPI backend. The requirements
 | `security-auditor` | Agent | Scans for OWASP vulnerabilities |
 | `code-quality-reviewer` | Agent | Style, patterns, complexity check |
 | `permissions.deny` rules | Operator settings | Deny destructive commands such as `rm -rf /` and edits to `.env` and key files (written by `/ork:setup`, audited by `/ork:doctor`) |
-| `pretool/guards` | Hook | Blocks secrets in files, destructive commands and running fetched code |
+| `pretool/guards` | Hook, optional `ork-guards` plugin | Blocks known secrets in files, destructive commands and running fetched code |
 
 ---
 
@@ -248,6 +248,8 @@ Created PR #47: feat(auth): add JWT authentication
 Here is what happened invisibly during this workflow.
 
 ### Hooks That Fired
+
+These run only with the optional `ork-guards` plugin.
 
 | Hook | When | What It Did |
 |---|---|---|

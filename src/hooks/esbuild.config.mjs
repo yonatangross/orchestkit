@@ -133,7 +133,7 @@ function stampBuildId(names) {
 async function buildSplitBundles() {
   const startTime = Date.now();
   // Deterministic (#2360): no generatedAt/buildTimeMs in the stats FILE — it is
-  // committed (src/hooks/dist + plugins/ork/hooks/dist) and must only change
+  // committed (src/hooks/dist + plugins/ork-guards/hooks/dist) and must only change
   // when the bundles change. Build time is logged to the console instead.
   const stats = {
     mode: 'split',

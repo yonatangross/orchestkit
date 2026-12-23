@@ -12,7 +12,7 @@ fi
 # rename as a delete plus an add.
 list="$(mktemp "${TMPDIR:-/tmp}/ork-dist-paths.XXXXXX")"
 trap 'rm -f "$list"' EXIT
-for dir in src/hooks/dist plugins/ork/hooks/dist; do
+for dir in src/hooks/dist plugins/ork/hooks/dist plugins/ork-guards/hooks/dist; do
   git -c core.quotePath=false diff --cached -z --no-renames --name-status -- "$dir" >> "$list"
 done
 # What the base builds and what the staged tree builds. Never the working tree.
@@ -28,6 +28,13 @@ while IFS= read -r -d '' status && IFS= read -r -d '' path; do
   # Plain restore to the origin/main tip (no MERGE_HEAD) is inherited too.
   # Matches ci.yml's release-owned gate: equals the base tip, not mid-merge.
   if git diff --cached --quiet refs/remotes/origin/main -- ":(literal)$path"; then
+    continue
+  fi
+  # The split retires this entire install path. Permit only deletions,
+  # and only once the index registers the guard plugin instead of ork.
+  if [[ "$status" == D && "$path" == plugins/ork/hooks/dist/* ]] \
+    && git cat-file -e :plugins/ork-guards/hooks/hooks.json 2>/dev/null \
+    && ! git cat-file -e :plugins/ork/hooks/hooks.json 2>/dev/null; then
     continue
   fi
   # Deleting a bundle neither the base nor the staged tree builds is not a bundle

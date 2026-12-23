@@ -1802,7 +1802,7 @@ export const SKILL_FLOWS: Record<string, SkillFlow> = {
           {
             "num": "STEP 0",
             "label": "Effort-Aware Phase Scaling",
-            "does": "Read the /effort setting to scale implementation depth. The effort-aware context budgeting hook detects effort level automatically, adapt the phase plan accordingly:",
+            "does": "Read the /effort setting to scale implementation depth. No hook detects it for you. Adapt the phase plan accordingly:",
             "out": null,
             "tag": null
           },
@@ -2164,7 +2164,7 @@ export const SKILL_FLOWS: Record<string, SkillFlow> = {
           {
             "num": "STEP 0b",
             "label": "Orchestration",
-            "does": "Phase 3 and Phase 4.5 run only through the Workflow tool (ork:review-fanout, and ork:rule-check for rule-check mode). Every reviewer, refuter and checker the workflows start is the read-only ork:review-reader agent (Read, Grep, Glob: no shell). There is no Agent tool mode and no Agent Teams mode: the post gate refuses an Agent or Task call that does not name ork:review-reader, refuses team and message tools, and refuses a Workflow call that is not one of the two. If the Workflow tool is unavailable or refused, end the run as BLOCKED: the Workflow tool is not available, so /ork:review-pr cannot start its read-only reviewers and say why.",
+            "does": "Phase 3 and Phase 4.5 run only through the Workflow tool (ork:review-fanout, and ork:rule-check for rule-check mode). Every reviewer, refuter and checker the workflows start is the read-only ork:review-reader agent (Read, Grep, Glob: no shell). Do not use Agent, Task, team tools or other workflows. If the Workflow tool is unavailable or refused, end the run as BLOCKED: the Workflow tool is not available, so /ork:review-pr cannot start its read-only reviewers and say why.",
             "out": null,
             "tag": null
           }

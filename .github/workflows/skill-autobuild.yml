@@ -121,6 +121,10 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile --ignore-scripts
 
+      - name: Install hook dependencies
+        working-directory: src/hooks
+        run: bun install --frozen-lockfile --ignore-scripts
+
       - name: Build (regenerate plugins/ + dist + docs mirrors)
         run: npm run build
 
@@ -130,10 +134,10 @@ jobs:
           set -euo pipefail
           # Gated paths only (mirrors the Build + Docs Site drift gates); the
           # ungated docs/site/lib/generated churn is intentionally left out.
-          # Hook bundles (src/hooks/dist, plugins/ork/hooks/dist) are excluded
+          # Hook bundles (src/hooks/dist, plugins/ork-guards/hooks/dist) are excluded
           # since #3578: they are release-owned and a heal commit carrying them
           # would fail ci.yml's "release-owned" gate on the very PR it healed.
-          GATED=(plugins/ ':!plugins/ork/hooks/dist' docs/site/content/docs/reference docs/site/content/docs/skills/by-category)
+          GATED=(plugins/ ':!plugins/ork-guards/hooks/dist' docs/site/content/docs/reference docs/site/content/docs/skills/by-category)
           mkdir -p "${RUNNER_TEMP}/heal"
           git add -A -- "${GATED[@]}"
           if git diff --cached --quiet -- "${GATED[@]}"; then
@@ -229,4 +233,4 @@ jobs:
             echo "src-only edit left the committed build output stale (#2528)."
           } > "$MSG_FILE"
           node ../base/scripts/ci/api-commit.mjs --strict --branch "$HEAD_REF" --message-file "$MSG_FILE" -- \
-            plugins/ ':!plugins/ork/hooks/dist' docs/site/content/docs/reference docs/site/content/docs/skills/by-category
+            plugins/ ':!plugins/ork-guards/hooks/dist' docs/site/content/docs/reference docs/site/content/docs/skills/by-category

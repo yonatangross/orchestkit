@@ -8,7 +8,7 @@ import contributorsData from "@/lib/contributors-data.json";
 
 export const metadata: Metadata = {
 	title: "About OrchestKit, a library for coding agents",
-	description: `${SITE.name} is ${PRODUCT_LINE}: ${COUNTS.skills} skills, ${COUNTS.agents} agents, and ${COUNTS.hooks} lifecycle hooks on Claude Code.`,
+	description: `${SITE.name} is ${PRODUCT_LINE}: ${COUNTS.skills} skills, ${COUNTS.agents} agents, and ${COUNTS.hooks} lifecycle hooks on Claude Code (optional, in ork-guards).`,
 	alternates: { canonical: `${SITE.domain}/about` },
 };
 
@@ -44,7 +44,7 @@ export default function AboutPage() {
 		<ContentPage
 			title={`About ${SITE.name}`}
 			path="/about"
-			lead={`${SITE.name} is ${PRODUCT_LINE}: a curated toolkit of skills, agents, and quality-gate hooks that adds AI-assisted development best practices out of the box.`}
+			lead={`${SITE.name} is ${PRODUCT_LINE}: a curated toolkit of skills, agents, and optional guard hooks that adds AI-assisted development best practices.`}
 		>
 			<StructuredData nodes={[personNode()]} />
 			<h2>What OrchestKit is</h2>
@@ -52,12 +52,13 @@ export default function AboutPage() {
 				OrchestKit is a plugin for{" "}
 				<a href="https://www.anthropic.com/claude-code">Claude Code</a>,
 				Anthropic's agentic command-line coding tool. It packages{" "}
-				{COUNTS.skills} reusable skills, {COUNTS.agents} specialized agents, and{" "}
-				{COUNTS.hooks} lifecycle hooks into a single install. The skills encode
+				{COUNTS.skills} reusable skills and {COUNTS.agents} specialized agents
+				into a single install; {COUNTS.hooks} lifecycle hooks come in the
+				optional ork-guards plugin. The skills encode
 				patterns for authentication, database migrations, API design, testing,
 				and review; the agents are task-specific personas such as security
-				auditors and backend architects; the hooks enforce security and quality
-				gates automatically as you work.
+				auditors and backend architects; the hooks, once you install them, check
+				commands, edits and tool results as you work.
 			</p>
 			<p>
 				It is not a hosted service and not a general-purpose editor assistant. It

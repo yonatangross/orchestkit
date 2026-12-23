@@ -10,7 +10,7 @@ import { LazySetupWizard } from '@/components/lazy';
 import { Count, MinCC } from '@/components/count';
 import { HostInstall } from '@/components/host-install';
 
-Claude Code is the full plugin: <Count k="skills" /> skills, <Count k="agents" /> agents, and <Count k="hooks" /> hooks.
+Claude Code gets the full plugin: <Count k="skills" /> skills and <Count k="agents" /> agents. <Count k="hooks" /> hooks come in the optional `ork-guards` plugin.
 
 <HostInstall host="claude" />
 
@@ -36,7 +36,7 @@ This browser wizard picks a host, then optionally a stack hint, and copies that 
 /ork:doctor
 ```
 
-A healthy report shows the **installed** plugin version (not a docs pin) and loaded counts matching <Count k="skills" /> skills, <Count k="agents" /> agents, and <Count k="hooks" /> hooks:
+A healthy report shows the **installed** plugin version (not a docs pin) and loaded counts matching <Count k="skills" /> skills and <Count k="agents" /> agents. `ork` has no hooks of its own:
 
 ```
 OrchestKit Health Check
@@ -44,21 +44,21 @@ OrchestKit Health Check
 Plugin:     ork <version from `claude plugins`>
 Skills:     loaded (commands + reference)
 Agents:     registered
-Hooks:      active (global / agent / skill-scoped)
+Hooks:      ork: no hooks, by design. ork-guards: absent
 Memory:     CC Native ✓
 MCP:        context7 ✓  tavily ○
 
 Status: Healthy
 ```
 
-`○` means optional and not configured. `✓` means active. `✗` means enabled but misconfigured.
+Without `ork-guards` the report also prints a line with its install command. That is healthy: the command checks are optional. `○` means optional and not configured. `✓` means active. `✗` means enabled but misconfigured.
 
 ### If you see errors
 
 | Status | Meaning | Fix |
 |---|---|---|
 | `✗ Memory: CC Native ✗` | Native memory directory missing or not writable | Run `/ork:memory status` to see the directory it resolved, then `/ork:memory remember` once to create it |
-| `✗ Hooks: 0 active` | Hook compilation failed | Run `node --version` (must be >= 22.5). If OK, reinstall (assumes the marketplace is already added): `claude plugin uninstall ork && claude plugin install ork@orchestkit` |
+| `No command guards` | **Not an error**. The optional `ork-guards` plugin is absent or off | To add the checks: `/plugin install ork-guards@orchestkit`. If it is off: `/plugin enable ork-guards@orchestkit` |
 | `✗ Skills: 0 loaded` | Plugin not found by Claude Code | Check `claude plugins` shows `ork`. Try closing and reopening Claude Code |
 | `○ tavily ○` | **Not an error**. Tavily is optional | See Tavily below if you want web research |
 
@@ -135,7 +135,7 @@ Without Tavily, web research falls back to WebFetch then agent-browser.
 ## Requirements
 
 - **Claude Code** >= <MinCC />
-- **Node.js** >= 22.5 (for hooks)
+- **Node.js** >= 16 (only for the optional `ork-guards` plugin)
 - **Git** (for commit/PR workflows)
 
 ## Next steps

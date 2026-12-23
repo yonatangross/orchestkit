@@ -83,10 +83,14 @@ fi
 
 # Output modes guide: env var table matches the hook sources.
 if [[ -f "$GUIDE" ]]; then
-  mapfile -t vars < <(grep -oE '^\| `(ORK|ORCHESTKIT)_[A-Z_]+' "$GUIDE" | tr -d '|` ' | sort -u)
-  # 16 -> 5: the 2026-12-08 hook cut removed the display hooks; these are the
-  # variables the three remaining hooks and their logger read.
-  if [[ "${#vars[@]}" -eq 5 ]]; then ok "guide lists 5 hook env vars"; else bad "guide lists ${#vars[@]} hook env vars, want 5"; fi
+  mapfile -t vars < <(grep -oE '^\| `(ORK|ORCHESTKIT)_[A-Z_]+' "$GUIDE" | tr -d '|` ' | LC_ALL=C sort -u)
+  # Secret masking is now a plugin option. Reject stale rows even if the count matches.
+  expected=(ORCHESTKIT_LOG_LEVEL ORCHESTKIT_MCP_TRUNCATION_THRESHOLD ORK_HEADROOM_REVERSIBLE ORK_MCP_REDACT_EXEMPT_TOOLS)
+  if [[ "${vars[*]}" == "${expected[*]}" ]]; then
+    ok "guide lists the supported hook env vars"
+  else
+    bad "unexpected hook env vars in the guide: ${vars[*]}"
+  fi
   # A skill must not name a dial that no hook reads any more.
   for f in "$DIALS" "$SIGNOFF" "$GLYPH"; do
     if grep -qE 'ORK_(ASK_FALLBACK|VISUAL_STYLE)' "$f"; then bad "${f#"$ROOT"/} names a removed env dial"; else ok "${f#"$ROOT"/} names no removed env dial"; fi

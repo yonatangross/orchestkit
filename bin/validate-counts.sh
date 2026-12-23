@@ -4,7 +4,7 @@
 #
 # Architecture: Single source of truth = filesystem
 # Declared skills and agents come from the .claude-plugin/plugin.json description,
-# hooks from the .claude-plugin/marketplace.json description
+# hooks from the built ork-guards registry
 # Actual counts come from counting actual files
 #
 # Note: Commands were migrated to skills in v4.7.0, so command validation
@@ -52,10 +52,10 @@ DESCRIPTION=$(jq -r '.description' "$PLUGIN_JSON")
 DECLARED_SKILLS=$(echo "$DESCRIPTION" | grep -oE '[0-9]+ skills' | head -1 | grep -oE '[0-9]+' || echo "0")
 # Agents: "N agents"
 DECLARED_AGENTS=$(echo "$DESCRIPTION" | grep -oE '[0-9]+ agents' | head -1 | grep -oE '[0-9]+' || echo "0")
-# Hooks: the listing text names no hook count, so it comes from the marketplace
-# description. A missing file or count reads as 0 and fails below.
-MARKETPLACE_DESCRIPTION=$(jq -r '.description // ""' "$PROJECT_ROOT/.claude-plugin/marketplace.json" 2>/dev/null || echo "")
-DECLARED_HOOKS=$(echo "$MARKETPLACE_DESCRIPTION" | grep -oE '[0-9]+ (TypeScript )?hooks' | head -1 | grep -oE '[0-9]+' || echo "0")
+# The marketplace may still describe a previous release. Compare the
+# current build with its own shipped registry.
+DECLARED_HOOKS=$(jq -r '.description | capture("= (?<n>[0-9]+) total hooks").n' \
+    "$PROJECT_ROOT/plugins/ork-guards/hooks/hooks.json" 2>/dev/null || echo "0")
 
 # =============================================================================
 # VALIDATION
@@ -63,7 +63,7 @@ DECLARED_HOOKS=$(echo "$MARKETPLACE_DESCRIPTION" | grep -oE '[0-9]+ (TypeScript 
 ERRORS=0
 
 echo "Validating component counts..."
-echo "Source: plugin.json description (skills, agents), marketplace.json description (hooks)"
+echo "Source: plugin.json description (skills, agents), ork-guards registry (hooks)"
 echo ""
 
 if [[ "$ACTUAL_SKILLS" != "$DECLARED_SKILLS" ]]; then
@@ -118,6 +118,9 @@ EXPECTED_VERSION=$(jq -r '.version' "$PROJECT_ROOT/package.json")
 # package.json said 10.0.0-alpha.8x; scripts/stamp-counts.sh sync_versions()
 # now stamps all of them and this gate refuses a tree where any disagrees.
 HARNESS_MANIFESTS=(
+    manifests/ork-guards.json
+    plugins/ork-guards/.claude-plugin/plugin.json
+    plugins/ork-guards/plugin.json
     manifests/codex/ork-codex.json
     src/codex/ork-codex/.codex-plugin/plugin.json
     plugins/ork-codex/.codex-plugin/plugin.json
@@ -183,7 +186,7 @@ echo ""
 if [[ $ERRORS -gt 0 ]]; then
     echo "Validation FAILED: $ERRORS mismatches found"
     echo ""
-    echo "To fix: Update the plugin.json or marketplace.json description to match actual counts,"
+    echo "To fix: Update the plugin description or hook registry to match actual counts,"
     echo "        or run 'npm run build' to re-propagate the version from package.json."
     exit 1
 else

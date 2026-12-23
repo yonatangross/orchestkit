@@ -1,5 +1,7 @@
 # orchestkit architecture
 
+> **History:** this page describes OrchestKit before releases 11.0 to 13.0 removed most of its hooks. From 13.0.0 `ork` has no hooks; the remaining ones are in the optional `ork-guards` plugin.
+
 Read at: `yonatangross/orchestkit@d21e50af2957818c3919901faf2f507b7f8e997d` (main, release 10.10.1) on 2026-11-06 · Last verified: 2026-11-06 by an architecture docs pass
 
 Every `file:line` tag below is at that sha. VERIFIED means the file or command was read at that sha; CLAIMED means it was not.

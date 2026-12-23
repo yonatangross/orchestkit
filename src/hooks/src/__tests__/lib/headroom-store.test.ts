@@ -217,6 +217,19 @@ describe('lib/headroom-store stashSecretResult (#4510)', () => {
     expect(statSync(path).mode & 0o777).toBe(0o600);
   });
 
+  test('refuses a symlinked session dir before it creates anything behind it', () => {
+    const s = sid('session-link');
+    const target = mkdtempSync(join(tmpdir(), 'headroom-target-'));
+    symlinkSync(target, getSessionTempDir(s));
+    try {
+      expect(() => stashSecretResult('payload', s)).toThrow(/not a real directory/);
+      expect(readdirSync(target)).toEqual([]);
+    } finally {
+      rmSync(getSessionTempDir(s), { force: true });
+      rmSync(target, { recursive: true, force: true });
+    }
+  });
+
   test('refuses a symlinked headroom dir', () => {
     const s = sid('dirlink');
     const sessionDir = getSessionTempDir(s);

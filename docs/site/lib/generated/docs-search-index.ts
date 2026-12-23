@@ -123,12 +123,12 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/foundations/agent-attribution",
     "title": "Agent Attribution",
-    "description": "Automatic tracking of which sub-agents contributed to each branch, with attribution in commit messages and PR bodies."
+    "description": "How /ork:commit and /ork:create-pr credit sub-agents from a branch activity file, and why nothing writes that file any more."
   },
   {
     "url": "/docs/foundations/choosing-a-plugin",
     "title": "Plugin Architecture",
-    "description": "OrchestKit ships as one plugin, ork: each session carries names and descriptions, full text loads on use."
+    "description": "Choose skills and agents, then decide whether to add optional checks."
   },
   {
     "url": "/docs/foundations",
@@ -143,7 +143,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/foundations/overview",
     "title": "OrchestKit docs and API",
-    "description": "OrchestKit is one Claude Code plugin. Hooks run on every action, agents start from your prompt, and skills load the right patterns. Stop explaining your stack."
+    "description": "OrchestKit adds skills and agents to Claude Code, so you stop explaining your stack in every prompt. Optional guard checks come in the ork-guards plugin."
   },
   {
     "url": "/docs/foundations/peer-skills",
@@ -253,7 +253,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/getting-started/superpowers",
     "title": "OrchestKit vs Superpowers",
-    "description": "Superpowers is a third-party process plugin by obra, listed in Anthropic's official marketplace. OrchestKit is production patterns plus lifecycle hooks. Complementary, not a rival listing."
+    "description": "Superpowers is a third-party process plugin by obra, listed in Anthropic's official marketplace. OrchestKit is production patterns, with optional guard hooks. Complementary, not a rival listing."
   },
   {
     "url": "/docs/guides/api-versioning",
@@ -273,7 +273,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/guides/claude-fable-5",
     "title": "Claude Fable 5 with OrchestKit",
-    "description": "How OrchestKit supports Claude Fable 5: correct pricing, a spend-consent gate for agent pins, advisor warnings, and the deliberate opt-in path (ORK_FABLE_OK)."
+    "description": "How OrchestKit supports Claude Fable 5: correct pricing in cost estimates, a CI-checked model name, and where to run it on purpose."
   },
   {
     "url": "/docs/guides",
@@ -318,7 +318,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/hooks/lifecycle-hooks",
     "title": "Session Start to Stop",
-    "description": "OrchestKit no longer registers session or stop hooks."
+    "description": "OrchestKit no longer registers session or stop hooks. One prompt hook remains in ork-guards."
   },
   {
     "url": "/docs/hooks/memory-hooks",
@@ -328,12 +328,12 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/hooks/overview",
     "title": "Hooks: What Fires When",
-    "description": "The few hooks OrchestKit registers on Claude Code events: what each one blocks, what it never touches, and how to turn them off if they get in your way."
+    "description": "Which Claude Code events start an OrchestKit process, what each optional check in the ork-guards plugin blocks, and how to turn every single one on or off."
   },
   {
     "url": "/docs/hooks/safety-hooks",
     "title": "Security Gates and Operator Deny Rules",
-    "description": "How OrchestKit blocks dangerous commands, protects sensitive files, and auto-approves safe operations: the defense-in-depth hooks that run before every tool use."
+    "description": "Choose optional command checks and set your own permission rules."
   },
   {
     "url": "/docs/hooks/spotlights/memory-validator",
@@ -553,17 +553,12 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/reference/hooks",
     "title": "OrchestKit Hooks Reference",
-    "description": "Complete reference for all 9 global lifecycle hook entries across 8 event categories."
+    "description": "Complete reference for all 8 global lifecycle hook entries across 5 event categories."
   },
   {
     "url": "/docs/reference/hooks/post-tool-use",
     "title": "PostToolUse",
     "description": "Hooks triggered on PostToolUse events (2 hooks)."
-  },
-  {
-    "url": "/docs/reference/hooks/pre-compact",
-    "title": "PreCompact",
-    "description": "Hooks triggered on PreCompact events (1 hooks)."
   },
   {
     "url": "/docs/reference/hooks/pre-skill-shell-command",
@@ -573,17 +568,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/reference/hooks/pre-tool-use",
     "title": "PreToolUse",
-    "description": "Hooks triggered on PreToolUse events (1 hooks)."
-  },
-  {
-    "url": "/docs/reference/hooks/session-end",
-    "title": "SessionEnd",
-    "description": "Hooks triggered on SessionEnd events (1 hooks)."
-  },
-  {
-    "url": "/docs/reference/hooks/session-start",
-    "title": "SessionStart",
-    "description": "Hooks triggered on SessionStart events (1 hooks)."
+    "description": "Hooks triggered on PreToolUse events (3 hooks)."
   },
   {
     "url": "/docs/reference/hooks/spotlights/memory-validator",
@@ -611,9 +596,9 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
     "description": "unified-dispatchers was removed from OrchestKit."
   },
   {
-    "url": "/docs/reference/hooks/stop",
-    "title": "Stop",
-    "description": "Hooks triggered on Stop events (1 hooks)."
+    "url": "/docs/reference/hooks/user-prompt-submit",
+    "title": "UserPromptSubmit",
+    "description": "Hooks triggered on UserPromptSubmit events (1 hooks)."
   },
   {
     "url": "/docs/reference",
@@ -772,8 +757,8 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   },
   {
     "url": "/docs/reference/skills/doctor/references/hook-validation",
-    "title": "Doctor: Hook Validation",
-    "description": "src/hooks/hooks.json is the registry."
+    "title": "Doctor: Optional guards",
+    "description": "Report ork: no hooks, by design."
   },
   {
     "url": "/docs/reference/skills/doctor/references/mcp-pinning-check",
@@ -929,11 +914,6 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
     "url": "/docs/reference/skills/review-pr",
     "title": "Review Pr",
     "description": "Call this first when the user asks for a review of a PR, branch or diff before merging ('review this branch'). It gives approve or request changes with findings. Not for design scores (use assess)."
-  },
-  {
-    "url": "/docs/reference/skills/review-pr/references",
-    "title": "Review Pr: References",
-    "description": "10 references for the Review Pr skill: Adversarial Refutation; Claude Code; Cross Model Refuter; Gh Read Wrapper; Git Read Wrapper; Review Report Template; Review Template; Rule Check Mode; Task Metrics Template; Ultrareview Gate"
   },
   {
     "url": "/docs/reference/skills/security-patterns",

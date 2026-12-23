@@ -72,7 +72,10 @@ jobs:
 
       - name: Build plugin
         if: env.CLAUDE_CODE_OAUTH_TOKEN != '' && env.ORK_EVALS_API_KEY != ''
-        run: bun install --frozen-lockfile --ignore-scripts && npm run build
+        run: |
+          bun install --frozen-lockfile --ignore-scripts
+          (cd src/hooks && bun install --frozen-lockfile --ignore-scripts)
+          npm run build
 
       - name: Run suite with ablation
         if: env.CLAUDE_CODE_OAUTH_TOKEN != '' && env.ORK_EVALS_API_KEY != ''

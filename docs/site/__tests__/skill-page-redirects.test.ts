@@ -1,10 +1,9 @@
 // A skill reference page is a folder (index plus references and rules pages)
-// only while it is over the generator's byte budget. review-pr crossed back
-// over it: /docs/reference/skills/review-pr/references and /rules are real
-// pages again. The site redirects the sub-URLs of every skill the build wrote
+// only while it is over the generator's byte budget. review-pr fell back under
+// it in 13.0.0: it is ONE page again, with its references on it. The site redirects the sub-URLs of every skill the build wrote
 // as ONE page to that page, and must leave the real pages of a folder alone.
 
-import { mkdtempSync, mkdirSync, writeFileSync, existsSync } from "node:fs";
+import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -47,14 +46,14 @@ it.each(["design-import", "design-ship"])("redirects the retired %s page to desi
 	expect(existsSync(join(CONTENT, "design-to-code.mdx"))).toBe(true);
 });
 
-describe("review-pr is a folder again: its sub-URLs are real pages", () => {
-	it.each(["references", "rules"])(`${SKILLS}/review-pr/%s does not redirect`, (sub) => {
-		expect(redirectFor(`${SKILLS}/review-pr/${sub}`)).toBeNull();
+describe("review-pr is one page again: its old sub-URLs land on it", () => {
+	it.each(["references", "rules"])(`${SKILLS}/review-pr/%s redirects to the page`, (sub) => {
+		expect(redirectFor(`${SKILLS}/review-pr/${sub}`)?.to).toBe(`${SKILLS}/review-pr`);
 	});
 
-	it("review-pr is a folder on disk, so the sub-pages are real", () => {
-		expect(existsSync(join(CONTENT, "review-pr.mdx"))).toBe(false);
-		expect(existsSync(join(CONTENT, "review-pr"))).toBe(true);
+	it("the page exists, no folder shadows it, and it holds the references", () => {
+		expect(existsSync(join(CONTENT, "review-pr"))).toBe(false);
+		expect(readFileSync(join(CONTENT, "review-pr.mdx"), "utf8")).toMatch(/^## References \(\d+\)$/m);
 	});
 
 	it("the page itself does not redirect", () => {
@@ -65,7 +64,7 @@ describe("review-pr is a folder again: its sub-URLs are real pages", () => {
 describe("the rule follows what the build wrote", () => {
 	it("every single-page skill redirects its sub-URLs and the destination is its own page", () => {
 		const slugs = singlePageSkillSlugs();
-		expect(slugs).not.toContain("review-pr");
+		expect(slugs).toContain("review-pr");
 		for (const slug of slugs) {
 			expect(redirectFor(`${SKILLS}/${slug}/rules`)?.to).toBe(`${SKILLS}/${slug}`);
 			expect(existsSync(join(CONTENT, `${slug}.mdx`))).toBe(true);

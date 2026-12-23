@@ -1,5 +1,7 @@
 # OrchestKit State Machines and Invariants Audit
 
+> **History:** this page describes OrchestKit before releases 11.0 to 13.0 removed most of its hooks. From 13.0.0 `ork` has no hooks; the remaining ones are in the optional `ork-guards` plugin.
+
 This document catalogs the explicit and implicit state machines in OrchestKit, their state spaces, invariants, and transition tables, followed by confirmed reachable invalid states and transitions (with code and runtime evidence), suspected edge cases, and Pass 2 unenforced invariants.
 
 ## 1. Architectural Context

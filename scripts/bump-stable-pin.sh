@@ -92,15 +92,14 @@ fi
 #
 # THE STABLE SET (#4936). The stable channel is the entries named below, pinned
 # to one tag in one write. It is a list so a second stable plugin joins by name
-# (passed as data with --argjson, never as program text). Today it is ork
-# alone: ork-extras was removed and its two skills moved into ork.
+# (passed as data with --argjson, never as program text). Both stable packages move together.
 #
 # Refusals, each exit 1 with the file untouched:
 #   - a stable-set entry is missing from the marketplace (a half pin is skew);
 #   - no stable-set entry is pinned (this is not a stable channel layout);
 #   - an entry OUTSIDE the stable set is pinned (refusing to guess, as before);
 #   - the already-pinned stable entries disagree on their ref.
-STABLE_NAMES='["ork"]'
+STABLE_NAMES='["ork","ork-guards"]'
 
 STATE=$(jq -c --argjson names "$STABLE_NAMES" '
   def pinned: (.source.ref // "") | (. != "" and . != "main" and . != "HEAD");
@@ -113,7 +112,10 @@ STATE=$(jq -c --argjson names "$STABLE_NAMES" '
 ' "$MARKETPLACE")
 
 missing=$(printf '%s' "$STATE" | jq -r '.missing | join(", ")')
-if [[ -n "$missing" ]]; then
+introduce=false
+if [[ "$missing" == "ork-guards" ]] && jq -e 'all(.plugins[]; .name != "ork-guards")' "$MARKETPLACE" >/dev/null; then
+    introduce=true
+elif [[ -n "$missing" ]]; then
     echo "bump-stable-pin: stable-set entries missing or duplicated: ${missing}. Refusing a partial pin." >&2
     exit 1
 fi
@@ -140,9 +142,31 @@ cur_ver=$(printf '%s' "$STATE" | jq -r '.pinned_stable[0].version // ""')
 at_target=$(printf '%s' "$STATE" | jq --arg v "$VERSION" \
     '[.stable[] | select(.version == $v and .source.ref == "v" + $v)] | length')
 stable_count=$(printf '%s' "$STATE" | jq '.stable | length')
-if [[ "$at_target" == "$stable_count" ]]; then
+if [[ "$introduce" == false && "$at_target" == "$stable_count" ]]; then
     echo "bump-stable-pin: stable set is already at v$VERSION, nothing to do."
     exit 3
+fi
+
+# The release job checks out main with full history. Publish only a tagged
+# package that carries its runner and all three release bundles.
+tag="refs/tags/v$VERSION"
+if ! git merge-base --is-ancestor "$tag" refs/remotes/origin/main 2>/dev/null; then
+    echo "bump-stable-pin: v$VERSION is missing or not on origin/main. Refusing to publish it." >&2
+    exit 1
+fi
+for file in .claude-plugin/plugin.json hooks/hooks.json hooks/bin/run-hook.mjs hooks/review-scripts.json \
+            hooks/dist/pretool.mjs hooks/dist/posttool.mjs hooks/dist/skill.mjs; do
+    object="$tag:plugins/ork-guards/$file"
+    if ! size=$(git cat-file -s "$object" 2>/dev/null) || [[ "$size" -eq 0 ]]; then
+        echo "bump-stable-pin: v$VERSION lacks plugins/ork-guards/$file. Refusing to publish incomplete guards." >&2
+        exit 1
+    fi
+done
+node "$SCRIPT_DIR/ci/check-guard-tag.mjs" "$tag" || exit 1
+guard_manifest=$(git show "$tag:plugins/ork-guards/.claude-plugin/plugin.json")
+if ! jq -e --arg v "$VERSION" '.name == "ork-guards" and .version == $v and (.description | type == "string")' <<< "$guard_manifest" >/dev/null; then
+    echo "bump-stable-pin: ork-guards manifest does not match v$VERSION." >&2
+    exit 1
 fi
 
 # Every stable-set entry, both fields, in ONE jq program. Two sequential
@@ -152,10 +176,18 @@ fi
 # and a name list are data. The same rule is enforced on the test side
 # (tests/schemas/test-alpha-channel.sh:77).
 tmp="${MARKETPLACE}.tmp"
-jq --arg v "$VERSION" --argjson names "$STABLE_NAMES" '
-  (.plugins[] | select(.name as $n | $names | index($n)))
+jq --arg v "$VERSION" --argjson names "$STABLE_NAMES" --argjson introduce "$introduce" \
+   --argjson guards "$guard_manifest" '
+  if $introduce then
+    (.plugins[] | select(.name == "ork")) as $base
+    | .plugins += [ { name: "ork-guards", author: $base.author, category: "security",
+                      description: $guards.description, source: ($base.source + {path: "plugins/ork-guards"}) } ]
+    | .description = "OrchestKit provides skills and agents in ork. Install ork-guards separately for optional checks."
+    | (.plugins[] | select(.name == "ork") | .description) = "Skills and agents for development, review, testing and memory. No hooks."
+  else . end
+  |   (.plugins[] | select(.name as $n | $names | index($n)))
   |= (.version = $v | .source.ref = "v" + $v)
 ' "$MARKETPLACE" > "$tmp"
 mv "$tmp" "$MARKETPLACE"
 
-echo "bump-stable-pin: stable set (ork) ${cur_ver} @ ${cur_ref} -> ${VERSION} @ v${VERSION}"
+echo "bump-stable-pin: stable set (ork, ork-guards) ${cur_ver} @ ${cur_ref} -> ${VERSION} @ v${VERSION}"

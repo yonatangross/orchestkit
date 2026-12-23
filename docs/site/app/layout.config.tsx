@@ -45,7 +45,7 @@ export const baseOptions: BaseLayoutProps = {
         { text: "Overview", url: "/docs/foundations/overview", description: "How skills, agents and hooks fit together." },
         { text: "Skills", url: "/docs/skills", description: "Reusable workflows you call by name." },
         { text: "Agents", url: "/docs/agents", description: "Specialists the skills hand work to." },
-        { text: "Hooks", url: "/docs/hooks", description: "Gates that run on every tool call." },
+        { text: "Hooks", url: "/docs/hooks", description: "Optional checks for Claude Code, in the ork-guards plugin." },
         { text: "Memory", url: "/docs/memory", description: "What carries over between sessions." },
         { text: "Guides", url: "/docs/guides", description: "Stack and host specific walkthroughs." },
         { text: "What's new in v11", url: "/docs/whats-new-v11", description: "The changes in this release." },

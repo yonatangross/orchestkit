@@ -194,8 +194,8 @@ else
   echo "agent-browser: NOT INSTALLED (optional — install via vercel-labs/agent-browser ≥ 0.26)"
 fi
 
-# Peer skills from other marketplaces (#4233): the TypeSafe agent skill that the
-# Jev routing seam (ORK_ROUTE_JEV) and the session category provider build on.
+# Peer skills from other marketplaces (#4233): the TypeSafe agent skill,
+# used by the optional Jev step of the expect skill.
 # Local files only (known_marketplaces.json, installed_plugins.json, the
 # marketplace clone's manifest); no network. Five named verdicts, exit 1 when
 # a fix applies, and the fix text is the vendor's own install or update command:

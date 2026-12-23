@@ -71,7 +71,7 @@ missing = [f for f in required if f not in config]
 if missing:
     print(f'ERROR: Missing required fields: {missing}')
     sys.exit(1)
-valid_presets = ['complete', 'standard', 'lite', 'hooks-only', 'monorepo']
+valid_presets = ['complete', 'standard', 'lite', 'monorepo']
 if config.get('preset') not in valid_presets:
     print(f'ERROR: Invalid preset \"{config[\"preset\"]}\". Must be one of: {valid_presets}')
     sys.exit(1)
@@ -90,7 +90,7 @@ function writeAndValidateConfig(path: string, config: PluginConfig): void {
   const written = readFileSync(path, "utf-8");
   const parsed = JSON.parse(written); // Throws on malformed JSON
 
-  const VALID_PRESETS = ["complete", "standard", "lite", "hooks-only", "monorepo"];
+  const VALID_PRESETS = ["complete", "standard", "lite", "monorepo"];
   if (!parsed.version) throw new Error("Missing required field: version");
   if (!VALID_PRESETS.includes(parsed.preset)) {
     throw new Error(`Invalid preset "${parsed.preset}"`);

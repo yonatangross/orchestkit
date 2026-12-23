@@ -164,7 +164,7 @@ export function parseCardHost(raw: unknown): CardHostId {
 // site's own taglines (HOST_INSTALLS.what) are written for the docs page; these
 // say the same facts without the plugin jargon. The commands are never written here.
 const CARD_WHAT: Record<CardHostId, string> = {
-	claude: "Skills, agents and hooks, all inside Claude Code.",
+	claude: "Skills and agents inside Claude Code. The hooks are a separate, optional plugin.",
 	cursor: "Skills, commands and agents in Cursor. Claude Code's hooks do not run there.",
 	codex: "A pack made for Codex. It is separate from the Claude Code plugin.",
 };

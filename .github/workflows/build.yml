@@ -31,11 +31,12 @@ jobs:
           token: ${{ secrets.GITHUB_TOKEN }}
           persist-credentials: false
 
-      - name: Install dependencies
-        run: bash .github/scripts/ensure-system-deps.sh jq rsync
-
-      - name: Build plugins
-        run: bash scripts/build-plugins.sh
+      - name: Build plugins from source
+        uses: ./.github/actions/setup
+        with:
+          install-hooks-deps: 'true'
+          build-plugins: 'true'
+          run-ci-setup: 'false'
 
       - name: Validate no symlinks
         run: |
@@ -72,11 +73,12 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Install jq
-        run: bash .github/scripts/ensure-system-deps.sh jq
-
-      - name: Build plugins (for validation)
-        run: bash scripts/build-plugins.sh
+      - name: Build plugins from source
+        uses: ./.github/actions/setup
+        with:
+          install-hooks-deps: 'true'
+          build-plugins: 'true'
+          run-ci-setup: 'false'
 
       - name: Validate plugin.json files
         run: |

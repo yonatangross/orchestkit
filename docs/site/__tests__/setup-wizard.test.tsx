@@ -226,7 +226,7 @@ describe("SetupWizard", () => {
 	it("shows the selected host what/where, not a second plugin badge", () => {
 		render(<SetupWizard />);
 		expect(
-			screen.getByText("Full ork plugin: skills, agents, hooks."),
+			screen.getByText("Full ork plugin: skills and agents. Hooks: ork-guards."),
 		).toBeInTheDocument();
 		expect(screen.queryByText("Full toolkit")).not.toBeInTheDocument();
 		fireEvent.click(screen.getByRole("button", { name: "Cursor" }));

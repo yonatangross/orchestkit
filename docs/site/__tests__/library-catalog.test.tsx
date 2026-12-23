@@ -76,7 +76,7 @@ describe("LibraryCatalog (server component)", () => {
   it("explains the hooks count next to it, from LIBRARY_COUNTS", () => {
     const doc = new DOMParser().parseFromString(html, "text/html");
     expect(doc.querySelector("[data-lib-hooks-note]")?.textContent).toBe(
-      `${LIBRARY_COUNTS.hooks} hooks, plus ${LIBRARY_COUNTS.skillScopedHooks} that run inside ${LIBRARY_COUNTS.skillsWithHooks} ${LIBRARY_COUNTS.skillsWithHooks === 1 ? "skill" : "skills"}.`,
+      `${LIBRARY_COUNTS.hooks} hooks, all in the optional ork-guards plugin.`,
     );
   });
 
@@ -89,7 +89,7 @@ describe("LibraryCatalog (server component)", () => {
       (el) => el.textContent ?? "",
     );
     const hookItems = LIBRARY_ITEMS.filter((item) => item.kind === "hook");
-    expect(hookItems).toHaveLength(9);
+    expect(hookItems).toHaveLength(8);
     const expected = hookItems
       .filter((item) => item.matcher && item.matcher !== "*")
       .map((item) => `${item.name} · ${item.matcher}`)
@@ -97,6 +97,8 @@ describe("LibraryCatalog (server component)", () => {
     expect(expected).toEqual([
       "guards · Bash|Write|Edit",
       "mcp-output-transform · mcp__.*",
+      "review-post-gate · NotebookEdit|PowerShell|Monitor|RemoteTrigger|mcp__.*[Gg][Ii][Tt][Hh][Uu][Bb].*__.*",
+      "review-session · Skill",
       "secret-handler · Read|Bash|Grep|Glob",
     ]);
     expect(names.filter((n) => n.includes(" · ") && expected.includes(n)).sort()).toEqual(expected);

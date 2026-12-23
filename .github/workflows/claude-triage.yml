@@ -52,6 +52,7 @@ jobs:
       issues: read
     outputs:
       issue-number: ${{ steps.num.outputs.issue-number }}
+      cc-floor: ${{ steps.num.outputs.cc-floor }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -62,6 +63,8 @@ jobs:
         env:
           ISSUE_NUMBER: ${{ inputs.issue_number }}
         run: |
+          CC_FLOOR=$(jq -er '.supported_floor | select(test("\\A[0-9]+[.][0-9]+[.][0-9]+\\z"))' shared/cc-support.json) || { echo "::error::supported_floor in shared/cc-support.json is not a plain version like 2.1.350"; exit 1; }
+          echo "cc-floor=$CC_FLOOR" >> "$GITHUB_OUTPUT"
           case "$ISSUE_NUMBER" in
             ''|*[!0-9]*) echo "issue_number must be numeric, got: $ISSUE_NUMBER" >&2; exit 1 ;;
           esac
@@ -104,8 +107,10 @@ jobs:
       # CLAUDE_CODE_OAUTH_TOKEN from the env natively. Rotate with
       # `claude setup-token` + `gh secret set CLAUDE_CODE_OAUTH_TOKEN` on 401.
       - name: Install Claude Code
+        env:
+          CC_FLOOR: ${{ needs.fetch-issue.outputs.cc-floor }}
         run: |
-          npm install -g @anthropic-ai/claude-code@2.1.345 --ignore-scripts
+          npm install -g "@anthropic-ai/claude-code@${CC_FLOOR}" --ignore-scripts
           node "$(npm root -g)/@anthropic-ai/claude-code/install.cjs"
           claude --version
 

@@ -32,6 +32,7 @@ on:
       - "scripts/seo/link-graph.mjs"
       - "shared/cc-support.json"
       - "manifests/ork.json"
+      - "manifests/ork-guards.json"
       - "package.json"
       - "README.md"
       - ".claude-plugin/marketplace.json"
@@ -88,6 +89,7 @@ jobs:
               - 'scripts/seo/link-graph.mjs'
               - 'shared/cc-support.json'
               - 'manifests/ork.json'
+              - 'manifests/ork-guards.json'
               - 'package.json'
               - 'README.md'
               - '.claude-plugin/marketplace.json'
@@ -134,6 +136,9 @@ jobs:
         with:
           bun-version: 1.4.5
       - run: bun install --frozen-lockfile --ignore-scripts
+      - name: Install hook dependencies
+        working-directory: src/hooks
+        run: bun install --frozen-lockfile --ignore-scripts
       - run: npm run build
       - name: Check generated docs drift (reference mdx must match src/)
         run: |
@@ -226,6 +231,10 @@ jobs:
           bun-version: 1.4.5
           no-cache: true
       - run: bun install --frozen-lockfile --ignore-scripts
+        if: steps.gate.outputs.run == 'true'
+      - name: Install hook dependencies
+        working-directory: src/hooks
+        run: bun install --frozen-lockfile --ignore-scripts
         if: steps.gate.outputs.run == 'true'
       - run: npm run build
         if: steps.gate.outputs.run == 'true'

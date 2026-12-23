@@ -45,11 +45,11 @@ describe("docs-data", () => {
       const registered = Object.values(registry.hooks)
         .flat()
         .reduce((n, group) => n + group.hooks.length, 0);
-      expect(registered).toBe(9);
-      // One wildcard registration covers every parent tool in review-pr.
+      expect(registered).toBe(8);
+      // 13.0.0: the review gate is registered in hooks.json, so no skill carries a hook of its own.
       const skill = readFileSync(join(__dirname, "../../../src/skills/review-pr/SKILL.md"), "utf8");
       const skillScoped = (skill.match(/run-hook\.mjs skill\/review-post-gate/g) ?? []).length;
-      expect(skillScoped).toBe(1);
+      expect(skillScoped).toBe(0);
       expect(TOTALS.hooks).toBe(registered + skillScoped);
     });
   });
@@ -214,12 +214,13 @@ describe("docs-data", () => {
     it("every skill has valid plugins array", () => {
       // A literal oracle, not the generator's own output: a plugin name the
       // generator starts emitting must fail here until this list is edited.
-      const validPlugins = ["ork"];
+      const validPlugins = ["ork", "ork-guards"];
       expect(PLUGINS.map((p) => p.name).sort()).toEqual([...validPlugins].sort());
       for (const skill of Object.values(SKILLS)) {
         expect(skill.plugins.length).toBeGreaterThan(0);
         for (const plugin of skill.plugins) {
-          expect(validPlugins).toContain(plugin);
+          // ork-guards ships hooks only, never a skill.
+          expect(plugin).toBe("ork");
         }
       }
     });

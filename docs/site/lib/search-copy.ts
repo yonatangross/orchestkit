@@ -114,7 +114,7 @@ export function docsSearchDescription(
 			? `One of ${COUNTS.skills} ${SITE.name} skills.`
 			: kind === "agent"
 				? `One of ${COUNTS.agents} ${SITE.name} agents.`
-				: `${SITE.name}: ${COUNTS.skills} skills, ${COUNTS.agents} agents, ${COUNTS.hooks} hooks.`;
+				: `${SITE.name}: ${COUNTS.skills} skills, ${COUNTS.agents} agents, ${COUNTS.hooks} optional hooks.`;
 	const fillers = [
 		"Free and open source.",
 		"MIT licensed.",

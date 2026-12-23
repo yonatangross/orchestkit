@@ -29,7 +29,7 @@ const starterSize = new Set(
 
 const GETS: Record<HostId, { gets: string; hooks: boolean }> = {
 	claude: {
-		gets: `the full ork plugin: ${COUNTS.skills} skills, ${COUNTS.agents} agents and ${COUNTS.hooks} hooks`,
+		gets: `the ork plugin: ${COUNTS.skills} skills and ${COUNTS.agents} agents; ${COUNTS.hooks} optional hooks come in the separate ork-guards plugin`,
 		hooks: true,
 	},
 	cursor: { gets: "the same ork plugin, without the Claude hook scripts", hooks: false },
