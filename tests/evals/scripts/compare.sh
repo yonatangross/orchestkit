@@ -37,6 +37,9 @@ echo -e "${BLUE}  A/B Comparison: With Index vs Without Index${NC}"
 echo -e "${BLUE}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
 echo ""
 
+# The result of an earlier comparison must not pass for the result of this one.
+rm -f "$COMPARISON_FILE"
+
 # Check files exist
 if [[ ! -f "$WITH_FILE" ]]; then
     echo -e "${RED}Error: Missing $WITH_FILE${NC}"

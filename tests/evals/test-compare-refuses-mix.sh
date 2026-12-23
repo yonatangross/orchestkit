@@ -27,15 +27,17 @@ summary() {
         '{dry_run: $dry, total: 2, build_rate: 100, lint_rate: 100, test_rate: 100, agent_rate: $agent, total_duration: 1,
           tests: [{id: "a", dry_run: $one}, {id: "b", dry_run: $two}]}' > "$TREE/results/$1/summary.json"
 }
-# expect <status> <label>: runs compare.sh; a refusal must not write a comparison
+# expect <status> <label>: runs compare.sh. The comparison of the case before stays in place on
+# purpose: after a refusal there must be none, neither a new one nor the old one.
 expect() {
     local rc=0
-    rm -f "$TREE/comparison.json"
     bash "$TREE/scripts/compare.sh" > "$TMP/out" 2>&1 || rc=$?
     if [[ "$rc" -ne "$1" ]]; then
         bad "$2 (rc=$rc, want $1)"
     elif [[ "$1" -ne 0 && -e "$TREE/comparison.json" ]]; then
-        bad "$2: refused, but wrote a comparison"
+        bad "$2: refused, but a comparison is there"
+    elif [[ "$1" -eq 0 && ! -s "$TREE/comparison.json" ]]; then
+        bad "$2: no comparison was written"
     else
         ok "$2"
     fi
@@ -53,6 +55,8 @@ summary without-index true true true 0
 expect 1 "live with-index against dry without-index is refused"
 
 summary with-index true true true 0
+summary without-index true true true 0
+expect 0 "two dry runs compare again"
 summary without-index false false false 80
 expect 1 "dry with-index against live without-index is refused"
 
@@ -63,6 +67,12 @@ expect 1 "a filtered live run beside older dry results is refused"
 summary with-index null null null 80
 summary without-index null null null 75
 expect 1 "results that do not say what they are, are refused"
+
+summary with-index true true true 0
+summary without-index true true true 0
+expect 0 "two dry runs compare once more"
+rm "$TREE/results/without-index/summary.json"
+expect 1 "a missing result leaves no old comparison"
 
 echo ""
 echo "  Passed: $PASS  Failed: $FAIL"
