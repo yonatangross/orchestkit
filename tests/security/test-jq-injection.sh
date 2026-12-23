@@ -69,7 +69,7 @@ log_fail() { echo "  ${RED}✗${NC} $1"; }
 section()  { echo; echo "${YELLOW}$1${NC}"; }
 
 TMPD="$(mktemp -d "${TMPDIR:-/tmp}/ork.XXXXXX")"
-trap 'rm -rf "$TMPD"; cleanup_test_env' EXIT
+trap 'rm -rf "$TMPD"' EXIT
 
 # ============================================================================
 # THE DETECTOR
