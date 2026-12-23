@@ -146,13 +146,26 @@ for pair in false:true true:false; do
     run
     expect "same files at the repo root: the project file decides" 0 "+OK guard-move"
   fi
-  settings "$PROJ/.claude/settings.local.json" "\"ork-guards@orchestkit\":${pair#*:}"
+  mv "$PROJ/.claude/settings.json" "$PROJ/.claude/settings.local.json"
   run "$PROJ/sub"
-  if [[ "$pair" == false:true ]]; then
-    expect "git subfolder: the root local file still turns the guards on" 0 "+OK guard-move"
-  else
-    expect "git subfolder: the root local file still turns the guards off" 1 "+disabled by local settings"
-  fi
+  expect "git subfolder, user:root local $pair: not decided" 2 "+the local settings could not be resolved" "-OK guard-move" "-WARN"
+  if [[ "$pair" == false:true ]]; then run; expect "same local file at the root: decides" 0 "+OK guard-move"; fi
+
+  # A linked worktree and a repo at home do not pass the root local file down.
+  mkdir -p "$PROJ/.git/worktrees/wt" "$TMP/wt/.claude" "$TMP/wt/a/b" "$TMP/home/.git" "$TMP/home/a/b"
+  printf 'gitdir: %s\n' "$PROJ/.git/worktrees/wt" > "$TMP/wt/.git"
+  printf '../..\n' > "$PROJ/.git/worktrees/wt/commondir"
+  mv "$PROJ/.claude/settings.local.json" "$TMP/wt/.claude/settings.local.json"
+  run "$TMP/wt/a/b"
+  expect "linked worktree subfolder, user:root local $pair: not decided" 2 "+the local settings could not be resolved" "-OK guard-move" "-WARN"
+  mv "$TMP/wt/.claude/settings.local.json" "$CFG/settings.local.json"
+  run "$TMP/home/a/b"
+  expect "home repo subfolder, user:root local $pair: not decided" 2 "+the local settings could not be resolved" "-OK guard-move" "-WARN"
+  rm "$CFG/settings.local.json"
+  mkdir -p "$PROJ/sub/mid/deep" "$PROJ/sub/mid/.claude"
+  settings "$PROJ/sub/mid/.claude/settings.json" "\"ork-guards@orchestkit\":${pair#*:}"
+  run "$PROJ/sub/mid/deep"
+  expect "a folder between root and here, $pair: not decided" 2 "+the project settings could not be resolved" "-OK guard-move" "-WARN"
 done
 
 fresh; marketplace false
@@ -164,6 +177,18 @@ expect "git subfolder: a root project file without a relevant key changes nothin
 printf '{"disableAllHooks":true}\n' > "$PROJ/.claude/settings.json"
 run "$PROJ/sub"
 expect "git subfolder: root project disableAllHooks is not decided" 2 "+UNOBSERVABLE guard-move" "-OK guard-move"
+
+for file in wt/.claude home/.claude; do
+  fresh; marketplace true
+  records ork@orchestkit user:12.4.0
+  settings "$CFG/settings.json" "$ORK_ON" '"env":{"DISABLE_UPDATES":"1"}'
+  mkdir -p "$PROJ/.git/worktrees/wt" "$TMP/wt/.claude" "$TMP/wt/a" "$TMP/home/.git" "$TMP/home/a"
+  printf 'gitdir: %s\n' "$PROJ/.git/worktrees/wt" > "$TMP/wt/.git"
+  printf '../..\n' > "$PROJ/.git/worktrees/wt/commondir"
+  printf '{"env":{"DISABLE_UPDATES":"0"}}\n' > "$TMP/$file/settings.local.json"
+  run "$TMP/${file%%/*}/a"
+  expect "${file%%/*} subfolder: a root local update switch is not decided" 2 "+UNOBSERVABLE guard-move" "-WARN" "-OK guard-move"
+done
 
 # Home is the repo root: its project file is the user file, the subfolder's is not.
 fresh; marketplace false

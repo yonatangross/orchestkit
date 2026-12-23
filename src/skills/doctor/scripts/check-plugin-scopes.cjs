@@ -117,17 +117,23 @@ const roots = projectRoots(projectDir);
 
 // Settings, lowest precedence first. A linked worktree has two local files:
 // per key the main checkout's wins, then the worktree's own (measured with the
-// record order above). In a git subfolder the root's local file still counts,
-// but its shared project file was seen not to (2026-12-23), so there a key in
-// either project file is in doubt: it never decides, and never gives an OK.
-const local = (root) => ['local', path.join(root, '.claude', 'settings.local.json')];
+// record order above). Below the root of a git work tree, which project and
+// local files count differs by case (ordinary repo, linked worktree, home as
+// the repo). This check does not model that: there, a key in any project or
+// local file from the root down to this folder is in doubt. It never decides,
+// so it never gives an OK or names a cause.
 const inSubfolder = projectDir !== roots.top;
+const folders = [];
+for (let d = projectDir; ; d = path.dirname(d)) {
+  folders.unshift(d);
+  if (d === roots.top || path.dirname(d) === d) break;
+}
 const project = (root) => ['project', path.join(root, '.claude', 'settings.json'), inSubfolder];
+const local = (root) => ['local', path.join(root, '.claude', 'settings.local.json'), inSubfolder];
 const settings = [
   ['user', path.join(configDir, 'settings.json')],
-  project(roots.top),
-  project(projectDir),
-  local(roots.top),
+  ...folders.map(project),
+  ...folders.map(local),
   local(roots.main),
   ['managed', managedFile],
 ].map(([level, file, doubt = false]) => ({ level, file, doubt, ...readJson(file) }));
@@ -136,11 +142,9 @@ const layers = settings.filter((s, i) => settings.findIndex((o) => o.file === s.
 
 // Files this check does not merge, so their level is unreadable to it.
 const mark = (level) => { for (const l of layers) if (l.level === level) l.state = 'broken'; };
-const exists = (...p) => fs.existsSync(path.join(...p));
 try {
   if (fs.readdirSync(path.join(path.dirname(managedFile), 'managed-settings.d')).some((f) => f.endsWith('.json'))) mark('managed');
 } catch (e) { if (e.code !== 'ENOENT') mark('managed'); }
-if (inSubfolder && exists(projectDir, '.claude', 'settings.local.json')) mark('local');
 
 const ALL = ['user', 'project', 'local', 'managed'];
 // What a session in some other folder sees.
