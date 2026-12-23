@@ -414,7 +414,7 @@ function checkGuards(guards) {
     cannot(`guard-move: ork-guards is installed, but the ${enabled.level} settings could not be resolved, so it may be off.`);
   } else if (enabled.state !== 'on') {
     const why = enabled.state === 'off' ? `disabled by ${enabled.level} settings` : 'no settings level enables it';
-    warn(`guard-move: ork-guards is installed but not on here (${why}). 13.0.0 moves the command guards to it; turn it on in /plugin.`);
+    warn(`guard-move: ork-guards is installed but not on here (${why}). 13.0.0 moved the command guards from ork to it; to turn it on, run: /plugin enable ork-guards@orchestkit`);
   } else if (folders.includes('missing')) {
     warn('guard-move: ork-guards is enabled, but its folder is missing from the plugin cache, so its guards cannot run.');
   } else if (hooks?.warn) {
@@ -438,17 +438,22 @@ function checkGuardMove() {
     return;
   }
   const parsed = ork.map((r) => semver(r.version));
-  if (!parsed.some((v) => v && v.core[0] < 13)) {
-    // A 13.0.0 prerelease may or may not carry the guards.
-    if (parsed.every((v) => v && (v.core[0] > 13 || !v.pre.length))) {
-      say('INFO guard-move: ork is already 13 or newer. This check covers only the coming move and says nothing about ork-guards.');
-    } else cannot('guard-move: the installed ork version does not say whether it still has the guards.');
+  // 13.0.0 and later have no guards. A 13.0.0 prerelease may or may not.
+  const moved = (v) => v && v.core[0] >= 13 && (v.core[0] > 13 || !v.pre.length);
+  if (!parsed.some((v) => v && v.core[0] < 13) && !parsed.every(moved)) {
+    cannot('guard-move: the installed ork version does not say whether it still has the guards.');
     return;
   }
 
   const guards = applicable.get(GUARDS);
   if (guards) {
     checkGuards(guards);
+    return;
+  }
+
+  // One such copy is enough: it may be the one that loads.
+  if (parsed.some(moved)) {
+    warn('guard-move: No command guards. OrchestKit 13.0.0 removed them from ork. To add them, run: /plugin install ork-guards@orchestkit');
     return;
   }
 
@@ -465,10 +470,10 @@ function checkGuardMove() {
   const where = here.on === true ? ''
     : ` for sessions in other folders${here.on === null ? ' (not determined for this one)' : ' (off for this one)'}`;
   warn(`guard-move: auto-update is on for the orchestkit marketplace${where} (${on.source}), ork is below 13.0.0 and ork-guards is not installed.`);
-  say('  13.0.0 moves the built-in command guards to a separate plugin, ork-guards. Auto-update can bring 13.0.0 in without asking, and the guards go with it.');
-  say('  When this ork version shipped, ork-guards was not released, so there is no install command here. Either:');
+  say('  13.0.0 moved the built-in command guards to a separate plugin, ork-guards. Auto-update can bring 13.0.0 in without asking, and the guards go with it.');
+  say('  On every machine that runs unattended, either:');
   say(`  - turn auto-update off: /plugin, Marketplaces, orchestkit${on.level ? `, and set autoUpdate to false in the ${on.level} settings declaration` : ''}. You then update ork by hand.`);
-  say('  - or keep it on and plan to install ork-guards as soon as it is released, on every machine that runs unattended.');
+  say('  - or keep it on and add the guards: /plugin install ork-guards@orchestkit');
 }
 
 checkScopes();

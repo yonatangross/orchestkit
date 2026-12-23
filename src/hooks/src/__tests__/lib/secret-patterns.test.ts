@@ -15,6 +15,7 @@ import { outputAsk, outputDefer, outputDeny, outputDenyAndStop, outputElicitatio
 import { createTestContext } from '../fixtures/test-context.js';
 import { POSITIVE_SEEDS } from '../fixtures/positive-seeds.js';
 import { NEGATIVE_CORPUS } from '../fixtures/negative-corpus.js';
+import { expectUnderMs } from '../helpers/speed-limit.js';
 import { FAKE_AWS_TEMP_KEY_IDS, FAKE_SLACK_BOT_TOKEN } from '../fixtures/secret-scanning-fixtures.js';
 
 /** The guard's entries as they were before the mask-only entries were added: name, source, flags. */
@@ -271,14 +272,14 @@ describe('maskText, for log lines and permission reasons', () => {
       const text = unit.repeat(Math.ceil(400_000 / unit.length)) + end;
       const begin = performance.now();
       maskText(text);
-      expect(performance.now() - begin).toBeLessThan(250);
+      expectUnderMs(performance.now() - begin, 250);
     }
   });
 
   test('stays linear on long input', () => {
     const start = performance.now();
     for (const text of ['://'.repeat(100_000), `://${'a'.repeat(300_000)}`, 'npm_'.repeat(75_000), '--token "'.repeat(35_000), `--password ${'"'.repeat(300_000)}`]) maskText(text);
-    expect(performance.now() - start).toBeLessThan(2000);
+    expectUnderMs(performance.now() - start, 2000);
   });
 });
 
@@ -312,7 +313,7 @@ describe('the masking twin of the jwt entry', () => {
       const start = performance.now();
       maskSecrets(text, new Map());
       looksSecretBearing(text);
-      expect(performance.now() - start, unit).toBeLessThan(1000);
+      expectUnderMs(performance.now() - start, 1000);
     }
   });
 });

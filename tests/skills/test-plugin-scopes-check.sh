@@ -302,8 +302,8 @@ echo "guard move (#5956)"
 fresh; marketplace true
 records ork@orchestkit user:12.4.0
 run
-expect "auto-update on, ork 12, no ork-guards: warns" 1 "+WARN guard-move" "+ork-guards was not released" \
-  "+turn auto-update off" "-plugin install"
+expect "auto-update on, ork 12, no ork-guards: warns" 1 "+WARN guard-move: auto-update is on" \
+  "+turn auto-update off" "+/plugin install ork-guards@orchestkit" "-was not released"
 
 fresh; marketplace false
 records ork@orchestkit user:12.4.0
@@ -394,7 +394,33 @@ expect "an unclear FORCE value: could not check" 2 "+could not be resolved" "-OK
 fresh; marketplace true
 records ork@orchestkit user:13.0.0
 run
-expect "ork already 13: says nothing about guards" 0 "+INFO guard-move: ork is already 13" "-OK guard-move"
+expect "ork 13, no ork-guards: warns with the install command" 1 \
+  "+WARN guard-move: No command guards. OrchestKit 13.0.0 removed them from ork. To add them, run: /plugin install ork-guards@orchestkit" "-OK guard-move"
+fresh; marketplace false
+records ork@orchestkit user:13.1.0
+run
+expect "ork 13, no ork-guards, auto-update off: still warns" 1 "+WARN guard-move: No command guards" "-OK guard-move"
+fresh; marketplace false
+records ork@orchestkit project:13.0.0:proj user:12.4.0
+run
+expect "one ork copy is 13, no ork-guards: warns" 1 "+WARN guard-move: No command guards" "-OK guard-move"
+fresh; marketplace false
+records ork@orchestkit user:13.0.0 and ork-guards@orchestkit user:13.0.0
+settings "$CFG/settings.json" "$ORK_ON"
+run
+expect "ork 13, ork-guards off: warns with the enable command" 1 \
+  "+installed but not on here (no settings level" "+/plugin enable ork-guards@orchestkit" "-OK guard-move"
+settings "$CFG/settings.json" "$GUARDS_ON"
+run
+expect "ork 13, ork-guards on" 0 "+OK guard-move: ork-guards is installed and enabled" "-WARN"
+rm -rf "${CFG:?}/plugins/cache/ork-guards-orchestkit"; run
+expect "ork 13, ork-guards folder missing: warns" 1 "+folder is missing from the plugin cache" "-OK guard-move"
+for version in 13.0.0-rc.1 abc123; do
+  fresh; marketplace false
+  records ork@orchestkit "user:$version"
+  run
+  expect "ork $version: could not check" 2 "+UNOBSERVABLE guard-move" "-OK guard-move" "-No command guards"
+done
 
 echo "fail closed and no secrets"
 

@@ -934,8 +934,8 @@ export const SKILLS: Record<string, SkillMeta> = {
   "doctor": {
     "name": "doctor",
     "description": "Health check of OrchestKit and the project: hooks, skills, MCP, permissions. Use for doctor checks or pre-release health. Not CC's built-in /doctor.",
-    "version": "3.4.0",
-    "sha256": "2157d2462f9f250b7530f92b5f8940f7bceb7547225d4e7c3aa9850922647516",
+    "version": "3.5.0",
+    "sha256": "5b4af726de7ff51dae58781dbe3aa118c2e45138ec7f397b35b3a9a2d0e6a35c",
     "author": "OrchestKit",
     "tags": [
       "health-check",

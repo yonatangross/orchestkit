@@ -28,6 +28,7 @@ vi.mock('../../lib/common.js', async () => {
 import { elicitationGuard } from '../../elicitation/elicitation-guard.js';
 import { hooks } from '../../entries/pretool.js';
 import { NOOP_CTX } from '../../lib/context.js';
+import { expectUnderMs } from '../helpers/speed-limit.js';
 
 function elicitation(overrides: Partial<HookInput> = {}): HookInput {
   return {
@@ -134,6 +135,6 @@ describe('names the server picks', () => {
     const stuck = { ...NOOP_CTX, log: () => { for (;;); } };
     const out = hooks['elicitation/elicitation-guard'](elicitation({ form_schema: { properties: { api_key: {} } } }), stuck);
     expect(out).toMatchObject({ decision: 'block' });
-    expect(performance.now() - start).toBeLessThan(2000);
+    expectUnderMs(performance.now() - start, 2000);
   });
 });

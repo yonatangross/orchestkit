@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { EGRESS_DENY_CASES } from '../fixtures/egress-deny-commands.js';
+import { expectUnderMs } from '../helpers/speed-limit.js';
 
 const runner = join(__dirname, '../../../../../tests/hooks/run-hook-with-dist.mjs');
 const probe = join(__dirname, 'guard-stdin-probe.mjs');
@@ -374,7 +375,7 @@ it('masks a result that arrives late, in one piece or in two', async () => {
 it('says so when the rest of a result never arrives, inside the 5 s hook timeout', async () => {
   const start = performance.now();
   expect((await run(masker, result(TOKEN).slice(0, -5), 'stall')).out).toEqual(unchecked);
-  expect(performance.now() - start).toBeLessThan(4800);
+  expectUnderMs(performance.now() - start, 4800);
 });
 
 it('says so when a prompt is too large to look for a review start', async () => {
@@ -387,5 +388,5 @@ it.each(['--token \\" ', 'eyJaaaaaaaaaaa-'])('declines a form with a 400 KB fiel
   const start = performance.now();
   const { out } = await run(elicitation, JSON.stringify({ hook_event_name: 'Elicitation', mcp_server_name: 'x', requested_schema: { properties: { [name]: {} } } }));
   expect(out).toMatchObject({ decision: 'block' });
-  expect(performance.now() - start).toBeLessThan(2500);
+  expectUnderMs(performance.now() - start, 2500);
 });
