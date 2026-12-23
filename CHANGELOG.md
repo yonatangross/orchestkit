@@ -5,6 +5,18 @@ All notable changes to the OrchestKit Claude Code Plugin will be documented in t
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [12.4.0](https://github.com/yonatangross/orchestkit/compare/v12.3.0...v12.4.0) (2026-12-23)
+
+
+### Features
+
+* **hooks:** announce that 13.0.0 moves the command guards ([#5951](https://github.com/yonatangross/orchestkit/issues/5951)) ([ecf458b](https://github.com/yonatangross/orchestkit/commit/ecf458b4dfff19d5b0cab6bce7d5521a713fbb3b))
+
+
+### Documentation
+
+* **site:** add a line for companies to the install page ([#5949](https://github.com/yonatangross/orchestkit/issues/5949)) [deploy] ([35ddbe1](https://github.com/yonatangross/orchestkit/commit/35ddbe18cf41eaa1d66bfb33a5e8d6bb28f64e71))
+
 ## [12.3.0](https://github.com/yonatangross/orchestkit/compare/v12.2.1...v12.3.0) (2026-12-22)
 
 
