@@ -50,7 +50,8 @@ fi
 # Delay only the payload writer inside the shared helper. The file-backed
 # helper waits for that write before node starts, so the guards deny.
 source "$PROJECT_ROOT/tests/fixtures/test-helpers.sh"
-trap cleanup EXIT
+# A shell keeps one EXIT trap, so this one runs the helper's cleanup as well.
+trap 'cleanup; cleanup_test_env' EXIT
 printf() {
   if [[ "$1" == '%s' && "${2:-}" == "$payload" ]]; then
     sleep 2

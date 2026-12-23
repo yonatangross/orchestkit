@@ -1189,7 +1189,8 @@ _prepush_stubbed_run() {
 }
 
 _pp_unit_ran_count() {
-    awk '/^BASH tests\/unit\/test-/ {n++} /^TOOL=node tests\/unit\/test-/ {n++} END {print n+0}' "$1"
+    # The hook starts every file through the wrapper that gives it a temp folder of its own.
+    awk '/^TOOL=node scripts\/ci\/in-own-temp\.mjs (bash|node) tests\/unit\/test-/ {n++} END {print n+0}' "$1"
 }
 
 _pp_security_ran_count() {

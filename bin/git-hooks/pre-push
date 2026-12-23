@@ -859,7 +859,12 @@ _run_test() {
     esac
     local log kept
     log=$(mktemp "${TMPDIR:-/tmp}/ork-pre-push.XXXXXX")
-    if ! "$runner" "$test_file" >"$log" 2>&1; then
+    # Its own temp folder per test, removed when the test ends or is stopped.
+    local cmd=("$runner" "$test_file")
+    if [[ -f scripts/ci/in-own-temp.mjs ]]; then
+      cmd=(node scripts/ci/in-own-temp.mjs "${cmd[@]}")
+    fi
+    if ! "${cmd[@]}" >"$log" 2>&1; then
       kept="${TMPDIR:-/tmp}/ork-pre-push-unit-$(basename "$test_file").log"
       cp "$log" "$kept"
       rm -f "$log"

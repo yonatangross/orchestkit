@@ -143,7 +143,9 @@ WARNINGS_BASELINE="${ORK_WARNINGS_BASELINE:-148}"  # 151->148 on 2026-12-16 (mem
 CATEGORY_FILE=$(scratch_file)
 BASELINES_FILE="${ORK_WARNINGS_BASELINES_FILE:-$SCRIPT_DIR/warnings-baselines.txt}"
 
-trap 'rm -f "$RESULTS_FILE" "$CATEGORY_FILE"' EXIT
+# The transcript of the category that is running; a stopped run removes it too.
+section_out=""
+trap 'rm -f "$RESULTS_FILE" "$CATEGORY_FILE" ${section_out:+"$section_out"}' EXIT
 
 # ---------------------------------------------------------------------------
 # Executable-bit preflight (#4084): verify, never mutate.
@@ -309,7 +311,6 @@ run_dir() {
     fi
 
     local exit_code=0
-    local section_out
     section_out=$(scratch_file)
     # tee so the operator sees everything AND the ratchet can count warnings.
     # `|| exit_code=$?` captures the engine's real exit (pipefail) without
@@ -356,7 +357,6 @@ run_script() {
     fi
 
     local exit_code=0
-    local section_out
     section_out=$(scratch_file)
     # Same capture contract as run_dir: recorded, never swallowed.
     bash "$script" 2>&1 | tee "$section_out" || exit_code=$?
