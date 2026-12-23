@@ -4,6 +4,7 @@
 import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { expectUnderMs } from '../helpers/speed-limit.js';
 import { LIMITS } from '../../lib/shell-runs.js';
 import { headlessDefer } from '../../permission/headless-defer.js';
 import { guards, GUARDS } from '../../pretool/guards.js';
@@ -167,7 +168,7 @@ describe('one budget for the guard chain (#5898)', () => {
     expect(Buffer.byteLength(JSON.stringify(payload))).toBeLessThan(512 * 1024);
     let decision: string | undefined;
     const spent = cpuMs(() => (decision = guards(payload).hookSpecificOutput?.permissionDecision));
-    expect(spent).toBeLessThan(2000);
+    expectUnderMs(spent, 2000);
     expect(['deny', 'defer']).toContain(decision);
   }, 120_000);
 });
@@ -191,7 +192,7 @@ describe('shell shape corpus (#5688)', () => {
     let decision: string | undefined;
     const spent = cpuMs(() => (decision = guards(input(command)).hookSpecificOutput?.permissionDecision));
     expect(decision).toBe('deny');
-    expect(spent).toBeLessThan(5000);
+    expectUnderMs(spent, 5000);
   }, ROOM);
 
   it('denies near the work limit wherever the first reading still gets to the delete', () => {
@@ -212,7 +213,7 @@ describe('shell shape corpus (#5688)', () => {
     let decision: string | undefined;
     const spent = cpuMs(() => (decision = guards(input(`cat <<E${' | cat'.repeat(16_000)} | bash\necho ok\nE`)).hookSpecificOutput?.permissionDecision));
     expect(decision).toBe('defer');
-    expect(spent).toBeLessThan(5000);
+    expectUnderMs(spent, 5000);
   }, ROOM);
 
   // The extended reading costs more work. It has limits of its own, so it cannot use up those of the first one.

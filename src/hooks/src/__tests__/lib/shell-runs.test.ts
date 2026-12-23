@@ -3,6 +3,7 @@ import { chmodSync, existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
+import { expectUnderMs } from '../helpers/speed-limit.js';
 import { LIMITS, walkRuns, type Sink } from '../../lib/shell-runs.js';
 import { readCommand } from '../../lib/shell-words.js';
 
@@ -216,14 +217,14 @@ describe('walkRuns has hard limits', () => {
     const started = performance.now();
     const segments = readCommand(`${'cat <<E\nE\n'.repeat(20_000)}${'x\n'.repeat(40_000)}`);
     expect(segments?.filter((segment) => segment.heredocBodies.length === 1)).toHaveLength(20_000);
-    expect(performance.now() - started).toBeLessThan(2000);
+    expectUnderMs(performance.now() - started, 2000);
   });
 
   it('reads a word with heredocs in backticks in one pass', () => {
     const word = `"$(echo \`${'cat <<X\nX\n'.repeat(3_000)}\`"$x")"`;
     const started = performance.now();
     expect(runs(copies(4, `echo ${word}`)).at(-1)).toMatch(/^(?:limit|unreadable)$/);
-    expect(performance.now() - started).toBeLessThan(2000);
+    expectUnderMs(performance.now() - started, 2000);
   });
 });
 

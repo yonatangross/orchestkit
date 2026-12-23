@@ -5,10 +5,13 @@
  * overrides which directory counts as "real" locally (the self-test in
  * src/__tests__/home-guard.test.ts and the plant proof use it); CI ignores it.
  */
+import type { TestProject } from 'vitest/node';
 import { homedir } from 'node:os';
 import { compareRealHome, isStrict, realHomeFor, snapshotRealHome } from './home-guard.js';
 
-export default function setup(): () => void {
+export default function setup(project: TestProject): () => void {
+  // Use the resolved run mode, including CLI overrides. Workers inherit it.
+  process.env.ORK_VITEST_COVERAGE = project.globalConfig.coverage.enabled ? '1' : '0';
   // Taken here, in the main process, before any test file moves HOME.
   const strict = isStrict(process.env);
   const realHome = realHomeFor(process.env, homedir());
