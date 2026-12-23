@@ -18,4 +18,13 @@ if [[ -e "$work/results" ]]; then
 fi
 TMPDIR="$work" bash "$work/scripts/run-evals.sh" --dry-run > "$work/log" 2>&1
 jq -e '.dry_run and .total == 1' "$work/results/fixture/summary.json" >/dev/null
-echo "PASS: results follow workspace allocation"
+if TEST_FILTER=no-such-test TMPDIR="$work" bash "$work/scripts/run-evals.sh" --dry-run > "$work/log" 2>&1; then
+    echo "FAIL: a filter without a match reported success"
+    exit 1
+fi
+grep -q 'No golden tests selected' "$work/log"
+if grep -q 'unbound variable' "$work/log"; then
+    echo "FAIL: cleanup without a workspace hit an unset array"
+    exit 1
+fi
+echo "PASS: results follow workspace allocation, an empty selection fails"

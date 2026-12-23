@@ -43,8 +43,9 @@ fi
 # Cleanup trap for temp directories
 TEMP_WORKSPACES=()
 cleanup() {
-    for ws in "${TEMP_WORKSPACES[@]}"; do
-        [[ -d "$ws" ]] && rm -rf "$ws"
+    # The default keeps bash 3.2 from failing on an empty array under set -u.
+    for ws in ${TEMP_WORKSPACES[@]+"${TEMP_WORKSPACES[@]}"}; do
+        if [[ -d "$ws" ]]; then rm -rf "$ws"; fi
     done
 }
 trap cleanup EXIT ERR
