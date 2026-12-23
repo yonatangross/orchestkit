@@ -4,26 +4,41 @@
 # =============================================================================
 # Validates golden test cases and (optionally) measures Claude Code outcomes.
 #
-# Without Claude CLI (CI default): validates YAML schema, scaffold integrity,
-# and file expectations using simulated output. Agent routing is skipped.
+# Default, a dry run: validates YAML schema, scaffold integrity, and file
+# expectations using simulated output. Agent routing is skipped. No model runs,
+# even when the claude CLI is installed.
 #
-# With Claude CLI (local/self-hosted): runs full evaluation including agent
-# routing accuracy, build/lint/test pass rates.
+# With --live: starts a real, PAID model run per golden test and measures agent
+# routing accuracy and build/lint/test pass rates. Needs the claude CLI.
 #
 # Usage:
 #   EVAL_MODE=with-index ./run-evals.sh
+#   EVAL_MODE=with-index ./run-evals.sh --live   # COSTS $$
 #   EVAL_MODE=without-index ./run-evals.sh
 #   TEST_FILTER=backend ./run-evals.sh  # Filter by tag
 #
 # Requirements:
 #   - yq for YAML parsing
 #   - jq for JSON processing
-#   - Claude Code CLI (optional — enables full evaluation)
+#   - Claude Code CLI (only for --live)
 # =============================================================================
 
 set -uo pipefail
 # Note: Removed -e to allow script to continue on non-fatal errors
 # The script handles errors gracefully and exits with explicit code
+
+LIVE=false
+for arg in "$@"; do
+    case "$arg" in
+        --live) LIVE=true ;;
+        --dry-run) LIVE=false ;;
+        *) echo "Unknown option: $arg (known: --live, --dry-run)" >&2; exit 2 ;;
+    esac
+done
+if [[ "$LIVE" == "true" ]] && ! command -v claude &> /dev/null; then
+    echo "Error: --live needs the claude CLI on the PATH" >&2
+    exit 1
+fi
 
 # Cleanup trap for temp directories
 TEMP_WORKSPACES=()
@@ -56,8 +71,10 @@ mkdir -p "$RESULTS_DIR"
 echo -e "${BLUE}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
 echo -e "${BLUE}  OrchestKit Golden Test Evaluation${NC}"
 echo -e "${BLUE}  Mode: ${YELLOW}$EVAL_MODE${NC}"
-if ! command -v claude &> /dev/null; then
-    echo -e "${YELLOW}  ⚠ Dry-run: Claude CLI not found — structural validation only${NC}"
+if [[ "$LIVE" == "true" ]]; then
+    echo -e "${YELLOW}  ⚠ LIVE: every golden test starts a paid model run${NC}"
+else
+    echo -e "${YELLOW}  ⚠ Dry-run: structural validation only (--live starts paid model runs)${NC}"
 fi
 echo -e "${BLUE}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
 echo ""
@@ -76,10 +93,6 @@ check_deps() {
         echo -e "${RED}Error: jq is required but not installed${NC}"
         echo "  Install: brew install jq"
         missing=1
-    fi
-
-    if ! command -v claude &> /dev/null; then
-        echo -e "${YELLOW}Warning: claude CLI not found - will run in dry-run mode${NC}"
     fi
 
     if [[ $missing -eq 1 ]]; then
@@ -176,7 +189,7 @@ run_test() {
     # Run Claude Code (or dry-run)
     local claude_output="$RESULTS_DIR/${test_id}.output"
 
-    if command -v claude &> /dev/null; then
+    if [[ "$LIVE" == "true" ]]; then
         cd "$output_dir"
         # headless-ok: eval scaffold run needs no permission prompts; bounded by timeout in a temp dir
         timeout "${timeout}s" claude --print --dangerously-skip-permissions "$prompt" \
@@ -248,7 +261,7 @@ run_test() {
     # Check agent spawned (look in output log)
     local agent_correct=false
     local is_dry_run=false
-    if ! command -v claude &> /dev/null; then
+    if [[ "$LIVE" != "true" ]]; then
         is_dry_run=true
         # In dry-run mode, agent routing cannot be evaluated — leave as false
     elif [[ -n "$expected_agent" ]]; then
@@ -340,7 +353,7 @@ jq -r 'if .dry_run then
   Build pass: \(.build_pass)/\(.total) (\(.build_rate | floor)%)
   Lint pass: \(.lint_pass)/\(.total) (\(.lint_rate | floor)%)
   Test pass: \(.test_pass)/\(.total) (\(.test_rate | floor)%)
-  Agent routing: skipped (no Claude CLI)
+  Agent routing: skipped (dry run)
   Total duration: \(.total_duration)s"
 else
   "  Total tests: \(.total)
