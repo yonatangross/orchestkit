@@ -20,7 +20,7 @@ A plugin can have one install record per scope (and one per project). Measured o
 
 The first record that applies to the folder wins. A project or local record applies in its folder, in git subfolders and in linked worktrees. It does not apply in a subfolder of a folder that is not a git repository.
 
-This is measured behavior, not a documented rule, and it says which record is picked, not that the plugin loaded. It does not load when it is off or has no `enabledPlugins` entry, when marketplace policy blocks its marketplace, or before the folder is trusted. An independent review could not repeat the measurement: managed policy on that machine blocked the fixture marketplace.
+This is measured behavior, not a documented rule, and it says which record is picked, not that the plugin loaded. It does not load when it is off or has no `enabledPlugins` entry, when marketplace policy blocks its marketplace, or before the folder is trusted.
 
 The docs cover two other orders, and neither picks the record:
 
