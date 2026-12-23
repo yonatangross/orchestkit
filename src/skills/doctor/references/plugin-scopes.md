@@ -26,15 +26,22 @@ The docs cover two other orders, and neither picks the record:
 
 Not measured: managed records. The script says `could not check` when one is present.
 
-In a linked worktree the main checkout's `.claude/settings.local.json` applies, over the worktree's own file (measured the same way). The script says `could not check` when only the worktree has one, and when a subfolder has its own settings files.
+In a linked worktree both `.claude/settings.local.json` files count. Per key, the main checkout's file wins (measured in a session), then the worktree's own, then project settings. The script says `could not check` when a subfolder has its own settings files.
 
 ## Update commands
 
 The script prints `claude plugin update` only. It never prints a ready uninstall command: removing the last copy of a plugin can delete its saved data and options ([CLI reference](https://code.claude.com/docs/en/plugins/cli-reference)). Versions are ordered by SemVer 2.0.0. When the order is not certain (not SemVer, or two strings that differ only in build metadata), it prints an update for each copy and says so.
 
-## When ork-guards counts
+## What OK means
 
-Only when its `enabledPlugins` value is `true` at the deciding level, its cache folder exists, and managed settings do not restrict marketplaces. A marketplace plugin with no entry stays off ([enabledPlugins](https://code.claude.com/docs/en/settings-reference#enabledplugins)). Restrictions are not evaluated, so they give `could not check`.
+OK is printed only for what the files read here prove. Anything else is `WARN` or `UNOBSERVABLE`. ork-guards gets an OK only when all of these hold:
+
+- its `enabledPlugins` value is `true` at the deciding level (a marketplace plugin with no entry stays off, [enabledPlugins](https://code.claude.com/docs/en/settings-reference#enabledplugins));
+- its cache path is a folder with a readable plugin manifest;
+- no level sets [`disableAllHooks`](https://code.claude.com/docs/en/settings-reference#disableallhooks), and managed settings do not set [`allowManagedHooksOnly`](https://code.claude.com/docs/en/settings-reference#allowmanagedhooksonly);
+- managed settings do not restrict marketplaces.
+
+It does not prove that the plugin loads in a session: folder trust, load errors, server-managed settings and launch flags are not read.
 
 ## Marketplace auto-update
 
@@ -44,11 +51,11 @@ Source: [When auto-update runs](https://code.claude.com/docs/en/plugins/loading)
 2. `autoUpdate` in `known_marketplaces.json` (the `/plugin` Marketplaces toggle writes it).
 3. Off, for a third-party marketplace such as orchestkit.
 
-A value that is present but not `true` or `false` is `could not check`.
+A value that is present but not `true` or `false` is `could not check`. So is a `false` declaration when another level declares the marketplace without `autoUpdate`.
 
 `DISABLE_UPDATES=1`, `DISABLE_AUTOUPDATER=1` or `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1` turn it off, unless `FORCE_AUTOUPDATE_PLUGINS=1`. A settings `env` value overwrites the shell's, by settings precedence ([env](https://code.claude.com/docs/en/settings-reference#env)). The docs disagree on whether any value of the third variable counts, so another value is `could not check`.
 
-The script judges auto-update twice, for this folder and for other folders (user and managed settings only), and warns when either is on: the updated files are shared by every folder.
+The script judges auto-update twice, for this folder and for other folders (user and managed settings only), and warns when either is on: the updated files are shared by every folder. For other folders, a variable that only this session's environment has is not evidence, because it may come from this project's settings or this one terminal: the result is `could not check`, not off.
 
 The docs describe the update pass for interactive sessions. Not read: server-managed settings and a `--settings` file passed at launch.
 

@@ -3792,7 +3792,7 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
     "headings": [
       "Which record Claude Code selects",
       "Update commands",
-      "When ork-guards counts",
+      "What OK means",
       "Marketplace auto-update"
     ]
   },

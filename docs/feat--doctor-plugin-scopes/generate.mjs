@@ -28,7 +28,8 @@ function output(copies, autoUpdate, guardState) {
     fs.mkdirSync(path.join(config, 'plugins'), { recursive: true });
     const record = (name, [scope, version]) => {
       const installPath = path.join(config, 'plugins', 'cache', name, version);
-      fs.mkdirSync(installPath, { recursive: true });
+      fs.mkdirSync(path.join(installPath, '.claude-plugin'), { recursive: true });
+      fs.writeFileSync(path.join(installPath, '.claude-plugin', 'plugin.json'), '{}');
       return { scope, version, installPath, ...(scope === 'user' ? {} : { projectPath: project }) };
     };
     const plugins = { 'ork@orchestkit': copies.map((c) => record('ork', c)) };
@@ -83,6 +84,7 @@ button{font:inherit;padding:.45rem .7rem;margin:0 .4rem .4rem 0;border:1px solid
 button[aria-pressed=true]{background:#06694e;color:#fff}
 pre{background:#172b32;color:#e1efe9;padding:1rem;border-radius:.3rem;white-space:pre-wrap;overflow-wrap:anywhere;font-size:.82rem}
 small{color:#4a5f66}
+textarea{width:100%;font:.82rem ui-monospace,monospace;margin-top:.5rem}
 </style>
 <main>
 <h1>What /ork:doctor says about plugin copies and guards</h1>
@@ -91,6 +93,7 @@ small{color:#4a5f66}
 <p id="records"><small></small></p>
 <pre id="out" aria-live="polite"></pre>
 <button id="copy" type="button">Copy as prompt</button>
+<textarea id="fallback" hidden readonly rows="8" aria-label="Prompt text to copy by hand"></textarea>
 </main>
 <script>
 const data = ${data};
@@ -99,6 +102,8 @@ const pick = document.getElementById("pick");
 function show() {
   document.getElementById("out").textContent = data.runs[picked.join("")];
   document.querySelector("#records small").textContent = "Records: " + data.groups[0][1][picked[0]][1];
+  document.getElementById("copy").textContent = "Copy as prompt";
+  document.getElementById("fallback").hidden = true;
   [...pick.children].forEach((set, g) => set.querySelectorAll("button").forEach((b, i) => b.setAttribute("aria-pressed", picked[g] === i)));
 }
 data.groups.forEach(([name, options], g) => {
@@ -116,9 +121,18 @@ data.groups.forEach(([name, options], g) => {
   pick.append(set);
 });
 document.getElementById("copy").onclick = async (event) => {
-  const text = "Explain this /ork:doctor output and what I should do:\\\\n\\\\n" + document.getElementById("out").textContent;
-  await navigator.clipboard.writeText(text);
-  event.target.textContent = "Copied";
+  const button = event.target;
+  const text = "Explain this /ork:doctor output and what I should do:\\n\\n" + document.getElementById("out").textContent;
+  try {
+    await navigator.clipboard.writeText(text);
+    button.textContent = "Copied";
+  } catch {
+    const box = document.getElementById("fallback");
+    box.value = text;
+    box.hidden = false;
+    box.select();
+    button.textContent = "Select and copy the text below";
+  }
 };
 show();
 </script>
