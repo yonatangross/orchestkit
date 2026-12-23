@@ -96,9 +96,15 @@ npm run eval:trigger -- commit           # Test one skill trigger
 npm run eval:quality -- --force-skill commit  # Test one skill quality
 npm run eval:quality -- --all            # Full quality eval (~$2/skill)
 
-# Golden test evaluation
+# Golden tests, dry pair: starts no model, checks the structure only
 EVAL_MODE=with-index ./tests/evals/scripts/run-evals.sh
 EVAL_MODE=without-index ./tests/evals/scripts/run-evals.sh
+./tests/evals/scripts/compare.sh
+
+# Golden tests, live pair: COSTS $$, one model run per test and mode.
+# compare.sh refuses a mix of dry and live results.
+EVAL_MODE=with-index ./tests/evals/scripts/run-evals.sh --live
+EVAL_MODE=without-index ./tests/evals/scripts/run-evals.sh --live
 ./tests/evals/scripts/compare.sh
 ```
 
@@ -108,7 +114,7 @@ The GitHub Actions workflow (`.github/workflows/eval-index-effectiveness.yml`) r
 1. On PRs that modify: `scripts/generate-indexes.sh`, `src/skills/**`, `src/agents/**`, `manifests/**`
 2. Manual trigger via workflow_dispatch
 
-In CI (no Claude CLI), the workflow validates golden test structure only. Full agent routing evaluation requires a self-hosted runner with Claude CLI installed.
+In CI the workflow validates golden test structure only: `run-evals.sh` is a dry run unless it gets `--live`, and the workflow does not pass it. Agent routing is measured by a local `--live` run.
 
 ## Coverage Walker (#2192)
 

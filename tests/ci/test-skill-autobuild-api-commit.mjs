@@ -8,13 +8,14 @@ import { execFileSync, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
-import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { ownTemp } from '../fixtures/own-temp.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const script = join(root, 'scripts/ci/api-commit.mjs');
 const workflowPath = join(root, '.github/workflows/skill-autobuild.yml');
+const work = ownTemp('ork-autoheal-');
 const GATED = ['plugins/', ':!plugins/ork/hooks/dist', 'docs/site/content/docs/reference'];
 
 let failures = 0;
@@ -34,7 +35,7 @@ env.GIT_AUTHOR_EMAIL = env.GIT_COMMITTER_EMAIL = 'fixture@example.com';
 env.GIT_CONFIG_GLOBAL = '/dev/null';
 
 function makeRepo() {
-  const dir = mkdtempSync(join(tmpdir(), 'ork-autoheal-'));
+  const dir = mkdtempSync(join(work, 'repo-'));
   const git = (...args) => execFileSync('git', args, { cwd: dir, env, stdio: 'pipe' }).toString().trim();
   const put = (file, text) => {
     mkdirSync(dirname(join(dir, file)), { recursive: true });
@@ -106,7 +107,7 @@ async function fakeGitHub({ treeSha, verified = true, headSha = '', refOverride 
 }
 
 function runScript(cwd, apiUrl, branch = 'feat/x', flags = []) {
-  const msg = join(tmpdir(), `ork-autoheal-msg-${process.pid}-${Math.random().toString(36).slice(2)}`);
+  const msg = join(mkdtempSync(join(work, 'msg-')), 'message');
   writeFileSync(msg, 'chore(build): regenerate skill artifacts [skill-autoheal]\n');
   return new Promise((resolve) => {
     const child = spawn(process.execPath, [script, ...flags, '--branch', branch, '--message-file', msg, '--', ...GATED], {

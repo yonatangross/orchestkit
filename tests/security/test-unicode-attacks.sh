@@ -49,7 +49,7 @@ if ! assert_hook_registered "$BLOCKER"; then
 fi
 
 WORK_DIR="$(mktemp -d "${TMPDIR:-/tmp}/ork.XXXXXX")"
-trap 'rm -rf "$WORK_DIR"' EXIT
+trap 'rm -rf "$WORK_DIR"; cleanup_test_env' EXIT
 
 # ===========================================================================
 section "1. Invisible characters do not hide a key or a destructive command"

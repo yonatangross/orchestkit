@@ -39,7 +39,7 @@ check() {
 count_lines() { awk -v needle="$2" 'index($0, needle) { n++ } END { print n + 0 }' "$1"; }
 
 TMP="$(mktemp -d "${TMPDIR:-/tmp}/ork.auditwt.XXXXXX")"
-cleanup() { rm -rf "$TMP"; }
+cleanup() { rm -rf "$TMP"; cleanup_test_env; }
 trap cleanup EXIT
 
 # ─── layer 1 fixtures: stubbed npm audit ────────────────────────────────────

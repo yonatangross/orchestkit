@@ -76,7 +76,8 @@ cleanup_test_env() {
 # Store main shell PID for cleanup check
 MAIN_SHELL_PID=$$
 
-# Register cleanup on exit (only runs in main shell)
+# Register cleanup on exit (only runs in main shell). A shell keeps one EXIT trap: a test that sets
+# its own after loading this file has to call cleanup_test_env in it.
 trap cleanup_test_env EXIT
 
 # ============================================================================

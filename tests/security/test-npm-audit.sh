@@ -305,7 +305,7 @@ if [[ "$AUDIT_MODE" == "change" ]]; then
 fi
 
 AUDIT_LOG_DIR="$(mktemp -d "${TMPDIR:-/tmp}/ork-audit-projects.XXXXXX")" || exit 1
-trap 'rm -rf "$AUDIT_LOG_DIR"' EXIT
+trap 'rm -rf "$AUDIT_LOG_DIR"; cleanup_test_env' EXIT
 AUDIT_PIDS=()
 AUDIT_LOGS=()
 
