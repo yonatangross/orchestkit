@@ -323,6 +323,8 @@ jobs:
           # NUL-delimited and unquoted: git's display form quotes a non-ASCII or tab
           # name, and a quoted path then matches nothing and reads as inherited.
           # --no-renames lists a rename as a delete plus an add, so both sides are checked.
+          CHANGED_FILE=""
+          trap 'if [[ -n "$CHANGED_FILE" ]]; then rm -f -- "$CHANGED_FILE"; fi' EXIT
           CHANGED_FILE="$(mktemp "${TMPDIR:-/tmp}/ork-dist-changes.XXXXXX")"
           if ! git -c core.quotePath=false diff -z --no-renames --name-status "$BASE" HEAD -- "${DIST[@]}" > "$CHANGED_FILE"; then
             echo "::error::Could not list the bundle changes; refusing to pass."
