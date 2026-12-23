@@ -597,6 +597,11 @@ See [CONTRIBUTING.md](./CONTRIBUTING.md) for details.
 <!-- AUTO-GENERATED from CHANGELOG.md by scripts/stamp-whats-new.mjs — do not hand-edit between the ork:whats-new markers. -->
 <!-- Regenerated on `npm run build`; CI (`--check`) fails if this is stale. Full history: [CHANGELOG.md](CHANGELOG.md). -->
 
+**[v12.4.0](https://github.com/yonatangross/orchestkit/compare/v12.3.0...v12.4.0)** · 2026-12-23
+
+- **hooks:** announce that 13.0.0 moves the command guards (#5951)
+- **site:** add a line for companies to the install page (#5949) [deploy]
+
 **[v12.3.0](https://github.com/yonatangross/orchestkit/compare/v12.2.1...v12.3.0)** · 2026-12-22
 
 - **cc:** adopt Claude Opus 5.6 and Sonnet 5.6 as current models (#5939)
@@ -655,15 +660,6 @@ See [CONTRIBUTING.md](./CONTRIBUTING.md) for details.
 - **ci:** add an invented canary digest to the private-names list (#5677)
 - rolling 2026-12-09 (hook-cut and lean-CI follow-ups, test diet 1b-1d, Claude Code mods docs) [deploy] (#5679)
 - scan bun.lock with OSV and Renovate before any npm lock goes (#5685)
-
-**[v11.0.0](https://github.com/yonatangross/orchestkit/compare/v10.25.5...v11.0.0)** · 2026-12-09
-
-- **cc:** the Claude Code support floor rises from 2.1.332 to 2.1.336. Sessions on Claude Code older than 2.1.336 are no longer supported.
-- **cc:** adopt Claude Code 2.1.339 (latest_known 2.1.339) (#5653)
-- **cc:** raise the support floor from 2.1.332 to 2.1.336 (#5662)
-- **scripts:** prune-playgrounds opens the PR, no nested copy (#5651)
-- review follow-ups for the floor bump and the agent cut (#5669)
-- …and 9 more (see [CHANGELOG.md](CHANGELOG.md))
 
 _See [CHANGELOG.md](CHANGELOG.md) for the full release history._
 <!--/ork-->
