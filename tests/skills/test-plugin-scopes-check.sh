@@ -133,6 +133,51 @@ records ork@orchestkit project:12.2.1:proj user:12.3.0
 run "$PROJ/sub"
 expect "git subfolder: the project copy still applies" 1 "+selects 12.2.1 (project)"
 
+# The root's shared project file does not reach a session in a subfolder.
+for pair in false:true true:false; do
+  fresh; marketplace false
+  records ork@orchestkit user:12.4.0 and ork-guards@orchestkit user:13.0.0
+  settings "$CFG/settings.json" "$ORK_ON,\"ork-guards@orchestkit\":${pair%:*}"
+  settings "$PROJ/.claude/settings.json" "\"ork-guards@orchestkit\":${pair#*:}"
+  run "$PROJ/sub"
+  expect "git subfolder, user:root $pair: the root project file decides nothing" 2 \
+    "+UNOBSERVABLE guard-move: ork-guards is installed, but the project settings could not be resolved" "-OK guard-move" "-WARN"
+  if [[ "$pair" == false:true ]]; then
+    run
+    expect "same files at the repo root: the project file decides" 0 "+OK guard-move"
+  fi
+  settings "$PROJ/.claude/settings.local.json" "\"ork-guards@orchestkit\":${pair#*:}"
+  run "$PROJ/sub"
+  if [[ "$pair" == false:true ]]; then
+    expect "git subfolder: the root local file still turns the guards on" 0 "+OK guard-move"
+  else
+    expect "git subfolder: the root local file still turns the guards off" 1 "+disabled by local settings"
+  fi
+done
+
+fresh; marketplace false
+records ork@orchestkit user:12.4.0 and ork-guards@orchestkit user:13.0.0
+settings "$CFG/settings.json" "$GUARDS_ON"
+settings "$PROJ/.claude/settings.json" '"hq@mk":true'
+run "$PROJ/sub"
+expect "git subfolder: a root project file without a relevant key changes nothing" 0 "+OK guard-move"
+printf '{"disableAllHooks":true}\n' > "$PROJ/.claude/settings.json"
+run "$PROJ/sub"
+expect "git subfolder: root project disableAllHooks is not decided" 2 "+UNOBSERVABLE guard-move" "-OK guard-move"
+
+# Home is the repo root: its project file is the user file, the subfolder's is not.
+fresh; marketplace false
+records ork@orchestkit user:12.4.0 and ork-guards@orchestkit user:13.0.0
+settings "$CFG/settings.json" "$GUARDS_ON"
+mkdir -p "$TMP/home/.git" "$TMP/home/code/.claude"
+run "$TMP/home/code"
+expect "home is the repo: the user file still decides" 0 "+OK guard-move"
+settings "$TMP/home/code/.claude/settings.json" '"ork-guards@orchestkit":false'
+run "$TMP/home/code"
+expect "home is the repo: the subfolder's own project file gives no OK" 2 "+UNOBSERVABLE guard-move" "-OK guard-move"
+
+fresh; marketplace false
+records ork@orchestkit project:12.2.1:proj user:12.3.0
 mkdir -p "$PROJ/.git/worktrees/wt" "$TMP/wt"
 printf 'gitdir: %s\n' "$PROJ/.git/worktrees/wt" > "$TMP/wt/.git"
 printf '../..\n' > "$PROJ/.git/worktrees/wt/commondir"
@@ -180,7 +225,7 @@ records ork@orchestkit project:12.2.1:proj user:12.3.0
 printf '{"enabledPlugins":' > "$PROJ/.claude/settings.local.json"
 run
 expect "broken local settings, two copies: could not check, no copy named" 1 \
-  "+could not check (the local settings could not be read)" "-selects" "-claude plugin uninstall ork"
+  "+could not check (the local settings could not be resolved)" "-selects" "-claude plugin uninstall ork"
 
 fresh; marketplace false
 records ork@orchestkit project:12.2.1:proj user:12.3.0
@@ -346,7 +391,7 @@ records ork@orchestkit user:12.4.0
 printf '{"env":{"API_TOKEN":"sk-fixture-secret"},' > "$CFG/settings.json"
 run
 expect "broken settings: could not check, content not echoed" 2 \
-  "+the user settings could not be read" "-OK guard-move" "-sk-fixture-secret"
+  "+the user settings could not be resolved" "-OK guard-move" "-sk-fixture-secret"
 
 fresh; marketplace true
 records ork@orchestkit user:12.4.0

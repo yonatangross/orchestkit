@@ -31,7 +31,7 @@ The docs cover two other orders, and neither picks the record:
 
 Not measured: managed records. The script says `could not check` when one is present.
 
-In a linked worktree both `.claude/settings.local.json` files count. Per key, the main checkout's file wins (measured in a session), then the worktree's own, then project settings. The script says `could not check` when a subfolder has its own settings files.
+In a linked worktree both `.claude/settings.local.json` files count. Per key, the main checkout's file wins (measured in a session), then the worktree's own, then project settings. In a git subfolder the root's `settings.local.json` still counts, but the root's shared `settings.json` was seen not to (measured the same day). So there, a key in either `settings.json` gives `could not check`, and so does a `settings.local.json` in the subfolder.
 
 ## Update commands
 

@@ -117,15 +117,20 @@ const roots = projectRoots(projectDir);
 
 // Settings, lowest precedence first. A linked worktree has two local files:
 // per key the main checkout's wins, then the worktree's own (measured with the
-// record order above).
+// record order above). In a git subfolder the root's local file still counts,
+// but its shared project file was seen not to (2026-12-23), so there a key in
+// either project file is in doubt: it never decides, and never gives an OK.
 const local = (root) => ['local', path.join(root, '.claude', 'settings.local.json')];
+const inSubfolder = projectDir !== roots.top;
+const project = (root) => ['project', path.join(root, '.claude', 'settings.json'), inSubfolder];
 const settings = [
   ['user', path.join(configDir, 'settings.json')],
-  ['project', path.join(roots.top, '.claude', 'settings.json')],
+  project(roots.top),
+  project(projectDir),
   local(roots.top),
   local(roots.main),
   ['managed', managedFile],
-].map(([level, file]) => ({ level, file, ...readJson(file) }));
+].map(([level, file, doubt = false]) => ({ level, file, doubt, ...readJson(file) }));
 // One file can be listed twice (no worktree, or home as the project).
 const layers = settings.filter((s, i) => settings.findIndex((o) => o.file === s.file) === i);
 
@@ -135,10 +140,7 @@ const exists = (...p) => fs.existsSync(path.join(...p));
 try {
   if (fs.readdirSync(path.join(path.dirname(managedFile), 'managed-settings.d')).some((f) => f.endsWith('.json'))) mark('managed');
 } catch (e) { if (e.code !== 'ENOENT') mark('managed'); }
-if (projectDir !== roots.top) {
-  if (exists(projectDir, '.claude', 'settings.json')) mark('project');
-  if (exists(projectDir, '.claude', 'settings.local.json')) mark('local');
-}
+if (inSubfolder && exists(projectDir, '.claude', 'settings.local.json')) mark('local');
 
 const ALL = ['user', 'project', 'local', 'managed'];
 // What a session in some other folder sees.
@@ -146,14 +148,15 @@ const EVERYWHERE = ['user', 'managed'];
 const INVALID = Symbol('invalid');
 
 // The value that wins by settings precedence, as {value, level}; null when no
-// level sets it; {unknown: level} when a level that could decide is unreadable.
+// level sets it; {unknown: level} when a level that could decide is unreadable
+// or in doubt.
 // https://code.claude.com/docs/en/settings#settings-precedence
 function setting(pick, levels = ALL) {
   for (const layer of [...layers].reverse()) {
     if (!levels.includes(layer.level) || layer.state === 'missing') continue;
     if (layer.state === 'broken') return { unknown: layer.level };
     const value = pick(layer.data);
-    if (value === INVALID) return { unknown: layer.level };
+    if (value === INVALID || (layer.doubt && value !== undefined)) return { unknown: layer.level };
     if (value !== undefined) return { value, level: layer.level };
   }
   return null;
@@ -277,7 +280,7 @@ function checkScopes() {
     } else if (enabled.state === 'absent') {
       selects = 'no copy loads, no settings level enables the plugin';
     } else if (enabled.state === 'unknown') {
-      selects = `could not check (the ${enabled.level} settings could not be read)`;
+      selects = `could not check (the ${enabled.level} settings could not be resolved)`;
     } else if (records.some((r) => r.scope === 'managed')) {
       selects = 'could not check (a managed copy is present, and its order was not measured)';
     } else if (folder(first.installPath) !== 'dir') {
@@ -347,7 +350,7 @@ function declaredAutoUpdate(levels) {
   }, levels);
   if (hit) {
     return hit.unknown
-      ? { value: null, why: `the ${hit.unknown} settings could not be read` }
+      ? { value: null, why: `the ${hit.unknown} settings could not be resolved` }
       // Whether a higher entry without the key hides this one is not documented.
       : !hit.value && layers.some((l) => l.state === 'ok' && levels.includes(l.level)
         && isObject(l.data.extraKnownMarketplaces?.orchestkit) && !Object.hasOwn(l.data.extraKnownMarketplaces.orchestkit, 'autoUpdate'))
@@ -404,7 +407,7 @@ function checkGuards(guards) {
     && (l.data.strictKnownMarketplaces !== undefined || l.data.blockedMarketplaces !== undefined));
   const manifest = (r) => readJson(path.join(r.installPath, '.claude-plugin', 'plugin.json')).state === 'ok';
   if (enabled.state === 'unknown') {
-    cannot(`guard-move: ork-guards is installed, but the ${enabled.level} settings could not be read, so it may be off.`);
+    cannot(`guard-move: ork-guards is installed, but the ${enabled.level} settings could not be resolved, so it may be off.`);
   } else if (enabled.state !== 'on') {
     const why = enabled.state === 'off' ? `disabled by ${enabled.level} settings` : 'no settings level enables it';
     warn(`guard-move: ork-guards is installed but not on here (${why}). 13.0.0 moves the command guards to it; turn it on in /plugin.`);
