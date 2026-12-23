@@ -166,7 +166,7 @@ optimize_skill() {
 
     echo -e "\n  ${CYAN}Iter 0: Baseline...${NC}"
     local baseline_score
-    baseline_score=$(run_trigger_with_desc "$skill_id" "$current_desc" "$train_file")
+    baseline_score=$(run_trigger_with_desc "$skill_id" "$current_desc" "$train_file") || return 1
     best_score=$baseline_score
     echo -e "  Iter 0: P+R = ${BOLD}${baseline_score}${NC} (baseline)"
 
@@ -224,7 +224,7 @@ Output ONLY the improved description text, nothing else. No quotes, no explanati
 
         # Eval new description on train set
         local new_score
-        new_score=$(run_trigger_with_desc "$skill_id" "$new_desc" "$train_file")
+        new_score=$(run_trigger_with_desc "$skill_id" "$new_desc" "$train_file") || return 1
 
         if (( $(echo "$new_score > $best_score" | bc -l) )); then
             echo -e "  Iter $iter: P+R = ${GREEN}${new_score}${NC} ${GREEN}← IMPROVED${NC} (was $best_score)"
@@ -244,7 +244,7 @@ Output ONLY the improved description text, nothing else. No quotes, no explanati
     # --- Validate on TEST set ---
     echo -e "\n  ${CYAN}Validating best (iter $best_iter) on test set...${NC}"
     local test_score
-    test_score=$(run_trigger_with_desc "$skill_id" "$best_desc" "$test_file")
+    test_score=$(run_trigger_with_desc "$skill_id" "$best_desc" "$test_file") || return 1
     echo -e "  Test set score: ${BOLD}${test_score}${NC}"
 
     # --- Show diff ---
@@ -285,8 +285,8 @@ run_trigger_with_desc() {
 
     # Create temp skill dir with modified description
     local tmp_skill_dir
-    tmp_skill_dir=$(mktemp -d "${TMPDIR:-/tmp}/ork-opt-skill-XXXXXX") || exit 1
-    CLEANUP_DIRS+=("$tmp_skill_dir")
+    # Keep the copy under the split directory that the parent already cleans up.
+    tmp_skill_dir=$(mktemp -d "${eval_file%/*}/ork-opt-skill-XXXXXX") || return 1
 
     # Copy original skill
     cp -r "$SKILLS_SRC/$skill_id/"* "$tmp_skill_dir/"
@@ -341,12 +341,12 @@ if [[ "$RUN_ALL" == "true" ]]; then
         if [[ -f "$local_skill" ]]; then
             is_invocable=$(sed -n '/^---$/,/^---$/p' "$local_skill" | grep '^user-invocable:' | grep -c 'true' || echo "0")
             if [[ "$is_invocable" -gt 0 ]]; then
-                optimize_skill "$skill_id"
+                optimize_skill "$skill_id" || exit 1
             fi
         fi
     done
 else
-    optimize_skill "$SKILL"
+    optimize_skill "$SKILL" || exit 1
 fi
 
 echo ""
