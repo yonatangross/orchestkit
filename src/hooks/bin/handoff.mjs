@@ -30,7 +30,7 @@
 
 import { spawnSync } from 'node:child_process';
 import {
-  closeSync, openSync, readFileSync, readdirSync, renameSync, statSync, unlinkSync, writeFileSync,
+  closeSync, mkdirSync, openSync, readFileSync, readdirSync, realpathSync, renameSync, statSync, unlinkSync, writeFileSync,
 } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
@@ -228,19 +228,53 @@ export function injectLine(cwd, env = process.env, now = Date.now()) {
   return `Handoff from ${ageText(age)} ago on ${branch}: run /ork:memory resume`;
 }
 
+export const GUARDS_NOTICE = 'OrchestKit 13.0.0 is coming and removes the built-in command guards. They move to a separate plugin, ork-guards. Install it right after you update to 13.0.0 to keep them.';
+
+/**
+ * Shows the person (systemMessage, never the model) the 13.0.0 notice once per installed plugin.
+ * An empty file in the plugin's data folder remembers it; if it cannot be written, the notice
+ * shows again next time. Claude Code marks a session nobody watches with SESSION_ATTENDED=0
+ * (`claude -p` and hosts built on the SDK): it stays silent there and keeps the notice for later.
+ */
+export function guardsNotice(env = process.env) {
+  if (env.CLAUDE_CODE_SESSION_ATTENDED === '0' || String(env.CLAUDE_CODE_ENTRYPOINT || '').startsWith('sdk-')) return {};
+  const show = { systemMessage: GUARDS_NOTICE };
+  let dir;
+  try {
+    dir = env.CLAUDE_PLUGIN_DATA || join(env.CLAUDE_CONFIG_DIR || join(homedir(), '.claude'), 'plugins', 'data', 'ork-orchestkit');
+    mkdirSync(dir, { recursive: true });
+  } catch { return show; } // EEXIST here means a file in place of the folder, not a shown notice
+  try { writeFileSync(join(dir, 'guards-notice-13'), '', { flag: 'wx' }); } catch (e) {
+    if (e.code === 'EEXIST') return {};
+  }
+  return show;
+}
+
 function main() {
   const mode = process.argv[2];
   try {
-    if (optedOut()) return;
+    const notice = mode === 'inject' ? guardsNotice() : {};
+    if (optedOut()) {
+      if (notice.systemMessage) process.stdout.write(JSON.stringify(notice));
+      return;
+    }
     if (mode === 'write') {
       runWrite(readStdin());
     } else if (mode === 'inject') {
       const line = injectLine(process.cwd());
-      if (line) {
-        process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext: line } }));
+      if (line || notice.systemMessage) {
+        process.stdout.write(JSON.stringify(!line ? notice : { ...notice, hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext: line } }));
       }
     }
   } catch { /* a handoff must never break a session */ }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main();
+/** Node resolves links in import.meta.url but not in argv[1], which is a linked path when ~/.claude is a link. */
+function isMain(path) {
+  if (!path) return false;
+  const same = (p) => import.meta.url === pathToFileURL(p).href;
+  if (same(path)) return true;
+  try { return same(realpathSync(path)); } catch { return false; }
+}
+
+if (isMain(process.argv[1])) main();

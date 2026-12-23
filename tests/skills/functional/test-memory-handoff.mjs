@@ -13,7 +13,7 @@
 import assert from 'node:assert/strict';
 import childProcess, { execFileSync, spawn, spawnSync } from 'node:child_process';
 import {
-  existsSync, linkSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, utimesSync, writeFileSync,
+  existsSync, linkSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, utimesSync, writeFileSync,
 } from 'node:fs';
 import { syncBuiltinESMExports } from 'node:module';
 import { tmpdir } from 'node:os';
@@ -31,7 +31,6 @@ const skill = await import(pathToFileURL(SKILL).href);
 // write is lost by design. Each test that starts the script therefore runs a copy with longer
 // limits. A lock never goes stale in the copy, so a leaked lock still fails the next write.
 // The shipped limits have their own tests below, with a fake clock.
-// realpath: the script runs main() only when argv[1] equals its own resolved path.
 const tempRoot = realpathSync(mkdtempSync(join(tmpdir(), 'ork-handoff-')));
 process.on('exit', () => rmSync(tempRoot, { recursive: true, force: true }));
 const HOOK = join(tempRoot, 'handoff.mjs');
@@ -68,9 +67,11 @@ function makeRepo() {
   return dir;
 }
 
-function runHook(mode, cwd, input = {}, env = {}) {
-  const run = spawnSync('node', [HOOK, mode], {
-    cwd, encoding: 'utf8', input: JSON.stringify({ cwd, ...input }), env: { ...process.env, ...env },
+function runHook(mode, cwd, input = {}, env = {}, script = HOOK) {
+  const run = spawnSync('node', [script, mode], {
+    cwd, encoding: 'utf8', input: JSON.stringify({ cwd, ...input }),
+    // An unwatched session: no 13.0.0 notice, and no test writes into the real plugin data folder.
+    env: { ...process.env, CLAUDE_CODE_SESSION_ATTENDED: '0', ...env },
   });
   assert.equal(existsSync(join(cwd, '.git', 'ork-handoff.md.lock')), false, `${mode} must release its lock`);
   return run;
@@ -196,6 +197,61 @@ await test('SessionStart prints one line for a fresh file on this branch, nothin
   runHook('write', dir, { hook_event_name: 'SessionEnd' }, { ORK_HANDOFF_NOW: String(Date.now() - 25 * 3600 * 1000) });
   assert.equal(runHook('inject', dir).stdout, '', 'older than 24 h: nothing');
   assert.equal(runHook('inject', dir, {}, { ORK_HANDOFF: 'off' }).stdout, '', 'opted out: nothing');
+});
+// ---- the 13.0.0 notice --------------------------------------------------------------------
+const NOTICE = 'OrchestKit 13.0.0 is coming and removes the built-in command guards. They move to a separate plugin, ork-guards. Install it right after you update to 13.0.0 to keep them.';
+const watched = (data, over = {}) => ({ CLAUDE_CODE_SESSION_ATTENDED: '1', CLAUDE_CODE_ENTRYPOINT: 'cli', CLAUDE_PLUGIN_DATA: data, ...over });
+const shown = (run) => { assert.equal(run.status, 0, run.stderr); assert.equal(run.stderr, ''); return run.stdout; };
+await test('the 13.0.0 notice reaches the person in the first watched session only', () => {
+  const dir = makeRepo();
+  const data = join(tempRoot, 'data-once', 'ork');
+  assert.equal(shown(runHook('inject', dir, {}, watched(data))), JSON.stringify({ systemMessage: NOTICE }), 'first session: the notice, nothing for the model');
+  assert.equal(readFileSync(join(data, 'guards-notice-13'), 'utf8'), '', 'the marker is empty');
+  assert.equal(shown(runHook('inject', dir, {}, watched(data))), '', 'second session: nothing');
+  assert.equal(sh(dir, 'status', '--porcelain'), '', 'nothing in the project');
+});
+await test('the notice leaves the handoff line unchanged', () => {
+  const dir = makeRepo();
+  const data = join(tempRoot, 'data-line');
+  assert.equal(shown(runHook('write', dir, { hook_event_name: 'SessionEnd' }, watched(data))), '');
+  assert.equal(existsSync(data), false, 'write mode never shows or marks the notice');
+  const both = JSON.parse(shown(runHook('inject', dir, {}, watched(data))));
+  const after = JSON.parse(shown(runHook('inject', dir, {}, watched(data))));
+  assert.match(after.hookSpecificOutput.additionalContext, /^Handoff from \d+ min ago on feat\/x: run \/ork:memory resume$/);
+  assert.deepEqual(Object.keys(after), ['hookSpecificOutput']);
+  assert.deepEqual(both, { ...after, systemMessage: NOTICE }, 'the first answer adds the notice and nothing else');
+  const off = watched(join(tempRoot, 'data-off'), { ORK_HANDOFF: 'off' });
+  assert.equal(shown(runHook('inject', dir, {}, off)), JSON.stringify({ systemMessage: NOTICE }), 'handoff off: the notice still shows');
+});
+await test('a session nobody watches stays silent and keeps the notice', () => {
+  const dir = makeRepo();
+  const data = join(tempRoot, 'data-headless');
+  for (const over of [{ CLAUDE_CODE_SESSION_ATTENDED: '0' }, { CLAUDE_CODE_SESSION_ATTENDED: undefined, CLAUDE_CODE_ENTRYPOINT: 'sdk-cli' }]) {
+    assert.equal(shown(runHook('inject', dir, {}, watched(data, over))), '');
+    assert.equal(existsSync(data), false, 'the marker is not used up');
+  }
+  assert.equal(shown(runHook('inject', dir, {}, watched(data))), JSON.stringify({ systemMessage: NOTICE }), 'the next watched session gets it');
+  const older = watched(join(tempRoot, 'data-older'), { CLAUDE_CODE_SESSION_ATTENDED: undefined, CLAUDE_CODE_ENTRYPOINT: undefined });
+  assert.equal(shown(runHook('inject', dir, {}, older)), JSON.stringify({ systemMessage: NOTICE }), 'no variables: a watched session');
+});
+await test('a marker that cannot be written never hides the notice or fails the start', () => {
+  const dir = makeRepo();
+  const file = join(tempRoot, 'data-is-a-file');
+  writeFileSync(file, '');
+  for (const data of [file, join(file, 'ork')]) {
+    for (let i = 0; i < 2; i++) assert.equal(shown(runHook('inject', dir, {}, watched(data))), JSON.stringify({ systemMessage: NOTICE }), data);
+  }
+});
+await test('the script runs through a linked path, as with a linked ~/.claude', () => {
+  const dir = makeRepo();
+  const link = join(tempRoot, 'linked');
+  symlinkSync(tempRoot, link, 'dir');
+  const run = (mode, input) => runHook(mode, dir, input, watched(join(tempRoot, 'data-linked')), join(link, 'handoff.mjs'));
+  shown(run('write', { hook_event_name: 'SessionEnd' }));
+  assert.ok(existsSync(handoffPath(dir)), 'the handoff file is written');
+  const out = JSON.parse(shown(run('inject', {})));
+  assert.equal(out.systemMessage, NOTICE);
+  assert.match(out.hookSpecificOutput.additionalContext, /^Handoff from /);
 });
 await test('two writers racing: the newer timestamp wins, the file is never torn', async () => {
   const dir = makeRepo();

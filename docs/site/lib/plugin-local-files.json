@@ -51,6 +51,13 @@
       "writers": ["hooks/bin/handoff.mjs#writeHandoff"]
     },
     {
+      "path": "<plugin data folder>/guards-notice-13",
+      "contents": "Nothing: an empty file that remembers that you have seen the notice about 13.0.0.",
+      "when": "Once, when the notice is shown at a session start.",
+      "lifetime": "Kept until you delete it or the plugin data is removed, which can happen when you uninstall the plugin. Without it the notice shows once more.",
+      "writers": ["hooks/bin/handoff.mjs#guardsNotice"]
+    },
+    {
       "path": "~/.claude/analytics/mcp-transforms.jsonl",
       "contents": "One row per MCP result that was redacted or cut: the tool name, the session id, the lengths before and after, and how many items were redacted.",
       "when": "Only with the plugin option mcp_output_redaction on (off by default).",
