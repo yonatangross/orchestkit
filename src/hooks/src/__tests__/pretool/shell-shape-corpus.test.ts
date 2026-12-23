@@ -33,12 +33,22 @@ const input = (command: string): HookInput =>
 /** Runs `body` and gives the CPU time it took in milliseconds. Wall time would measure the load of the machine too. */
 function cpuMs(body: () => void): number {
   const started = process.cpuUsage();
-  body();
+  withFixedClock(body);
   const { user, system } = process.cpuUsage(started);
   return (user + system) / 1000;
 }
 /** For the long commands: a loaded machine under coverage may need more wall time than the default of 5 s. */
 const ROOM = 30_000;
+
+// Freeze only the guard budget. The independent speed check still measures real CPU.
+function withFixedClock(body: () => void): void {
+  const clock = vi.spyOn(LIMITS, 'now').mockReturnValue(0);
+  try {
+    body();
+  } finally {
+    clock.mockRestore();
+  }
+}
 
 describe('one budget for the guard chain (#5898)', () => {
   it('does not charge scheduler pauses to the CPU budget of a walk or the chain', () => {
@@ -135,13 +145,10 @@ describe('one budget for the guard chain (#5898)', () => {
     vi.stubEnv('CLAUDE_CODE_ENTRYPOINT', 'cli');
     expect(padded).toHaveLength(496_017);
     // Isolate complete parsing from runner speed, including under coverage.
-    const clock = vi.spyOn(LIMITS, 'now').mockReturnValue(0);
-    try {
+    withFixedClock(() => {
       expect(guards(input(padded)).hookSpecificOutput).toBeUndefined();
       expect(guards(input(withWrite)).hookSpecificOutput?.permissionDecision).toBe('ask');
-    } finally {
-      clock.mockRestore();
-    }
+    });
   }, ROOM);
 
   it.each([
@@ -169,7 +176,7 @@ describe('one budget for the guard chain (#5898)', () => {
     let decision: string | undefined;
     const spent = cpuMs(() => (decision = guards(payload).hookSpecificOutput?.permissionDecision));
     expectUnderMs(spent, 2000);
-    expect(['deny', 'defer']).toContain(decision);
+    expect(decision).toBe('defer');
   }, 120_000);
 });
 
@@ -197,14 +204,10 @@ describe('shell shape corpus (#5688)', () => {
 
   it('denies near the work limit wherever the first reading still gets to the delete', () => {
     vi.stubEnv('CLAUDE_CODE_ENTRYPOINT', 'cli');
-    const deadline = LIMITS.deadline;
-    LIMITS.deadline = 600_000;
-    try {
+    withFixedClock(() => {
       const decisions = NEAR_LIMIT_WORDS.map((words) => guards(input(nearWorkLimit(words))).hookSpecificOutput?.permissionDecision);
       expect(decisions).toEqual(NEAR_LIMIT_WORDS.map((words) => (pins.nearLimit[`${words}` as keyof typeof pins.nearLimit].endsWith('true') ? 'deny' : 'ask')));
-    } finally {
-      LIMITS.deadline = deadline;
-    }
+    });
   }, ROOM);
 
   // Judged by main in 10.7 s, past the hook's 10 s timeout: each stage looked through all the stages after it.
@@ -221,12 +224,8 @@ describe('shell shape corpus (#5688)', () => {
     vi.stubEnv('CLAUDE_CODE_ENTRYPOINT', 'cli');
     const command = `${`bash -c "echo '$A'"; `.repeat(4000)}su -c 'rm -rf ~'`;
     // Only the counted work may stop the walk here, not the load of the machine.
-    const deadline = LIMITS.deadline;
-    LIMITS.deadline = 600_000;
-    try {
+    withFixedClock(() => {
       expect(guards(input(command)).hookSpecificOutput?.permissionDecision).toBe('deny');
-    } finally {
-      LIMITS.deadline = deadline;
-    }
+    });
   }, ROOM);
 });
