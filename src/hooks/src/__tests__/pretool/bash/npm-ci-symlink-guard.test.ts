@@ -9,6 +9,7 @@ import { mkdirSync, mkdtempSync, rmSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, normalize } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { expectUnderMs } from '../../helpers/speed-limit.js';
 import type { HookInput } from '../../../types.js';
 import { NOOP_CTX } from '../../../lib/context.js';
 import { npmCiDirShaky, npmCiSymlinkGuard, npmCiTargetDir, npmCiUnsupportedForm, type NpmCiSymlinkGuardDeps } from '../../../pretool/bash/npm-ci-symlink-guard.js';
@@ -1094,7 +1095,7 @@ describe('command shapes the reader must follow to the install', () => {
       // The capped candidate set cannot prove the cd lands on the link, so the
       // uncertain path asks instead of denying: still a block, never quiet.
       expect(decision(cmd, linksAt(`${home}/p/node_modules`))).toBe('ask');
-      expect(Date.now() - t0).toBeLessThan(10_000);
+      expectUnderMs(Date.now() - t0, 10_000);
     });
 
     it('control: an unconditional HOME does not probe the inherited home', () => {

@@ -35,9 +35,9 @@ import sys, re, pathlib
 # One dialect, one scan. $(mktemp) / `mktemp` / $(mktemp -d), comments excluded.
 BARE = re.compile(r"(\$\(|\`)\s*mktemp(\s+-d)?\s*(\)|\`)")
 # A failed substitution hands cd an empty string, which Bash can accept.
-NESTED = re.compile(r"\bcd\s+(?:--\s+)?\"?(?:\$\(|`)\s*mktemp\b")
+NESTED = re.compile(r"\b(?:cd|pushd)\s+(?:-[A-Za-z-]+\s+)*\"?(?:\$\(|`)\s*mktemp\b")
 # A declaration builtin returns its own status, hiding allocation failure.
-MASKED = re.compile(r"\b(?:local|export|readonly|declare)\s+\w+=\"?(?:\$\(|`)\s*mktemp\b")
+MASKED = re.compile(r"\b(?:local|export|readonly|declare|typeset)\s+(?:[-+][A-Za-z-]+\s+)*\w+=\"?(?:\$\(|`)\s*mktemp\b")
 for f in sys.stdin.read().split("\0"):
     if not f:
         continue

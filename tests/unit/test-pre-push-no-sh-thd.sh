@@ -4,8 +4,8 @@
 # Bash here-strings write sh-thd-<digits> under $TMPDIR. When TMPDIR is the
 # repo root (or bash falls back to DEFAULT_TMPDIR "." because /tmp is not
 # writable), those files land next to .git and survive. This test fails on
-# the pre-fix hook: a planted sh-thd-* stays after the run. After the fix
-# the hook redirects TMPDIR off the root and removes any root leftovers.
+# a hook that deletes unrelated files. Redirect TMPDIR without claiming
+# ownership of matching paths in the worktree.
 #
 # Hook output goes to a file (ork#3348: a here-string of a whole hook run
 # is not provably under PIPE_BUF).
@@ -42,7 +42,7 @@ cp "$HOOK" "$FIX/bin/git-hooks/pre-push"
 printf 'VERSION_SKIP_PATTERN=%s\n' "'^release-please'" > "$FIX/scripts/ci/version-skip-pattern.sh"
 printf 'touch agents-ran\nexit 0\n' > "$FIX/tests/agents/test-agent-frontmatter.sh"
 printf 'touch skills-ran\nexit 0\n' > "$FIX/tests/skills/structure/test-skill-md.sh"
-printf 'touch budget-ran\nexit 0\n' > "$FIX/tests/performance/test-token-overhead.sh"
+printf 'touch budget-ran\n[ "${FIX_LEAVE:-0}" != 1 ] || touch sh-thd-42\nexit 0\n' > "$FIX/tests/performance/test-token-overhead.sh"
 printf '#!/bin/sh\ntouch unit-tier-ran\nexit 0\n' > "$FIX/tests/unit/test-canary.sh"
 printf '#!/bin/sh\ntouch security-ran\nexit 0\n' > "$FIX/tests/security/run-security-tests.sh"
 chmod +x "$FIX/tests/security/run-security-tests.sh"
@@ -74,23 +74,36 @@ run_hook() {
 
 echo "pre-push no sh-thd-* in repo root (#5009)"
 
-# Arm 1: a planted leftover must be gone after a successful run (cleanup
-# trap + end guard). Without the fix the file stays and this arm fails.
-: > "$FIX/sh-thd-5009planted"
+# A matching name does not establish ownership, even with a numeric suffix.
+printf 'keep me\n' > "$FIX/sh-thd-5009"
+ln -s a.txt "$FIX/sh-thd-link"
 rc=0
-run_hook HQ_CI_ONLY=1 ORK_PRE_PUSH_MODE=targeted ORK_TEST_SLOT_NOLOCK=1 || rc=$?
-if [[ "$rc" -ne 0 ]]; then
-  fail "hook exited $rc with a planted sh-thd (out follows)"
-  tail -20 "$OUT"
-elif [[ -e "$FIX/sh-thd-5009planted" ]]; then
-  fail "planted sh-thd-5009planted still in the fixture root after the hook"
+run_hook TMPDIR="$FIX" HQ_CI_ONLY=1 ORK_PRE_PUSH_MODE=targeted ORK_TEST_SLOT_NOLOCK=1 || rc=$?
+if [[ ! -L "$FIX/sh-thd-link" || ! -f "$FIX/sh-thd-5009" ]] || ! grep -qx 'keep me' "$FIX/sh-thd-5009"; then
+  fail "hook removed or changed an unrelated root file"
+elif [[ "$rc" -eq 0 ]] || ! grep -q "FAILED: found sh-thd" "$OUT"; then
+  fail "hook passed despite root leftovers"
+elif ! grep -q '/sh-thd-5009$' "$OUT" || ! grep -q 'delete them, then push again' "$OUT"; then
+  fail "the refusal does not name the file and the next step"
+elif [[ -e "$FIX/budget-ran" ]]; then
+  fail "the stages ran before the refusal"
 else
-  ok "planted sh-thd-* removed on success"
+  ok "hook names root leftovers before the stages and does not delete them"
 fi
+
+# A file made during the run is caught by the check at the end.
+rm -f "$FIX/sh-thd-5009" "$FIX/sh-thd-link"
+rc=0
+run_hook FIX_LEAVE=1 HQ_CI_ONLY=1 ORK_PRE_PUSH_MODE=targeted ORK_TEST_SLOT_NOLOCK=1 || rc=$?
+if [[ "$rc" -eq 0 || ! -e "$FIX/budget-ran" ]] || ! grep -q '/sh-thd-42$' "$OUT"; then
+  fail "a leftover made during the run was not reported (rc=$rc)"
+else
+  ok "a leftover made during the run is reported at the end"
+fi
+rm -f "$FIX/sh-thd-42"
 
 # Arm 2: TMPDIR equal to the repo root (sandbox failure mode) must not
 # leave a new sh-thd-* at the root after the here-string stages run.
-rm -f "$FIX"/sh-thd-*
 rc=0
 run_hook TMPDIR="$FIX" HQ_CI_ONLY=1 ORK_PRE_PUSH_MODE=targeted ORK_TEST_SLOT_NOLOCK=1 || rc=$?
 left=""
@@ -109,7 +122,7 @@ fi
 
 # Arm 3: ensure_pre_push_tmpdir rejects the repo root (extracted, same
 # pattern as test-pre-push-hook.sh function probes).
-eval "$(sed -n '/^remove_repo_root_sh_thd()/,/^}/p;/^ensure_pre_push_tmpdir()/,/^}/p' "$HOOK")"
+eval "$(sed -n '/^ensure_pre_push_tmpdir()/,/^}/p' "$HOOK")"
 PROJECT_ROOT="$FIX"
 TMPDIR="$FIX"
 export TMPDIR PROJECT_ROOT

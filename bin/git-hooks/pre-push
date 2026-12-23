@@ -43,15 +43,19 @@ drop_inherited_git_locators
 # /tmp, bash falls back to DEFAULT_TMPDIR "." — which after the cd above is
 # the repository root — and an empty sh-thd-* file survives in the worktree
 # (seen across multiple worktrees on 2026-11-02/03). Keep TMPDIR off the
-# repo root; prefer /tmp, else a gitignored .cache dir. Clean any root
-# leftovers on the way out so a later `git add -A` cannot commit them.
-remove_repo_root_sh_thd() {
-  local f
+# repo root; prefer /tmp, else a gitignored .cache dir. A matching name cannot prove ownership.
+# Report any leftovers without deleting files from the checkout.
+report_repo_root_sh_thd() {
+  local f found=0
   for f in "$PROJECT_ROOT"/sh-thd-*; do
     [[ -f "$f" ]] || continue
-    rm -f "$f"
+    [[ "$found" -eq 1 ]] || echo "FAILED: found sh-thd-* in the repository root (#5009)"
+    found=1
+    echo "  $f"
   done
-  return 0
+  [[ "$found" -eq 0 ]] && return 0
+  echo "  Bash temp files, most likely. Check them, delete them, then push again."
+  return 1
 }
 
 ensure_pre_push_tmpdir() {
@@ -83,8 +87,8 @@ ensure_pre_push_tmpdir || {
   echo "FAILED: cannot establish a writable TMPDIR away from the repository root (#5009)"
   exit 1
 }
-remove_repo_root_sh_thd
-trap 'remove_repo_root_sh_thd' EXIT
+# Ask before the slow stages, and again at the end for a file made meanwhile.
+report_repo_root_sh_thd || exit 1
 
 capture_initial_repo_config() {
   INITIAL_REPO_USER_EMAIL_SET=0
@@ -422,7 +426,7 @@ run_with_timeout() {
 STAGE_LOG=""
 run_captured() {
   local log rc
-  log=$(mktemp "${TMPDIR:-/tmp}/ork-pre-push.XXXXXX")
+  log=$(mktemp "${TMPDIR:-/tmp}/ork-pre-push.XXXXXX") || return 1
   # Status on the same line as the stage. A later $? (after if, or after a
   # pipeline) is not the stage's status: with no else, a failed if reports 0.
   "$@" >"$log" 2>&1; rc=$?
@@ -612,7 +616,7 @@ run_security_stage() {
 run_hooks_vitest_stage() {
   print_pre_push_load_notice
   echo -n "  Running hook vitest suite... "
-  HOOK_LOG="$(mktemp "${TMPDIR:-/tmp}/ork.XXXXXX")"
+  HOOK_LOG="$(mktemp "${TMPDIR:-/tmp}/ork.XXXXXX")" || exit 1
   if [[ ! -x src/hooks/node_modules/.bin/vitest ]]; then
     echo "SKIP (vitest not installed under src/hooks/node_modules/.bin)"
     rm -f "$HOOK_LOG"
@@ -839,7 +843,7 @@ export _PREPUSH_FAIL_DIR
 # This and the TOKEN_LOG trap below replace the EXIT trap that
 # acquire_test_slot installs in targeted mode, so each must release the
 # slot itself (a no-op when no slot was taken).
-trap 'rm -rf "$_PREPUSH_FAIL_DIR"; remove_repo_root_sh_thd; declare -f release_test_slot >/dev/null && release_test_slot' EXIT
+trap 'rm -rf "${_PREPUSH_FAIL_DIR:-}"; declare -f release_test_slot >/dev/null && release_test_slot' EXIT
 
 # Dispatch on EXTENSION, not on hope (#4024).
 #
@@ -858,7 +862,10 @@ _run_test() {
       *.mjs|*.js) runner=node ;;
     esac
     local log kept
-    log=$(mktemp "${TMPDIR:-/tmp}/ork-pre-push.XXXXXX")
+    log=$(mktemp "${TMPDIR:-/tmp}/ork-pre-push.XXXXXX") || {
+      touch "$_PREPUSH_FAIL_DIR/$(basename "$test_file")"
+      return 1
+    }
     # Its own temp folder per test, removed when the test ends or is stopped.
     local cmd=("$runner" "$test_file")
     if [[ -f scripts/ci/in-own-temp.mjs ]]; then
@@ -1020,8 +1027,9 @@ echo "OK"
 # ===== Token overhead budget (blocking + warn tier) =====
 echo -n "  Checking token overhead budget... "
 
-TOKEN_LOG=$(mktemp "${TMPDIR:-/tmp}/ork.XXXXXX")
-trap 'rm -f "$TOKEN_LOG"; remove_repo_root_sh_thd; declare -f release_test_slot >/dev/null && release_test_slot' EXIT
+TOKEN_LOG=$(mktemp "${TMPDIR:-/tmp}/ork.XXXXXX") || exit 1
+# HQ_CI_ONLY=1 skips the unit tier, so its folder may be unset here (set -u).
+trap 'rm -rf "${_PREPUSH_FAIL_DIR:-}"; rm -f "$TOKEN_LOG"; declare -f release_test_slot >/dev/null && release_test_slot' EXIT
 
 if ! run_with_timeout 30 bash tests/performance/test-token-overhead.sh >"$TOKEN_LOG" 2>&1; then
   echo "FAILED"
@@ -1061,15 +1069,11 @@ if declare -f release_test_slot >/dev/null 2>&1; then
   release_test_slot
 fi
 
-# (#5009) Clean root leftovers, then observe. Do not exit before the
+# (#5009) Report root leftovers. Do not exit before the
 # repo-config assert below: test-pre-push-hook.sh requires
 # assert_repo_config_unchanged in the last 16 lines with the success line.
-remove_repo_root_sh_thd
 _ORK_SH_THD_LEFT=0
-for _sh_thd in "$PROJECT_ROOT"/sh-thd-*; do
-  [[ -f "$_sh_thd" ]] || continue
-  _ORK_SH_THD_LEFT=1
-done
+report_repo_root_sh_thd || _ORK_SH_THD_LEFT=1
 
 # A fixture init that inherits this hook's GIT_* environment can change this
 # checkout's config. Refuse the push if that happened; never repair it here.
@@ -1078,10 +1082,9 @@ if ! assert_repo_config_unchanged; then
 fi
 
 if [[ "$_ORK_SH_THD_LEFT" -ne 0 ]]; then
-  echo "FAILED: pre-push left sh-thd-* in the repository root (#5009)"
   exit 1
 fi
-unset _ORK_SH_THD_LEFT _sh_thd
+unset _ORK_SH_THD_LEFT
 
 echo ""
 echo "Pre-push validation passed"
