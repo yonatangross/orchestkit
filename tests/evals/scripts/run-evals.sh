@@ -65,9 +65,6 @@ EVAL_MODE="${EVAL_MODE:-with-index}"
 RESULTS_DIR="$EVALS_DIR/results/$EVAL_MODE"
 TEST_FILTER="${TEST_FILTER:-}"
 
-# Ensure results directory exists
-mkdir -p "$RESULTS_DIR"
-
 echo -e "${BLUE}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
 echo -e "${BLUE}  OrchestKit Golden Test Evaluation${NC}"
 echo -e "${BLUE}  Mode: ${YELLOW}$EVAL_MODE${NC}"
@@ -176,7 +173,7 @@ run_test() {
     workspace="$(mktemp -d "${TMPDIR:-/tmp}/ork.XXXXXX")" || exit 1
     TEMP_WORKSPACES+=("$workspace")
     local output_dir="$workspace/output"
-    mkdir -p "$output_dir"
+    mkdir -p "$output_dir" "$RESULTS_DIR" || exit 1
 
     # Copy scaffold if it exists
     if [[ -d "$SCAFFOLD_DIR/$scaffold" ]]; then
@@ -322,6 +319,11 @@ for test_file in "$GOLDEN_DIR"/*.yaml; do
     [[ ! -f "$test_file" ]] && continue
     run_test "$test_file"
 done
+
+if (( ${#TEMP_WORKSPACES[@]} == 0 )); then
+    echo "No golden tests selected" >&2
+    exit 1
+fi
 
 # Aggregate results
 echo -e "${BLUE}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"

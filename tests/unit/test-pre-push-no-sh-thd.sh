@@ -4,8 +4,8 @@
 # Bash here-strings write sh-thd-<digits> under $TMPDIR. When TMPDIR is the
 # repo root (or bash falls back to DEFAULT_TMPDIR "." because /tmp is not
 # writable), those files land next to .git and survive. This test fails on
-# the pre-fix hook: a planted sh-thd-* stays after the run. After the fix
-# the hook redirects TMPDIR off the root and removes any root leftovers.
+# a hook that deletes unrelated files. Redirect TMPDIR without claiming
+# ownership of matching paths in the worktree.
 #
 # Hook output goes to a file (ork#3348: a here-string of a whole hook run
 # is not provably under PIPE_BUF).
@@ -74,23 +74,22 @@ run_hook() {
 
 echo "pre-push no sh-thd-* in repo root (#5009)"
 
-# Arm 1: a planted leftover must be gone after a successful run (cleanup
-# trap + end guard). Without the fix the file stays and this arm fails.
-: > "$FIX/sh-thd-5009planted"
+# A matching name does not establish ownership, even with a numeric suffix.
+printf 'keep me\n' > "$FIX/sh-thd-5009"
+ln -s a.txt "$FIX/sh-thd-link"
 rc=0
-run_hook HQ_CI_ONLY=1 ORK_PRE_PUSH_MODE=targeted ORK_TEST_SLOT_NOLOCK=1 || rc=$?
-if [[ "$rc" -ne 0 ]]; then
-  fail "hook exited $rc with a planted sh-thd (out follows)"
-  tail -20 "$OUT"
-elif [[ -e "$FIX/sh-thd-5009planted" ]]; then
-  fail "planted sh-thd-5009planted still in the fixture root after the hook"
+run_hook TMPDIR="$FIX" HQ_CI_ONLY=1 ORK_PRE_PUSH_MODE=targeted ORK_TEST_SLOT_NOLOCK=1 || rc=$?
+if [[ ! -L "$FIX/sh-thd-link" || ! -f "$FIX/sh-thd-5009" ]] || ! grep -qx 'keep me' "$FIX/sh-thd-5009"; then
+  fail "hook removed or changed an unrelated root file"
+elif [[ "$rc" -eq 0 ]] || ! grep -q "FAILED: found sh-thd" "$OUT"; then
+  fail "hook passed despite root leftovers"
 else
-  ok "planted sh-thd-* removed on success"
+  ok "hook reports root leftovers without deleting them"
 fi
 
 # Arm 2: TMPDIR equal to the repo root (sandbox failure mode) must not
 # leave a new sh-thd-* at the root after the here-string stages run.
-rm -f "$FIX"/sh-thd-*
+rm -f "$FIX/sh-thd-5009" "$FIX/sh-thd-link"
 rc=0
 run_hook TMPDIR="$FIX" HQ_CI_ONLY=1 ORK_PRE_PUSH_MODE=targeted ORK_TEST_SLOT_NOLOCK=1 || rc=$?
 left=""
@@ -109,7 +108,7 @@ fi
 
 # Arm 3: ensure_pre_push_tmpdir rejects the repo root (extracted, same
 # pattern as test-pre-push-hook.sh function probes).
-eval "$(sed -n '/^remove_repo_root_sh_thd()/,/^}/p;/^ensure_pre_push_tmpdir()/,/^}/p' "$HOOK")"
+eval "$(sed -n '/^ensure_pre_push_tmpdir()/,/^}/p' "$HOOK")"
 PROJECT_ROOT="$FIX"
 TMPDIR="$FIX"
 export TMPDIR PROJECT_ROOT
