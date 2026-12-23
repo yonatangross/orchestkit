@@ -130,6 +130,8 @@ export const YONYON = {
   // second, competing studio Organization (#4144).
   apex: "https://yonyon.ai",
   apexPage: "https://yonyon.ai/yonyon",
+  // The contact section of the apex home page, linked from the site footer.
+  contact: "https://yonyon.ai/#contact",
   // This site's own /yonyon page: the docs-subdomain twin of the brand page.
   // Page url (breadcrumb, mainEntityOfPage) or sameAs only, never the
   // Organization's official website.
