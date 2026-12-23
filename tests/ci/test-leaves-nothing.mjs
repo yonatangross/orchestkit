@@ -153,6 +153,36 @@ await check('delete: a TMPDIR that ends in "/." or is a link is cleaned as well'
     assert.deepEqual(left(), [], spelling);
   }
 });
+await check('wrapper: a TMPDIR like link/.. gives the command a folder that exists', ({ box, tmp, env, left, script }) => {
+  mkdirSync(path.join(tmp, 'sub/deep'), { recursive: true });
+  symlinkSync(path.join(tmp, 'sub/deep'), path.join(box, 'link'));
+  const r = run('node', [wrapper, 'bash', script('echo hello > "$TMPDIR/file" && cat "$TMPDIR/file"\n')], { env: { ...env, TMPDIR: `${box}/link/..` } });
+  assert.equal(r.stdout, 'hello\n', r.stderr);
+  assert.equal(r.status, 0);
+  assert.deepEqual(readdirSync(path.join(tmp, 'sub')), ['deep']);
+  assert.deepEqual(left(), ['sub']);
+});
+await check('delete: the exit handler of own-temp.mjs removes its folder, and not another one at its path', ({ box, env, left }) => {
+  const child = file(path.join(box, 'child.mjs'), `import { mkdirSync, renameSync, writeFileSync } from 'node:fs';
+const { ownTemp } = await import(process.argv[2]);
+const made = ownTemp('named-');
+writeFileSync(made + '/x', '');
+if (process.argv[3] === 'replace') {
+  renameSync(made, process.env.BOX + '/moved');
+  mkdirSync(made);
+  writeFileSync(made + '/marker', '');
+}
+process.exitCode = 6;\n`);
+  const fixture = path.join(root, 'tests/fixtures/own-temp.mjs');
+  assert.equal(run('node', [child, fixture, 'keep'], { env }).status, 6);
+  assert.deepEqual(left(), []);
+  const r = run('node', [child, fixture, 'replace'], { env });
+  assert.equal(r.status, 6, r.stderr);
+  assert.equal(left().length, 1);
+  assert.match(left()[0], /^named-/);
+  assert.deepEqual(readdirSync(path.join(env.TMPDIR, left()[0])), ['marker']);
+  assert.match(r.stderr, /nothing was removed/);
+});
 await check('delete: another folder at the old path is not removed and not changed', ({ box, env, script }) => {
   const r = run('node', [wrapper, 'bash', script('mv "$TMPDIR" "$BOX/moved"; mkdir "$TMPDIR"; touch "$TMPDIR/marker"; chmod 500 "$TMPDIR"; echo "$TMPDIR" > "$BOX/path"; exit 3\n')], { env });
   const replaced = readFileSync(path.join(box, 'path'), 'utf8').trim();

@@ -1,4 +1,5 @@
-// Make one temp folder and remove exactly that folder: the module behind in-own-temp.mjs.
+// Make one temp folder and remove exactly that folder. Used by in-own-temp.mjs and by
+// tests/fixtures/own-temp.mjs.
 import { chmodSync, lstatSync, mkdtempSync, readdirSync, realpathSync, rmSync } from 'node:fs';
 import path from 'node:path';
 
@@ -9,14 +10,18 @@ function identity(folder) {
 }
 
 /**
- * `shown` is the path as the caller spells the parent, for TMPDIR. `folder` is the same place
- * with every link resolved, and is the only path that is ever changed or removed.
+ * `folder` has every link resolved and is the only path that is ever changed or removed. `shown`
+ * is the path to hand out: the caller's spelling of the parent when that leads to the same folder,
+ * else `folder`. It does not for link/.., which the system reads as the parent of the link's
+ * target and path.resolve as the folder the link is in.
  */
-export function makeOwn(tmp) {
+export function makeOwn(tmp, prefix = 'ork.') {
   const parent = realpathSync(tmp);
-  // The name is short: a unix socket path has a limit of about 104 bytes on macOS.
-  const folder = mkdtempSync(path.join(parent, 'ork.'));
-  return { shown: path.join(path.resolve(tmp), path.basename(folder)), folder, parent, folderId: identity(folder), parentId: identity(parent) };
+  // The default name is short: a unix socket path has a limit of about 104 bytes on macOS.
+  const folder = mkdtempSync(path.join(parent, prefix));
+  const folderId = identity(folder);
+  const spelled = path.join(path.resolve(tmp), path.basename(folder));
+  return { shown: identity(spelled) === folderId ? spelled : folder, folder, parent, folderId, parentId: identity(parent) };
 }
 
 /** True while both the folder and its parent are the very ones makeOwn saw. */
