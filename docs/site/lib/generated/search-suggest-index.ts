@@ -3787,6 +3787,16 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
     ]
   },
   {
+    "url": "/docs/reference/skills/doctor/references/plugin-scopes",
+    "title": "Doctor: Plugin scopes and unattended updates (Check 0)",
+    "headings": [
+      "Which record Claude Code selects",
+      "Update commands",
+      "What OK means",
+      "Marketplace auto-update"
+    ]
+  },
+  {
     "url": "/docs/reference/skills/doctor/references/remediation-guide",
     "title": "Doctor: Remediation Guide",
     "headings": [

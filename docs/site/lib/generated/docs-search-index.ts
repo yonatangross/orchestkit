@@ -796,6 +796,11 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
     "description": "CC 2.1.3 added detection for unreachable permission rules."
   },
   {
+    "url": "/docs/reference/skills/doctor/references/plugin-scopes",
+    "title": "Doctor: Plugin scopes and unattended updates (Check 0)",
+    "description": "Script: scripts/check-plugin-scopes.cjs."
+  },
+  {
     "url": "/docs/reference/skills/doctor/references/remediation-guide",
     "title": "Doctor: Remediation Guide",
     "description": "Quick remediation steps for common /ork:doctor findings."
