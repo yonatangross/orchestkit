@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Faster PNG checks in secrets-veil</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f7f6f0;color:#192925;font:16px/1.5 system-ui,sans-serif}
+main{max-width:780px;margin:auto;padding:clamp(24px,6vw,64px) 5%}
+header{font:600 .8rem monospace;letter-spacing:.1em;color:#13644f}
+h1{font:normal clamp(2.1rem,6vw,3.4rem)/1.05 Georgia,serif;letter-spacing:-.035em;margin:.35em 0}
+h2{font-size:1.15rem;margin:1.5em 0 .35em}
+p{margin:.55em 0 1em}
+label{display:block;font-weight:650;margin-top:1.5em}
+select{font:inherit;color:inherit;padding:.6em;background:white;border:1px solid #7c8984;border-radius:5px;margin:.35em 0 1em;width:100%}
+figure{margin:0;padding:1.15em;background:white;border:1px solid #d3d8d1;border-radius:8px}
+figcaption{font-size:.9rem;color:#4b5c55}
+.line{display:flex;justify-content:space-between;margin-top:.8em}
+.track{background:#e8ebe6;border-radius:3px;margin:.3em 0;height:.9em}
+.track div{height:100%;background:#60738a;border-radius:3px}
+#after{background:#087158}
+b,td{font-variant-numeric:tabular-nums}
+#margin{margin:1em 0 0;font-size:.94rem}
+details{margin:1em 0}
+summary{cursor:pointer;color:#075d49;font-weight:650}
+table{border-collapse:collapse;width:100%;font-size:.9rem;text-align:right}
+th,td{border-bottom:1px solid #d3d8d1;padding:.45em .2em}
+th:first-child,td:first-child{text-align:left}
+small{display:block;margin-top:.6em;color:#465953}
+</style>
+</head>
+<body>
+<main>
+<header>ORCHESTKIT / SECRETS-VEIL 0.0.12</header>
+<h1>Faster PNG checks, same limits</h1>
+<p>One generated screenshot took 5,275 ms to check. The four-second deadline meant the reader saw a refusal. Faster checks make this rarer. A busy machine can still withhold a harmless image.</p>
+<label for="picture">Choose a generated PNG</label>
+<select id="picture">
+<option>Flat light · 2400 × 5200</option>
+<option>Noisy light · 1200 × 2600</option>
+<option>Dark · 1200 × 2600</option>
+</select>
+<figure aria-live="polite">
+<figcaption>Median Read time across five runs per version. Full scale is 4,000 ms.</figcaption>
+<div class="line">Before <b id="old"></b></div>
+<div class="track"><div id="before"></div></div>
+<div class="line">After <b id="new"></b></div>
+<div class="track"><div id="after"></div></div>
+<p id="margin"></p>
+</figure>
+<details open>
+<summary>Five alternating pairs</summary>
+<table>
+<thead><tr><th>Run</th><th>Before (ms)</th><th>Load</th><th>After (ms)</th><th>Load</th></tr></thead>
+<tbody id="runs"></tbody>
+</table>
+<small>Each pair used the same PNG in a local Bun hook replay. Load is the one-minute system load average after each read. Compare within each pair as machine load varied.</small>
+</details>
+<h2>What changed?</h2>
+<p>The flat image expanded to nearly 50 million bytes. Calculating the Adler checksum took 189 of 225 ms in one decompression sample. The decoder now batches the arithmetic and copies long, nonoverlapping runs in bulk.</p>
+<h2>What stays withheld?</h2>
+<p>An image containing a named secret in metadata or a recognized vendor pattern in its bytes still blocks the whole result. If masking runs out of time, the result stays withheld. The size limits and secret checks are unchanged.</p>
+</main>
+<script>
+const samples = [
+  [[1454,49.60,670,49.60],[5275,51.07,889,51.07],[1617,55.23,223,55.23],[588,55.23,65,55.23],[1590,61.78,1876,61.78]],
+  [[2261,70.44,1539,75.05],[2694,75.05,1144,75.05],[3377,83.85,1887,89.95],[3324,89.95,2575,91.80],[2725,91.80,2234,95.90]],
+  [[882,139.44,75,139.44],[942,139.44,233,139.44],[578,143.01,51,143.01],[561,143.01,206,143.01],[281,143.01,57,143.01]]
+];
+const byId = id => document.getElementById(id);
+function render() {
+  const rows = samples[byId("picture").selectedIndex];
+  const median = col => rows.map(row => row[col]).sort((a,b) => a-b)[2];
+  const before = median(0), after = median(2);
+  byId("old").textContent = before + " ms";
+  byId("new").textContent = after + " ms";
+  byId("before").style.width = before / 40 + "%";
+  byId("after").style.width = after / 40 + "%";
+  const slack = 4000 - 5 * after;
+  byId("margin").textContent = "At five times the new median, a read would take " + 5 * after +
+    " ms, " + Math.abs(slack) + " ms " + (slack > 0 ? "under" : "over") + " the deadline.";
+  byId("runs").replaceChildren();
+  rows.forEach((row,i) => {
+    const tr = byId("runs").insertRow();
+    tr.insertCell().textContent = i+1;
+    row.forEach((value,j) => {
+      tr.insertCell().textContent = j%2 ? value.toFixed(2) : value + (value > 4000 ? " (withheld)" : "");
+    });
+  });
+}
+byId("picture").addEventListener("change",render);
+render();
+</script>
+</body>
+</html>

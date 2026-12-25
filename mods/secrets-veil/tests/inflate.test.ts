@@ -72,11 +72,28 @@ describe("zlibInflate agrees with Node's zlib", () => {
 });
 
 describe("bounded PNG inflation", () => {
-  test("long nonoverlapping matches copy most of a flat RGBA picture in bulk", () => {
-    const stride = 1200 * 4 + 1;
-    const rows = Buffer.alloc(stride * 2600, 255);
-    for (let i = 0; i < rows.length; i += stride) rows[i] = 0;
-    const z = deflateSync(rows, { level: 1 });
+  // A stored history block followed by one final fixed block. Specify the
+  // matches in wire order so the encoder's choice of strategy cannot vary.
+  function fixedMatches(history: Buffer, matches: string, expected: Buffer): Buffer {
+    const size = history.length;
+    const bits = "110" + matches + "0000000";
+    const fixed = Buffer.alloc(Math.ceil(bits.length / 8));
+    for (let i = 0; i < bits.length; i++) fixed[i >> 3] |= Number(bits[i]) << (i & 7);
+    return Buffer.concat([
+      Buffer.from([0x78, 0x01, 0, size & 255, size >> 8, ~size & 255, (~size >> 8) & 255]),
+      history, fixed, deflateSync(expected).subarray(-4), // only use zlib for the Adler checksum
+    ]);
+  }
+
+  test("each repeated grayscale row takes one bulk copy", () => {
+    const row = Buffer.alloc(258, 255);
+    row[0] = 0; // filter byte and 257 grayscale pixels
+    const repeats = 256;
+    const rows = Buffer.alloc(row.length * (repeats + 1), row);
+    // Length symbol 285 (258 bytes), distance symbol 16 (257) plus one.
+    const match = "11000101" + "10000" + "1000000";
+    const z = fixedMatches(row, match.repeat(repeats), rows);
+    expect(inflateSync(z).equals(rows)).toBe(true);
     const original = Uint8Array.prototype.copyWithin;
     const own = Object.getOwnPropertyDescriptor(Uint8Array.prototype, "copyWithin");
     let bytes = 0;
@@ -94,8 +111,8 @@ describe("bounded PNG inflation", () => {
       if (own) Object.defineProperty(Uint8Array.prototype, "copyWithin", own);
       else Reflect.deleteProperty(Uint8Array.prototype, "copyWithin");
     }
-    expect(bytes).toBeGreaterThan(rows.length / 2);
-    expect(calls).toBeLessThan(rows.length / 32);
+    expect(bytes).toBe(repeats * row.length);
+    expect(calls).toBe(repeats);
   });
 
   test("the longest legal distance works only with enough history", () => {
@@ -104,14 +121,7 @@ describe("bounded PNG inflation", () => {
       const history = Buffer.alloc(size, 97);
       history[1] = 98;
       const expected = Buffer.concat([history, history.subarray(0, 3)]);
-      const checksum = deflateSync(expected).subarray(-4);
-      const bits = "110" + "0000001" + "11101" + "1".repeat(13) + "0000000";
-      const fixed = Buffer.alloc(Math.ceil(bits.length / 8));
-      for (let i = 0; i < bits.length; i++) fixed[i >> 3] |= Number(bits[i]) << (i & 7);
-      return Buffer.concat([
-        Buffer.from([0x78, 0x01, 0, size & 255, size >> 8, ~size & 255, (~size >> 8) & 255]),
-        history, fixed, checksum,
-      ]);
+      return fixedMatches(history, "0000001" + "11101" + "1".repeat(13), expected);
     };
     const legal = stream(32768);
     expect(Buffer.from(zlibInflate(legal, 32771)!).equals(inflateSync(legal))).toBe(true);
@@ -127,7 +137,7 @@ describe("bounded PNG inflation", () => {
           expect(input.equals(zlibInflate(z, size)!)).toBe(true);
           expect(zlibInflate(z, size - 1)).toBeNull();
           expect(zlibInflate(z.subarray(0, -1), size)).toBeNull();
-          expect(zlibInflate(Buffer.concat([z.subarray(0, -4), Buffer.of(0), z.subarray(-4)]), size)).toBeNull();
+          expect(zlibInflate(Buffer.concat([z.subarray(0, -4), Buffer.from([0]), z.subarray(-4)]), size)).toBeNull();
           z[z.length - 1] ^= 1;
           expect(zlibInflate(z, size)).toBeNull();
         }

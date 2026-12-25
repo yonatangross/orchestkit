@@ -288,7 +288,7 @@ describe("a payload passes only when the whole file is valid", () => {
     expect(out.text).not.toContain(data);
   });
 
-  test("a checked PNG is still withheld if the deadline expires during validation", async () => {
+  test("a PNG is withheld when the deadline expires while reading its base64 field", async () => {
     const data = b64(png());
     const now = Date.now;
     let elapsed = 0;
