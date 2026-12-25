@@ -1,6 +1,6 @@
 {
   "version": "12.1.0",
-  "reviewed": false,
+  "reviewed": true,
   "lead": "5821",
   "measured": null,
   "entries": {
@@ -17,7 +17,7 @@
     "4537": {
       "impact": "compat",
       "title": "The MCP memory graph interface is retired",
-      "note": "The memory skill no longer calls MCP graph tools. The `/ork:memory viz` command is gone.",
+      "note": "OrchestKit skills no longer call MCP memory graph tools. The `/ork:memory viz` command is gone.",
       "do": "Use `/ork:memory` for file-based storage and search."
     },
     "5665": {
@@ -238,7 +238,7 @@
       "impact": "notice",
       "title": "The guard checks where Bun writes dependencies",
       "note": "The guard blocks `bun install`, `bun add`, `bun remove` and `bun update` when it identifies the target `node_modules` as a symbolic link.",
-      "do": "Check where the link points before retrying the install."
+      "do": "Check where the link points before retrying the command."
     },
     "5857": {
       "impact": "hood",
