@@ -492,7 +492,8 @@ describe('review-post-gate through the real runner', { timeout: 280_000 }, () =>
     const own = calls(s);
     // Node resolves the seat link, so the runner's root is the real path while these name the seat's.
     const linked = calls(`${seat}/${rel}/skills/review-pr/scripts`);
-    const reason = /may not touch a session transcript/;
+    // The config rule's three texts: a transcripts path, another config path, an own script in a form it cannot take.
+    const reason = /may not touch a session transcript|is under the Claude config folder|the form of this call is not allowed/;
     const other = `${home}/.claude/projects/p/other.jsonl`;
     const refused = [
       `cat ${other}`,

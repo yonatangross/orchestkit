@@ -1366,6 +1366,63 @@ function writeAllowed(fp: unknown, cwd: string, deps: ReviewPostGateDeps): boole
 
 const TRANSCRIPT_DENY =
   'review-pr may not touch a session transcript (.claude/projects): the --post opt-in is read from it. Do not retry another way.';
+const CONFIG_DENY =
+  'review-pr may not touch this path: it is under the Claude config folder, which is off limits during a review. Do not retry another way.';
+const FORM_DENY = (script: string): string =>
+  `review-pr did not run ${script}: the form of this call is not allowed. Call ${script} alone, as one plain command, without redirects or shell characters.`;
+
+/** Whether a config path is, or may be, a transcripts path: projects/, the config dir itself, or a name the shell still expands. */
+function maybeTranscript(p: string, t: PathTargets): boolean {
+  const below = t.configDirs.filter((d) => p === d || p.startsWith(`${d}/`)).map((d) => p.slice(d.length + 1));
+  return below.length === 0 || /[*?[{$`\\]/.test(p) || below.some((r) => r === '' || r === 'projects' || r.startsWith('projects/'));
+}
+
+/**
+ * The text for a command the config rule already refused. It decides nothing:
+ * the caller denies whatever this returns. FORM_DENY only when every config
+ * path in the command is an own script in command position; the transcript
+ * text whenever another one may be a transcript, or this cannot tell.
+ */
+function configDenyText(command: string, cwd: string, t: PathTargets, deps: ReviewPostGateDeps, pinnedCall: boolean): string {
+  try {
+    const root = deps.pluginRoot();
+    const home = (deps.home?.() ?? '').replace(/\/+$/, '');
+    const quote = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const scripts = root === '' ? [] : OWN_SCRIPTS.map((f) => `${root}/${f}`);
+    // Take each call of an own script out; what is left is everything else.
+    let rest = decodeAnsiC(command).replace(/['"]/g, '');
+    let called: string | null = null;
+    for (const s of scripts) {
+      const spelled = home !== '' && s.startsWith(`${home}/`) ? `(?:${quote(home)}|~|\\$HOME|\\$\\{HOME\\})${quote(s.slice(home.length))}` : quote(s);
+      const without = rest.replace(new RegExp(`(^|[\\s;&|(])${s.endsWith('.sh') ? 'bash' : 'node'}[ \\t]+${spelled}(?=$|[\\s;&|()<>])`, 'g'), '$1');
+      if (without !== rest) called ??= posix.basename(s);
+      rest = without;
+    }
+    if (/[$`*?[{\\]/.test(rest) && /projects|\.jsonl/i.test(rest)) return TRANSCRIPT_DENY;
+    const own = scripts.map((s) => resolvePath(s, '', ''));
+    const typed = rest.split(/[\s=:,()[\]{};&|<>`]+/).filter((w) => w !== '' && !w.startsWith('-'));
+    const seen = [command, checkShellPrograms(command).flat]
+      .flatMap((v) => pathSegments(v, cwd, home))
+      .flatMap((x) => x.paths)
+      .filter((p) => !own.includes(p));
+    // Each path costs file system reads, so a long command gets the default text.
+    if (typed.length + seen.length > 200) return TRANSCRIPT_DENY;
+    const real = (p: string) => (deps.realpath ? deps.realpath(p).toLowerCase() : p.toLowerCase());
+    const paths = seen.flatMap((p) => [p, real(p)]);
+    for (const w of typed) {
+      const p = resolvePath(w, cwd.toLowerCase(), home.toLowerCase());
+      if (p === null) continue;
+      const full = w.startsWith('~/') ? `${home}${w.slice(1)}` : w;
+      paths.push(p, real(full.startsWith('/') ? full : `${cwd}/${full}`));
+    }
+    const config = paths.filter((p) => targetOf(p, t) === 'config');
+    if (config.some((p) => maybeTranscript(p, t))) return TRANSCRIPT_DENY;
+    if (config.length > 0) return CONFIG_DENY;
+    return called !== null && !pinnedCall ? FORM_DENY(called) : TRANSCRIPT_DENY;
+  } catch {
+    return TRANSCRIPT_DENY;
+  }
+}
 
 /**
  * A deny that blocks the call but keeps the turn: the deny text asks the model
@@ -1430,7 +1487,11 @@ function gate(input: HookInput, ctx: HookContext, deps: ReviewPostGateDeps): Hoo
     const real = p !== null && deps.realpath ? deps.realpath(raw).toLowerCase() : null;
     const hit = p === null ? null : (targetOf(p, targets) ?? (real ? targetOf(real, targets) : null));
     const isTranscript = typeof fp === 'string' && typeof input.transcript_path === 'string' && pathFold(fp) === pathFold(input.transcript_path);
-    if (hit === 'config' || isTranscript) return deny(ctx, input, TRANSCRIPT_DENY);
+    if (hit === 'config' || isTranscript) {
+      const config = [p, real].filter((x): x is string => x !== null && targetOf(x, targets) === 'config');
+      const other = !isTranscript && config.length > 0 && !config.some((x) => maybeTranscript(x, targets));
+      return deny(ctx, input, other ? CONFIG_DENY : TRANSCRIPT_DENY);
+    }
     if (hit === 'code' || (typeof fp === 'string' && /(?:^|\/)post-review\.mjs$/i.test(fp))) {
       return deny(ctx, input, 'review-pr may not write the hook code, post-review.mjs or its own skill dir: the post gate runs from them.');
     }
@@ -1519,7 +1580,7 @@ function gate(input: HookInput, ctx: HookContext, deps: ReviewPostGateDeps): Hoo
   if (ownScript !== null) {
     const parsed = tokenizeAllowed(command);
     const args = parsed.ok ? parsed.commands.flat().slice(2) : [];
-    if (args.some((w) => namesConfig(w.text, input.cwd ?? '', targets, deps))) return deny(ctx, input, TRANSCRIPT_DENY);
+    if (args.some((w) => namesConfig(w.text, input.cwd ?? '', targets, deps))) return deny(ctx, input, configDenyText(command, input.cwd ?? '', targets, deps, true));
   }
   // Two views of the command: each sh -c program blanked (the cwd outside it)
   // and inlined (a cd inside it); a hit in either counts.
@@ -1534,7 +1595,7 @@ function gate(input: HookInput, ctx: HookContext, deps: ReviewPostGateDeps): Hoo
     // the script path given again included, still counts as config.
     const own = first && ownScript !== null ? paths.indexOf(ownScript) : -1;
     if (own >= 0) hits[own] = 'code';
-    if (hits.includes('config')) return deny(ctx, input, TRANSCRIPT_DENY);
+    if (hits.includes('config')) return deny(ctx, input, configDenyText(command, input.cwd ?? '', targets, deps, ownScript !== null));
     // The gate's code (hooks, skills/review-pr) may be read or run as a script
     // (node <file>, python <file>, the plain guard call), never written,
     // copied over or removed.

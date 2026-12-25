@@ -2813,7 +2813,11 @@ describe('(#4677 layer 2) raw gh is denied, gh-read.mjs is pinned', () => {
 // Every refusal here asserts the config rule's own reason, because the allowlist
 // refuses most of these calls too and would hide a config rule that stopped working.
 describe('a plugin installed under the config dir runs its own scripts, and nothing else there opens', () => {
-  const CONFIG_RULE = 'may not touch a session transcript';
+  const TRANSCRIPT_TEXT = 'review-pr may not touch a session transcript (.claude/projects): the --post opt-in is read from it. Do not retry another way.';
+  const CONFIG_TEXT = 'review-pr may not touch this path: it is under the Claude config folder, which is off limits during a review. Do not retry another way.';
+  const formText = (f: string) => `review-pr did not run ${f}: the form of this call is not allowed. Call ${f} alone, as one plain command, without redirects or shell characters.`;
+  // The config rule answers with one of three texts; no other rule uses any of them.
+  const CONFIG_RULE = /may not touch a session transcript|is under the Claude config folder|the form of this call is not allowed/;
   const REL = 'plugins/cache/orchestkit/ork/12.4.0';
   let home: string;
   let seat: string;
@@ -2850,7 +2854,7 @@ describe('a plugin installed under the config dir runs its own scripts, and noth
     for (const cmd of cmds) {
       const r = run(cmd, config, cwd);
       expect(denied(r), cmd).toBe(true);
-      expect(reasonOf(r), cmd).toContain(CONFIG_RULE);
+      expect(reasonOf(r), cmd).toMatch(CONFIG_RULE);
     }
   };
 
@@ -2862,7 +2866,9 @@ describe('a plugin installed under the config dir runs its own scripts, and noth
     const r = run(own(s)[i], seat);
     expect(denied(r), reasonOf(r)).toBe(false);
   });
-  test.each([0, 1, 2, 3, 4])('script %i passes when the plugin root itself is spelled through the seat link', (i) => {
+  // The runner never makes this root: node resolves links, so it always sets the real path. This keeps the gate's
+  // own compare honest for a caller that does; the case the runner makes is in 'a script named through the seat link'.
+  test.each([0, 1, 2, 3, 4])('script %i passes when the plugin root itself is spelled through the seat link (not a root the runner sets)', (i) => {
     process.env.CLAUDE_PLUGIN_ROOT = join(seat, REL);
     const r = run(own(`${seat}/${REL}/skills/review-pr/scripts`)[i], seat);
     expect(denied(r), reasonOf(r)).toBe(false);
@@ -2871,6 +2877,49 @@ describe('a plugin installed under the config dir runs its own scripts, and noth
     const r = reviewPostGate(bash(own(s)[2], transcript([typed('4668')])), ctx);
     expect(denied(r)).toBe(true);
     expect(reasonOf(r)).toContain('never posts unless the user typed --post');
+  });
+
+  describe('the text says what was refused', () => {
+    const saying = (text: string, cmds: string[], config?: string) => {
+      for (const cmd of cmds) {
+        const r = run(cmd, config);
+        expect(denied(r), cmd).toBe(true);
+        expect(reasonOf(r), cmd).toContain(text);
+      }
+    };
+    test('a transcripts path keeps the old text, also with a pinned script in the same call', () => {
+      const t = `${home}/.claude/projects/p/other.jsonl`;
+      saying(TRANSCRIPT_TEXT, [
+        `cat ${t}`,
+        `ls ${home}/.claude/projects`,
+        `ls ${home}/.claude`,
+        `node ${s}/git-read.mjs log -- ${t}`,
+        `node ${s}/git-read.mjs log; cat ${t}`,
+        `node ${s}/git-read.mjs log HEAD~3..HEAD < ${t}`,
+        `bash ${s}/resolve-target.sh "review ${t} please"`,
+        `cat ${home}/.claude/settings.json; cat ${t}`,
+        `node ${s}/git-read.mjs log; cd ${home}/.claude; cat projects/p/other.jsonl`,
+        `cat ${home}/.claude/settings.json ${seat}/projects/p/other.jsonl`,
+      ]);
+    });
+    test('another config path is named as the config folder', () => {
+      const settings = `${home}/.claude/settings.json`;
+      saying(CONFIG_TEXT, [
+        `cat ${settings}`,
+        `cat ${home}/.claude/plugins/cache/other/x/1.0.0/a.json`,
+        `cat ${s}/git-read.mjs`,
+        `node ${s}/git-read.mjs log -- ${settings}`,
+        `node ${s}/git-read.mjs log; cat ${settings}`,
+        `node ${s}/git-read.mjs log HEAD~3..HEAD < ${settings}`,
+        `bash ${s}/resolve-target.sh "review ${settings} please"`,
+        ...own(s.replace('12.4.0', '12.3.0')),
+      ]);
+    });
+    test('an own script in a form the gate cannot take is told to run alone, by name', () => {
+      saying(formText('git-read.mjs'), [`node ${s}/git-read.mjs log HEAD~3..HEAD`, `node "${s}/git-read.mjs" log`, `node ~/.claude/${REL}/skills/review-pr/scripts/git-read.mjs log`]);
+      saying(formText('resolve-target.sh'), [`bash ${s}/resolve-target.sh 4668 2>/dev/null`]);
+      own(s).forEach((c, i) => saying(formText(['git-read.mjs', 'gh-read.mjs', 'post-review.mjs', 'resolve-target.sh', 'collect-rules.mjs'][i]), [`${c}; ls`, `${c} | head`]));
+    });
   });
 
   test('transcripts are refused', () => {
@@ -2938,7 +2987,7 @@ describe('a plugin installed under the config dir runs its own scripts, and noth
     for (const args of ['--repo /tmp', '--home /tmp', `--repo ${ROOT} --home /tmp`]) {
       const r = run(`node ${s}/collect-rules.mjs ${args}`);
       expect(denied(r), args).toBe(true);
-      expect(reasonOf(r), args).not.toContain(CONFIG_RULE);
+      expect(reasonOf(r), args).not.toMatch(CONFIG_RULE);
     }
   });
 
@@ -3044,7 +3093,7 @@ describe('a plugin installed under the config dir runs its own scripts, and noth
   test('Write and Edit into the installed plugin stay refused', () => {
     for (const tool of ['Write', 'Edit']) {
       const input = { ...bash('', session(join(home, '.claude'))), tool_name: tool, tool_input: { file_path: `${s}/git-read.mjs` } } as HookInput;
-      expect(reasonOf(reviewPostGate(input, ctx)), tool).toContain(CONFIG_RULE);
+      expect(reasonOf(reviewPostGate(input, ctx)), tool).toContain(CONFIG_TEXT);
     }
   });
 });
