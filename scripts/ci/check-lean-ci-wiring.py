@@ -304,6 +304,22 @@ check(
     "both CI shards run exactly once",
 )
 
+# A skipped step can leave its matrix job green. Check the commands so
+# renaming a step cannot hide a misplaced condition.
+for command, condition in (
+    ("node tests/ci/test-pinned-gates.mjs", "matrix.shard == 1"),
+    ("run-tests.sh tests/build ", "matrix.shard == 1"),
+    ("run-tests.sh tests/worktree ", "matrix.shard == 1"),
+    ("run-tests.sh tests/external ", "matrix.shard == 2"),
+    ("run-tests.sh tests/ci ", None),
+):
+    matches = [s for s in split["steps"] if command in str(s.get("run", ""))]
+    check(
+        len(matches) == 1
+        and ("if" not in matches[0] if condition is None else matches[0].get("if") == condition),
+        f"{command.strip()} runs on {condition or 'both shards without a condition'}",
+    )
+
 # Every heavy gate: wired, running its tool, and not allowed to fail softly.
 GATES = {
     "build-ci-tests": 'bash scripts/ci/run-tests.sh tests/ci --verbose --ci-shard "$SHARD" "$PINNED_GATES_OUTCOME"',

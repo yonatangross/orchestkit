@@ -83,7 +83,8 @@ fi
 # narrows to exactly that pattern, preserving the old behavior.
 TEST_FILES=()
 if [[ "$PATTERN" == "test-*.sh" ]]; then
-  FOUND="$(find "$TEST_DIR" \( -name "test-*.sh" -o -name "test-*.mjs" \) -type f | sort)"
+  # Both CI shards need the same order. Keep the test processes in their original locale.
+  FOUND="$(find "$TEST_DIR" \( -name "test-*.sh" -o -name "test-*.mjs" \) -type f | LC_ALL=C sort)"
 else
   FOUND="$(find "$TEST_DIR" -name "$PATTERN" -type f | sort)"
 fi

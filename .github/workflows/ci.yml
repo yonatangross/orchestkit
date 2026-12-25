@@ -1356,7 +1356,6 @@ jobs:
       # zero warning baseline, equivalent to zero across the whole suite.
       - name: Run CI tests
         env:
-          LC_ALL: C
           SHARD: ${{ matrix.shard }}
           PINNED_GATES_OUTCOME: ${{ steps.pinned-gates.outcome }}
         run: bash scripts/ci/ratchet-run.sh "CI Meta" bash scripts/ci/run-tests.sh tests/ci --verbose --ci-shard "$SHARD" "$PINNED_GATES_OUTCOME"

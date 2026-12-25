@@ -21,7 +21,7 @@ permissions: {}
 
 jobs:
   generate-report:
-    # Coverage normally takes 18 to 21 minutes. Allow for setup, build and reporting.
+    # The whole workflow normally takes about 15 to 21 minutes.
     timeout-minutes: 40
     permissions:
       contents: read
