@@ -478,11 +478,20 @@ describe('review-post-gate through the real runner', { timeout: 280_000 }, () =>
     };
     const reviewLines = readFileSync(transcript([typed('4668 --post')]), 'utf8');
     const s = `${root}/skills/review-pr/scripts`;
-    const own = [
-      `node ${s}/git-read.mjs show HEAD --stat`,
-      `node ${s}/gh-read.mjs pr view 4668`,
-      `node ${s}/post-review.mjs --pr 4668 --event comment --body-file /tmp/r.md --post`,
+    mkdirSync(s, { recursive: true });
+    for (const f of ['git-read.mjs', 'gh-read.mjs', 'post-review.mjs', 'resolve-target.sh', 'collect-rules.mjs']) writeFileSync(join(s, f), '');
+    const calls = (at: string) => [
+      `node ${at}/git-read.mjs show HEAD --stat`,
+      `node ${at}/gh-read.mjs pr view 4668`,
+      `node ${at}/post-review.mjs --pr 4668 --event comment --body-file /tmp/r.md --post`,
+      `bash ${at}/resolve-target.sh 4668`,
+      `bash ${at}/resolve-target.sh HEAD~1..HEAD`,
+      `bash ${at}/resolve-target.sh "review PR 4668"`,
+      `node ${at}/collect-rules.mjs --repo ${ROOT}`,
     ];
+    const own = calls(s);
+    // Node resolves the seat link, so the runner's root is the real path while these name the seat's.
+    const linked = calls(`${seat}/${rel}/skills/review-pr/scripts`);
     const reason = /may not touch a session transcript/;
     const other = `${home}/.claude/projects/p/other.jsonl`;
     const refused = [
@@ -492,6 +501,10 @@ describe('review-post-gate through the real runner', { timeout: 280_000 }, () =>
       `node ${s}/git-read.mjs log -- ${other}`,
       `node ${s}/post-review.mjs --pr 4668 --event comment --body-file ${other} --post`,
       `${own[0]}; ls`,
+      `bash ${s}/resolve-target.sh "${other}"`,
+      `bash ${s}/resolve-target.sh '${home}/.claude/settings.json'`,
+      `bash ${s}/resolve-target.sh "${seat}/projects/p/other.jsonl"`,
+      `node ${s}/collect-rules.mjs --repo "${home}/.claude"`,
     ];
     for (const config of [join(home, '.claude'), seat]) {
       const base = at(config);
@@ -500,6 +513,11 @@ describe('review-post-gate through the real runner', { timeout: 280_000 }, () =>
         ...refused.map((command) => ({ name: `${config}: ${command}`, call: { ...base, command }, deny: true, reason })),
       ]);
     }
+    const base = at(seat);
+    await expectVerdicts([
+      ...linked.map((command) => ({ name: `seat path: ${command}`, call: { ...base, command }, deny: false })),
+      ...linked.flatMap((c) => [`${c} ${seat}/projects/p/other.jsonl`, `${c}; ls`]).map((command) => ({ name: `seat path: ${command}`, call: { ...base, command }, deny: true, reason })),
+    ]);
   });
 
   it('fails closed when the runner cannot read its input: a block, not a pass', async () => {

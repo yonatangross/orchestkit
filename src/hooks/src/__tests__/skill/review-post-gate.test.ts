@@ -2935,7 +2935,100 @@ describe('a plugin installed under the config dir runs its own scripts, and noth
     refused([`tsx ${s}/git-read.mjs log`, `node --require ${s}/x.js ${s}/git-read.mjs log`, `bash ${s}/git-read.mjs log`, `node ${s}/resolve-target.sh 1`, `bash ${s}/collect-rules.mjs`, `bash -x ${s}/resolve-target.sh 1`, `bash ${s}/review-clean.sh`]);
   });
   test('collect-rules.mjs keeps its own argument rules on a ~/.claude install', () => {
-    for (const args of ['--repo /tmp', '--home /tmp', `--repo ${ROOT} --home /tmp`]) expect(denied(run(`node ${s}/collect-rules.mjs ${args}`)), args).toBe(true);
+    for (const args of ['--repo /tmp', '--home /tmp', `--repo ${ROOT} --home /tmp`]) {
+      const r = run(`node ${s}/collect-rules.mjs ${args}`);
+      expect(denied(r), args).toBe(true);
+      expect(reasonOf(r), args).not.toContain(CONFIG_RULE);
+    }
+  });
+
+  // Node resolves links, so the runner's root is the real path while the skill text can name the seat's.
+  describe('a script named through the seat link while the root is the real path', () => {
+    const FILES = ['git-read.mjs', 'gh-read.mjs', 'post-review.mjs', 'resolve-target.sh', 'collect-rules.mjs'];
+    let linked: string;
+    beforeEach(() => {
+      linked = `${seat}/${REL}/skills/review-pr/scripts`;
+      for (const f of FILES) writeFileSync(join(s, f), '');
+    });
+    test.each([0, 1, 2, 3, 4])('script %i passes', (i) => {
+      const r = run(own(linked)[i], seat);
+      expect(denied(r), reasonOf(r)).toBe(false);
+    });
+    test('it stays refused when the script is missing', () => {
+      for (const f of FILES) rmSync(join(s, f));
+      refused(own(linked), seat);
+    });
+    test('it stays refused when a link leads to another version or another file', () => {
+      const other = join(home, '.claude', 'plugins/cache/orchestkit/ork/12.3.0/skills/review-pr/scripts');
+      mkdirSync(other, { recursive: true });
+      for (const f of FILES) writeFileSync(join(other, f), '');
+      refused(own(linked.replace('12.4.0', '12.3.0')), seat);
+      writeFileSync(join(home, '.claude', 'settings.json'), '{}');
+      for (const f of FILES) {
+        rmSync(join(s, f));
+        symlinkSync(join(home, '.claude', 'settings.json'), join(s, f));
+      }
+      refused(own(linked), seat);
+    });
+    test('a seat this session does not run on, .., another letter case and quotes stay refused', () => {
+      refused(own(linked).map((c) => c.replace('/.claude-seats/a/', '/.claude-seats/a/../a/')), seat);
+      refused(own(linked).map((c) => c.replace('/plugins/', '/Plugins/')), seat);
+      refused([`node "${linked}/git-read.mjs" log`, `bash '${linked}/resolve-target.sh' 1`], seat);
+      for (const c of own(linked)) expect(denied(run(c)), c).toBe(true);
+    });
+    test('config arguments, chains and pipes stay refused', () => {
+      const t = `${seat}/projects/p/other.jsonl`;
+      refused(own(linked).flatMap((c) => [`${c} ${t}`, `${c} ${home}/.claude/settings.json`, `${c}; ls`, `${c} | head`, `${c} > /tmp/x`]), seat);
+    });
+  });
+
+  describe('resolve-target.sh and collect-rules.mjs take the same words as outside ~/.claude', () => {
+    const OUT = '/test/plugin-root';
+    const WORDS = ['HEAD~1..HEAD', 'HEAD^..HEAD', 'feat@2', 'feat/a+b', "'#4668'", '"review PR 4668"', "'HEAD@{1}'", 'https://github.com/o/r/pull/4668'];
+    /** The verdict for the same call with the plugin outside a config dir. */
+    const outside = (cmd: string, cwd = ROOT) => {
+      process.env.CLAUDE_PLUGIN_ROOT = OUT;
+      try {
+        return denied(run(cmd.replaceAll(root, OUT), undefined, cwd));
+      } finally {
+        process.env.CLAUDE_PLUGIN_ROOT = root;
+      }
+    };
+    test.each(WORDS)('resolve-target.sh %s passes in both places', (word) => {
+      const cmd = `bash ${s}/resolve-target.sh ${word}`;
+      expect(outside(cmd), 'outside').toBe(false);
+      expect(denied(run(cmd)), reasonOf(run(cmd))).toBe(false);
+    });
+    test.each(['My Repo', 'a+b', 'x@2'])('collect-rules.mjs passes for a repo dir named %s', (name) => {
+      const repo = join(repoHome, name);
+      mkdirSync(join(repo, '.git'), { recursive: true });
+      const cmd = `node ${s}/collect-rules.mjs --repo "${repo}"`;
+      expect(outside(cmd, repo), 'outside').toBe(false);
+      const r = run(cmd, undefined, repo);
+      expect(denied(r), reasonOf(r)).toBe(false);
+    });
+    test('a config path as a word is refused: plain, quoted, inside free text, and through a seat link', () => {
+      // The session runs on ~/.claude, so the seat's paths are config only by their real path.
+      const paths = [`${home}/.claude`, `${home}/.claude/projects/p/other.jsonl`, `${home}/.claude/settings.json`, `${seat}/projects/p/other.jsonl`, `${seat}/plugins/x`];
+      refused(
+        paths.flatMap((p) => [
+          ...[p, `"${p}"`, `'${p}'`, `"review ${p} please"`, `HEAD~1..HEAD "(${p})"`].map((w) => `bash ${s}/resolve-target.sh ${w}`),
+          `node ${s}/collect-rules.mjs --repo ${p}`,
+          `node ${s}/collect-rules.mjs --repo "${p}"`,
+          `node ${s}/post-review.mjs --pr 4668 --event comment --body-file ${p} --post`,
+          `node ${s}/git-read.mjs log -- ${p}`,
+        ]),
+      );
+      refused([`bash ${s}/resolve-target.sh "~/.claude/settings.json"`, `bash ${s}/resolve-target.sh '~/.claude'`]);
+    });
+    test('shell syntax, globs, a leading tilde and a second command are refused', () => {
+      refused(
+        ['~/x', '~', '$X', '"$X"', '$(id)', '`id`', '"`id`"', 'a; id', 'a && id', 'a & id', 'a | id', 'a > /tmp/x', 'a < /tmp/x', 'a 2>/dev/null', 'a\nid', "'a\nid'", 'feat*', 'feat?', 'fea[t]', "'open", 'a\\ b', '{a,b}', '# 4668'].flatMap((w) => [
+          `bash ${s}/resolve-target.sh ${w}`,
+          `node ${s}/collect-rules.mjs --default-branch ${w}`,
+        ]),
+      );
+    });
   });
   test('with no plugin root nothing is exempt', () => {
     delete process.env.CLAUDE_PLUGIN_ROOT;
