@@ -1446,8 +1446,14 @@ function gate(input: HookInput, ctx: HookContext, deps: ReviewPostGateDeps): Hoo
   // script path of a pinned call is read as gate code there, not as config.
   // plainGuardCall alone pins no path, so the exact path is compared here.
   const pinnedGuardCall = plainGuardCall && pluginRoot !== '' && command.trim().split(/\s+/)[1] === `${pluginRoot}/${SCRIPT_REL}`;
+  // resolve-target.sh is the skill's first step and collect-rules.mjs its --rules
+  // step. Both keep the allowlist's own argument checks below.
+  const plainScriptCall =
+    pluginRoot !== '' &&
+    PLAIN_CALL.test(command.trim()) &&
+    (['bash', 'node'] as const).some((c) => command.trim().split(/\s+/).slice(0, 2).join(' ') === `${c} ${pluginRoot}/skills/review-pr/scripts/${SKILL_SCRIPTS[c]}`);
   const ownScript =
-    pinnedGuardCall || plainGitReadCall || plainGhReadCall
+    pinnedGuardCall || plainGitReadCall || plainGhReadCall || plainScriptCall
       ? resolvePath(command.trim().split(/\s+/)[1], '', '')
       : null;
   // Two views of the command: each sh -c program blanked (the cwd outside it)

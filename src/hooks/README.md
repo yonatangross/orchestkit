@@ -146,7 +146,7 @@ The committed bundles (`dist/`, `plugins/ork/hooks/dist/`) must carry every hand
 
 ## Registry changelog (archived from hooks.json description, 2026-07-18)
 
-(count unchanged, 2026-12-25): `skill/review-post-gate` lets the plugin run its own `git-read.mjs`, `gh-read.mjs` and `post-review.mjs` when the plugin is installed under `~/.claude`, as every marketplace install is. Since #5565 the config dir rule refused them there. Only the script word of one plain call at the exact plugin path is exempt; any other config path in that call is still refused.
+(count unchanged, 2026-12-25): `skill/review-post-gate` lets the plugin run its own `git-read.mjs`, `gh-read.mjs` and `post-review.mjs` when the plugin is installed under `~/.claude`, as every marketplace install is. Since #5565 the config dir rule refused them there. Only the script word of one plain call at the exact plugin path is exempt; any other config path in that call is still refused. The same holds for `resolve-target.sh` and `collect-rules.mjs`.
 
 (count 9 to 10, 2026-12-21, #5892) Added `pretool/guards PreSkillShellCommand` on PreSkillShellCommand. The runner uses the registered event on failure, including unreadable and oversized input. The new hook shares the command checks and their deadline.
 

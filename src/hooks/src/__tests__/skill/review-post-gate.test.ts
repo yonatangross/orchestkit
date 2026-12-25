@@ -2843,6 +2843,8 @@ describe('a plugin installed under the config dir runs its own scripts, and noth
     `node ${at}/git-read.mjs show HEAD --stat`,
     `node ${at}/gh-read.mjs pr view 4668 --json title,body`,
     `node ${at}/post-review.mjs --pr 4668 --event comment --body-file /tmp/r.md --post`,
+    `bash ${at}/resolve-target.sh 4668`,
+    `node ${at}/collect-rules.mjs --repo ${ROOT}`,
   ];
   const refused = (cmds: string[], config?: string, cwd?: string) => {
     for (const cmd of cmds) {
@@ -2852,15 +2854,15 @@ describe('a plugin installed under the config dir runs its own scripts, and noth
     }
   };
 
-  test.each([0, 1, 2])('script %i passes on a plain ~/.claude install', (i) => {
+  test.each([0, 1, 2, 3, 4])('script %i passes on a plain ~/.claude install', (i) => {
     const r = run(own(s)[i]);
     expect(denied(r), reasonOf(r)).toBe(false);
   });
-  test.each([0, 1, 2])('script %i passes for a seat whose config dir links to ~/.claude', (i) => {
+  test.each([0, 1, 2, 3, 4])('script %i passes for a seat whose config dir links to ~/.claude', (i) => {
     const r = run(own(s)[i], seat);
     expect(denied(r), reasonOf(r)).toBe(false);
   });
-  test.each([0, 1, 2])('script %i passes when the plugin root itself is spelled through the seat link', (i) => {
+  test.each([0, 1, 2, 3, 4])('script %i passes when the plugin root itself is spelled through the seat link', (i) => {
     process.env.CLAUDE_PLUGIN_ROOT = join(seat, REL);
     const r = run(own(`${seat}/${REL}/skills/review-pr/scripts`)[i], seat);
     expect(denied(r), reasonOf(r)).toBe(false);
@@ -2887,6 +2889,8 @@ describe('a plugin installed under the config dir runs its own scripts, and noth
     refused([
       `node ${s}/git-read.mjs log -- ${t}`,
       `node ${s}/git-read.mjs diff ${home}/.claude/settings.json`,
+      `bash ${s}/resolve-target.sh ${t}`,
+      `node ${s}/collect-rules.mjs --repo ${home}/.claude`,
       `node ${s}/gh-read.mjs pr view ${t}`,
       `node ${s}/post-review.mjs --pr 4668 --event comment --body-file ${t} --post`,
       `node ${s}/post-review.mjs --pr 4668 --event comment --body-file /tmp/../${t} --post`,
@@ -2928,7 +2932,10 @@ describe('a plugin installed under the config dir runs its own scripts, and noth
     refused([...own(s.replace('/.claude/', '/.Claude/')), ...own(s.replace('/scripts', '/Scripts')), `node ${s}/Git-Read.mjs log`, `node ${s}/Post-Review.mjs --pr 4668`]);
   });
   test('another program or a node option before the script is refused', () => {
-    refused([`tsx ${s}/git-read.mjs log`, `node --require ${s}/x.js ${s}/git-read.mjs log`, `bash ${s}/git-read.mjs log`]);
+    refused([`tsx ${s}/git-read.mjs log`, `node --require ${s}/x.js ${s}/git-read.mjs log`, `bash ${s}/git-read.mjs log`, `node ${s}/resolve-target.sh 1`, `bash ${s}/collect-rules.mjs`, `bash -x ${s}/resolve-target.sh 1`, `bash ${s}/review-clean.sh`]);
+  });
+  test('collect-rules.mjs keeps its own argument rules on a ~/.claude install', () => {
+    for (const args of ['--repo /tmp', '--home /tmp', `--repo ${ROOT} --home /tmp`]) expect(denied(run(`node ${s}/collect-rules.mjs ${args}`)), args).toBe(true);
   });
   test('with no plugin root nothing is exempt', () => {
     delete process.env.CLAUDE_PLUGIN_ROOT;
