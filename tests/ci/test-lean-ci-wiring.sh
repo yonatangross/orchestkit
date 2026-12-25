@@ -181,6 +181,20 @@ mutate "any bot's PR is rebuilt" "$RP" '"app/orchestkit-release-bot"|"orchestkit
               echo "::warning::unused"'
 mutate "an unreadable diff reads as allowed" "$RP" 'if ! CHANGED=$(git diff --name-only "origin/main...origin/${BRANCH}"); then' 'if ! CHANGED=$(git diff --name-only "origin/main...origin/${BRANCH}" || true); then'
 CIY=.github/workflows/ci.yml
+mutate "first CI shard dropped" "$CIY" 'shard: [1, 2]' 'shard: [2]'
+mutate "second CI shard dropped" "$CIY" 'shard: [1, 2]' 'shard: [1]'
+mutate "both CI jobs run the entire directory" "$CIY" ' --ci-shard "$SHARD" "$PINNED_GATES_OUTCOME"' ''
+mutate "CI step incorrectly scoped" "$CIY" '      - name: Run CI tests' '      - name: Run CI tests
+        if: matrix.shard == 3'
+mutate "build and worktree step on wrong shard" "$CIY" '      - name: Run build and worktree tests
+        if: matrix.shard == 1' '      - name: Run build and worktree tests
+        if: matrix.shard == 2'
+mutate "external step on wrong shard" "$CIY" '      - name: Run external tests
+        if: matrix.shard == 2' '      - name: Run external tests
+        if: matrix.shard == 1'
+mutate "pinned gates step on wrong shard" "$CIY" '      - id: pinned-gates
+        if: matrix.shard == 1' '      - id: pinned-gates
+        if: matrix.shard == 2'
 mutate "Secret Scanning is disabled" "$CIY" '    name: Secret Scanning' '    name: Secret Scanning
     if: false'
 mutate "Secret Scanning continues on error" "$CIY" '      - name: Run gitleaks' '      - name: Run gitleaks

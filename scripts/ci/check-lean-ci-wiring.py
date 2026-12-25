@@ -221,6 +221,7 @@ for needs_name, label in (
     ("compliance-tests", "Compliance Tests"),
     ("agent-skill-tests", "Agents & Skills"),
     ("manifest-schema-tests", "Manifests & Schemas"),
+    ("build-ci-tests", "Build, CI, Worktree & External"),
 ):
     check(
         summary_rc(dep, **{f"needs__{needs_name}__result": "skipped"}) == 1,
@@ -295,8 +296,33 @@ for job in top["needs"]:
             f"summary red when {job} ends {outcome}",
         )
 
+# Summary sees one aggregate result. A missing matrix leg could otherwise
+# turn that result green while silently dropping half the CI tests.
+split = ci["build-ci-tests"]
+check(
+    split.get("strategy", {}).get("matrix") == {"shard": [1, 2]},
+    "both CI shards run exactly once",
+)
+
+# A skipped step can leave its matrix job green. Check the commands so
+# renaming a step cannot hide a misplaced condition.
+for command, condition in (
+    ("node tests/ci/test-pinned-gates.mjs", "matrix.shard == 1"),
+    ("run-tests.sh tests/build ", "matrix.shard == 1"),
+    ("run-tests.sh tests/worktree ", "matrix.shard == 1"),
+    ("run-tests.sh tests/external ", "matrix.shard == 2"),
+    ("run-tests.sh tests/ci ", None),
+):
+    matches = [s for s in split["steps"] if command in str(s.get("run", ""))]
+    check(
+        len(matches) == 1
+        and ("if" not in matches[0] if condition is None else matches[0].get("if") == condition),
+        f"{command.strip()} runs on {condition or 'both shards without a condition'}",
+    )
+
 # Every heavy gate: wired, running its tool, and not allowed to fail softly.
 GATES = {
+    "build-ci-tests": 'bash scripts/ci/run-tests.sh tests/ci --verbose --ci-shard "$SHARD" "$PINNED_GATES_OUTCOME"',
     "secret-scanning": "gitleaks/gitleaks-action@",
     "security-audit": "bash .github/scripts/audit-gate.sh",
     "security-tests": "bash scripts/ci/run-tests.sh tests/security",

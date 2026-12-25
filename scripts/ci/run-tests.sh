@@ -42,6 +42,7 @@ trap 'stop_run HUP' HUP
 TEST_DIR="${1:?Usage: run-tests.sh <test-dir> [--verbose]}"
 VERBOSE=false
 PATTERN="test-*.sh"
+CI_SHARD=0
 
 # Parse optional arguments
 shift || true
@@ -50,6 +51,15 @@ while [[ $# -gt 0 ]]; do
     --verbose)
       VERBOSE=true
       shift
+      ;;
+    --ci-shard)
+      # Only shard 1 runs the named deletion check. Reject a missing step
+      # or unexpected outcome before excluding its file from discovery.
+      case "$TEST_DIR:${2:-}:${3:-}" in
+        tests/ci:1:success|tests/ci:2:skipped) CI_SHARD="$2" ;;
+        *) echo "Invalid CI shard or pinned gates outcome" >&2; exit 1 ;;
+      esac
+      shift 3
       ;;
     --pattern)
       PATTERN="${2:-test-*.sh}"
@@ -73,7 +83,8 @@ fi
 # narrows to exactly that pattern, preserving the old behavior.
 TEST_FILES=()
 if [[ "$PATTERN" == "test-*.sh" ]]; then
-  FOUND="$(find "$TEST_DIR" \( -name "test-*.sh" -o -name "test-*.mjs" \) -type f | sort)"
+  # Both CI shards need the same order. Keep the test processes in their original locale.
+  FOUND="$(find "$TEST_DIR" \( -name "test-*.sh" -o -name "test-*.mjs" \) -type f | LC_ALL=C sort)"
 else
   FOUND="$(find "$TEST_DIR" -name "$PATTERN" -type f | sort)"
 fi
@@ -89,7 +100,14 @@ fi
 # many tests a directory holds: it appears when someone adds a test or clones
 # somewhere deeper, and it never reproduces on CI's bash. Process substitution
 # forks the writer, so there is no shared buffer to fill. Fine on bash 3.2 too.
+shard_index=0
 while IFS= read -r file; do
+  if [[ "$CI_SHARD" != 0 ]]; then
+    [[ "$file" == tests/ci/test-pinned-gates.mjs ]] && continue
+    # Alternate paths from the same sorted checkout on both runners.
+    shard_index=$((shard_index + 1))
+    (( (shard_index - 1) % 2 + 1 == CI_SHARD )) || continue
+  fi
   [[ -n "$file" ]] && TEST_FILES+=("$file")
 done < <(printf '%s\n' "$FOUND")
 
@@ -129,7 +147,7 @@ run_test() {
   # Label by PATH, not basename (#4050).
   #
   # Three different files are named test-fault-arms.sh (tests/ci, tests/manifests,
-  # tests/plugins) and the Manifests & Schemas job runs all three directories. With
+  # tests/plugins) and Manifests & Schemas used to run all three directories. With
   # a basename label the job log carries three identical `[RUN] test-fault-arms.sh`
   # lines from three different files with three different gate lists, and the
   # failure summary below names one of them without saying which.

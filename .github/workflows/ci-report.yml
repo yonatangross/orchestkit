@@ -21,6 +21,8 @@ permissions: {}
 
 jobs:
   generate-report:
+    # The whole workflow normally takes about 15 to 21 minutes.
+    timeout-minutes: 40
     permissions:
       contents: read
       pull-requests: write
