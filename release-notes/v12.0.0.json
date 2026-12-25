@@ -1,0 +1,149 @@
+{
+  "version": "12.0.0",
+  "reviewed": false,
+  "lead": "5760",
+  "summary": [
+    {
+      "label": "Catalog",
+      "text": "The catalog shrank from 51 skills to 35. Ten of the removed skills were slash commands."
+    },
+    {
+      "label": "Moved",
+      "text": "Six commands now have a home in another skill."
+    },
+    {
+      "label": "Removed",
+      "text": "Four standalone commands were retired. Check saved prompts and shortcuts before you upgrade."
+    }
+  ],
+  "breaking": [
+    {
+      "what": "Design, backend and planning commands moved.",
+      "do": "Replace `/ork:design-context-extract` with `/ork:design-to-code extract` followed by a URL. Use `/ork:python-backend` for `/ork:distributed-systems`. Replace `/ork:prd-to-goal` with `/ork:write-prd goal` followed by the PRD path.",
+      "check": "Check that each prompt names the task as well as the new skill."
+    },
+    {
+      "what": "Migration, testing and telemetry commands moved.",
+      "do": "Replace `/ork:swarm-migrate` with `/ork:conduct migrate` followed by the spec path. Use `/ork:cover` for `/ork:testing-e2e`. For `/ork:telemetry-inspect`, ask for “the analytics telemetry check” in chat.",
+      "check": "Check that shortcuts no longer call the old commands. Analytics is hidden and has no slash command."
+    },
+    {
+      "what": "`/ork:dream`, `/ork:explore`, `/ork:performance` and `/ork:release-sync` were removed.",
+      "do": "Use `/ork:memory dream` to tidy memory. For explore, ask for a map of the repository. For performance, ask to profile the slow operation. For release-sync, copy the changelog and notes to your publishing tools manually.",
+      "check": "Search saved prompts and scripts for each retired command."
+    }
+  ],
+  "counts": {
+    "source": "git tags v11.1.0 and v12.0.0",
+    "beforeLabel": "v11.1.0",
+    "afterLabel": "v12.0.0",
+    "metrics": [
+      {
+        "key": "hooks",
+        "label": "Hooks (hooks.json)",
+        "before": 8,
+        "after": 8,
+        "status": "measured"
+      },
+      {
+        "key": "skills",
+        "label": "Skills",
+        "before": 51,
+        "after": 35,
+        "status": "measured"
+      },
+      {
+        "key": "agents",
+        "label": "Agents",
+        "before": 29,
+        "after": 29,
+        "status": "measured"
+      },
+      {
+        "key": "plugins",
+        "label": "Plugins (marketplace)",
+        "before": 5,
+        "after": 5,
+        "status": "measured"
+      },
+      {
+        "key": "tokens",
+        "label": "Always-on tokens",
+        "before": null,
+        "after": null,
+        "status": "not-measured"
+      }
+    ]
+  },
+  "measured": null,
+  "entries": {
+    "5755": {
+      "impact": "hood",
+      "title": "Update minimatch"
+    },
+    "5756": {
+      "impact": "hood",
+      "title": "Update Ajv"
+    },
+    "5760": {
+      "impact": "breaking",
+      "title": "Update saved skill commands",
+      "note": "Six commands moved into other skills and four standalone commands were retired.",
+      "do": "Check the migration list above before running saved prompts or scripts."
+    },
+    "5761": {
+      "impact": "hood",
+      "title": "Adjust version and style checks for dependency updates"
+    },
+    "5764": {
+      "impact": "hood",
+      "title": "Remove unused repository folders"
+    },
+    "5765": {
+      "impact": "hood",
+      "title": "Install docs site dependencies with Bun"
+    },
+    "5767": {
+      "impact": "hood",
+      "title": "Update Next.js"
+    },
+    "5768": {
+      "impact": "hood",
+      "title": "Update Hono"
+    },
+    "5770": {
+      "impact": "hood",
+      "title": "Use Bun for the root workspace"
+    },
+    "5772": {
+      "impact": "hood",
+      "title": "Fail evaluations when the skill never loads"
+    },
+    "5774": {
+      "impact": "hood",
+      "title": "Remove the old swarm example"
+    },
+    "5777": {
+      "impact": "hood",
+      "title": "Hash the skill files served by the site"
+    },
+    "5778": {
+      "impact": "hood",
+      "title": "Publish schema feeds and list the map in robots.txt"
+    },
+    "5779": {
+      "impact": "compat",
+      "title": "The ask endpoint streams NLWeb events",
+      "note": "The /ask endpoint now wraps streamed results in NLWeb server-sent events.",
+      "do": "If you maintain a client, check how it reads the event data."
+    },
+    "5780": {
+      "impact": "hood",
+      "title": "Skip generated release text in documentation checks"
+    },
+    "5781": {
+      "impact": "hood",
+      "title": "Remove the sandbox claim from the site"
+    }
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "version": "12.2.1",
+  "reviewed": false,
+  "lead": "5927",
+  "measured": null,
+  "entries": {
+    "5926": {
+      "impact": "hood",
+      "title": "Document when the minimum supported version can change"
+    },
+    "5927": {
+      "impact": "notice",
+      "title": "Check the dev server without a download",
+      "note": "When wait-on is missing, `/ork:dev` uses curl to check whether the server is ready.",
+      "do": "If neither tool is available, make curl available on your PATH."
+    },
+    "5929": {
+      "impact": "hood",
+      "title": "Describe each docs MCP tool in plain language"
+    },
+    "5930": {
+      "impact": "hood",
+      "title": "Shorten the plugin listing"
+    },
+    "5931": {
+      "impact": "hood",
+      "title": "Update the sources for Claude Code compatibility checks"
+    }
+  }
+}

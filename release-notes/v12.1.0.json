@@ -1,0 +1,318 @@
+{
+  "version": "12.1.0",
+  "reviewed": false,
+  "lead": "5821",
+  "measured": null,
+  "entries": {
+    "404": {
+      "impact": "notice",
+      "title": "Navigate documentation with a screen reader",
+      "note": "Code regions have names and table headers identify their columns.",
+      "do": "Nothing."
+    },
+    "3713": {
+      "impact": "hood",
+      "title": "Check documentation against shipped behavior"
+    },
+    "4537": {
+      "impact": "compat",
+      "title": "The MCP memory graph interface is retired",
+      "note": "Workflows that called graph tools need to change.",
+      "do": "Use `/ork:memory` for file-based storage and search."
+    },
+    "5665": {
+      "impact": "hood",
+      "title": "Remove unused hook helpers"
+    },
+    "5763": {
+      "impact": "hood",
+      "title": "Update skill references and demo commands after the catalog changes"
+    },
+    "5775": {
+      "impact": "hood",
+      "title": "Update cross-spawn"
+    },
+    "5787": {
+      "impact": "hood",
+      "title": "Report docs installation failures on Vercel"
+    },
+    "5788": {
+      "impact": "notice",
+      "title": "MCP output redaction is off by default",
+      "note": "The redactor skips MCP tool results unless you turn it on.",
+      "do": "Enable `mcp_output_redaction` in the plugin settings if you rely on masking."
+    },
+    "5789": {
+      "impact": "hood",
+      "title": "Update the site’s WebMCP integration"
+    },
+    "5790": {
+      "impact": "hood",
+      "title": "Update React types"
+    },
+    "5791": {
+      "impact": "hood",
+      "title": "Update Supertest types"
+    },
+    "5792": {
+      "impact": "hood",
+      "title": "Update Terser"
+    },
+    "5793": {
+      "impact": "hood",
+      "title": "Update ws"
+    },
+    "5794": {
+      "impact": "hood",
+      "title": "Refresh the weekly traffic report"
+    },
+    "5798": {
+      "impact": "hood",
+      "title": "Limit the docs stub installation"
+    },
+    "5799": {
+      "impact": "hood",
+      "title": "Repair public data links"
+    },
+    "5800": {
+      "impact": "hood",
+      "title": "Exclude email addresses in paths from anonymous analytics"
+    },
+    "5802": {
+      "impact": "notice",
+      "title": "Find out why a tool was denied",
+      "note": "Doctor can distinguish a permission rule from a user refusal. CI debugging also checks for duplicate cancelled runs.",
+      "do": "For a denied tool, use `/ork:doctor denials` with the path to a local transcript."
+    },
+    "5803": {
+      "impact": "hood",
+      "title": "Remove old playgrounds and migration scripts"
+    },
+    "5804": {
+      "impact": "hood",
+      "title": "Sync the docs lockfile"
+    },
+    "5805": {
+      "impact": "hood",
+      "title": "Limit how much shell syntax the parser reads"
+    },
+    "5806": {
+      "impact": "hood",
+      "title": "Block incomplete input when the guard times out"
+    },
+    "5807": {
+      "impact": "hood",
+      "title": "Separate GitHub reads from review work"
+    },
+    "5808": {
+      "impact": "hood",
+      "title": "Publish directory search queries and verify counts"
+    },
+    "5809": {
+      "impact": "hood",
+      "title": "Limit the size of review input"
+    },
+    "5810": {
+      "impact": "hood",
+      "title": "Update minimatch"
+    },
+    "5811": {
+      "impact": "hood",
+      "title": "Fail quality reports on test or coverage failures"
+    },
+    "5812": {
+      "impact": "hood",
+      "title": "Parse Bash expressions and branches"
+    },
+    "5814": {
+      "impact": "hood",
+      "title": "Update Claude Code compatibility checks"
+    },
+    "5815": {
+      "impact": "hood",
+      "title": "Repair links in packaged skill guides"
+    },
+    "5816": {
+      "impact": "hood",
+      "title": "Use the default agent for visualize-plan and write-prd"
+    },
+    "5817": {
+      "impact": "hood",
+      "title": "Remove the old Claude Design handoff"
+    },
+    "5819": {
+      "impact": "notice",
+      "title": "Check destructive commands inside shell branches",
+      "note": "The guard can inspect commands inside a conditional or a group.",
+      "do": "If a script is held, review the commands inside its branches."
+    },
+    "5821": {
+      "impact": "compat",
+      "title": "Check your Claude Code version",
+      "note": "OrchestKit requires Claude Code 2.1.345 or later.",
+      "do": "Run `claude -v`. If your version is older, run `claude update` and restart."
+    },
+    "5822": {
+      "impact": "hood",
+      "title": "Clean up temporary build tools"
+    },
+    "5824": {
+      "impact": "notice",
+      "title": "Memory works without a graph server",
+      "note": "Saving and finding memories uses native memory files.",
+      "do": "Use `/ork:memory remember` to save a decision and `/ork:memory search` to find it."
+    },
+    "5826": {
+      "impact": "hood",
+      "title": "Refresh browser tool versions in the labs"
+    },
+    "5828": {
+      "impact": "notice",
+      "title": "Copy text where you need it",
+      "note": "Skills now ask for separate copy controls or chat blocks when you need to paste text in different places.",
+      "do": "Nothing."
+    },
+    "5829": {
+      "impact": "hood",
+      "title": "Add the AI Agents Directory footer badge"
+    },
+    "5831": {
+      "impact": "hood",
+      "title": "Check catalog totals in CI"
+    },
+    "5832": {
+      "impact": "hood",
+      "title": "Check shipped files for private names"
+    },
+    "5833": {
+      "impact": "hood",
+      "title": "Update semver"
+    },
+    "5834": {
+      "impact": "hood",
+      "title": "Read compatibility markers from native Claude Code builds"
+    },
+    "5839": {
+      "impact": "hood",
+      "title": "Update Vite"
+    },
+    "5840": {
+      "impact": "hood",
+      "title": "Refresh pull request references and support locks without hard links"
+    },
+    "5842": {
+      "impact": "hood",
+      "title": "Extend CodeQL coverage to Python and GitHub Actions"
+    },
+    "5844": {
+      "impact": "hood",
+      "title": "Verify bundle identifiers before packaging"
+    },
+    "5845": {
+      "impact": "hood",
+      "title": "Reject unreadable bundle identifiers"
+    },
+    "5846": {
+      "impact": "hood",
+      "title": "Prompt when secret checks cannot finish"
+    },
+    "5847": {
+      "impact": "hood",
+      "title": "Keep error details out of health responses in the template"
+    },
+    "5849": {
+      "impact": "hood",
+      "title": "Check catalog counts across documentation"
+    },
+    "5851": {
+      "impact": "hood",
+      "title": "Keep stale lock cleanup from interrupting grading"
+    },
+    "5852": {
+      "impact": "hood",
+      "title": "Update Playwright, FastAPI and Vitest guidance"
+    },
+    "5853": {
+      "impact": "notice",
+      "title": "Bun installs check the dependency directory",
+      "note": "The guard blocks a Bun install if `node_modules` is a symbolic link.",
+      "do": "Check where the link points before retrying the install."
+    },
+    "5857": {
+      "impact": "hood",
+      "title": "Check live files for retired commands"
+    },
+    "5858": {
+      "impact": "hood",
+      "title": "Test site rules without loading Next.js configuration"
+    },
+    "5859": {
+      "impact": "hood",
+      "title": "Test the shipped input normalizer"
+    },
+    "5861": {
+      "impact": "hood",
+      "title": "Clean up Bun installation checks"
+    },
+    "5864": {
+      "impact": "notice",
+      "title": "Missing guard files stop a command",
+      "note": "The runner blocks the command if it cannot load the files needed to check it.",
+      "do": "If the error reports missing files, check the plugin installation before retrying."
+    },
+    "5865": {
+      "impact": "hood",
+      "title": "Refresh the Claude Code compatibility reference"
+    },
+    "5868": {
+      "impact": "hood",
+      "title": "Flag tests that pass only on retry"
+    },
+    "5870": {
+      "impact": "hood",
+      "title": "Record background masking measurements"
+    },
+    "5871": {
+      "impact": "hood",
+      "title": "Identify bytecode builds in compatibility checks"
+    },
+    "5872": {
+      "impact": "hood",
+      "title": "Track scheduled probe failures in an issue"
+    },
+    "5873": {
+      "impact": "hood",
+      "title": "Retire demos for removed skills"
+    },
+    "5881": {
+      "impact": "hood",
+      "title": "Correct telemetry writer documentation"
+    },
+    "5882": {
+      "impact": "notice",
+      "title": "MCP masking catches more credential formats",
+      "note": "With MCP output redaction enabled, masking covers credentials split across text blocks and values paired with a credential name.",
+      "do": "Nothing if you already enabled redaction."
+    },
+    "5883": {
+      "impact": "hood",
+      "title": "Mask MCP results if the session file cannot be written"
+    },
+    "5885": {
+      "impact": "hood",
+      "title": "Detect credentials next to other text in MCP output"
+    },
+    "5886": {
+      "impact": "hood",
+      "title": "Refresh the MCP output reference"
+    },
+    "5887": {
+      "impact": "hood",
+      "title": "Share secret patterns across checks"
+    },
+    "5889": {
+      "impact": "hood",
+      "title": "Document masking across MCP output paths"
+    }
+  }
+}

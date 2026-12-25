@@ -1,0 +1,54 @@
+{
+  "version": "12.3.0",
+  "reviewed": false,
+  "lead": "5936",
+  "measured": null,
+  "entries": {
+    "5934": {
+      "impact": "hood",
+      "title": "Clarify Cursor and browser instructions"
+    },
+    "5936": {
+      "impact": "notice",
+      "title": "Keep global pnpm tools during disk cleanup",
+      "note": "Cleanup keeps the pnpm store when global tools link to it. Doctor also flags retired plugin listings without uninstalling them.",
+      "do": "Review any warnings from `/ork:doctor` before removing a retired plugin."
+    },
+    "5937": {
+      "impact": "hood",
+      "title": "Replace credential examples and refresh media model guidance"
+    },
+    "5938": {
+      "impact": "notice",
+      "title": "Check shell commands embedded in skills",
+      "note": "The command guards now check shell commands supplied by skills before they run.",
+      "do": "If a skill stops, read the guard message and check the command it tried to run."
+    },
+    "5939": {
+      "impact": "notice",
+      "title": "Updated model examples",
+      "note": "Skill guides now refer to Claude Opus 5.6 and Sonnet 5.6.",
+      "do": "Nothing."
+    },
+    "5941": {
+      "impact": "hood",
+      "title": "Extend checks for example keys"
+    },
+    "5942": {
+      "impact": "hood",
+      "title": "Load the default secret scanning rules"
+    },
+    "5943": {
+      "impact": "hood",
+      "title": "Fix guard scorecard updates in CI"
+    },
+    "5944": {
+      "impact": "hood",
+      "title": "Shorten skill and agent descriptions in session context"
+    },
+    "5945": {
+      "impact": "hood",
+      "title": "Stop test cleanup if temporary directory creation fails"
+    }
+  }
+}

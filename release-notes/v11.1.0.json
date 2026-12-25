@@ -1,0 +1,196 @@
+{
+  "version": "11.1.0",
+  "reviewed": false,
+  "lead": "5696",
+  "measured": null,
+  "entries": {
+    "5690": {
+      "impact": "hood",
+      "title": "Correct the security policy"
+    },
+    "5691": {
+      "impact": "hood",
+      "title": "Refresh upstream version pins"
+    },
+    "5696": {
+      "impact": "notice",
+      "title": "Pick up work in a new session",
+      "note": "OrchestKit saves a short handoff in the Git directory. The new `/ork:conduct` skill helps you coordinate agents in separate worktrees.",
+      "do": "Use `/ork:memory resume` to pick up work. Set `ORK_HANDOFF=0` to turn off automatic handoffs."
+    },
+    "5697": {
+      "impact": "hood",
+      "title": "Omit URL queries and fragments from anonymous site analytics"
+    },
+    "5698": {
+      "impact": "hood",
+      "title": "Use Bun for memory-lens"
+    },
+    "5701": {
+      "impact": "hood",
+      "title": "Update Node type definitions"
+    },
+    "5702": {
+      "impact": "hood",
+      "title": "Update Vitest dependencies"
+    },
+    "5703": {
+      "impact": "hood",
+      "title": "Update Vitest dependencies"
+    },
+    "5704": {
+      "impact": "hood",
+      "title": "Update Vitest dependencies"
+    },
+    "5705": {
+      "impact": "hood",
+      "title": "Refresh package dependencies"
+    },
+    "5707": {
+      "impact": "hood",
+      "title": "Refresh development dependencies"
+    },
+    "5709": {
+      "impact": "hood",
+      "title": "Update Remotion packages"
+    },
+    "5710": {
+      "impact": "hood",
+      "title": "Update Vitest dependencies"
+    },
+    "5711": {
+      "impact": "hood",
+      "title": "Update Node type definitions"
+    },
+    "5712": {
+      "impact": "hood",
+      "title": "Update GitHub Actions dependencies"
+    },
+    "5714": {
+      "impact": "hood",
+      "title": "Move remaining mods to Bun lockfiles"
+    },
+    "5716": {
+      "impact": "hood",
+      "title": "Limit anonymous error reports to structured fields"
+    },
+    "5717": {
+      "impact": "hood",
+      "title": "Filter individual error report tokens"
+    },
+    "5718": {
+      "impact": "hood",
+      "title": "Update Vitest in the mods"
+    },
+    "5719": {
+      "impact": "notice",
+      "title": "Grade a finished skill run locally",
+      "note": "The outcomes recorder checks the artifact a run produced. It prints a grade and saves a row only if you opt in.",
+      "do": "Leave recording off to see grades without keeping a history."
+    },
+    "5720": {
+      "impact": "hood",
+      "title": "Retire the promote-lights mod"
+    },
+    "5722": {
+      "impact": "hood",
+      "title": "Refresh package dependencies"
+    },
+    "5724": {
+      "impact": "hood",
+      "title": "Use Bun for the hook contract client"
+    },
+    "5725": {
+      "impact": "hood",
+      "title": "Check measurement records before publication"
+    },
+    "5727": {
+      "impact": "hood",
+      "title": "Pin the Bun build stage for the MCP server"
+    },
+    "5728": {
+      "impact": "hood",
+      "title": "Install hook dependencies with Bun"
+    },
+    "5729": {
+      "impact": "hood",
+      "title": "Shrink the plugin icon"
+    },
+    "5730": {
+      "impact": "hood",
+      "title": "Record token usage with a digest"
+    },
+    "5731": {
+      "impact": "hood",
+      "title": "Record guard test results"
+    },
+    "5732": {
+      "impact": "hood",
+      "title": "Run guard checks at specified commits"
+    },
+    "5734": {
+      "impact": "notice",
+      "title": "Preview outcome records",
+      "note": "If you opted in to recording, the outcomes send command previews the rows it would share. It sends nothing.",
+      "do": "Nothing."
+    },
+    "5735": {
+      "impact": "hood",
+      "title": "Document the plugin directory submission"
+    },
+    "5736": {
+      "impact": "hood",
+      "title": "Describe the plugin in the distribution README"
+    },
+    "5738": {
+      "impact": "notice",
+      "title": "Clarify the network guard’s scope",
+      "note": "The guard checks for running downloaded code. It does not prevent file uploads.",
+      "do": "Use separate controls if you need to restrict uploads."
+    },
+    "5740": {
+      "impact": "hood",
+      "title": "Revert the change to credential storage"
+    },
+    "5741": {
+      "impact": "hood",
+      "title": "Exclude unused code from the directory package"
+    },
+    "5742": {
+      "impact": "hood",
+      "title": "Correct the list of active hooks"
+    },
+    "5743": {
+      "impact": "hood",
+      "title": "Allow tests to import the bundle checker"
+    },
+    "5744": {
+      "impact": "hood",
+      "title": "Remove obsolete webhook setup instructions"
+    },
+    "5746": {
+      "impact": "hood",
+      "title": "Remove unused settings from setup instructions"
+    },
+    "5748": {
+      "impact": "hood",
+      "title": "Install demo dependencies with Bun"
+    },
+    "5749": {
+      "impact": "hood",
+      "title": "Skip Bun integrity hashes in the private name check"
+    },
+    "5752": {
+      "impact": "hood",
+      "title": "Remove archived playgrounds"
+    },
+    "5754": {
+      "impact": "hood",
+      "title": "Update docs site packages"
+    },
+    "5759": {
+      "impact": "hood",
+      "title": "Include builds and reverts in the changelog"
+    }
+  }
+}

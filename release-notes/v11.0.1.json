@@ -1,0 +1,22 @@
+{
+  "version": "11.0.1",
+  "reviewed": false,
+  "lead": "5679",
+  "measured": null,
+  "entries": {
+    "5677": {
+      "impact": "hood",
+      "title": "Test the private name check with a synthetic example"
+    },
+    "5679": {
+      "impact": "notice",
+      "title": "Headless runs check later lines too",
+      "note": "A command marked for deferral can now be held even when it starts on a later line of a script.",
+      "do": "If an unattended run pauses, check the whole script for a command that needs approval."
+    },
+    "5685": {
+      "impact": "hood",
+      "title": "Scan Bun lockfiles for dependency updates and known issues"
+    }
+  }
+}

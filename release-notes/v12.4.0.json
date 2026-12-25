@@ -1,0 +1,20 @@
+{
+  "version": "12.4.0",
+  "reviewed": false,
+  "lead": "5951",
+  "measured": null,
+  "entries": {
+    "5949": {
+      "impact": "notice",
+      "title": "Book a call from the installation guide",
+      "note": "The guide now links to a free call for companies considering OrchestKit.",
+      "do": "Nothing."
+    },
+    "5951": {
+      "impact": "notice",
+      "title": "Command guards will move in version 13",
+      "note": "The guards are still built in. An interactive session can now show a notice about their planned move to the ork-guards plugin.",
+      "do": "No change is needed for this release. To keep the guards when you upgrade to 13.0.0, install ork-guards right after upgrading."
+    }
+  }
+}
