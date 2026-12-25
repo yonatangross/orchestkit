@@ -17,8 +17,11 @@ const entry = (v: string) => {
 
 describe("release-notes data files", () => {
   const files = readdirSync(NOTES_DIR).filter((f) => /^v.+\.json$/.test(f));
-  it("has the three reviewed example releases", () => {
-    expect(files.sort()).toEqual(["v10.25.4.json", "v10.25.5.json", "v11.0.0.json"]);
+  it("includes the reviewed examples as new releases are added", () => {
+    expect(files.length).toBeGreaterThan(0);
+    expect(files).toEqual(
+      expect.arrayContaining(["v10.25.4.json", "v10.25.5.json", "v11.0.0.json"]),
+    );
   });
   it.each(files)("%s: name matches version, reviewed, every key is a PR in the changelog", (f) => {
     const notes = JSON.parse(readFileSync(join(NOTES_DIR, f), "utf-8"));
