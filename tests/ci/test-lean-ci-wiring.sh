@@ -181,6 +181,9 @@ mutate "any bot's PR is rebuilt" "$RP" '"app/orchestkit-release-bot"|"orchestkit
               echo "::warning::unused"'
 mutate "an unreadable diff reads as allowed" "$RP" 'if ! CHANGED=$(git diff --name-only "origin/main...origin/${BRANCH}"); then' 'if ! CHANGED=$(git diff --name-only "origin/main...origin/${BRANCH}" || true); then'
 CIY=.github/workflows/ci.yml
+mutate "first CI shard dropped" "$CIY" 'shard: [1, 2]' 'shard: [2]'
+mutate "second CI shard dropped" "$CIY" 'shard: [1, 2]' 'shard: [1]'
+mutate "both CI jobs run the entire directory" "$CIY" ' --ci-shard "$SHARD" "$PINNED_GATES_OUTCOME"' ''
 mutate "Secret Scanning is disabled" "$CIY" '    name: Secret Scanning' '    name: Secret Scanning
     if: false'
 mutate "Secret Scanning continues on error" "$CIY" '      - name: Run gitleaks' '      - name: Run gitleaks

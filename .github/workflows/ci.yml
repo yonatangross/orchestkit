@@ -1251,11 +1251,6 @@ jobs:
           run-ci-setup: 'false'
           install-hooks-deps: 'true'  # bun install in src/hooks BEFORE build → src/hooks/dist rebuilt from src
 
-      # The workflow issue-text scanner (#4747) parses each workflow with a
-      # YAML safe loader; without PyYAML it refuses every file (exit 2).
-      - name: Install PyYAML for the workflow issue-text scanner
-        run: python3 -c 'import yaml' 2>/dev/null || python3 -m pip install --user --break-system-packages 'PyYAML==6.0.3'
-
       - name: Run manifest tests
         run: bash scripts/ci/ratchet-run.sh Manifests bash scripts/ci/run-tests.sh tests/manifests --verbose
 
@@ -1268,7 +1263,7 @@ jobs:
       - name: Run index tests
         run: bash scripts/ci/ratchet-run.sh Indexes bash scripts/ci/run-tests.sh tests/indexes --verbose
 
-      # The five dirs below had ZERO blocking coverage until 2026-08-02: they sat
+      # Until 2026-08-02 these suites and the ones in build-ci-tests sat
       # outside every run-tests.sh glob, so their gates could go red on main with
       # nothing failing. tests/plugins/test-command-frontmatter-passthrough.sh did
       # exactly that — it was red on main naming the dropped `background` key
@@ -1299,6 +1294,35 @@ jobs:
           ORK_UNREACHABLE_SKILLS_ADVISORY: '1'
         run: bash scripts/ci/ratchet-run.sh Orphans bash scripts/ci/run-tests.sh tests/orphans --verbose
 
+  # Run alongside Manifests & Schemas. The four suites alone took 509s
+  # of the shared 600s budget. Build from this checkout for the same inputs.
+  build-ci-tests:
+    name: Build, CI, Worktree & External (shard ${{ matrix.shard }}/2)
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup environment (build plugins fresh from source)
+        uses: ./.github/actions/setup
+        with:
+          build-plugins: 'true'   # rebuild plugins/ from this checkout's src/ (not a stale artifact)
+          run-ci-setup: 'false'
+          install-hooks-deps: 'true'  # bun install in src/hooks BEFORE build → src/hooks/dist rebuilt from src
+
+      # The workflow issue-text scanner (#4747) parses each workflow with a
+      # YAML safe loader; without PyYAML it refuses every file (exit 2).
+      - name: Install PyYAML for the workflow issue-text scanner
+        run: python3 -c 'import yaml' 2>/dev/null || python3 -m pip install --user --break-system-packages 'PyYAML==6.0.3'
+
       # tests/ci/test-warnings-baselines-down-only.mjs compares tests/warnings-baselines.txt with the
       # event's base sha (not the branch tip, so a rerun reads the same base) and fails closed on a
       # pull_request run when that sha is missing. A merge_group run has no such step here: the check
@@ -1313,15 +1337,29 @@ jobs:
       # The glob that runs tests/ci/*.mjs cannot notice a deleted test. This step names the one that
       # watches the gates whose loss would loosen CI silently (tests/ci/pinned-gates.txt), so deleting
       # it is a red step, and dropping the step is a visible diff to this file.
-      - name: Check the pinned gates are present
+      - id: pinned-gates
+        if: matrix.shard == 1
+        name: Check the pinned gates are present
         run: node tests/ci/test-pinned-gates.mjs
 
-      - name: Run build, ci, worktree, external tests
+      - name: Run build and worktree tests
+        if: matrix.shard == 1
         run: |
           bash scripts/ci/ratchet-run.sh Build bash scripts/ci/run-tests.sh tests/build --verbose
-          bash scripts/ci/ratchet-run.sh "CI Meta" bash scripts/ci/run-tests.sh tests/ci --verbose
           bash scripts/ci/ratchet-run.sh Worktree bash scripts/ci/run-tests.sh tests/worktree --verbose
-          bash scripts/ci/ratchet-run.sh "External Installation" bash scripts/ci/run-tests.sh tests/external --verbose
+
+      - name: Run external tests
+        if: matrix.shard == 2
+        run: bash scripts/ci/ratchet-run.sh "External Installation" bash scripts/ci/run-tests.sh tests/external --verbose
+
+      # CI Meta contains most of the files. Both halves must meet the same
+      # zero warning baseline, equivalent to zero across the whole suite.
+      - name: Run CI tests
+        env:
+          LC_ALL: C
+          SHARD: ${{ matrix.shard }}
+          PINNED_GATES_OUTCOME: ${{ steps.pinned-gates.outcome }}
+        run: bash scripts/ci/ratchet-run.sh "CI Meta" bash scripts/ci/run-tests.sh tests/ci --verbose --ci-shard "$SHARD" "$PINNED_GATES_OUTCOME"
 
   # ============================================================================
   # STAGE 7c: Static Analysis Pipeline (eval:static)
@@ -1480,7 +1518,7 @@ jobs:
     name: CI Summary
     permissions:
       contents: read
-    needs: [rp-gate, heavy-scope, build-plugins, mods-validation, lint, security-audit, secret-scanning, playground-check, unit-tests, hook-typescript-tests, security-tests, integration-tests, performance-tests, compliance-tests, agent-skill-tests, manifest-schema-tests, eval-static, system-tests, coverage-report]
+    needs: [rp-gate, heavy-scope, build-plugins, mods-validation, lint, security-audit, secret-scanning, playground-check, unit-tests, hook-typescript-tests, security-tests, integration-tests, performance-tests, compliance-tests, agent-skill-tests, manifest-schema-tests, build-ci-tests, eval-static, system-tests, coverage-report]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     if: always()
@@ -1509,12 +1547,13 @@ jobs:
           COMPLIANCE: ${{ needs.compliance-tests.result }}
           AGENTS_SKILLS: ${{ needs.agent-skill-tests.result }}
           MANIFESTS: ${{ needs.manifest-schema-tests.result }}
+          BUILD_CI: ${{ needs.build-ci-tests.result }}
           EVAL_STATIC: ${{ needs.eval-static.result }}
           SYSTEM: ${{ needs.system-tests.result }}
           COVERAGE: ${{ needs.coverage-report.result }}
         run: |
           echo "=== CI Summary ==="
-          RESULTS=(BUILD MODS PLAYGROUND LINT DEPENDENCY_AUDIT SECRET_SCAN UNIT HOOK_TS SECURITY_TESTS INTEGRATION PERFORMANCE COMPLIANCE AGENTS_SKILLS MANIFESTS EVAL_STATIC SYSTEM COVERAGE)
+          RESULTS=(BUILD MODS PLAYGROUND LINT DEPENDENCY_AUDIT SECRET_SCAN UNIT HOOK_TS SECURITY_TESTS INTEGRATION PERFORMANCE COMPLIANCE AGENTS_SKILLS MANIFESTS BUILD_CI EVAL_STATIC SYSTEM COVERAGE)
           for name in RP_GATE HEAVY_SCOPE "${RESULTS[@]}"; do
             echo "${name}: ${!name}"
           done
@@ -1555,7 +1594,7 @@ jobs:
           # Audit, Hook Coverage, and the ones the release-please diff gate
           # skips) may report skipped, and the two checks below cover the first
           # two of those.
-          for name in BUILD MODS LINT SECURITY_TESTS COMPLIANCE AGENTS_SKILLS MANIFESTS; do
+          for name in BUILD MODS LINT SECURITY_TESTS COMPLIANCE AGENTS_SKILLS MANIFESTS BUILD_CI; do
             if [[ "${!name}" != "success" ]]; then
               echo "::error::${name} ended ${!name}; it has no scope condition and must succeed on every run"
               FAILED=1

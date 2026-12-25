@@ -21,6 +21,8 @@ permissions: {}
 
 jobs:
   generate-report:
+    # Coverage normally takes 18 to 21 minutes. Allow for setup, build and reporting.
+    timeout-minutes: 40
     permissions:
       contents: read
       pull-requests: write
