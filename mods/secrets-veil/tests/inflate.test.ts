@@ -70,3 +70,84 @@ describe("zlibInflate agrees with Node's zlib", () => {
     expect(disagreements.slice(0, 3)).toEqual([]);
   });
 });
+
+describe("bounded PNG inflation", () => {
+  // A stored history block followed by one final fixed block. Specify the
+  // matches in wire order so the encoder's choice of strategy cannot vary.
+  function fixedMatches(history: Buffer, matches: string, expected: Buffer): Buffer {
+    const size = history.length;
+    const bits = "110" + matches + "0000000";
+    const fixed = Buffer.alloc(Math.ceil(bits.length / 8));
+    for (let i = 0; i < bits.length; i++) fixed[i >> 3] |= Number(bits[i]) << (i & 7);
+    return Buffer.concat([
+      Buffer.from([0x78, 0x01, 0, size & 255, size >> 8, ~size & 255, (~size >> 8) & 255]),
+      history, fixed, deflateSync(expected).subarray(-4), // only use zlib for the Adler checksum
+    ]);
+  }
+
+  test("a flat grayscale PNG uses one checksum batch per 2048 filtered bytes", () => {
+    const rows = Buffer.alloc(257 * 257, 255);
+    for (let i = 0; i < rows.length; i += 257) rows[i] = 0;
+    const z = deflateSync(rows);
+    const min = Math.min;
+    let batches = 0;
+    let decoded: Uint8Array | null;
+    try {
+      Math.min = (...args: number[]) => {
+        if (args[1] === rows.length) batches++;
+        return min(...args);
+      };
+      decoded = zlibInflate(z, rows.length);
+    } finally {
+      Math.min = min;
+    }
+    expect(decoded !== null && rows.equals(decoded)).toBe(true);
+    expect(batches).toBe(Math.ceil(rows.length / 2048));
+  });
+
+  const farthest = "11101" + "1".repeat(13); // distance 32768
+  test.each([
+    [3, "0000001"],
+    [258, "11000101"],
+  ] as const)("a %i byte match at distance 32768 requires complete history", (length, code) => {
+    const history = Buffer.alloc(32768, 97);
+    history[1] = 98;
+    const expected = Buffer.concat([history, history.subarray(0, length)]);
+    const legal = fixedMatches(history, code + farthest, expected);
+    expect(expected.equals(inflateSync(legal))).toBe(true);
+    expect(expected.equals(zlibInflate(legal, expected.length)!)).toBe(true);
+
+    // An unchecked read at index -1 writes zero, then copies from index 0.
+    // Supply that exact checksum so only the history guard can reject it.
+    const short = history.subarray(0, -1);
+    const wrong = Buffer.concat([short, Buffer.from([0]), short.subarray(0, length - 1)]);
+    const invalid = fixedMatches(short, code + farthest, wrong);
+    expect(zlibInflate(invalid, wrong.length)).toBeNull();
+  });
+
+  test("a match past the output limit is refused even with a zero checksum", () => {
+    // Length 3 at distance 1. Without the limit check the final write is
+    // lost and the checksum loop reads undefined, packing both sums as zero.
+    const z = fixedMatches(Buffer.from([97]), "0000001" + "00000", Buffer.alloc(4, 97));
+    expect(zlibInflate(z, 4)).toEqual(Uint8Array.of(97, 97, 97, 97));
+    z.fill(0, z.length - 4);
+    expect(zlibInflate(z, 3)).toBeNull();
+  });
+
+  test("overlapping repeats and checksum batch boundaries stay exact", () => {
+    for (const size of [2047, 2048, 2049, 4096, 65537]) {
+      for (const pattern of [Buffer.from([255]), Buffer.from([255, 254, 253])]) {
+        const input = Buffer.alloc(size, pattern);
+        for (const options of [{ level: 0 }, { strategy: 4 }, { level: 9 }]) {
+          const z = deflateSync(input, options);
+          expect(input.equals(zlibInflate(z, size)!)).toBe(true);
+          expect(zlibInflate(z, size - 1)).toBeNull();
+          expect(zlibInflate(z.subarray(0, -1), size)).toBeNull();
+          expect(zlibInflate(Buffer.concat([z.subarray(0, -4), Buffer.from([0]), z.subarray(-4)]), size)).toBeNull();
+          z[z.length - 1] ^= 1;
+          expect(zlibInflate(z, size)).toBeNull();
+        }
+      }
+    }
+  });
+});
