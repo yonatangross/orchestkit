@@ -146,6 +146,8 @@ The committed bundles (`dist/`, `plugins/ork/hooks/dist/`) must carry every hand
 
 ## Registry changelog (archived from hooks.json description, 2026-07-18)
 
+(count unchanged, 2026-12-25): `skill/review-post-gate` lets the plugin run its own `git-read.mjs`, `gh-read.mjs` and `post-review.mjs` when the plugin is installed under `~/.claude`, as every marketplace install is. Since #5565 the config dir rule refused them there. Only the script word of one plain call at the exact plugin path is exempt; any other config path in that call is still refused.
+
 (count 9 to 10, 2026-12-21, #5892) Added `pretool/guards PreSkillShellCommand` on PreSkillShellCommand. The runner uses the registered event on failure, including unreadable and oversized input. The new hook shares the command checks and their deadline.
 
 (count unchanged, 2026-12-17, #5862): `bin/run-hook.mjs` no longer imports `bundle-map.mjs`, `output-guard.mjs` and `analytics-rotate.mjs` statically, so a missing or broken one blocks a security hook (exit 2) instead of letting the call through (exit 1). A lost `analytics-rotate.mjs` only stops log rotation. An exit handler makes a security hook that printed no answer exit 2, and one that did exit 0: before, a module whose top-level await never settles exited 13, which does not block. A bundle that throws a falsy value (`throw null`) makes a normal hook exit 1, not 0. A `normalizeInput` that returns anything without a boolean `__orkEmptyPayload` counts as a broken module. `run-hook-missing-module.test.ts` pins all of it. Output with intact files is unchanged.

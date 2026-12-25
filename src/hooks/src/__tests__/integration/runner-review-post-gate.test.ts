@@ -20,7 +20,7 @@
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { spawn, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { RAW_WRITE_COMMANDS } from '../fixtures/review-gate-raw-writes.js';
@@ -460,6 +460,46 @@ describe('review-post-gate through the real runner', { timeout: 280_000 }, () =>
       { name: 'a command of only spaces and newlines', call: { command: ' \n\t ', transcript: t }, deny: true },
     ];
     await expectVerdicts(s);
+  });
+
+  it('runs the plugin scripts of a marketplace install under ~/.claude, plain and through a seat link, and nothing else there', async () => {
+    // The runner takes the plugin root from where it was loaded, so it is copied into a cache dir in the fixture HOME.
+    const rel = 'plugins/cache/orchestkit/ork/12.4.0';
+    const root = join(home, '.claude', rel);
+    cpSync(join(HOOKS_PKG, 'bin'), join(root, 'hooks', 'bin'), { recursive: true });
+    mkdirSync(join(home, '.claude', 'projects', 'p'), { recursive: true });
+    const seat = join(home, '.claude-seats', 'a');
+    mkdirSync(seat, { recursive: true });
+    for (const n of ['plugins', 'projects']) symlinkSync(join(home, '.claude', n), join(seat, n));
+    const at = (config: string) => {
+      const t = join(config, 'projects', 'p', 't.jsonl');
+      writeFileSync(t, reviewLines);
+      return { transcript: t, env: { ORK_TEST_RUNNER: join(config, rel, 'hooks', 'bin', 'run-hook.mjs') } };
+    };
+    const reviewLines = readFileSync(transcript([typed('4668 --post')]), 'utf8');
+    const s = `${root}/skills/review-pr/scripts`;
+    const own = [
+      `node ${s}/git-read.mjs show HEAD --stat`,
+      `node ${s}/gh-read.mjs pr view 4668`,
+      `node ${s}/post-review.mjs --pr 4668 --event comment --body-file /tmp/r.md --post`,
+    ];
+    const reason = /may not touch a session transcript/;
+    const other = `${home}/.claude/projects/p/other.jsonl`;
+    const refused = [
+      `cat ${other}`,
+      `cat ${home}/.claude/settings.json`,
+      `node ${s.replace('12.4.0', '12.3.0')}/git-read.mjs log`,
+      `node ${s}/git-read.mjs log -- ${other}`,
+      `node ${s}/post-review.mjs --pr 4668 --event comment --body-file ${other} --post`,
+      `${own[0]}; ls`,
+    ];
+    for (const config of [join(home, '.claude'), seat]) {
+      const base = at(config);
+      await expectVerdicts([
+        ...own.map((command) => ({ name: `${config}: ${command}`, call: { ...base, command }, deny: false })),
+        ...refused.map((command) => ({ name: `${config}: ${command}`, call: { ...base, command }, deny: true, reason })),
+      ]);
+    }
   });
 
   it('fails closed when the runner cannot read its input: a block, not a pass', async () => {

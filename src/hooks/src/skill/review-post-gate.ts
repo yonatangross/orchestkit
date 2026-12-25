@@ -1442,14 +1442,27 @@ function gate(input: HookInput, ctx: HookContext, deps: ReviewPostGateDeps): Hoo
   const pluginRoot = deps.pluginRoot();
   const plainGitReadCall = pluginRoot !== '' && GIT_READ_CALL.test(command.trim()) && PLAIN_CALL.test(command.trim()) && command.trim().split(/\s+/)[1] === `${pluginRoot}/${GIT_READ_REL}`;
   const plainGhReadCall = pluginRoot !== '' && GH_READ_CALL.test(command.trim()) && GH_PLAIN_CALL.test(command.trim()) && command.trim().split(/\s+/)[1] === `${pluginRoot}/${GH_READ_REL}`;
+  // A marketplace install puts the plugin under ~/.claude, a config dir, so the
+  // script path of a pinned call is read as gate code there, not as config.
+  // plainGuardCall alone pins no path, so the exact path is compared here.
+  const pinnedGuardCall = plainGuardCall && pluginRoot !== '' && command.trim().split(/\s+/)[1] === `${pluginRoot}/${SCRIPT_REL}`;
+  const ownScript =
+    pinnedGuardCall || plainGitReadCall || plainGhReadCall
+      ? resolvePath(command.trim().split(/\s+/)[1], '', '')
+      : null;
   // Two views of the command: each sh -c program blanked (the cwd outside it)
   // and inlined (a cd inside it); a hit in either counts.
   const views = checkShellPrograms(command);
   const pathViews = [...new Set([views.rest, views.flat, command])];
   const envCdpath = Boolean((deps.cdpath?.() ?? '').trim());
-  for (const { seg, paths } of pathViews.flatMap((v) => pathSegments(v, input.cwd ?? '', deps.home?.() ?? '', envCdpath))) {
+  const scanned = pathViews.flatMap((v) => pathSegments(v, input.cwd ?? '', deps.home?.() ?? '', envCdpath).map((x, i) => ({ ...x, first: i === 0 })));
+  for (const { seg, paths, first } of scanned) {
     if (seg === UNRESOLVED_CD) return deny(ctx, input, 'review-pr: a cd or pushd target the gate cannot resolve (cd -, a variable, a command) is denied, because the paths after it would be unseen.');
     const hits = paths.map((p) => targetOf(p, targets));
+    // Only the script word itself, once: every other word of the same call,
+    // the script path given again included, still counts as config.
+    const own = first && ownScript !== null ? paths.indexOf(ownScript) : -1;
+    if (own >= 0) hits[own] = 'code';
     if (hits.includes('config')) return deny(ctx, input, TRANSCRIPT_DENY);
     // The gate's code (hooks, skills/review-pr) may be read or run as a script
     // (node <file>, python <file>, the plain guard call), never written,
