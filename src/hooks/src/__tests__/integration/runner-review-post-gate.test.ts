@@ -506,18 +506,20 @@ describe('review-post-gate through the real runner', { timeout: 280_000 }, () =>
       `bash ${s}/resolve-target.sh "${seat}/projects/p/other.jsonl"`,
       `node ${s}/collect-rules.mjs --repo "${home}/.claude"`,
     ];
+    const all: Scenario[] = [];
     for (const config of [join(home, '.claude'), seat]) {
       const base = at(config);
-      await expectVerdicts([
+      all.push(
         ...own.map((command) => ({ name: `${config}: ${command}`, call: { ...base, command }, deny: false })),
         ...refused.map((command) => ({ name: `${config}: ${command}`, call: { ...base, command }, deny: true, reason })),
-      ]);
+      );
     }
     const base = at(seat);
-    await expectVerdicts([
+    all.push(
       ...linked.map((command) => ({ name: `seat path: ${command}`, call: { ...base, command }, deny: false })),
       ...linked.flatMap((c) => [`${c} ${seat}/projects/p/other.jsonl`, `${c}; ls`]).map((command) => ({ name: `seat path: ${command}`, call: { ...base, command }, deny: true, reason })),
-    ]);
+    );
+    await expectVerdicts(all);
   });
 
   it('fails closed when the runner cannot read its input: a block, not a pass', async () => {
