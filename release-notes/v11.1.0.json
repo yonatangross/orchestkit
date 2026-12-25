@@ -15,8 +15,8 @@
     "5696": {
       "impact": "notice",
       "title": "Pick up work in a new session",
-      "note": "OrchestKit saves a short handoff in the Git directory. The new `/ork:conduct` skill helps you coordinate agents in separate worktrees.",
-      "do": "Use `/ork:memory resume` to pick up work. Set `ORK_HANDOFF=0` to turn off automatic handoffs."
+      "note": "OrchestKit saves a handoff in the Git directory. Use `/ork:memory resume` to pick up work or `/ork:conduct` to coordinate agents in separate worktrees.",
+      "do": "Use Node.js 16 or newer for hooks. Older versions block calls that need security checks. Set `ORK_HANDOFF=0` to disable automatic handoffs."
     },
     "5697": {
       "impact": "hood",
@@ -89,8 +89,10 @@
       "do": "Leave recording off to see grades without keeping a history."
     },
     "5720": {
-      "impact": "hood",
-      "title": "Retire the promote-lights mod"
+      "impact": "notice",
+      "title": "The promote-lights mod is retired",
+      "note": "The marketplace no longer offers the mod that provided `/lights` for pull request status.",
+      "do": "For a user install, run `claude plugin uninstall promote-lights@orchestkit`. For a project or local install, uninstall it in the original project at the same scope. Ask your administrator about managed installs."
     },
     "5722": {
       "impact": "hood",
@@ -144,7 +146,7 @@
     },
     "5738": {
       "impact": "notice",
-      "title": "Clarify the network guard’s scope",
+      "title": "Clarify the network guard's scope",
       "note": "The guard checks for running downloaded code. It does not prevent file uploads.",
       "do": "Use separate controls if you need to restrict uploads."
     },

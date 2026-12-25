@@ -104,9 +104,9 @@
     },
     "5919": {
       "impact": "notice",
-      "title": "Find Cursor setup steps on the docs site",
-      "note": "The site adds installation instructions for Cursor and clearer names for MCP tools.",
-      "do": "Nothing."
+      "title": "Import OrchestKit from GitHub in Cursor",
+      "note": "The site corrects the Cursor installation steps and gives the docs MCP tools clearer titles.",
+      "do": "In Cursor, open Customize and import the GitHub repository URL."
     },
     "5920": {
       "impact": "hood",

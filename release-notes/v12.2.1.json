@@ -11,8 +11,8 @@
     "5927": {
       "impact": "notice",
       "title": "Check the dev server without a download",
-      "note": "When wait-on is missing, `/ork:dev` uses curl to check whether the server is ready.",
-      "do": "If neither tool is available, make curl available on your PATH."
+      "note": "When wait-on is missing, `/ork:dev` checks the server with curl. The security scanner now prints suggested fixes without applying them.",
+      "do": "Make curl available if you lack wait-on. Review and run any patch commands yourself."
     },
     "5929": {
       "impact": "hood",

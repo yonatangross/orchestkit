@@ -10,9 +10,9 @@
     },
     "5679": {
       "impact": "notice",
-      "title": "Headless runs check later lines too",
-      "note": "A command marked for deferral can now be held even when it starts on a later line of a script.",
-      "do": "If an unattended run pauses, check the whole script for a command that needs approval."
+      "title": "Unattended runs check chained commands",
+      "note": "An unattended run can now pause for approval on a later line or a chained command in a Bash call.",
+      "do": "Check each line and each step in the chain for a command that needs approval."
     },
     "5685": {
       "impact": "hood",

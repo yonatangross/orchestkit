@@ -21,13 +21,13 @@
     "5938": {
       "impact": "notice",
       "title": "Check shell commands embedded in skills",
-      "note": "The command guards now check shell commands supplied by skills before they run.",
+      "note": "Guards check Bash commands embedded in skills and share a two-second CPU limit. The host handles PowerShell checks.",
       "do": "If a skill stops, read the guard message and check the command it tried to run."
     },
     "5939": {
       "impact": "notice",
       "title": "Updated model examples",
-      "note": "Skill guides now refer to Claude Opus 5.6 and Sonnet 5.6.",
+      "note": "Skill guides and agent definitions now refer to Claude Opus 5.6 and Sonnet 5.6.",
       "do": "Nothing."
     },
     "5941": {

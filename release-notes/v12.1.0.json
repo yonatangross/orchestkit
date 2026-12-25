@@ -17,7 +17,7 @@
     "4537": {
       "impact": "compat",
       "title": "The MCP memory graph interface is retired",
-      "note": "Workflows that called graph tools need to change.",
+      "note": "The memory skill no longer calls MCP graph tools. The `/ork:memory viz` command is gone.",
       "do": "Use `/ork:memory` for file-based storage and search."
     },
     "5665": {
@@ -39,12 +39,12 @@
     "5788": {
       "impact": "notice",
       "title": "MCP output redaction is off by default",
-      "note": "The redactor skips MCP tool results unless you turn it on.",
-      "do": "Enable `mcp_output_redaction` in the plugin settings if you rely on masking."
+      "note": "Masking MCP output and keeping full copies of shortened results that contain credentials are both off by default.",
+      "do": "Enable `mcp_output_redaction` for masking. Also enable `mcp_keep_secret_results` only if you need the full results saved in a local session file."
     },
     "5789": {
       "impact": "hood",
-      "title": "Update the site’s WebMCP integration"
+      "title": "Update the site's WebMCP integration"
     },
     "5790": {
       "impact": "hood",
@@ -213,8 +213,10 @@
       "title": "Reject unreadable bundle identifiers"
     },
     "5846": {
-      "impact": "hood",
-      "title": "Prompt when secret checks cannot finish"
+      "impact": "notice",
+      "title": "Secret checks reach nested shell commands",
+      "note": "Secret checks and approval rules now apply inside nested shell commands. If the secret guard cannot read a command in full, it may ask for approval.",
+      "do": "If prompted, check nested commands for variables that contain secrets."
     },
     "5847": {
       "impact": "hood",
@@ -234,8 +236,8 @@
     },
     "5853": {
       "impact": "notice",
-      "title": "Bun installs check the dependency directory",
-      "note": "The guard blocks a Bun install if `node_modules` is a symbolic link.",
+      "title": "The guard checks where Bun writes dependencies",
+      "note": "The guard blocks `bun install`, `bun add`, `bun remove` and `bun update` when it identifies the target `node_modules` as a symbolic link.",
       "do": "Check where the link points before retrying the install."
     },
     "5857": {

@@ -19,18 +19,52 @@
   "breaking": [
     {
       "what": "Design, backend and planning commands moved.",
-      "do": "Replace `/ork:design-context-extract` with `/ork:design-to-code extract` followed by a URL. Use `/ork:python-backend` for `/ork:distributed-systems`. Replace `/ork:prd-to-goal` with `/ork:write-prd goal` followed by the PRD path.",
-      "check": "Check that each prompt names the task as well as the new skill."
+      "do": "Use `/ork:design-to-code extract` for `/ork:design-context-extract` with a URL, screenshot, recording or `current project`. Find the `/ork:distributed-systems` guide in `/ork:python-backend`. Replace `/ork:prd-to-goal` with `/ork:write-prd goal` and a PRD file, issue number or spec path.",
+      "check": "Check that each prompt names the task as well as the new skill.",
+      "links": [
+        {
+          "label": "design-to-code",
+          "href": "/docs/reference/skills/design-to-code"
+        },
+        {
+          "label": "python-backend",
+          "href": "/docs/reference/skills/python-backend"
+        },
+        {
+          "label": "write-prd",
+          "href": "/docs/reference/skills/write-prd"
+        }
+      ]
     },
     {
       "what": "Migration, testing and telemetry commands moved.",
-      "do": "Replace `/ork:swarm-migrate` with `/ork:conduct migrate` followed by the spec path. Use `/ork:cover` for `/ork:testing-e2e`. For `/ork:telemetry-inspect`, ask for “the analytics telemetry check” in chat.",
-      "check": "Check that shortcuts no longer call the old commands. Analytics is hidden and has no slash command."
+      "do": "Replace `/ork:swarm-migrate` with `/ork:conduct migrate` and the spec path. The `/ork:testing-e2e` guide moved into `/ork:cover`, which generates tests by default. For `/ork:telemetry-inspect`, ask for \"the analytics telemetry check\" in chat.",
+      "check": "Ask explicitly for the Playwright or E2E guide if you want advice. Analytics has no slash command.",
+      "links": [
+        {
+          "label": "conduct",
+          "href": "/docs/reference/skills/conduct"
+        },
+        {
+          "label": "cover",
+          "href": "/docs/reference/skills/cover"
+        },
+        {
+          "label": "analytics",
+          "href": "/docs/reference/skills/analytics"
+        }
+      ]
     },
     {
       "what": "`/ork:dream`, `/ork:explore`, `/ork:performance` and `/ork:release-sync` were removed.",
-      "do": "Use `/ork:memory dream` to tidy memory. For explore, ask for a map of the repository. For performance, ask to profile the slow operation. For release-sync, copy the changelog and notes to your publishing tools manually.",
-      "check": "Search saved prompts and scripts for each retired command."
+      "do": "Replace `/ork:dream` with `/ork:memory dream`. The other three have no replacement skill. Ask in chat for a repository map or for frontend, backend or LLM performance help. Copy release notes to your publishing tools manually.",
+      "check": "Search saved prompts and scripts for each retired command.",
+      "links": [
+        {
+          "label": "memory",
+          "href": "/docs/reference/skills/memory"
+        }
+      ]
     }
   ],
   "counts": {
