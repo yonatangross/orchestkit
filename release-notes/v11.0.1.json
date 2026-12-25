@@ -1,0 +1,22 @@
+{
+  "version": "11.0.1",
+  "reviewed": true,
+  "lead": "5679",
+  "measured": null,
+  "entries": {
+    "5677": {
+      "impact": "hood",
+      "title": "Test the private name check with a synthetic example"
+    },
+    "5679": {
+      "impact": "notice",
+      "title": "Unattended runs check chained commands",
+      "note": "An unattended run can now pause for approval on a later line or a chained command in a Bash call.",
+      "do": "Check each line and each step in the chain for a command that needs approval."
+    },
+    "5685": {
+      "impact": "hood",
+      "title": "Scan Bun lockfiles for dependency updates and known issues"
+    }
+  }
+}

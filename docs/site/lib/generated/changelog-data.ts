@@ -83,7 +83,27 @@ export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
           "**site:** add a line for companies to the install page ([#5949](https://github.com/yonatangross/orchestkit/issues/5949)) [deploy] ([35ddbe1](https://github.com/yonatangross/orchestkit/commit/35ddbe18cf41eaa1d66bfb33a5e8d6bb28f64e71))"
         ]
       }
-    ]
+    ],
+    "notes": {
+      "version": "12.4.0",
+      "reviewed": true,
+      "lead": "5951",
+      "measured": null,
+      "entries": {
+        "5949": {
+          "impact": "notice",
+          "title": "Book a call from the installation guide",
+          "note": "The guide now links to a free call for companies considering OrchestKit.",
+          "do": "Nothing."
+        },
+        "5951": {
+          "impact": "notice",
+          "title": "Command guards will move in version 13",
+          "note": "The guards are still built in. A notice about the planned move to ork-guards normally appears once per installation when an interactive session starts.",
+          "do": "No change is needed for this release. To keep the guards when you upgrade to 13.0.0, install ork-guards right after upgrading."
+        }
+      }
+    }
   },
   {
     "version": "12.3.0",
@@ -118,7 +138,61 @@ export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
           "**plugin:** shorten the text added to every session ([#5944](https://github.com/yonatangross/orchestkit/issues/5944)) ([a5f6bab](https://github.com/yonatangross/orchestkit/commit/a5f6baba431f9cd7cbf87871e2a907116c49da78))"
         ]
       }
-    ]
+    ],
+    "notes": {
+      "version": "12.3.0",
+      "reviewed": true,
+      "lead": "5936",
+      "measured": null,
+      "entries": {
+        "5934": {
+          "impact": "hood",
+          "title": "Clarify Cursor and browser instructions"
+        },
+        "5936": {
+          "impact": "notice",
+          "title": "Keep global pnpm tools during disk cleanup",
+          "note": "Cleanup keeps the pnpm store when global tools link to it. Doctor also flags retired plugin listings without uninstalling them.",
+          "do": "Review any warnings from `/ork:doctor` before removing a retired plugin."
+        },
+        "5937": {
+          "impact": "hood",
+          "title": "Replace credential examples and refresh media model guidance"
+        },
+        "5938": {
+          "impact": "notice",
+          "title": "Check shell commands embedded in skills",
+          "note": "Guards check Bash commands embedded in skills and share a two-second CPU limit. The host handles PowerShell checks.",
+          "do": "If a skill stops, read the guard message and check the command it tried to run."
+        },
+        "5939": {
+          "impact": "notice",
+          "title": "Updated model examples",
+          "note": "Skill guides and agent definitions now refer to Claude Opus 5.6 and Sonnet 5.6.",
+          "do": "Nothing."
+        },
+        "5941": {
+          "impact": "hood",
+          "title": "Extend checks for example keys"
+        },
+        "5942": {
+          "impact": "hood",
+          "title": "Load the default secret scanning rules"
+        },
+        "5943": {
+          "impact": "hood",
+          "title": "Fix guard scorecard updates in CI"
+        },
+        "5944": {
+          "impact": "hood",
+          "title": "Shorten skill and agent descriptions in session context"
+        },
+        "5945": {
+          "impact": "hood",
+          "title": "Stop test cleanup if temporary directory creation fails"
+        }
+      }
+    }
   },
   {
     "version": "12.2.1",
@@ -148,7 +222,37 @@ export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
           "a higher Claude Code support floor ships in a minor release ([#5926](https://github.com/yonatangross/orchestkit/issues/5926)) ([71bcdde](https://github.com/yonatangross/orchestkit/commit/71bcddefefd00f04adb40c2479b265f5dcaf0d6d))"
         ]
       }
-    ]
+    ],
+    "notes": {
+      "version": "12.2.1",
+      "reviewed": true,
+      "lead": "5927",
+      "measured": null,
+      "entries": {
+        "5926": {
+          "impact": "hood",
+          "title": "Document when the minimum supported version can change"
+        },
+        "5927": {
+          "impact": "notice",
+          "title": "Check the dev server without a download",
+          "note": "When wait-on is missing, `/ork:dev` checks the server with curl. The security scanner now prints suggested fixes without applying them.",
+          "do": "Make curl available if you lack wait-on. Review and run any patch commands yourself."
+        },
+        "5929": {
+          "impact": "hood",
+          "title": "Describe each docs MCP tool in plain language"
+        },
+        "5930": {
+          "impact": "hood",
+          "title": "Shorten the plugin listing"
+        },
+        "5931": {
+          "impact": "hood",
+          "title": "Update the sources for Claude Code compatibility checks"
+        }
+      }
+    }
   },
   {
     "version": "12.2.0",
@@ -210,7 +314,127 @@ export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
           "Bump actions/setup-node ([#5918](https://github.com/yonatangross/orchestkit/issues/5918)) ([4938051](https://github.com/yonatangross/orchestkit/commit/4938051746f36074f5af01bbe8ff9cf49e850b1e))"
         ]
       }
-    ]
+    ],
+    "notes": {
+      "version": "12.2.0",
+      "reviewed": true,
+      "lead": "5867",
+      "measured": null,
+      "entries": {
+        "5867": {
+          "impact": "compat",
+          "title": "Check your Claude Code version",
+          "note": "The minimum supported version is now 2.1.350.",
+          "do": "Run `claude -v`. If your version is older, run `claude update` and restart."
+        },
+        "5874": {
+          "impact": "notice",
+          "title": "Get notified when an agent finishes",
+          "note": "The conduct workflow requests a completion notice when starting a lane. It can use a watcher if the host lacks notifications.",
+          "do": "If prompted, review the watcher permission when starting the team."
+        },
+        "5894": {
+          "impact": "hood",
+          "title": "Update the skill shell and compaction event reference"
+        },
+        "5895": {
+          "impact": "hood",
+          "title": "Correct version requirements in the docs"
+        },
+        "5896": {
+          "impact": "notice",
+          "title": "Check more shell command forms",
+          "note": "Guards now inspect more commands passed to a shell through standard input.",
+          "do": "If a command is held, check the script being passed to the shell."
+        },
+        "5897": {
+          "impact": "notice",
+          "title": "Check each lane before reporting progress",
+          "note": "The conductor checks the host for the current state of each lane, even if a completion notice went missing.",
+          "do": "Nothing."
+        },
+        "5899": {
+          "impact": "notice",
+          "title": "Avoid duplicate work on active lanes",
+          "note": "The conductor checks that a lane has ended before replacing it and runs each planned review.",
+          "do": "Nothing."
+        },
+        "5901": {
+          "impact": "hood",
+          "title": "Redirect retired documentation URLs"
+        },
+        "5902": {
+          "impact": "hood",
+          "title": "Update Biome"
+        },
+        "5903": {
+          "impact": "hood",
+          "title": "Update web types"
+        },
+        "5905": {
+          "impact": "hood",
+          "title": "Update Prettier"
+        },
+        "5906": {
+          "impact": "hood",
+          "title": "Refresh docs site dependencies"
+        },
+        "5907": {
+          "impact": "hood",
+          "title": "Build a skills-only Codex directory package"
+        },
+        "5908": {
+          "impact": "hood",
+          "title": "Pin package versions in skill commands"
+        },
+        "5909": {
+          "impact": "hood",
+          "title": "Update Remotion"
+        },
+        "5910": {
+          "impact": "hood",
+          "title": "Update the Lottie player"
+        },
+        "5911": {
+          "impact": "hood",
+          "title": "Update the Rive canvas package"
+        },
+        "5912": {
+          "impact": "hood",
+          "title": "Update the Sanity client"
+        },
+        "5913": {
+          "impact": "hood",
+          "title": "Include the Cursor listing and preserve mirrored documents"
+        },
+        "5914": {
+          "impact": "hood",
+          "title": "Update Node types"
+        },
+        "5915": {
+          "impact": "hood",
+          "title": "Refresh vendor guidance and model examples"
+        },
+        "5918": {
+          "impact": "hood",
+          "title": "Update Node setup in CI"
+        },
+        "5919": {
+          "impact": "notice",
+          "title": "Import OrchestKit from GitHub in Cursor",
+          "note": "The site corrects the Cursor installation steps and gives the docs MCP tools clearer titles.",
+          "do": "In Cursor, open Customize and import the GitHub repository URL."
+        },
+        "5920": {
+          "impact": "hood",
+          "title": "Update Express"
+        },
+        "5923": {
+          "impact": "hood",
+          "title": "Refresh the weekly traffic report"
+        }
+      }
+    }
   },
   {
     "version": "12.1.0",
@@ -326,7 +550,327 @@ export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
           "reject client-only names in source and shipped plugins ([#5832](https://github.com/yonatangross/orchestkit/issues/5832)) ([d624793](https://github.com/yonatangross/orchestkit/commit/d62479320b5c8f64896a8a87577eea65002d80c6))"
         ]
       }
-    ]
+    ],
+    "notes": {
+      "version": "12.1.0",
+      "reviewed": true,
+      "lead": "5821",
+      "measured": null,
+      "entries": {
+        "404": {
+          "impact": "notice",
+          "title": "Navigate documentation with a screen reader",
+          "note": "Code regions have names and table headers identify their columns.",
+          "do": "Nothing."
+        },
+        "3713": {
+          "impact": "hood",
+          "title": "Check documentation against shipped behavior"
+        },
+        "4537": {
+          "impact": "compat",
+          "title": "The MCP memory graph interface is retired",
+          "note": "OrchestKit skills no longer call MCP memory graph tools. The `/ork:memory viz` command is gone.",
+          "do": "Use `/ork:memory` for file-based storage and search."
+        },
+        "5665": {
+          "impact": "hood",
+          "title": "Remove unused hook helpers"
+        },
+        "5763": {
+          "impact": "hood",
+          "title": "Update skill references and demo commands after the catalog changes"
+        },
+        "5775": {
+          "impact": "hood",
+          "title": "Update cross-spawn"
+        },
+        "5787": {
+          "impact": "hood",
+          "title": "Report docs installation failures on Vercel"
+        },
+        "5788": {
+          "impact": "notice",
+          "title": "MCP output redaction is off by default",
+          "note": "Masking MCP output and keeping full copies of shortened results that contain credentials are both off by default.",
+          "do": "Enable `mcp_output_redaction` for masking. Also enable `mcp_keep_secret_results` only if you need the full results saved in a local session file."
+        },
+        "5789": {
+          "impact": "hood",
+          "title": "Update the site's WebMCP integration"
+        },
+        "5790": {
+          "impact": "hood",
+          "title": "Update React types"
+        },
+        "5791": {
+          "impact": "hood",
+          "title": "Update Supertest types"
+        },
+        "5792": {
+          "impact": "hood",
+          "title": "Update Terser"
+        },
+        "5793": {
+          "impact": "hood",
+          "title": "Update ws"
+        },
+        "5794": {
+          "impact": "hood",
+          "title": "Refresh the weekly traffic report"
+        },
+        "5798": {
+          "impact": "hood",
+          "title": "Limit the docs stub installation"
+        },
+        "5799": {
+          "impact": "hood",
+          "title": "Repair public data links"
+        },
+        "5800": {
+          "impact": "hood",
+          "title": "Exclude email addresses in paths from anonymous analytics"
+        },
+        "5802": {
+          "impact": "notice",
+          "title": "Find out why a tool was denied",
+          "note": "Doctor can distinguish a permission rule from a user refusal. CI debugging also checks for duplicate cancelled runs.",
+          "do": "For a denied tool, use `/ork:doctor denials` with the path to a local transcript."
+        },
+        "5803": {
+          "impact": "hood",
+          "title": "Remove old playgrounds and migration scripts"
+        },
+        "5804": {
+          "impact": "hood",
+          "title": "Sync the docs lockfile"
+        },
+        "5805": {
+          "impact": "hood",
+          "title": "Limit how much shell syntax the parser reads"
+        },
+        "5806": {
+          "impact": "hood",
+          "title": "Block incomplete input when the guard times out"
+        },
+        "5807": {
+          "impact": "hood",
+          "title": "Separate GitHub reads from review work"
+        },
+        "5808": {
+          "impact": "hood",
+          "title": "Publish directory search queries and verify counts"
+        },
+        "5809": {
+          "impact": "hood",
+          "title": "Limit the size of review input"
+        },
+        "5810": {
+          "impact": "hood",
+          "title": "Update minimatch"
+        },
+        "5811": {
+          "impact": "hood",
+          "title": "Fail quality reports on test or coverage failures"
+        },
+        "5812": {
+          "impact": "hood",
+          "title": "Parse Bash expressions and branches"
+        },
+        "5814": {
+          "impact": "hood",
+          "title": "Update Claude Code compatibility checks"
+        },
+        "5815": {
+          "impact": "hood",
+          "title": "Repair links in packaged skill guides"
+        },
+        "5816": {
+          "impact": "hood",
+          "title": "Use the default agent for visualize-plan and write-prd"
+        },
+        "5817": {
+          "impact": "hood",
+          "title": "Remove the old Claude Design handoff"
+        },
+        "5819": {
+          "impact": "notice",
+          "title": "Check destructive commands inside shell branches",
+          "note": "The guard can inspect commands inside a conditional or a group.",
+          "do": "If a script is held, review the commands inside its branches."
+        },
+        "5821": {
+          "impact": "compat",
+          "title": "Check your Claude Code version",
+          "note": "OrchestKit requires Claude Code 2.1.345 or later.",
+          "do": "Run `claude -v`. If your version is older, run `claude update` and restart."
+        },
+        "5822": {
+          "impact": "hood",
+          "title": "Clean up temporary build tools"
+        },
+        "5824": {
+          "impact": "notice",
+          "title": "Memory works without a graph server",
+          "note": "Saving and finding memories uses native memory files.",
+          "do": "Use `/ork:memory remember` to save a decision and `/ork:memory search` to find it."
+        },
+        "5826": {
+          "impact": "hood",
+          "title": "Refresh browser tool versions in the labs"
+        },
+        "5828": {
+          "impact": "notice",
+          "title": "Copy text where you need it",
+          "note": "Skills now ask for separate copy controls or chat blocks when you need to paste text in different places.",
+          "do": "Nothing."
+        },
+        "5829": {
+          "impact": "hood",
+          "title": "Add the AI Agents Directory footer badge"
+        },
+        "5831": {
+          "impact": "hood",
+          "title": "Check catalog totals in CI"
+        },
+        "5832": {
+          "impact": "hood",
+          "title": "Check shipped files for private names"
+        },
+        "5833": {
+          "impact": "hood",
+          "title": "Update semver"
+        },
+        "5834": {
+          "impact": "hood",
+          "title": "Read compatibility markers from native Claude Code builds"
+        },
+        "5839": {
+          "impact": "hood",
+          "title": "Update Vite"
+        },
+        "5840": {
+          "impact": "hood",
+          "title": "Refresh pull request references and support locks without hard links"
+        },
+        "5842": {
+          "impact": "hood",
+          "title": "Extend CodeQL coverage to Python and GitHub Actions"
+        },
+        "5844": {
+          "impact": "hood",
+          "title": "Verify bundle identifiers before packaging"
+        },
+        "5845": {
+          "impact": "hood",
+          "title": "Reject unreadable bundle identifiers"
+        },
+        "5846": {
+          "impact": "notice",
+          "title": "Secret checks reach nested shell commands",
+          "note": "Secret checks and approval rules now apply inside nested shell commands. If the secret guard cannot read a command in full, it may ask for approval.",
+          "do": "If prompted, check nested commands for variables that contain secrets."
+        },
+        "5847": {
+          "impact": "hood",
+          "title": "Keep error details out of health responses in the template"
+        },
+        "5849": {
+          "impact": "hood",
+          "title": "Check catalog counts across documentation"
+        },
+        "5851": {
+          "impact": "hood",
+          "title": "Keep stale lock cleanup from interrupting grading"
+        },
+        "5852": {
+          "impact": "hood",
+          "title": "Update Playwright, FastAPI and Vitest guidance"
+        },
+        "5853": {
+          "impact": "notice",
+          "title": "The guard checks where Bun writes dependencies",
+          "note": "The guard blocks `bun install`, `bun add`, `bun remove` and `bun update` when it identifies the target `node_modules` as a symbolic link.",
+          "do": "Check where the link points before retrying the command."
+        },
+        "5857": {
+          "impact": "hood",
+          "title": "Check live files for retired commands"
+        },
+        "5858": {
+          "impact": "hood",
+          "title": "Test site rules without loading Next.js configuration"
+        },
+        "5859": {
+          "impact": "hood",
+          "title": "Test the shipped input normalizer"
+        },
+        "5861": {
+          "impact": "hood",
+          "title": "Clean up Bun installation checks"
+        },
+        "5864": {
+          "impact": "notice",
+          "title": "Missing guard files stop a command",
+          "note": "The runner blocks the command if it cannot load the files needed to check it.",
+          "do": "If the error reports missing files, check the plugin installation before retrying."
+        },
+        "5865": {
+          "impact": "hood",
+          "title": "Refresh the Claude Code compatibility reference"
+        },
+        "5868": {
+          "impact": "hood",
+          "title": "Flag tests that pass only on retry"
+        },
+        "5870": {
+          "impact": "hood",
+          "title": "Record background masking measurements"
+        },
+        "5871": {
+          "impact": "hood",
+          "title": "Identify bytecode builds in compatibility checks"
+        },
+        "5872": {
+          "impact": "hood",
+          "title": "Track scheduled probe failures in an issue"
+        },
+        "5873": {
+          "impact": "hood",
+          "title": "Retire demos for removed skills"
+        },
+        "5881": {
+          "impact": "hood",
+          "title": "Correct telemetry writer documentation"
+        },
+        "5882": {
+          "impact": "notice",
+          "title": "MCP masking catches more credential formats",
+          "note": "With MCP output redaction enabled, masking covers credentials split across text blocks and values paired with a credential name.",
+          "do": "Nothing if you already enabled redaction."
+        },
+        "5883": {
+          "impact": "hood",
+          "title": "Mask MCP results if the session file cannot be written"
+        },
+        "5885": {
+          "impact": "hood",
+          "title": "Detect credentials next to other text in MCP output"
+        },
+        "5886": {
+          "impact": "hood",
+          "title": "Refresh the MCP output reference"
+        },
+        "5887": {
+          "impact": "hood",
+          "title": "Share secret patterns across checks"
+        },
+        "5889": {
+          "impact": "hood",
+          "title": "Document masking across MCP output paths"
+        }
+      }
+    }
   },
   {
     "version": "12.0.0",
@@ -379,7 +923,190 @@ export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
           "**deps:** the root workspace installs with Bun from bun.lock ([#5770](https://github.com/yonatangross/orchestkit/issues/5770)) ([79a9d8f](https://github.com/yonatangross/orchestkit/commit/79a9d8fa4e7885fa333f23ca0f8a9b113b892d42))"
         ]
       }
-    ]
+    ],
+    "notes": {
+      "version": "12.0.0",
+      "reviewed": true,
+      "lead": "5760",
+      "summary": [
+        {
+          "label": "Catalog",
+          "text": "The catalog shrank from 51 skills to 35. Ten of the removed skills were slash commands."
+        },
+        {
+          "label": "Moved",
+          "text": "Six commands now have a home in another skill."
+        },
+        {
+          "label": "Removed",
+          "text": "Four standalone commands were retired. Check saved prompts and shortcuts before you upgrade."
+        }
+      ],
+      "breaking": [
+        {
+          "what": "Design, backend and planning commands moved.",
+          "do": "Use `/ork:design-to-code extract` for `/ork:design-context-extract` with a URL, screenshot, recording or `current project`. Find the `/ork:distributed-systems` guide in `/ork:python-backend`. Replace `/ork:prd-to-goal` with `/ork:write-prd goal` and a PRD file, issue number or spec path.",
+          "check": "Check that each prompt names the task as well as the new skill.",
+          "links": [
+            {
+              "label": "design-to-code",
+              "href": "/docs/reference/skills/design-to-code"
+            },
+            {
+              "label": "python-backend",
+              "href": "/docs/reference/skills/python-backend"
+            },
+            {
+              "label": "write-prd",
+              "href": "/docs/reference/skills/write-prd"
+            }
+          ]
+        },
+        {
+          "what": "Migration, testing and telemetry commands moved.",
+          "do": "Replace `/ork:swarm-migrate` with `/ork:conduct migrate` and the spec path. The `/ork:testing-e2e` guide moved into `/ork:cover`, which generates tests by default. For `/ork:telemetry-inspect`, ask for \"the analytics telemetry check\" in chat.",
+          "check": "Ask explicitly for the Playwright or E2E guide if you want advice. Analytics has no slash command.",
+          "links": [
+            {
+              "label": "conduct",
+              "href": "/docs/reference/skills/conduct"
+            },
+            {
+              "label": "cover",
+              "href": "/docs/reference/skills/cover"
+            },
+            {
+              "label": "analytics",
+              "href": "/docs/reference/skills/analytics"
+            }
+          ]
+        },
+        {
+          "what": "`/ork:dream`, `/ork:explore`, `/ork:performance` and `/ork:release-sync` were removed.",
+          "do": "Replace `/ork:dream` with `/ork:memory dream`. The other three have no replacement skill. Ask in chat for a repository map or for frontend, backend or LLM performance help. Copy release notes to your publishing tools manually.",
+          "check": "Search saved prompts and scripts for each retired command.",
+          "links": [
+            {
+              "label": "memory",
+              "href": "/docs/reference/skills/memory"
+            }
+          ]
+        }
+      ],
+      "counts": {
+        "source": "git tags v11.1.0 and v12.0.0",
+        "beforeLabel": "v11.1.0",
+        "afterLabel": "v12.0.0",
+        "metrics": [
+          {
+            "key": "hooks",
+            "label": "Hooks (hooks.json)",
+            "before": 8,
+            "after": 8,
+            "status": "measured"
+          },
+          {
+            "key": "skills",
+            "label": "Skills",
+            "before": 51,
+            "after": 35,
+            "status": "measured"
+          },
+          {
+            "key": "agents",
+            "label": "Agents",
+            "before": 29,
+            "after": 29,
+            "status": "measured"
+          },
+          {
+            "key": "plugins",
+            "label": "Plugins (marketplace)",
+            "before": 5,
+            "after": 5,
+            "status": "measured"
+          },
+          {
+            "key": "tokens",
+            "label": "Always-on tokens",
+            "before": null,
+            "after": null,
+            "status": "not-measured"
+          }
+        ]
+      },
+      "measured": null,
+      "entries": {
+        "5755": {
+          "impact": "hood",
+          "title": "Update minimatch"
+        },
+        "5756": {
+          "impact": "hood",
+          "title": "Update Ajv"
+        },
+        "5760": {
+          "impact": "breaking",
+          "title": "Update saved skill commands",
+          "note": "Six commands moved into other skills and four standalone commands were retired.",
+          "do": "Check the migration list above before running saved prompts or scripts."
+        },
+        "5761": {
+          "impact": "hood",
+          "title": "Adjust version and style checks for dependency updates"
+        },
+        "5764": {
+          "impact": "hood",
+          "title": "Remove unused repository folders"
+        },
+        "5765": {
+          "impact": "hood",
+          "title": "Install docs site dependencies with Bun"
+        },
+        "5767": {
+          "impact": "hood",
+          "title": "Update Next.js"
+        },
+        "5768": {
+          "impact": "hood",
+          "title": "Update Hono"
+        },
+        "5770": {
+          "impact": "hood",
+          "title": "Use Bun for the root workspace"
+        },
+        "5772": {
+          "impact": "hood",
+          "title": "Fail evaluations when the skill never loads"
+        },
+        "5774": {
+          "impact": "hood",
+          "title": "Remove the old swarm example"
+        },
+        "5777": {
+          "impact": "hood",
+          "title": "Hash the skill files served by the site"
+        },
+        "5778": {
+          "impact": "hood",
+          "title": "Publish schema feeds and list the map in robots.txt"
+        },
+        "5779": {
+          "impact": "compat",
+          "title": "The ask endpoint streams NLWeb events",
+          "note": "The /ask endpoint now wraps streamed results in NLWeb server-sent events.",
+          "do": "If you maintain a client, check how it reads the event data."
+        },
+        "5780": {
+          "impact": "hood",
+          "title": "Skip generated release text in documentation checks"
+        },
+        "5781": {
+          "impact": "hood",
+          "title": "Remove the sandbox claim from the site"
+        }
+      }
+    }
   },
   {
     "version": "11.1.0",
@@ -473,7 +1200,205 @@ export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
           "never write credential results to disk ([#5740](https://github.com/yonatangross/orchestkit/issues/5740)) ([#5751](https://github.com/yonatangross/orchestkit/issues/5751)) ([b5aabe5](https://github.com/yonatangross/orchestkit/commit/b5aabe520ce232d39a8aacac804c17c20de89804))"
         ]
       }
-    ]
+    ],
+    "notes": {
+      "version": "11.1.0",
+      "reviewed": true,
+      "lead": "5696",
+      "measured": null,
+      "entries": {
+        "5690": {
+          "impact": "hood",
+          "title": "Correct the security policy"
+        },
+        "5691": {
+          "impact": "hood",
+          "title": "Refresh upstream version pins"
+        },
+        "5696": {
+          "impact": "notice",
+          "title": "Pick up work in a new session",
+          "note": "OrchestKit saves a handoff in the Git directory. Use `/ork:memory resume` to pick up work or `/ork:conduct` to coordinate agents in separate worktrees.",
+          "do": "Use Node.js 16 or newer for hooks. Older versions block calls that need security checks. Set `ORK_HANDOFF=0` to disable automatic handoffs."
+        },
+        "5697": {
+          "impact": "hood",
+          "title": "Omit URL queries and fragments from anonymous site analytics"
+        },
+        "5698": {
+          "impact": "hood",
+          "title": "Use Bun for memory-lens"
+        },
+        "5701": {
+          "impact": "hood",
+          "title": "Update Node type definitions"
+        },
+        "5702": {
+          "impact": "hood",
+          "title": "Update Vitest dependencies"
+        },
+        "5703": {
+          "impact": "hood",
+          "title": "Update Vitest dependencies"
+        },
+        "5704": {
+          "impact": "hood",
+          "title": "Update Vitest dependencies"
+        },
+        "5705": {
+          "impact": "hood",
+          "title": "Refresh package dependencies"
+        },
+        "5707": {
+          "impact": "hood",
+          "title": "Refresh development dependencies"
+        },
+        "5709": {
+          "impact": "hood",
+          "title": "Update Remotion packages"
+        },
+        "5710": {
+          "impact": "hood",
+          "title": "Update Vitest dependencies"
+        },
+        "5711": {
+          "impact": "hood",
+          "title": "Update Node type definitions"
+        },
+        "5712": {
+          "impact": "hood",
+          "title": "Update GitHub Actions dependencies"
+        },
+        "5714": {
+          "impact": "hood",
+          "title": "Move remaining mods to Bun lockfiles"
+        },
+        "5716": {
+          "impact": "hood",
+          "title": "Limit anonymous error reports to structured fields"
+        },
+        "5717": {
+          "impact": "hood",
+          "title": "Filter individual error report tokens"
+        },
+        "5718": {
+          "impact": "hood",
+          "title": "Update Vitest in the mods"
+        },
+        "5719": {
+          "impact": "notice",
+          "title": "Grade a finished skill run locally",
+          "note": "The outcomes recorder checks the artifact a run produced. It prints a grade and saves a row only if you opt in.",
+          "do": "Leave recording off to see grades without keeping a history."
+        },
+        "5720": {
+          "impact": "notice",
+          "title": "The promote-lights mod is retired",
+          "note": "The marketplace no longer offers the mod that provided `/lights` for pull request status.",
+          "do": "For a user install, run `claude plugin uninstall promote-lights@orchestkit`. For a project or local install, uninstall it in the original project at the same scope. Ask your administrator about managed installs."
+        },
+        "5722": {
+          "impact": "hood",
+          "title": "Refresh package dependencies"
+        },
+        "5724": {
+          "impact": "hood",
+          "title": "Use Bun for the hook contract client"
+        },
+        "5725": {
+          "impact": "hood",
+          "title": "Check measurement records before publication"
+        },
+        "5727": {
+          "impact": "hood",
+          "title": "Pin the Bun build stage for the MCP server"
+        },
+        "5728": {
+          "impact": "hood",
+          "title": "Install hook dependencies with Bun"
+        },
+        "5729": {
+          "impact": "hood",
+          "title": "Shrink the plugin icon"
+        },
+        "5730": {
+          "impact": "hood",
+          "title": "Record token usage with a digest"
+        },
+        "5731": {
+          "impact": "hood",
+          "title": "Record guard test results"
+        },
+        "5732": {
+          "impact": "hood",
+          "title": "Run guard checks at specified commits"
+        },
+        "5734": {
+          "impact": "notice",
+          "title": "Preview outcome records",
+          "note": "If you opted in to recording, the outcomes send command previews the rows it would share. It sends nothing.",
+          "do": "Nothing."
+        },
+        "5735": {
+          "impact": "hood",
+          "title": "Document the plugin directory submission"
+        },
+        "5736": {
+          "impact": "hood",
+          "title": "Describe the plugin in the distribution README"
+        },
+        "5738": {
+          "impact": "notice",
+          "title": "Clarify the network guard's scope",
+          "note": "The guard checks for running downloaded code. It does not prevent file uploads.",
+          "do": "Use separate controls if you need to restrict uploads."
+        },
+        "5740": {
+          "impact": "hood",
+          "title": "Revert the change to credential storage"
+        },
+        "5741": {
+          "impact": "hood",
+          "title": "Exclude unused code from the directory package"
+        },
+        "5742": {
+          "impact": "hood",
+          "title": "Correct the list of active hooks"
+        },
+        "5743": {
+          "impact": "hood",
+          "title": "Allow tests to import the bundle checker"
+        },
+        "5744": {
+          "impact": "hood",
+          "title": "Remove obsolete webhook setup instructions"
+        },
+        "5746": {
+          "impact": "hood",
+          "title": "Remove unused settings from setup instructions"
+        },
+        "5748": {
+          "impact": "hood",
+          "title": "Install demo dependencies with Bun"
+        },
+        "5749": {
+          "impact": "hood",
+          "title": "Skip Bun integrity hashes in the private name check"
+        },
+        "5752": {
+          "impact": "hood",
+          "title": "Remove archived playgrounds"
+        },
+        "5754": {
+          "impact": "hood",
+          "title": "Update docs site packages"
+        },
+        "5759": {
+          "impact": "hood",
+          "title": "Include builds and reverts in the changelog"
+        }
+      }
+    }
   },
   {
     "version": "11.0.1",
@@ -495,7 +1420,29 @@ export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
           "scan bun.lock with OSV and Renovate before any npm lock goes ([#5685](https://github.com/yonatangross/orchestkit/issues/5685)) ([5b46454](https://github.com/yonatangross/orchestkit/commit/5b464543a8605a9096e5fe91ac1291524ba5567a))"
         ]
       }
-    ]
+    ],
+    "notes": {
+      "version": "11.0.1",
+      "reviewed": true,
+      "lead": "5679",
+      "measured": null,
+      "entries": {
+        "5677": {
+          "impact": "hood",
+          "title": "Test the private name check with a synthetic example"
+        },
+        "5679": {
+          "impact": "notice",
+          "title": "Unattended runs check chained commands",
+          "note": "An unattended run can now pause for approval on a later line or a chained command in a Bash call.",
+          "do": "Check each line and each step in the chain for a command that needs approval."
+        },
+        "5685": {
+          "impact": "hood",
+          "title": "Scan Bun lockfiles for dependency updates and known issues"
+        }
+      }
+    }
   },
   {
     "version": "11.0.0",

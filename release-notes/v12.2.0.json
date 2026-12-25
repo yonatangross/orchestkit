@@ -1,0 +1,120 @@
+{
+  "version": "12.2.0",
+  "reviewed": true,
+  "lead": "5867",
+  "measured": null,
+  "entries": {
+    "5867": {
+      "impact": "compat",
+      "title": "Check your Claude Code version",
+      "note": "The minimum supported version is now 2.1.350.",
+      "do": "Run `claude -v`. If your version is older, run `claude update` and restart."
+    },
+    "5874": {
+      "impact": "notice",
+      "title": "Get notified when an agent finishes",
+      "note": "The conduct workflow requests a completion notice when starting a lane. It can use a watcher if the host lacks notifications.",
+      "do": "If prompted, review the watcher permission when starting the team."
+    },
+    "5894": {
+      "impact": "hood",
+      "title": "Update the skill shell and compaction event reference"
+    },
+    "5895": {
+      "impact": "hood",
+      "title": "Correct version requirements in the docs"
+    },
+    "5896": {
+      "impact": "notice",
+      "title": "Check more shell command forms",
+      "note": "Guards now inspect more commands passed to a shell through standard input.",
+      "do": "If a command is held, check the script being passed to the shell."
+    },
+    "5897": {
+      "impact": "notice",
+      "title": "Check each lane before reporting progress",
+      "note": "The conductor checks the host for the current state of each lane, even if a completion notice went missing.",
+      "do": "Nothing."
+    },
+    "5899": {
+      "impact": "notice",
+      "title": "Avoid duplicate work on active lanes",
+      "note": "The conductor checks that a lane has ended before replacing it and runs each planned review.",
+      "do": "Nothing."
+    },
+    "5901": {
+      "impact": "hood",
+      "title": "Redirect retired documentation URLs"
+    },
+    "5902": {
+      "impact": "hood",
+      "title": "Update Biome"
+    },
+    "5903": {
+      "impact": "hood",
+      "title": "Update web types"
+    },
+    "5905": {
+      "impact": "hood",
+      "title": "Update Prettier"
+    },
+    "5906": {
+      "impact": "hood",
+      "title": "Refresh docs site dependencies"
+    },
+    "5907": {
+      "impact": "hood",
+      "title": "Build a skills-only Codex directory package"
+    },
+    "5908": {
+      "impact": "hood",
+      "title": "Pin package versions in skill commands"
+    },
+    "5909": {
+      "impact": "hood",
+      "title": "Update Remotion"
+    },
+    "5910": {
+      "impact": "hood",
+      "title": "Update the Lottie player"
+    },
+    "5911": {
+      "impact": "hood",
+      "title": "Update the Rive canvas package"
+    },
+    "5912": {
+      "impact": "hood",
+      "title": "Update the Sanity client"
+    },
+    "5913": {
+      "impact": "hood",
+      "title": "Include the Cursor listing and preserve mirrored documents"
+    },
+    "5914": {
+      "impact": "hood",
+      "title": "Update Node types"
+    },
+    "5915": {
+      "impact": "hood",
+      "title": "Refresh vendor guidance and model examples"
+    },
+    "5918": {
+      "impact": "hood",
+      "title": "Update Node setup in CI"
+    },
+    "5919": {
+      "impact": "notice",
+      "title": "Import OrchestKit from GitHub in Cursor",
+      "note": "The site corrects the Cursor installation steps and gives the docs MCP tools clearer titles.",
+      "do": "In Cursor, open Customize and import the GitHub repository URL."
+    },
+    "5920": {
+      "impact": "hood",
+      "title": "Update Express"
+    },
+    "5923": {
+      "impact": "hood",
+      "title": "Refresh the weekly traffic report"
+    }
+  }
+}
