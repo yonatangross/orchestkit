@@ -34,7 +34,7 @@ small{display:block;margin-top:.6em;color:#465953}
 <main>
 <header>ORCHESTKIT / SECRETS-VEIL 0.0.12</header>
 <h1>Faster PNG checks, same limits</h1>
-<p>One generated screenshot took 5,275 ms to check. The four-second deadline meant the reader saw a refusal. Faster checks make this rarer. A busy machine can still withhold a harmless image.</p>
+<p>A harmless PNG can take longer than four seconds to check. Faster checks make timeouts rarer. A busy machine can still withhold an image.</p>
 <label for="picture">Choose a generated PNG</label>
 <select id="picture">
 <option>Flat light · 2400 × 5200</option>
@@ -42,7 +42,7 @@ small{display:block;margin-top:.6em;color:#465953}
 <option>Dark · 1200 × 2600</option>
 </select>
 <figure aria-live="polite">
-<figcaption>Median Read time across five runs per version. Full scale is 4,000 ms.</figcaption>
+<figcaption>Median Read time across five runs per version. Full scale is 4000 ms.</figcaption>
 <div class="line">Before <b id="old"></b></div>
 <div class="track"><div id="before"></div></div>
 <div class="line">After <b id="new"></b></div>
@@ -55,18 +55,18 @@ small{display:block;margin-top:.6em;color:#465953}
 <thead><tr><th>Run</th><th>Before (ms)</th><th>Load</th><th>After (ms)</th><th>Load</th></tr></thead>
 <tbody id="runs"></tbody>
 </table>
-<small>Each pair used the same PNG in a local Bun hook replay. Load is the one-minute system load average after each read. Compare within each pair as machine load varied.</small>
+<small>Each pair replayed the Read hook locally on Bun 1.4.5 using the same generated RGBA PNG before and after the checksum change. Times show elapsed milliseconds. Load is the one-minute system load average after each read. Every read here returned the original image.</small>
 </details>
 <h2>What changed?</h2>
-<p>The flat image expanded to nearly 50 million bytes. Calculating the Adler checksum took 189 of 225 ms in one decompression sample. The decoder now batches the arithmetic and copies long, nonoverlapping runs in bulk.</p>
+<p>The flat image expanded to nearly 50 million bytes. The decoder used to reduce both Adler checksum sums after every byte. It now does so every 2048 bytes and at the end. The checksum stays exact.</p>
 <h2>What stays withheld?</h2>
-<p>An image containing a named secret in metadata or a recognized vendor pattern in its bytes still blocks the whole result. If masking runs out of time, the result stays withheld. The size limits and secret checks are unchanged.</p>
+<p>For a validated PNG, a named value in uncompressed metadata or a vendor pattern in the file bytes still blocks the whole result. PNGs with compressed text go through ordinary text masking instead. If masking runs out of time, the result stays withheld.</p>
 </main>
 <script>
 const samples = [
-  [[1454,49.60,670,49.60],[5275,51.07,889,51.07],[1617,55.23,223,55.23],[588,55.23,65,55.23],[1590,61.78,1876,61.78]],
-  [[2261,70.44,1539,75.05],[2694,75.05,1144,75.05],[3377,83.85,1887,89.95],[3324,89.95,2575,91.80],[2725,91.80,2234,95.90]],
-  [[882,139.44,75,139.44],[942,139.44,233,139.44],[578,143.01,51,143.01],[561,143.01,206,143.01],[281,143.01,57,143.01]]
+  [[1137,135.11,446,135.11],[505,135.11,264,135.11],[981,135.11,78,135.11],[382,135.11,133,133.42],[1279,133.42,483,133.42]],
+  [[1204,142.35,1042,142.35],[973,156.02,1041,156.02],[889,156.02,578,156.02],[477,159.86,338,159.86],[275,159.86,180,159.86]],
+  [[191,156.02,249,156.02],[199,156.02,159,156.02],[272,159.86,31,159.86],[144,159.86,23,159.86],[94,159.86,51,159.86]]
 ];
 const byId = id => document.getElementById(id);
 function render() {
@@ -75,17 +75,18 @@ function render() {
   const before = median(0), after = median(2);
   byId("old").textContent = before + " ms";
   byId("new").textContent = after + " ms";
-  byId("before").style.width = before / 40 + "%";
-  byId("after").style.width = after / 40 + "%";
+  byId("before").style.width = Math.min(100, before / 40) + "%";
+  byId("after").style.width = Math.min(100, after / 40) + "%";
   const slack = 4000 - 5 * after;
   byId("margin").textContent = "At five times the new median, a read would take " + 5 * after +
-    " ms, " + Math.abs(slack) + " ms " + (slack > 0 ? "under" : "over") + " the deadline.";
+    (slack === 0 ? " ms, exactly at the deadline." :
+      " ms, " + Math.abs(slack) + " ms " + (slack > 0 ? "under" : "over") + " the deadline.");
   byId("runs").replaceChildren();
   rows.forEach((row,i) => {
     const tr = byId("runs").insertRow();
     tr.insertCell().textContent = i+1;
     row.forEach((value,j) => {
-      tr.insertCell().textContent = j%2 ? value.toFixed(2) : value + (value > 4000 ? " (withheld)" : "");
+      tr.insertCell().textContent = j%2 ? value.toFixed(2) : value;
     });
   });
 }

@@ -203,14 +203,7 @@ export function zlibInflate(src: Uint8Array, limit: number): Uint8Array | null {
         const len = LEN_BASE[li] + le;
         const back = DIST_BASE[ds] + de;
         if (back > o || o + len > limit) return null;
-        // copyWithin snapshots its source. An overlapping match instead
-        // needs bytes written earlier in this same match, in forward order.
-        if (len >= 32 && back >= len) {
-          out.copyWithin(o, o - back, o - back + len);
-          o += len;
-        } else {
-          for (let k = 0; k < len; k++, o++) out[o] = out[o - back];
-        }
+        for (let k = 0; k < len; k++, o++) out[o] = out[o - back];
       }
     }
   }
@@ -219,10 +212,10 @@ export function zlibInflate(src: Uint8Array, limit: number): Uint8Array | null {
   let a = 1;
   let b = 0;
   // Reduce once per batch. Even for all 255s with both sums starting
-  // at 65520, b <= 65520 * (n + 1) + 255 * n * (n + 1) / 2 < 2^32
-  // for n <= 5552. Both integer sums stay exact before reduction.
+  // at 65520, b <= 65520 * (n + 1) + 255 * n * (n + 1) / 2 < 2^31
+  // for n <= 2048. Keep both sums in the signed 32-bit range.
   for (let i = 0; i < o;) {
-    const end = Math.min(i + 5552, o);
+    const end = Math.min(i + 2048, o);
     while (i < end) {
       a += out[i++];
       b += a;

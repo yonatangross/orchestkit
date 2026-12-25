@@ -7,8 +7,9 @@ covered for the session.
 
 ## Changes in 0.0.12
 
-Large PNG files take less work to check. The size and time limits are unchanged.
-A busy machine can still run out of time and withhold an image.
+Batching the Adler checksum reduced median decoding CPU time for generated
+flat and noisy PNGs on Bun 1.4.5 and Node 26.15.1. This makes timeouts rarer.
+The size and time limits are unchanged. A busy machine can still withhold an image.
 
 Users who kept the original 0.0.11 installation did not get the refusal cause
 added in #5436 because that change kept the same version. Updating to 0.0.12
