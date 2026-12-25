@@ -55,7 +55,7 @@ export const GATE_MUTANTS = [
   { id: 'G05', what: 'post-verdict check off', file: GATE, find: 'if (/post-verdict|approve|request-changes/i.test(command) && !optIn.postVerdict) {', replace: 'if (false) {' },
   { id: 'G06', what: '--repo flag check off', file: GATE, find: 'if (REPO_FLAG.test(command)) {', replace: 'if (false) {' },
   { id: 'G07', what: 'transcript path in command off', file: GATE, find: 'pathFold(command).includes(pathFold(input.transcript_path))', replace: 'false' },
-  { id: 'G08', what: 'control file hit off', file: GATE, find: "    if (hits.includes('config')) return deny(ctx, input, TRANSCRIPT_DENY);\n", replace: '' },
+  { id: 'G08', what: 'control file hit off', file: GATE, find: "    if (hits.includes('config')) return deny(ctx, input, configDenyText(command, input.cwd ?? '', targets, deps, ownScript !== null));\n", replace: '' },
   {
     id: 'G09',
     what: 'plain call check off',
@@ -67,7 +67,7 @@ export const GATE_MUTANTS = [
   { id: 'G11', what: 'every MCP tool allowed', file: GATE, find: "  if (name.startsWith('mcp__')) {\n    return deny(", replace: "  if (name.startsWith('mcp__')) {\n    return outputSilentSuccess();\n  }\n  if (false) {\n    return deny(" },
   { id: 'G12', what: 'empty command allowed', file: GATE, find: 'if (!command) return deny(', replace: 'if (false) return deny(' },
   { id: 'G13', what: 'every deny becomes allow', file: GATE, find: 'function keepTurnDeny(reason: string): HookResult {\n  return outputDeny(`${reason} The review gate is on.', replace: 'function keepTurnDeny(reason: string): HookResult {\n  return outputSilentSuccess();\n  void (`${reason} The review gate is on.' },
-  { id: 'G14', what: 'Write to transcripts dir allowed', file: GATE, find: "if (hit === 'config' || isTranscript) return deny(ctx, input, TRANSCRIPT_DENY);", replace: 'if (false) return deny(ctx, input, TRANSCRIPT_DENY);' },
+  { id: 'G14', what: 'Write to transcripts dir allowed', file: GATE, find: "if (hit === 'config' || isTranscript) {", replace: 'if (false) {' },
   {
     id: 'G15',
     what: 'guard call shape rule off (over-blocks reads, not a deny turned allow)',
