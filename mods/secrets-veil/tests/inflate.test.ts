@@ -70,3 +70,68 @@ describe("zlibInflate agrees with Node's zlib", () => {
     expect(disagreements.slice(0, 3)).toEqual([]);
   });
 });
+
+describe("bounded PNG inflation", () => {
+  test("long nonoverlapping matches copy most of a flat RGBA picture in bulk", () => {
+    const stride = 1200 * 4 + 1;
+    const rows = Buffer.alloc(stride * 2600, 255);
+    for (let i = 0; i < rows.length; i += stride) rows[i] = 0;
+    const z = deflateSync(rows, { level: 1 });
+    const original = Uint8Array.prototype.copyWithin;
+    const own = Object.getOwnPropertyDescriptor(Uint8Array.prototype, "copyWithin");
+    let bytes = 0;
+    let calls = 0;
+    try {
+      Uint8Array.prototype.copyWithin = function (target, start, end = this.length) {
+        calls++;
+        bytes += end - start;
+        original.call(this, target, start, end);
+        return this;
+      };
+      const decoded = zlibInflate(z, rows.length);
+      expect(decoded !== null && rows.equals(decoded)).toBe(true);
+    } finally {
+      if (own) Object.defineProperty(Uint8Array.prototype, "copyWithin", own);
+      else Reflect.deleteProperty(Uint8Array.prototype, "copyWithin");
+    }
+    expect(bytes).toBeGreaterThan(rows.length / 2);
+    expect(calls).toBeLessThan(rows.length / 32);
+  });
+
+  test("the longest legal distance works only with enough history", () => {
+    // Stored block, then a final fixed block copying three bytes from distance 32768.
+    const stream = (size: number): Buffer => {
+      const history = Buffer.alloc(size, 97);
+      history[1] = 98;
+      const expected = Buffer.concat([history, history.subarray(0, 3)]);
+      const checksum = deflateSync(expected).subarray(-4);
+      const bits = "110" + "0000001" + "11101" + "1".repeat(13) + "0000000";
+      const fixed = Buffer.alloc(Math.ceil(bits.length / 8));
+      for (let i = 0; i < bits.length; i++) fixed[i >> 3] |= Number(bits[i]) << (i & 7);
+      return Buffer.concat([
+        Buffer.from([0x78, 0x01, 0, size & 255, size >> 8, ~size & 255, (~size >> 8) & 255]),
+        history, fixed, checksum,
+      ]);
+    };
+    const legal = stream(32768);
+    expect(Buffer.from(zlibInflate(legal, 32771)!).equals(inflateSync(legal))).toBe(true);
+    expect(zlibInflate(stream(32767), 32771)).toBeNull();
+  });
+
+  test("overlapping repeats and checksum batch boundaries stay exact", () => {
+    for (const size of [5551, 5552, 5553, 11104, 65537]) {
+      for (const pattern of [Buffer.from([255]), Buffer.from([255, 254, 253])]) {
+        const input = Buffer.alloc(size, pattern);
+        for (const options of [{ level: 0 }, { strategy: 4 }, { level: 9 }]) {
+          const z = deflateSync(input, options);
+          expect(input.equals(zlibInflate(z, size)!)).toBe(true);
+          expect(zlibInflate(z, size - 1)).toBeNull();
+          expect(zlibInflate(z.subarray(0, -1), size)).toBeNull();
+          expect(zlibInflate(Buffer.concat([z.subarray(0, -4), Buffer.of(0), z.subarray(-4)]), size)).toBeNull();
+          z[z.length - 1] ^= 1;
+          expect(zlibInflate(z, size)).toBeNull();
+        }
+      }
+    }
+  });
+});

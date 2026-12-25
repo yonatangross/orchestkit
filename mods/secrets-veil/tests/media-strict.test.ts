@@ -16,7 +16,7 @@ import { deflateSync } from "node:zlib";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, test } from "vitest";
-import { register, WITHHELD } from "../hooks/register.js";
+import { MAX_MASK_MS, register, WITHHELD } from "../hooks/register.js";
 import { decodeBase64Strict, holdsSecret, validImage, MEDIA_VALIDATORS } from "../src/media.js";
 
 type RegisteredHook = (...args: unknown[]) => unknown;
@@ -277,6 +277,36 @@ describe("a payload passes only when the whole file is valid", () => {
     expect(decodeBase64Strict(good.slice(0, -1))).toBeNull();
     expect(decodeBase64Strict("QQ==QQ==")).toBeNull();
     expect(decodeBase64Strict("QR==")).toBeNull();
+  });
+
+  test("a named value in PNG metadata withholds only when armed", async () => {
+    const named = "invented-picture-caption";
+    const data = b64(png(`note ${named}`));
+    expect((await run(readShape(data))).text).toContain(data);
+    const out = await run(readShape(data), { GITHUB_TOKEN: named });
+    expect(out.deny).toBe(`${WITHHELD} Cause: an image holds a masked value.`);
+    expect(out.text).not.toContain(data);
+  });
+
+  test("a checked PNG is still withheld if the deadline expires during validation", async () => {
+    const data = b64(png());
+    const now = Date.now;
+    let elapsed = 0;
+    try {
+      Date.now = () => elapsed;
+      const file = {
+        type: "image/png",
+        get base64() {
+          elapsed = MAX_MASK_MS + 1;
+          return data;
+        },
+      };
+      const out = await run({ type: "image", file });
+      expect(out.deny).toBe(`${WITHHELD} Cause: masking ran past its time cap.`);
+      expect(out.text).not.toContain(data);
+    } finally {
+      Date.now = now;
+    }
   });
 
   test("a named value inside the image withholds the whole result", async () => {

@@ -5,6 +5,15 @@ reads them. It arms once per session and covers every tool result
 afterwards. There is no reveal path: once a value is covered, it stays
 covered for the session.
 
+## Changes in 0.0.12
+
+Large PNG files take less work to check. The size and time limits are unchanged.
+A busy machine can still run out of time and withhold an image.
+
+Users who kept the original 0.0.11 installation did not get the refusal cause
+added in #5436 because that change kept the same version. Updating to 0.0.12
+includes the cause line.
+
 ## How it works
 
 Three layers, checked on every tool result:
