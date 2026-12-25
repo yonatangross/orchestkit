@@ -2812,6 +2812,9 @@ export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
           "**hooks:** stdin watchdog defers one turn before an empty pipe ([#4849](https://github.com/yonatangross/orchestkit/issues/4849)) ([640a2a5](https://github.com/yonatangross/orchestkit/commit/640a2a590abfd86f4e734dc155a07ce23e681f4a))"
         ]
       }
+    ],
+    "breaking": [
+      "**glyph:** the skill formerly invoked as `/ork:quickviz` is now `/ork:glyph`. There is no alias, because a stub named quickviz would reintroduce the `/quit` prefix collision this change exists to remove."
     ]
   },
   {
@@ -21055,6 +21058,10 @@ export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
           "Playgrounds updated for two-tier plugin system (setup-wizard, data.js, index.html)"
         ]
       }
+    ],
+    "breaking": [
+      "`orkl` (119 skills) — Universal toolkit, language-agnostic, all workflows work out of the box",
+      "`ork` (195 skills) — Full specialized toolkit with Python, React, LLM/RAG patterns"
     ]
   },
   {

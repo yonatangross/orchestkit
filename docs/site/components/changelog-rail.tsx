@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTheme } from "next-themes";
 import type { Release, ReleasePage } from "@/lib/changelog-archive";
 import { formatChangelogDate } from "@/lib/changelog-format";
@@ -72,7 +72,7 @@ function VersionRow({ entry, position, total }: { entry: Release; position: numb
         {(actions.length > 0 || entry.moves) && (
           <div className={styles.action}>
             <b>What to do</b>
-            {entry.moves && <SkillMoves moves={entry.moves} />}
+            {entry.moves && <><p>Of the 16 removed skills, only 10 were commands you could type. The other 6 ran internally.</p><SkillMoves moves={entry.moves} /></>}
             {entry.breaking?.map(item => <p key={item.what}><Inline text={item.what} /></p>)}
             {actions.map(action => <div key={action}><Inline text={action} /></div>)}
             {entry.breaking?.map(item => (
@@ -116,7 +116,9 @@ function focusVersion(version: string) {
 }
 
 export function ChangelogRail({ initial }: { initial: ReleasePage }) {
-  const [page, setPage] = useState(initial);
+  const [page, setPage] = useState<ReleasePage & { nextOffset?: number }>(initial);
+  const focusFirst = useRef(false);
+  const appendStart = useRef(0);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("all");
   const [target, setTarget] = useState("");
@@ -157,9 +159,16 @@ export function ChangelogRail({ initial }: { initial: ReleasePage }) {
         const response = await fetch(`/api/changelog?${params}`, { signal });
         if (!response.ok) throw new Error();
         const result: ReleasePage = await response.json();
-        if (!signal.aborted) setPage(previous => offset
-          ? { ...result, offset: previous.offset, entries: [...previous.entries, ...result.entries] }
-          : result);
+        if (!signal.aborted) setPage(previous => {
+          if (!offset) return result;
+          // Adjacent cached pages can overlap after a new release. Advance
+          // by the server page size even when some rows were already shown.
+          const seen = new Set(previous.entries.map(entry => entry.version));
+          return {
+            ...result, offset: previous.offset, nextOffset: result.offset + result.entries.length,
+            entries: [...previous.entries, ...result.entries.filter(entry => !seen.has(entry.version))],
+          };
+        });
       } catch {
         if (!signal.aborted) setFailed(true);
       } finally {
@@ -173,9 +182,14 @@ export function ChangelogRail({ initial }: { initial: ReleasePage }) {
   }, [initial, query, filter, target, offset, retry]);
 
   useEffect(() => {
-    const version = target || (offset ? page.entries[offset - page.offset]?.version : "");
+    if (focusFirst.current && page === initial) {
+      focusFirst.current = false;
+      if (page.entries.length) focusVersion(page.entries[0].version);
+      return;
+    }
+    const version = target || (offset ? page.entries[appendStart.current]?.version : "");
     if (version) focusVersion(version);
-  }, [target, page, offset]);
+  }, [target, page, offset, initial]);
 
   function reset() {
     if (window.location.hash) window.history.replaceState(null, "", window.location.pathname + window.location.search);
@@ -183,7 +197,7 @@ export function ChangelogRail({ initial }: { initial: ReleasePage }) {
     setOffset(0);
   }
 
-  const next = page.offset + page.entries.length;
+  const next = page.nextOffset ?? page.offset + page.entries.length;
   return (
     <div className={styles.rail}>
       <div className={styles.bar}>
@@ -197,12 +211,12 @@ export function ChangelogRail({ initial }: { initial: ReleasePage }) {
           <span className="hidden dark:inline">Light</span><span className="dark:hidden">Dark</span>
         </button>
       </div>
-      <div role="status" className={failed || loading || !page.total ? undefined : "sr-only"}>
+      <div role="status"><span className={failed || loading || !page.total ? undefined : "sr-only"}>
         {failed ? "Could not load releases." : loading ? "Loading releases" :
           page.total ? `Showing ${page.entries.length} of ${page.total} releases` : "No matching releases."}
-      </div>
+      </span></div>
       {failed && <button type="button" onClick={() => setRetry(n => n + 1)}>Try again</button>}
-      {page.offset > 0 && !failed && <button type="button" disabled={loading} onClick={reset}>
+      {page.offset > 0 && !failed && <button type="button" disabled={loading} onClick={() => { focusFirst.current = true; reset(); }}>
         Show newer releases
       </button>}
       {(!failed || offset > 0) && page.entries.length > 0 && <div role="feed" aria-label="Changelog" aria-busy={loading}
@@ -222,7 +236,7 @@ export function ChangelogRail({ initial }: { initial: ReleasePage }) {
       <div className={styles.older}>
         <h2>Older versions</h2>
         {!failed && next < page.total && <button type="button" disabled={loading}
-          onClick={() => { setTarget(""); setOffset(next); }}>Show older releases</button>}
+          onClick={() => { appendStart.current = page.entries.length; setTarget(""); setOffset(next); }}>Show older releases</button>}
         <a href={repository + "/releases"}>All releases on GitHub</a>
         <a href={repository + "/blob/main/CHANGELOG.md"}>Full CHANGELOG.md</a>
       </div>

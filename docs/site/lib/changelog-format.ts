@@ -63,12 +63,12 @@ export function markdownInline(text: string): string {
     );
 }
 
-export function stripMarkdown(text: string): string {
-  return text
+export function stripMarkdown(text: string, keepCode = false): string {
+  const plain = text
     .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
     .replace(/\*\*([^*]+)\*\*/g, "$1")
-    .replace(/`([^`]+)`/g, "$1")
     .trim();
+  return keepCode ? plain : plain.replace(/`([^`]+)`/g, "$1");
 }
 
 const LEADING_EMOJI = /^(?:[\p{Extended_Pictographic}\u{1F1E6}-\u{1F1FF}][\u{FE0F}\u{200D}]*)+\s*/u;
@@ -84,15 +84,13 @@ export type ParsedChange = {
 
 export function parseChangelogItem(raw: string): ParsedChange {
   const line = raw.split("\n")[0];
-  const refs: ChangelogRef[] = [];
-  const withoutLinks = line.replace(
-    /\[([^\]]+)\]\(([^)]+)\)/g,
-    (_m, label: string, href: string, offset: number) => {
-      refs.push({ label, href });
-      const prefix = line.slice(0, offset);
-      return /\(\s*$|\bcloses?\s*$/i.test(prefix) ? "" : label;
-    },
-  );
+  // Keep every reference for the links, even when a citation group is
+  // removed from the title. Inline labels remain part of the sentence.
+  const refs = Array.from(line.matchAll(/\[([^\]]+)\]\(([^)]+)\)/g),
+    ([, label, href]) => ({ label, href }));
+  const withoutLinks = line
+    .replace(/\(\s*\[[^\]]+\]\([^)]+\)(?:\s*,?\s*\[[^\]]+\]\([^)]+\))*\s*\)/g, "")
+    .replace(/\bcloses?\s+\[[^\]]+\]\([^)]+\)(?:[ ,]+\[[^\]]+\]\([^)]+\))*/gi, "");
   const issues = refs.filter(
     (r) => /\/issues\/|\/pull\//.test(r.href) || r.label.startsWith("#"),
   );

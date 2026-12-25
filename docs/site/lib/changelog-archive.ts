@@ -1,5 +1,5 @@
 import { CHANGELOG_ENTRIES, type ChangelogEntry } from "@/lib/generated/changelog-data";
-import { groupByImpact, type ImpactRow } from "@/lib/changelog-format";
+import { groupByImpact, stripMarkdown, type ImpactRow } from "@/lib/changelog-format";
 import unpublished from "@/lib/versions-without-release.json";
 
 // Historical gaps only. New releases get a link without a snapshot update.
@@ -11,7 +11,7 @@ const highlights: Record<string, { kind: Kind; lead?: string; act?: boolean; act
   "12.4.0": { kind: "read", act: false },
   "12.3.0": { kind: "new", lead: "5944" },
   "12.2.1": { kind: "read", lead: "5927", act: true,
-    action: "The scanner’s `--fix` now prints patch commands. Run the ones you need yourself." },
+    action: "The vulnerability scan script in the security-patterns skill no longer installs patches with `--fix`. It prints the commands. Run the ones you need yourself." },
   "12.2.0": { kind: "read", lead: "5867", act: true,
     action: "Update Claude Code to 2.1.350 or later before upgrading." },
   "12.1.0": { kind: "new", lead: "5819" },
@@ -36,7 +36,10 @@ const moves = [
 ];
 
 function titleFor(row: ImpactRow) {
-  return row.note?.title ?? row.title.replace(/^[a-z]/, letter => letter.toUpperCase());
+  if (row.note?.title) return row.note.title;
+  const technical = /^\S+\/|^(?:pnpm|npm|npx|bun|git|uv|node|python3?|bash|curl|docker|ork)\s+[-\w]|^claude (?:-|mcp |plugin (?:install|add|list|update)\b)/;
+  if (technical.test(row.title)) return row.title;
+  return row.title.replace(/^[a-z]/, letter => letter.toUpperCase());
 }
 
 export function releaseView(entry: ChangelogEntry) {
@@ -56,7 +59,7 @@ export function releaseView(entry: ChangelogEntry) {
   const needed = actions.filter(action => !/^nothing\b/i.test(action));
   const kind: Kind = entry.breaking?.length || notes?.breaking?.length || breaking.length
     ? "breaking"
-    : highlight?.kind ?? (needed.length ? "read"
+    : highlight?.kind ?? (needed.length || /^\d+\.0\.0$/.test(version) ? "read"
       : notice.length && entry.sections.some(section => section.type === "added") ? "new" : "small");
   const skills = notes?.counts?.metrics.find(metric => metric.key === "skills");
   const bars = lead?.note?.viz;
@@ -71,7 +74,7 @@ export function releaseView(entry: ChangelogEntry) {
     compareUrl: missing.has(version) && entry.compareUrl.startsWith("https://github.com/yonatangross/orchestkit/compare/")
       ? entry.compareUrl : undefined,
     act: kind === "breaking" || (highlight?.act ?? (kind === "read")),
-    breakingLines: entry.breaking?.map(line => line.replace(/\*\*/g, "")) ?? [],
+    breakingLines: entry.breaking?.map(line => stripMarkdown(line, true)) ?? [],
     title: (lead && titleFor(lead)) || notes?.summary?.[0]?.label || (hood.length ? "Project changes" : version),
     description: lead?.note?.note,
     summary: notes?.summary,

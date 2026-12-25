@@ -65,6 +65,7 @@ describe("ChangelogRail fragments", () => {
     expect(fetch).toHaveBeenCalledTimes(1);
     fireEvent.click(screen.getByRole("button", { name: "Show newer releases" }));
     expect(screen.getAllByRole("article")[0].id).toBe(first.entries[0].version);
+    expect(screen.getAllByRole("article")[0]).toHaveFocus();
     changeHash(encodedOlderHash);
     await waitFor(() => expect(document.getElementById(olderVersion)).toBeVisible());
   });
@@ -142,9 +143,23 @@ describe("one release list", () => {
     expect(document.getElementById(first.entries[0].version)).toBeNull();
   });
 
+  it("skips a cached overlap and advances by the number of rows received", async () => {
+    const cached = releasePage(new URLSearchParams({ offset: "9" }));
+    cached.entries[0] = first.entries[8];
+    vi.mocked(fetch).mockResolvedValueOnce(Response.json(cached));
+    render(<ChangelogRail initial={first} />);
+    fireEvent.click(screen.getByRole("button", { name: /older releases/ }));
+    await waitFor(() => expect(screen.getAllByRole("article")).toHaveLength(35));
+    expect(document.querySelectorAll(`article[id='${first.entries[8].version}']`)).toHaveLength(1);
+    expect(document.getElementById(cached.entries[1].version)).toHaveFocus();
+    fireEvent.click(screen.getByRole("button", { name: /older releases/ }));
+    await waitFor(() => expect(screen.getAllByRole("article")).toHaveLength(62));
+    expect(vi.mocked(fetch).mock.calls[1][0]).toContain("offset=36");
+  });
+
   it("finds every source breaking section, including multiline changes, in the action filter", () => {
     const source = readFileSync(resolve(__dirname, "../../../CHANGELOG.md"), "utf8");
-    const versions = source.split(/^## /m).filter(block => /^### .*breaking changes/im.test(block))
+    const versions = source.split(/^## /m).filter(block => /^### (?:⚠️?\s*)?breaking changes\b/im.test(block))
       .map(block => block.match(/^\[([^\]]+)\]/)![1]);
     expect(versions).toEqual(expect.arrayContaining([
       "12.0.0", "11.0.0", "10.0.0-alpha", "9.0.0", "8.0.0", "7.95.0", "7.42.0", "7.0.0", "6.7.1",
@@ -166,7 +181,15 @@ describe("one release list", () => {
     expect(filtered.find(e => e.version === "12.2.1")?.actions[0]).toContain("--fix");
     expect(filtered.find(e => e.version === "12.2.0")?.actions[0]).toContain("2.1.350");
     render(<ChangelogRail initial={{ entries: filtered, total: filtered.length, offset: 0 }} />);
-    expect(screen.getByText(/formerly invoked/)).toBeVisible();
+    const ten = document.getElementById("10.0.0")!;
+    expect(ten).toHaveTextContent("Breaking change");
+    expect(ten).toHaveTextContent("formerly invoked as /ork:quickviz is now /ork:glyph");
+    const six = document.getElementById("6.0.0")!;
+    expect(six).toHaveTextContent("Breaking change");
+    expect(six).toHaveTextContent("Reorganized plugins from 26 granular plugins");
+    expect(six).toHaveTextContent("orkl (119 skills)");
+    expect(document.getElementById("7.95.0")?.querySelector("h2")).toHaveTextContent("src/monitors/");
+    expect(document.getElementById("12.2.1")).toHaveTextContent("vulnerability scan script in the security-patterns skill");
     expect(screen.getAllByText("Breaking change").length).toBeGreaterThanOrEqual(versions.length);
   });
 
@@ -179,6 +202,17 @@ describe("one release list", () => {
     render(<ChangelogRail initial={{ entries: [entry], total: 1, offset: 0 }} />);
     expect(screen.getByText("Example migration")).toBeVisible();
     expect(screen.getByRole("link", { name: "Release on GitHub" }).getAttribute("href")).toMatch(/v13\.0\.0$/);
+  });
+
+  it("flags a stable major without notes and keeps code in linked breaking text", () => {
+    const fixture = {
+      version: "14.0.0", date: "2031-01-01", compareUrl: "",
+      sections: [{ type: "added" as const, heading: "Features", items: ["example"] }],
+    };
+    expect(releaseView(fixture)).toMatchObject({ kind: "read", act: true });
+    expect(releaseView({ ...fixture, version: "14.0.0-alpha" }).kind).toBe("new");
+    const linked = releaseView({ ...fixture, breaking: ["**Use** [the guide](url) for `example`"] });
+    expect(linked.breakingLines).toEqual(["Use the guide for `example`"]);
   });
 
   it("orders same-day releases numerically and places the stable tag after the candidate in time", () => {
@@ -227,11 +261,13 @@ describe("one release list", () => {
     const fixture = {
       version: "1.2.3", date: "2026-01-01", compareUrl: "",
       sections: [{ type: "fixed" as const, heading: "Bug Fixes",
-        items: ["**site:** keep MCP and pnpm", "fix a URL", "**ci:** check macOS"] }],
+        items: ["**site:** keep MCP and pnpm", "fix a URL", "**ci:** check macOS", "pnpm install", "claude plugin eval suite"] }],
     };
     const view = releaseView(fixture);
     expect(view.title).toBe("Keep MCP and pnpm");
     expect(view.also[0].title).toBe("Fix a URL");
+    expect(view.also[1].title).toBe("pnpm install");
+    expect(view.also[2].title).toBe("Claude plugin eval suite");
     expect(view.hood[0].title).toBe("Check macOS");
   });
 
@@ -252,6 +288,7 @@ describe("one release list", () => {
     const initial = releasePage(new URLSearchParams({ version: "12.0.0" }));
     render(<ChangelogRail initial={initial} />);
     const table = within(screen.getByRole("table", { name: /Removed skills/ }));
+    expect(screen.getByText(/The other 6 ran internally/)).toBeVisible();
     expect(table.getAllByRole("row")).toHaveLength(11);
     expect(table.getByText(/testing-e2e$/).closest("tr")).toHaveTextContent("/ork:cover");
     expect(table.getByText(/telemetry-inspect$/).closest("tr")).toHaveTextContent("in chat");

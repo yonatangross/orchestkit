@@ -79,7 +79,7 @@ for (const source of lines) {
   // Section header: ### Added, ### Fixed, ### Features, ### Bug Fixes, etc.
   const sectionMatch = line.match(/^### (.+)$/);
   if (sectionMatch && current) {
-    inBreaking = /breaking changes/i.test(sectionMatch[1]);
+    inBreaking = /^(?:⚠️?\s*)?breaking changes\b/i.test(sectionMatch[1].trim());
     const rawType = sectionMatch[1].toLowerCase().trim();
     const type = SECTION_ALIASES[rawType] || rawType;
     if (SECTION_TYPES.has(type)) {
@@ -138,6 +138,17 @@ if (fs.existsSync(path.join(ROOT, "docs/site/lib/versions-without-release.json")
   for (const [version, date] of [["9.8.1", "2026-09-29"], ["7.0.0-rc.1", "2026-03-01"]]) {
     if (!byVersion.has(version)) byVersion.set(version, { version, date, compareUrl: "", sections: [] });
   }
+  // Stable users first encountered the alpha's command rename at 10.0.0.
+  const ten = byVersion.get("10.0.0");
+  const rename = byVersion.get("10.0.0-alpha")?.breaking?.find(line => line.includes("/ork:quickviz"));
+  if (ten && rename) ten.breaking ??= [rename];
+
+  // 6.0.0 used a bold bullet instead of a separate breaking section.
+  const six = byVersion.get("6.0.0");
+  const plugins = six?.sections.flatMap(section => section.items).find(item => item.startsWith("**Breaking**:"));
+  // The first line already supplies the headline. Show the two options below it.
+  if (six && plugins) six.breaking ??= plugins.split("\n").slice(1).map(line => line.replace(/^\s*- /, ""));
+
   // The source records the preparation date. GitHub published after rc.1.
   const stable = byVersion.get("7.0.0");
   if (stable?.date === "2026-02-26") stable.date = "2026-03-03";

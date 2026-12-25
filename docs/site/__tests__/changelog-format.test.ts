@@ -37,6 +37,15 @@ describe("changelog format", () => {
     expect(parseChangelogItem("narrow docs (" + ref + "), closes " + ref).title).toBe("narrow docs");
   });
 
+  it("removes citation groups and closing lists without discarding issue references", () => {
+    const group = parseChangelogItem("record lineage ([#1](u), [#2](u))");
+    expect(group.title).toBe("record lineage");
+    expect(group.issues.map(ref => ref.label)).toEqual(["#1", "#2"]);
+    const closing = parseChangelogItem("update docs, closes [#3](u) [#4](u)");
+    expect(closing.title).toBe("update docs");
+    expect(closing.issues.map(ref => ref.label)).toEqual(["#3", "#4"]);
+  });
+
   it("skips plumbing-only releases when picking What's new", () => {
     const entries: ChangelogEntry[] = [
       {

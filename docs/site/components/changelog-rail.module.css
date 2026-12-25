@@ -5,7 +5,7 @@
   overflow-wrap: anywhere;
 }
 .rail a { color: var(--color-fd-primary-text); text-decoration: underline; }
-.bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 32px; }
+.bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 6px; }
 .rail :is(button, input) {
   color: inherit;
   background: var(--color-fd-card);
@@ -58,4 +58,4 @@
 }
 .rail [aria-busy="true"], .rail button:disabled { opacity: .55; }
 .rail button:disabled { cursor: wait; }
-.rail [role="status"]:not(:empty) { color: var(--color-fd-muted-foreground); }
+.rail [role="status"] { min-height: 1.6em; color: var(--color-fd-muted-foreground); }
