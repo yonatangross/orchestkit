@@ -38,6 +38,7 @@ export function apiPolicySections(): readonly PolicySection[] {
 		{
 			heading: "Versioning",
 			bullets: [
+				"The changelog page uses an internal endpoint, `/api/changelog`. The public versioning and deprecation guarantees exclude this endpoint.",
 				`The current API is **v1**, reachable both unversioned (\`${d}/api/*\`) and under the path-versioned alias (\`${d}/api/v1/*\`).`,
 				`Every API response (every \`/api/*\` path and its public aliases such as \`/openapi.json\`, \`/mcp\` and \`/.well-known/*\`, plus \`/agent/identity\`, errors included) carries an \`${API_VERSION_HEADER}: ${API_VERSION}\` header. The value is the date the current contract took effect; the OpenAPI \`info.version\` carries the same date.`,
 				`On \`/api/*\` (including \`/api/v1/*\`) and \`/ask\`, omit \`${API_VERSION_HEADER}\` or send a valid calendar date (\`YYYY-MM-DD\`) on or before the current revision date. Both serve the latest revision. Malformed or later dates return HTTP 400 with the current date in \`supported_versions\`. Discovery documents, \`/mcp\`, \`/mcp.json\` and \`/agent/identity\` ignore the request header.`,
