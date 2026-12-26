@@ -297,8 +297,13 @@ run_trigger_with_desc() {
     sed -i '' "s/^description: .*/description: \"$escaped_desc\"/" "$tmp_skill_dir/SKILL.md"
 
     # Run trigger eval with custom eval file and reduced reps
-    local result
-    result=$(bash "$TRIGGER_RUNNER" "$skill_id" --reps "$REPS" 2>/dev/null || true)
+    # A measured miss still has a score. A failed worker leaves no fresh score.
+    local trigger_rc=0
+    bash "$TRIGGER_RUNNER" "$skill_id" --reps "$REPS" >/dev/null 2>&1 || trigger_rc=$?
+    if [[ $trigger_rc == 3 ]]; then
+        echo "Trigger worker failed for $skill_id" >&2
+        return 1
+    fi
 
     # Read precision + recall from result
     local precision recall

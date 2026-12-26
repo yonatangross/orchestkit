@@ -201,7 +201,7 @@ extract_output_text() {
 grade_assertions_batch() {
     local assertions_json="$1"
     local output_text="$2"
-    local tmpfile; tmpfile=$(mktemp "${TMPDIR:-/tmp}/ork.XXXXXX")
+    local tmpfile; tmpfile=$(mktemp "${TMPDIR:-/tmp}/ork.XXXXXX") || exit 1
     CLEANUP_FILES+=("$tmpfile")
 
     local grading_prompt
@@ -238,15 +238,16 @@ $output_text"
         return 0
     fi
 
+    # Empty output requests single grading. An allocation error is fatal.
     echo ""
-    return 1
+    return 0
 }
 
 # Grade single assertion (fallback)
 grade_assertion() {
     local assertion_check="$1"
     local output_text="$2"
-    local tmpfile; tmpfile=$(mktemp "${TMPDIR:-/tmp}/ork.XXXXXX")
+    local tmpfile; tmpfile=$(mktemp "${TMPDIR:-/tmp}/ork.XXXXXX") || exit 1
     CLEANUP_FILES+=("$tmpfile")
 
     local grading_prompt
@@ -426,9 +427,10 @@ eval_agent() {
             output_text=$(extract_output_text "$saved_file")
         else
             # Run agent
-            local out_file; out_file=$(mktemp "${TMPDIR:-/tmp}/ork.XXXXXX")
-            local err_file; err_file=$(mktemp "${TMPDIR:-/tmp}/ork.XXXXXX")
-            CLEANUP_FILES+=("$out_file" "$err_file")
+            local out_file; out_file=$(mktemp "${TMPDIR:-/tmp}/ork.XXXXXX") || exit 1
+            CLEANUP_FILES+=("$out_file")
+            local err_file; err_file=$(mktemp "${TMPDIR:-/tmp}/ork.XXXXXX") || exit 1
+            CLEANUP_FILES+=("$err_file")
 
             echo -e "${BLUE}||${NC}  ${CYAN}Running agent ${agent_id}...${NC}"
             run_agent "$agent_id" "$prompt" "$out_file" "$err_file" "$scaffold_cwd"
@@ -464,7 +466,7 @@ eval_agent() {
         # Try batch grading
         local batch_ok=false
         if [[ "$REPS" -eq 1 ]]; then
-            local batch_result; batch_result=$(grade_assertions_batch "$assertions_arr" "$output_text")
+            local batch_result; batch_result=$(grade_assertions_batch "$assertions_arr" "$output_text") || exit 1
             if [[ -n "$batch_result" ]]; then
                 local parsed_count; parsed_count=$(echo "$batch_result" | jq 'length' 2>/dev/null)
                 if [[ "$parsed_count" == "$assertion_count" ]]; then
@@ -483,7 +485,7 @@ eval_agent() {
         if [[ "$batch_ok" == "false" ]]; then
             for ((ai=0; ai<assertion_count; ai++)); do
                 local acheck; acheck=$(yq -r ".agent_evals[$ei].assertions[$ai].check" "$eval_file")
-                local result; result=$(grade_assertion "$acheck" "$output_text")
+                local result; result=$(grade_assertion "$acheck" "$output_text") || exit 1
                 verdicts+=("$(echo "$result" | cut -d'|' -f1)")
                 reasons+=("$(echo "$result" | cut -d'|' -f2-)")
             done

@@ -46,4 +46,13 @@ for FAIL_AT in 1 2 3 0; do
         exit 1
     fi
 done
+# A worker allocation failure must not reuse the score already on disk.
+printf 'exit 3\n' > "$tree/scripts/run-trigger-eval.sh"
+: > "$work/count"
+rc=0
+bash "$tree/scripts/optimize-description.sh" probe --max-iter 1 > "$work/log" 2>&1 || rc=$?
+if [[ $rc != 1 || $(wc -l < "$work/count") -ne 1 ]] || grep -q 'OPTIMIZATION COMPLETE' "$work/log"; then
+    echo "FAIL: optimizer continued after trigger worker failure"
+    exit 1
+fi
 echo "PASS: failed baseline, iteration and test scores stop optimization, successful scores complete"
