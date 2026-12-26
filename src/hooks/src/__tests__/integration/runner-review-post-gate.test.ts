@@ -20,7 +20,7 @@
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { spawn, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { RAW_WRITE_COMMANDS } from '../fixtures/review-gate-raw-writes.js';
@@ -460,6 +460,67 @@ describe('review-post-gate through the real runner', { timeout: 280_000 }, () =>
       { name: 'a command of only spaces and newlines', call: { command: ' \n\t ', transcript: t }, deny: true },
     ];
     await expectVerdicts(s);
+  });
+
+  it('runs the plugin scripts of a marketplace install under ~/.claude, plain and through a seat link, and nothing else there', async () => {
+    // The runner takes the plugin root from where it was loaded, so it is copied into a cache dir in the fixture HOME.
+    const rel = 'plugins/cache/orchestkit/ork/12.4.0';
+    const root = join(home, '.claude', rel);
+    cpSync(join(HOOKS_PKG, 'bin'), join(root, 'hooks', 'bin'), { recursive: true });
+    mkdirSync(join(home, '.claude', 'projects', 'p'), { recursive: true });
+    const seat = join(home, '.claude-seats', 'a');
+    mkdirSync(seat, { recursive: true });
+    for (const n of ['plugins', 'projects']) symlinkSync(join(home, '.claude', n), join(seat, n));
+    const at = (config: string) => {
+      const t = join(config, 'projects', 'p', 't.jsonl');
+      writeFileSync(t, reviewLines);
+      return { transcript: t, env: { ORK_TEST_RUNNER: join(config, rel, 'hooks', 'bin', 'run-hook.mjs') } };
+    };
+    const reviewLines = readFileSync(transcript([typed('4668 --post')]), 'utf8');
+    const s = `${root}/skills/review-pr/scripts`;
+    mkdirSync(s, { recursive: true });
+    for (const f of ['git-read.mjs', 'gh-read.mjs', 'post-review.mjs', 'resolve-target.sh', 'collect-rules.mjs']) writeFileSync(join(s, f), '');
+    const calls = (at: string) => [
+      `node ${at}/git-read.mjs show HEAD --stat`,
+      `node ${at}/gh-read.mjs pr view 4668`,
+      `node ${at}/post-review.mjs --pr 4668 --event comment --body-file /tmp/r.md --post`,
+      `bash ${at}/resolve-target.sh 4668`,
+      `bash ${at}/resolve-target.sh HEAD~1..HEAD`,
+      `bash ${at}/resolve-target.sh "review PR 4668"`,
+      `node ${at}/collect-rules.mjs --repo ${ROOT}`,
+    ];
+    const own = calls(s);
+    // Node resolves the seat link, so the runner's root is the real path while these name the seat's.
+    const linked = calls(`${seat}/${rel}/skills/review-pr/scripts`);
+    // The config rule's three texts: a transcripts path, another config path, an own script in a form it cannot take.
+    const reason = /may not touch a session transcript|is under the Claude config folder|the form of this call is not allowed/;
+    const other = `${home}/.claude/projects/p/other.jsonl`;
+    const refused = [
+      `cat ${other}`,
+      `cat ${home}/.claude/settings.json`,
+      `node ${s.replace('12.4.0', '12.3.0')}/git-read.mjs log`,
+      `node ${s}/git-read.mjs log -- ${other}`,
+      `node ${s}/post-review.mjs --pr 4668 --event comment --body-file ${other} --post`,
+      `${own[0]}; ls`,
+      `bash ${s}/resolve-target.sh "${other}"`,
+      `bash ${s}/resolve-target.sh '${home}/.claude/settings.json'`,
+      `bash ${s}/resolve-target.sh "${seat}/projects/p/other.jsonl"`,
+      `node ${s}/collect-rules.mjs --repo "${home}/.claude"`,
+    ];
+    const all: Scenario[] = [];
+    for (const config of [join(home, '.claude'), seat]) {
+      const base = at(config);
+      all.push(
+        ...own.map((command) => ({ name: `${config}: ${command}`, call: { ...base, command }, deny: false })),
+        ...refused.map((command) => ({ name: `${config}: ${command}`, call: { ...base, command }, deny: true, reason })),
+      );
+    }
+    const base = at(seat);
+    all.push(
+      ...linked.map((command) => ({ name: `seat path: ${command}`, call: { ...base, command }, deny: false })),
+      ...linked.flatMap((c) => [`${c} ${seat}/projects/p/other.jsonl`, `${c}; ls`]).map((command) => ({ name: `seat path: ${command}`, call: { ...base, command }, deny: true, reason })),
+    );
+    await expectVerdicts(all);
   });
 
   it('fails closed when the runner cannot read its input: a block, not a pass', async () => {

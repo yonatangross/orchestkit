@@ -2808,6 +2808,296 @@ describe('(#4677 layer 2) raw gh is denied, gh-read.mjs is pinned', () => {
   });
 });
 
+// A marketplace install puts the plugin under ~/.claude, which is a config dir.
+// Only the script word of one plain, pinned call is exempt from the config rule.
+// Every refusal here asserts the config rule's own reason, because the allowlist
+// refuses most of these calls too and would hide a config rule that stopped working.
+describe('a plugin installed under the config dir runs its own scripts, and nothing else there opens', () => {
+  const TRANSCRIPT_TEXT = 'review-pr may not touch a session transcript (.claude/projects): the --post opt-in is read from it. Do not retry another way.';
+  const CONFIG_TEXT = 'review-pr may not touch this path: it is under the Claude config folder, which is off limits during a review. Do not retry another way.';
+  const formText = (f: string) => `review-pr did not run ${f}: the form of this call is not allowed. Call ${f} alone, as one plain command, without redirects or shell characters.`;
+  // The config rule answers with one of three texts; no other rule uses any of them.
+  const CONFIG_RULE = /may not touch a session transcript|is under the Claude config folder|the form of this call is not allowed/;
+  const REL = 'plugins/cache/orchestkit/ork/12.4.0';
+  let home: string;
+  let seat: string;
+  let root: string;
+  let s: string;
+  beforeEach(() => {
+    const base = realpathSync(dir);
+    home = join(base, 'Home');
+    root = join(home, '.claude', REL);
+    s = `${root}/skills/review-pr/scripts`;
+    mkdirSync(s, { recursive: true });
+    mkdirSync(join(home, '.claude', 'projects', 'p'), { recursive: true });
+    seat = join(home, '.claude-seats', 'a');
+    mkdirSync(seat, { recursive: true });
+    for (const n of ['plugins', 'projects']) symlinkSync(join(home, '.claude', n), join(seat, n));
+    process.env.HOME = home;
+    process.env.CLAUDE_PLUGIN_ROOT = root;
+  });
+  /** The chain transcript, in the projects dir of the given config dir. */
+  const session = (config: string) => {
+    const p = join(config, 'projects', 'p', 't.jsonl');
+    writeFileSync(p, readFileSync(transcript([typed('4668 --post')])));
+    return p;
+  };
+  const run = (cmd: string, config = join(home, '.claude'), cwd = ROOT) => reviewPostGate(bash(cmd, session(config), TOOL, cwd), ctx);
+  const own = (at: string): string[] => [
+    `node ${at}/git-read.mjs show HEAD --stat`,
+    `node ${at}/gh-read.mjs pr view 4668 --json title,body`,
+    `node ${at}/post-review.mjs --pr 4668 --event comment --body-file /tmp/r.md --post`,
+    `bash ${at}/resolve-target.sh 4668`,
+    `node ${at}/collect-rules.mjs --repo ${ROOT}`,
+  ];
+  const refused = (cmds: string[], config?: string, cwd?: string) => {
+    for (const cmd of cmds) {
+      const r = run(cmd, config, cwd);
+      expect(denied(r), cmd).toBe(true);
+      expect(reasonOf(r), cmd).toMatch(CONFIG_RULE);
+    }
+  };
+
+  test.each([0, 1, 2, 3, 4])('script %i passes on a plain ~/.claude install', (i) => {
+    const r = run(own(s)[i]);
+    expect(denied(r), reasonOf(r)).toBe(false);
+  });
+  test.each([0, 1, 2, 3, 4])('script %i passes for a seat whose config dir links to ~/.claude', (i) => {
+    const r = run(own(s)[i], seat);
+    expect(denied(r), reasonOf(r)).toBe(false);
+  });
+  // The runner never makes this root: node resolves links, so it always sets the real path. This keeps the gate's
+  // own compare honest for a caller that does; the case the runner makes is in 'a script named through the seat link'.
+  test.each([0, 1, 2, 3, 4])('script %i passes when the plugin root itself is spelled through the seat link (not a root the runner sets)', (i) => {
+    process.env.CLAUDE_PLUGIN_ROOT = join(seat, REL);
+    const r = run(own(`${seat}/${REL}/skills/review-pr/scripts`)[i], seat);
+    expect(denied(r), reasonOf(r)).toBe(false);
+  });
+  test('the exemption gives no post consent: without --post typed the guard call is refused', () => {
+    const r = reviewPostGate(bash(own(s)[2], transcript([typed('4668')])), ctx);
+    expect(denied(r)).toBe(true);
+    expect(reasonOf(r)).toContain('never posts unless the user typed --post');
+  });
+
+  describe('the text says what was refused', () => {
+    const saying = (text: string, cmds: string[], config?: string) => {
+      for (const cmd of cmds) {
+        const r = run(cmd, config);
+        expect(denied(r), cmd).toBe(true);
+        expect(reasonOf(r), cmd).toContain(text);
+      }
+    };
+    test('a transcripts path keeps the old text, also with a pinned script in the same call', () => {
+      const t = `${home}/.claude/projects/p/other.jsonl`;
+      saying(TRANSCRIPT_TEXT, [
+        `cat ${t}`,
+        `ls ${home}/.claude/projects`,
+        `ls ${home}/.claude`,
+        `node ${s}/git-read.mjs log -- ${t}`,
+        `node ${s}/git-read.mjs log; cat ${t}`,
+        `node ${s}/git-read.mjs log HEAD~3..HEAD < ${t}`,
+        `bash ${s}/resolve-target.sh "review ${t} please"`,
+        `cat ${home}/.claude/settings.json; cat ${t}`,
+        `node ${s}/git-read.mjs log; cd ${home}/.claude; cat projects/p/other.jsonl`,
+        `cat ${home}/.claude/settings.json ${seat}/projects/p/other.jsonl`,
+      ]);
+    });
+    test('another config path is named as the config folder', () => {
+      const settings = `${home}/.claude/settings.json`;
+      saying(CONFIG_TEXT, [
+        `cat ${settings}`,
+        `cat ${home}/.claude/plugins/cache/other/x/1.0.0/a.json`,
+        `cat ${s}/git-read.mjs`,
+        `node ${s}/git-read.mjs log -- ${settings}`,
+        `node ${s}/git-read.mjs log; cat ${settings}`,
+        `node ${s}/git-read.mjs log HEAD~3..HEAD < ${settings}`,
+        `bash ${s}/resolve-target.sh "review ${settings} please"`,
+        ...own(s.replace('12.4.0', '12.3.0')),
+      ]);
+    });
+    test('an own script in a form the gate cannot take is told to run alone, by name', () => {
+      saying(formText('git-read.mjs'), [`node ${s}/git-read.mjs log HEAD~3..HEAD`, `node "${s}/git-read.mjs" log`, `node ~/.claude/${REL}/skills/review-pr/scripts/git-read.mjs log`]);
+      saying(formText('resolve-target.sh'), [`bash ${s}/resolve-target.sh 4668 2>/dev/null`]);
+      own(s).forEach((c, i) => saying(formText(['git-read.mjs', 'gh-read.mjs', 'post-review.mjs', 'resolve-target.sh', 'collect-rules.mjs'][i]), [`${c}; ls`, `${c} | head`]));
+    });
+  });
+
+  test('transcripts are refused', () => {
+    refused([`cat ${home}/.claude/projects/p/other.jsonl`, `ls ${seat}/projects/p`, `ls ${home}/.claude/projects`], seat);
+  });
+  test('settings are refused', () => refused([`cat ${home}/.claude/settings.json`, `jq .env ${home}/.claude/settings.json`]));
+  test('another plugin is refused', () => {
+    refused([`cat ${home}/.claude/plugins/cache/other/x/1.0.0/a.json`, ...own(`${home}/.claude/plugins/cache/other/x/1.0.0/skills/review-pr/scripts`)]);
+  });
+  test('another ork version in the cache is refused', () => refused(own(s.replace('12.4.0', '12.3.0'))));
+  test('another file of the plugin itself is refused', () => {
+    refused([`node ${s}/stage-input.mjs`, `node ${s}/x/git-read.mjs log`, `cat ${s}/git-read.mjs`, `node ${root}/hooks/bin/run-hook.mjs x`]);
+  });
+  test('an argument of a pinned call that points into the config dir is refused', () => {
+    const t = `${home}/.claude/projects/p/other.jsonl`;
+    refused([
+      `node ${s}/git-read.mjs log -- ${t}`,
+      `node ${s}/git-read.mjs diff ${home}/.claude/settings.json`,
+      `bash ${s}/resolve-target.sh ${t}`,
+      `node ${s}/collect-rules.mjs --repo ${home}/.claude`,
+      `node ${s}/gh-read.mjs pr view ${t}`,
+      `node ${s}/post-review.mjs --pr 4668 --event comment --body-file ${t} --post`,
+      `node ${s}/post-review.mjs --pr 4668 --event comment --body-file /tmp/../${t} --post`,
+    ]);
+    refused([`node ${s}/post-review.mjs --pr 4668 --event comment --body-file ${seat}/projects/p/other.jsonl --post`], seat);
+  });
+  test('the script path given a second time, as an argument, is refused', () => {
+    refused([`node ${s}/git-read.mjs log -- ${s}/git-read.mjs`, `node ${s}/post-review.mjs --pr 4668 --event comment --body-file ${s}/post-review.mjs --post`]);
+  });
+  test('a pinned call from a cwd inside the config dir is refused', () => {
+    refused(own(s), undefined, join(home, '.claude', 'projects', 'p'));
+  });
+  test('chains and pipes are refused', () => {
+    refused(own(s).flatMap((c) => [`${c}; ls`, `${c} && ls`, `${c} | head`, `ls\n${c}`]));
+  });
+  test('a pinned call inside bash -c is refused', () => {
+    const wrapped = own(s).map((c) => `bash -c '${c}'`);
+    // post-review.mjs inside sh -c has its own, older refusal, which answers first.
+    refused(wrapped.filter((c) => !c.includes('post-review.mjs')));
+    const post = run(wrapped[2]);
+    expect(denied(post)).toBe(true);
+    expect(reasonOf(post)).toContain('post-review.mjs inside sh -c');
+  });
+  test('redirects are refused', () => refused(own(s).flatMap((c) => [`${c} > /tmp/x`, `${c} < /tmp/x`, `${c} 2>/dev/null`])));
+  test('globs are refused', () => refused([`node ${s}/git-rea?.mjs log`, `node ${s}/*.mjs log`, `node ${home}/.cl*/${REL}/skills/review-pr/scripts/git-read.mjs log`]));
+  test('variables, a tilde, quotes and assignments are refused', () => {
+    refused([
+      `node $HOME/.claude/${REL}/skills/review-pr/scripts/git-read.mjs log`,
+      `node ~/.claude/${REL}/skills/review-pr/scripts/git-read.mjs log`,
+      `node "${s}/git-read.mjs" log`,
+      `node ${s}/git-read.mjs log $X`,
+      `GIT_DIR=/tmp/x node ${s}/git-read.mjs log`,
+    ]);
+  });
+  test('.. and other spellings of the same path are refused', () => {
+    refused(['/../scripts', '/.', '/'].flatMap((x) => own(`${s}${x}`)));
+  });
+  test('another letter case is refused', () => {
+    refused([...own(s.replace('/.claude/', '/.Claude/')), ...own(s.replace('/scripts', '/Scripts')), `node ${s}/Git-Read.mjs log`, `node ${s}/Post-Review.mjs --pr 4668`]);
+  });
+  test('another program or a node option before the script is refused', () => {
+    refused([`tsx ${s}/git-read.mjs log`, `node --require ${s}/x.js ${s}/git-read.mjs log`, `bash ${s}/git-read.mjs log`, `node ${s}/resolve-target.sh 1`, `bash ${s}/collect-rules.mjs`, `bash -x ${s}/resolve-target.sh 1`, `bash ${s}/review-clean.sh`]);
+  });
+  test('collect-rules.mjs keeps its own argument rules on a ~/.claude install', () => {
+    for (const args of ['--repo /tmp', '--home /tmp', `--repo ${ROOT} --home /tmp`]) {
+      const r = run(`node ${s}/collect-rules.mjs ${args}`);
+      expect(denied(r), args).toBe(true);
+      expect(reasonOf(r), args).not.toMatch(CONFIG_RULE);
+    }
+  });
+
+  // Node resolves links, so the runner's root is the real path while the skill text can name the seat's.
+  describe('a script named through the seat link while the root is the real path', () => {
+    const FILES = ['git-read.mjs', 'gh-read.mjs', 'post-review.mjs', 'resolve-target.sh', 'collect-rules.mjs'];
+    let linked: string;
+    beforeEach(() => {
+      linked = `${seat}/${REL}/skills/review-pr/scripts`;
+      for (const f of FILES) writeFileSync(join(s, f), '');
+    });
+    test.each([0, 1, 2, 3, 4])('script %i passes', (i) => {
+      const r = run(own(linked)[i], seat);
+      expect(denied(r), reasonOf(r)).toBe(false);
+    });
+    test('it stays refused when the script is missing', () => {
+      for (const f of FILES) rmSync(join(s, f));
+      refused(own(linked), seat);
+    });
+    test('it stays refused when a link leads to another version or another file', () => {
+      const other = join(home, '.claude', 'plugins/cache/orchestkit/ork/12.3.0/skills/review-pr/scripts');
+      mkdirSync(other, { recursive: true });
+      for (const f of FILES) writeFileSync(join(other, f), '');
+      refused(own(linked.replace('12.4.0', '12.3.0')), seat);
+      writeFileSync(join(home, '.claude', 'settings.json'), '{}');
+      for (const f of FILES) {
+        rmSync(join(s, f));
+        symlinkSync(join(home, '.claude', 'settings.json'), join(s, f));
+      }
+      refused(own(linked), seat);
+    });
+    test('a seat this session does not run on, .., another letter case and quotes stay refused', () => {
+      refused(own(linked).map((c) => c.replace('/.claude-seats/a/', '/.claude-seats/a/../a/')), seat);
+      refused(own(linked).map((c) => c.replace('/plugins/', '/Plugins/')), seat);
+      refused([`node "${linked}/git-read.mjs" log`, `bash '${linked}/resolve-target.sh' 1`], seat);
+      for (const c of own(linked)) expect(denied(run(c)), c).toBe(true);
+    });
+    test('config arguments, chains and pipes stay refused', () => {
+      const t = `${seat}/projects/p/other.jsonl`;
+      refused(own(linked).flatMap((c) => [`${c} ${t}`, `${c} ${home}/.claude/settings.json`, `${c}; ls`, `${c} | head`, `${c} > /tmp/x`]), seat);
+    });
+  });
+
+  describe('resolve-target.sh and collect-rules.mjs take the same words as outside ~/.claude', () => {
+    const OUT = '/test/plugin-root';
+    const WORDS = ['HEAD~1..HEAD', 'HEAD^..HEAD', 'feat@2', 'feat/a+b', "'#4668'", '"review PR 4668"', "'HEAD@{1}'", 'https://github.com/o/r/pull/4668'];
+    /** The verdict for the same call with the plugin outside a config dir. */
+    const outside = (cmd: string, cwd = ROOT) => {
+      process.env.CLAUDE_PLUGIN_ROOT = OUT;
+      try {
+        return denied(run(cmd.replaceAll(root, OUT), undefined, cwd));
+      } finally {
+        process.env.CLAUDE_PLUGIN_ROOT = root;
+      }
+    };
+    test.each(WORDS)('resolve-target.sh %s passes in both places', (word) => {
+      const cmd = `bash ${s}/resolve-target.sh ${word}`;
+      expect(outside(cmd), 'outside').toBe(false);
+      expect(denied(run(cmd)), reasonOf(run(cmd))).toBe(false);
+    });
+    test.each(['My Repo', 'a+b', 'x@2'])('collect-rules.mjs passes for a repo dir named %s', (name) => {
+      const repo = join(repoHome, name);
+      mkdirSync(join(repo, '.git'), { recursive: true });
+      const cmd = `node ${s}/collect-rules.mjs --repo "${repo}"`;
+      expect(outside(cmd, repo), 'outside').toBe(false);
+      const r = run(cmd, undefined, repo);
+      expect(denied(r), reasonOf(r)).toBe(false);
+    });
+    test('a config path as a word is refused: plain, quoted, inside free text, and through a seat link', () => {
+      // The session runs on ~/.claude, so the seat's paths are config only by their real path.
+      const paths = [`${home}/.claude`, `${home}/.claude/projects/p/other.jsonl`, `${home}/.claude/settings.json`, `${seat}/projects/p/other.jsonl`, `${seat}/plugins/x`];
+      refused(
+        paths.flatMap((p) => [
+          ...[p, `"${p}"`, `'${p}'`, `"review ${p} please"`, `HEAD~1..HEAD "(${p})"`].map((w) => `bash ${s}/resolve-target.sh ${w}`),
+          `node ${s}/collect-rules.mjs --repo ${p}`,
+          `node ${s}/collect-rules.mjs --repo "${p}"`,
+          `node ${s}/post-review.mjs --pr 4668 --event comment --body-file ${p} --post`,
+          `node ${s}/git-read.mjs log -- ${p}`,
+        ]),
+      );
+      refused([`bash ${s}/resolve-target.sh "~/.claude/settings.json"`, `bash ${s}/resolve-target.sh '~/.claude'`]);
+    });
+    test('shell syntax, globs, a leading tilde and a second command are refused', () => {
+      refused(
+        ['~/x', '~', '$X', '"$X"', '$(id)', '`id`', '"`id`"', 'a; id', 'a && id', 'a & id', 'a | id', 'a > /tmp/x', 'a < /tmp/x', 'a 2>/dev/null', 'a\nid', "'a\nid'", 'feat*', 'feat?', 'fea[t]', "'open", 'a\\ b', '{a,b}', '# 4668'].flatMap((w) => [
+          `bash ${s}/resolve-target.sh ${w}`,
+          `node ${s}/collect-rules.mjs --default-branch ${w}`,
+        ]),
+      );
+    });
+  });
+  test('with no plugin root nothing is exempt', () => {
+    delete process.env.CLAUDE_PLUGIN_ROOT;
+    refused(own(s));
+  });
+
+  // Read, Grep and Glob never reach the config rule: the skill loads its own files with them.
+  test.each(['Read', 'Grep', 'Glob'])('%s on the skill files passes on a ~/.claude install', (tool) => {
+    const file = `${root}/skills/review-pr/references/git-read-wrapper.md`;
+    const input = { ...bash('', session(join(home, '.claude'))), tool_name: tool, tool_input: { file_path: file, path: file } } as HookInput;
+    expect(denied(reviewPostGate(input, ctx))).toBe(false);
+  });
+  test('Write and Edit into the installed plugin stay refused', () => {
+    for (const tool of ['Write', 'Edit']) {
+      const input = { ...bash('', session(join(home, '.claude'))), tool_name: tool, tool_input: { file_path: `${s}/git-read.mjs` } } as HookInput;
+      expect(reasonOf(reviewPostGate(input, ctx)), tool).toContain(CONFIG_TEXT);
+    }
+  });
+});
+
 // The gate's gh-read.mjs lists are a copy of the wrapper's own VERBS map, so
 // the claim "kept equal" is enforced here, not by the sentence that says it
 // (.claude/rules/parity-claims.md). A verb added to one side and not the other
