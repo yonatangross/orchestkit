@@ -217,7 +217,7 @@ test_cross_references() {
 
         while IFS= read -r ref_skill; do
             if [[ -n "$ref_skill" ]]; then
-                if ! echo "$all_skill_ids" | grep -qx "$ref_skill"; then
+                if ! echo "$all_skill_ids" | grep -x "$ref_skill" >/dev/null; then
                     invalid_refs="$invalid_refs  - Skill '$skill_id' references non-existent skill: $ref_skill\n"
                 else
                     vlog "  Valid reference to: $ref_skill"

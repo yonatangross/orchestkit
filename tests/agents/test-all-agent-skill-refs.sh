@@ -33,12 +33,12 @@ for agent_file in "$AGENTS_DIR"/*.md; do
   frontmatter=$(awk '/^---$/{n++; next} n==1' "$agent_file")
 
   # Check if skills: field exists
-  if ! echo "$frontmatter" | grep -q "^skills:"; then
+  if ! echo "$frontmatter" | grep "^skills:" >/dev/null; then
     continue
   fi
 
   # Check for empty skills: [] on same line
-  if echo "$frontmatter" | grep -q "^skills: *\[\]"; then
+  if echo "$frontmatter" | grep "^skills: *\[\]" >/dev/null; then
     continue
   fi
 

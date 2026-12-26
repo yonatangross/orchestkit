@@ -171,7 +171,7 @@ test_skill_invocation() {
         # Simulate substitution
         local substituted
         substituted=$(sed "s|\$ARGUMENTS|$test_args|g" "$script_file")
-        if echo "$substituted" | grep -q "$test_args"; then
+        if echo "$substituted" | grep "$test_args" >/dev/null; then
             info "$skill_name/scripts/$script_name: \$ARGUMENTS substitution test passed"
         else
             fail "$skill_name/scripts/$script_name: \$ARGUMENTS substitution failed"
@@ -185,12 +185,12 @@ test_skill_invocation() {
     
     if [[ -n "$final_content" ]]; then
         # Check that content has instructions
-        if echo "$final_content" | grep -qiE "(your task|task:|instructions:|what to do)"; then
+        if echo "$final_content" | grep -iE "(your task|task:|instructions:|what to do)" >/dev/null; then
             info "$skill_name/scripts/$script_name: Final content has task instructions"
         fi
         
         # Check that $ARGUMENTS was substituted (if it existed)
-        if ! echo "$final_content" | grep -q '\$ARGUMENTS'; then
+        if [[ "$final_content" != *'$ARGUMENTS'* ]]; then
             if grep -q '\$ARGUMENTS' "$script_file"; then
                 # $ARGUMENTS was in original but not in final - substitution worked
                 info "$skill_name/scripts/$script_name: \$ARGUMENTS successfully substituted"

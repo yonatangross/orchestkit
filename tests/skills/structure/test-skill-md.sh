@@ -623,10 +623,10 @@ for skill_dir in "$SKILLS_DIR"/*/; do
         body=$(awk '/^---$/{c++; next} c>=2{print}' "$skill_file")
 
         # Scan body for RP mentions (case-insensitive)
-        if echo "$body" | grep -qiE "research preview|\(RP\)"; then
+        if echo "$body" | grep -iE "research preview|\(RP\)" >/dev/null; then
             # Check frontmatter for experimental: block
             frontmatter=$(extract_frontmatter "$skill_file")
-            if echo "$frontmatter" | grep -qE "^experimental:"; then
+            if echo "$frontmatter" | grep -E "^experimental:" >/dev/null; then
                 # Has experimental — verify exit-criteria is non-empty array.
                 # Look for `exit-criteria:` followed by at least one `- ` item
                 # within the indented block.

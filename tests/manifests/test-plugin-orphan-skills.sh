@@ -103,7 +103,7 @@ for skill_dir in "$SKILLS_DIR"/*/; do
     skill_name=$(basename "$skill_dir")
     TOTAL_SKILLS=$((TOTAL_SKILLS + 1))
 
-    if echo "$CLAIMED_UNIQUE" | grep -qx "$skill_name"; then
+    if echo "$CLAIMED_UNIQUE" | grep -x "$skill_name" >/dev/null; then
         log_info "Claimed (explicit): $skill_name"
         CLAIMED_EXPLICIT=$((CLAIMED_EXPLICIT + 1))
     elif $HAS_ALL_PLUGIN; then
