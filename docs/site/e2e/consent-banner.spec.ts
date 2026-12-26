@@ -34,3 +34,22 @@ test.describe('Landing consent banner, first visit', () => {
     });
   }
 });
+
+// The card sits over the bottom of a first visit. The main button has to end
+// above it, without answering for the visitor.
+test('390: "Get started" is clear of the consent card before any answer', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  const card = await page.getByTestId('analytics-consent-card').boundingBox();
+  const start = await page.getByRole('link', { name: 'Get started' }).first().boundingBox();
+  expect(card).not.toBeNull();
+  expect(start).not.toBeNull();
+  expect(start!.y + start!.height).toBeLessThanOrEqual(card!.y);
+  expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => /consent/i.test(k)))).toEqual([]);
+});
+
+test('390: the contact page does not scroll sideways', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/contact');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+});

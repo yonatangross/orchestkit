@@ -187,7 +187,7 @@ export const RELATED_GRAPH: RelatedGraphData = {
     },
     "/docs/getting-started/installation": {
       "title": "OrchestKit Installation and Setup",
-      "inbound": 9
+      "inbound": 10
     },
     "/docs/getting-started/muse": {
       "title": "Muse Code",
@@ -1112,6 +1112,7 @@ export const RELATED_GRAPH: RelatedGraphData = {
     "/docs/getting-started/first-10-minutes": [
       "/docs/cookbook/implement-feature",
       "/docs/getting-started/configuration",
+      "/docs/getting-started/installation",
       "/docs/getting-started/navigating"
     ],
     "/docs/getting-started/hosts": [

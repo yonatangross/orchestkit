@@ -538,6 +538,18 @@
   .home-install-chip { min-height: 44px; flex: none; white-space: nowrap; }
 }
 
+/* Phone first screen: the consent card sits over the bottom of it until the
+   visitor answers, so "Get started" has to end above the card. Shorter art,
+   and the button before the counts. Only the order on screen changes: nothing
+   in between takes focus. */
+@media (max-width: 640px) {
+  .home-hero-art { height: 68vw; }
+  .home-hero-copy { display: flex; flex-direction: column; }
+  .home-hero-copy-top { display: contents; }
+  .home-hero-pill { align-self: flex-start; }
+  .home-hero-summary { order: 1; }
+}
+
 /* ============================================================
    CIRCUIT TRACE CONNECTORS
    ============================================================ */

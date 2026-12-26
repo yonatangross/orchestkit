@@ -4,7 +4,7 @@ import { ArrowRight } from "lucide-react";
 import type { Metadata } from "next";
 import { GetStartedLink } from "@/components/get-started-link";
 import { HeroStrip } from "@/components/hero-strip";
-import { COUNTS, HOME_TITLE, PAGE_SUMMARY, SITE } from "@/lib/constants";
+import { CONTACT_EMAIL, COUNTS, HOME_TITLE, PAGE_SUMMARY, SITE } from "@/lib/constants";
 import { siteOpenGraph } from "@/lib/site-open-graph";
 import { AgentReadinessSection } from "@/components/agent-readiness-section";
 import { HomepageStructuredData } from "@/components/structured-data";
@@ -296,6 +296,13 @@ export default async function HomePage() {
           </p>
         </div>
       </section>
+
+      <p className="mx-auto max-w-[820px] px-7 py-8 text-fd-muted-foreground">
+        Questions? Email{" "}
+        <a href={`mailto:${CONTACT_EMAIL}`} className="text-fd-primary underline underline-offset-2">
+          {CONTACT_EMAIL}
+        </a>
+      </p>
 
       <div data-audience-panel="agents" data-nosnippet="">
         <AgentsView mcpCommand={DOCS_MCP.command} mcpToolCount={DOCS_MCP.toolCount} />

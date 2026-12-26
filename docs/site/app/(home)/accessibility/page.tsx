@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import { ContentPage } from "@/components/content-page";
-import { ORG, PERSON, SITE } from "@/lib/constants";
+import { CONTACT_EMAIL, ORG, PERSON, SITE } from "@/lib/constants";
 
 // The accessibility contact the maintainer chose. The phone number is the
 // business number already published on yonyon.ai/accessibility.
 const CONTACT = {
-	email: "hi@yonyon.ai",
+	email: CONTACT_EMAIL,
 	phone: "+972552914940",
 	phoneShown: "+972 55-291-4940",
 } as const;
