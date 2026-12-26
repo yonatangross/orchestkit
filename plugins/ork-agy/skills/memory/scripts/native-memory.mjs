@@ -23,10 +23,10 @@
 // A file this script writes carries `metadata.writer: ork-memory`. It overwrites only a file
 // with that marker; any other file at the path is refused, never replaced.
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, statSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { pathToFileURL } from "node:url";
 
 export const WRITER = "ork-memory";
 export const TYPES = ["user", "feedback", "project", "reference"];
@@ -271,6 +271,14 @@ export function main(argv) {
   return r.code;
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+// Node resolves linked directories in the module URL but can leave argv unchanged.
+function isMain(path) {
+  if (!path) return false;
+  const same = (p) => import.meta.url === pathToFileURL(p).href;
+  if (same(path)) return true;
+  try { return same(realpathSync(path)); } catch { return false; }
+}
+
+if (isMain(process.argv[1])) {
   process.exit(main(process.argv.slice(2)));
 }
