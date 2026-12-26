@@ -1,8 +1,8 @@
 {
   "slug": "changelog-retry-focus",
   "source": "docs/fix--changelog-retry-focus/index.html",
-  "title": "Where does focus go after a retry?",
-  "description": "Compare keyboard focus before and after a failed request for older releases.",
+  "title": "Retry a changelog filter",
+  "description": "Follow keyboard focus and the visible releases while a failed filter loads again.",
   "tags": ["docs"],
   "date": "2026-12-26"
 }

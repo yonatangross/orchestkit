@@ -4,8 +4,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Where does focus go after a retry?</title>
-<meta name="description" content="Try loading older releases twice and follow keyboard focus through a simulated failure.">
+<title>Retry a changelog filter</title>
+<meta name="description" content="Follow keyboard focus and the visible releases while a failed filter loads again.">
 <style>
 :root {
   color-scheme: light dark;
@@ -31,7 +31,7 @@ h2 { font-size: 18px; margin: 0 0 14px }
 button { cursor: pointer; font: 600 14px system-ui; border: 1px solid var(--pg-line); background: var(--pg-card); color: inherit; border-radius: 8px; min-height: 42px; padding: 9px 16px }
 button:hover { border-color: var(--pg-accent) }
 button[aria-disabled=true] { opacity: .55; cursor: wait }
-button:focus-visible,article:focus,#load:focus { outline: 3px solid var(--pg-accent); outline-offset: 3px }
+button:focus-visible,article:focus,#load:focus,#filter:focus { outline: 3px solid var(--pg-accent); outline-offset: 3px }
 nav { gap: 3px; padding: 3px; border: 1px solid var(--pg-line); border-radius: 11px }
 nav button { border-color: transparent; background: transparent; min-height: 36px }
 [aria-pressed=true],#load { background: var(--pg-ink); color: var(--pg-paper) }
@@ -42,7 +42,9 @@ article { border-block-start: 1px solid var(--pg-line); padding: 18px 4px; font-
 article:focus { background: var(--pg-fill); border-radius: 4px }
 article b { min-width: 64px }
 [hidden] { display: none }
-#message { margin: 20px 0 12px; font-size: 15px }
+#filter[aria-pressed=true] { background: var(--pg-fill); color: var(--pg-accent); border-color: currentColor }
+#message { margin: 14px 0; font-size: 15px }
+[aria-busy=true] { opacity: .55 }
 aside { padding: 20px 8px }
 ol { padding: 0; margin: 20px 0; list-style: none }
 li { position: relative; padding: 0 0 20px 28px; color: var(--pg-soft); font-size: 14px }
@@ -63,12 +65,12 @@ li strong { display: block; font-size: 16px; color: var(--pg-ink) }
   aside { padding-block-end: 0 }
 }
 </style>
-<!-- ork-lab-head:start --><meta property="og:type" content="website"><meta property="og:site_name" content="OrchestKit"><meta property="og:title" content="Where does focus go after a retry?"><meta property="og:description" content="Compare keyboard focus before and after a failed request for older releases."><meta property="og:url" content="https://orchestkit.dev/lab/changelog-retry-focus.html"><meta property="og:image" content="https://orchestkit.dev/opengraph-image"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Where does focus go after a retry?"><meta name="twitter:description" content="Compare keyboard focus before and after a failed request for older releases."><meta name="twitter:image" content="https://orchestkit.dev/opengraph-image"><!-- ork-lab-head:end --></head>
+<!-- ork-lab-head:start --><meta property="og:type" content="website"><meta property="og:site_name" content="OrchestKit"><meta property="og:title" content="Retry a changelog filter"><meta property="og:description" content="Follow keyboard focus and the visible releases while a failed filter loads again."><meta property="og:url" content="https://orchestkit.dev/lab/changelog-retry-focus.html"><meta property="og:image" content="https://orchestkit.dev/opengraph-image"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Retry a changelog filter"><meta name="twitter:description" content="Follow keyboard focus and the visible releases while a failed filter loads again."><meta name="twitter:image" content="https://orchestkit.dev/opengraph-image"><!-- ork-lab-head:end --></head>
 <body>
 <main>
   <header><small>OrchestKit / Changelog</small><button id="theme">Dark mode</button></header>
-  <h1>Where does focus go after a retry?</h1>
-  <p>The first load fails on purpose. Choose “Show older releases”, then press Enter or click “Try again”.</p>
+  <h1>Retry a changelog filter</h1>
+  <p>Choose “You need to do something”. The filter fails on purpose. Tab to “Try again” and press Enter, or click it.</p>
   <div class="tools">
     <nav aria-label="Retry behavior">
       <button id="before" aria-pressed="false">Before</button>
@@ -79,12 +81,14 @@ li strong { display: block; font-size: 16px; color: var(--pg-ink) }
   <section aria-label="Retry simulation">
     <div class="panel">
       <h2>Sample releases</h2>
-      <article tabindex="0"><b>v1.4.0</b> Search by version</article>
-      <article tabindex="0"><b>v1.3.0</b> Save a filter</article>
-      <article tabindex="0" hidden><b>v1.2.0</b> Copy a release link</article>
-      <article tabindex="0" hidden><b>v1.1.0</b> Browse older notes</article>
+      <button id="filter" aria-pressed="false">You need to do something</button>
       <p id="message" role="status">Showing two of four releases.</p>
-      <button id="load">Show older releases</button>
+      <button id="load" hidden>Try again</button>
+      <div id="results">
+        <article tabindex="0"><b>v1.4.0</b> Search by version</article>
+        <article tabindex="0"><b>v1.3.0</b> Update your saved filters</article>
+        <article tabindex="0" hidden><b>v1.2.0</b> Replace old release links</article>
+      </div>
     </div>
     <aside>
       <h2>Focus history</h2>
@@ -100,7 +104,7 @@ const load = byId("load");
 const rows = document.querySelectorAll("article");
 const log = document.querySelector("ol");
 let fixed = true;
-let step = 0;
+const filter = byId("filter");
 let timer;
 
 function record(event, destination) {
@@ -114,46 +118,59 @@ function record(event, destination) {
 function reset(mode) {
   clearTimeout(timer);
   fixed = mode;
-  step = 0;
   byId("before").setAttribute("aria-pressed", String(!fixed));
   byId("after").setAttribute("aria-pressed", String(fixed));
   byId("hint").textContent = fixed
-    ? "Keep your place while waiting. Continue at the first release added to the list."
-    : "Watch focus leave the button, then jump back to the top of the list.";
-  rows[2].hidden = rows[3].hidden = true;
-  load.hidden = false;
+    ? "The old rows stay hidden. Focus stays on Try again until the first matching release appears."
+    : "The old rows flash back. Focus leaves Try again and stays on the page body.";
+  filter.setAttribute("aria-pressed", "false");
+  rows[0].hidden = rows[1].hidden = false;
+  rows[2].hidden = true;
+  byId("results").removeAttribute("aria-busy");
+  load.hidden = true;
   load.removeAttribute("aria-disabled");
-  load.textContent = "Show older releases";
   byId("message").textContent = "Showing two of four releases.";
   log.replaceChildren();
   record("Ready", "Two releases visible");
 }
 
+filter.addEventListener("click", () => {
+  if (filter.getAttribute("aria-pressed") === "true") return;
+  filter.focus();
+  filter.setAttribute("aria-pressed", "true");
+  byId("results").setAttribute("aria-busy", "true");
+  byId("message").textContent = "Loading releases…";
+  timer = setTimeout(() => {
+    rows[0].hidden = rows[1].hidden = true;
+    byId("results").removeAttribute("aria-busy");
+    byId("message").textContent = "Could not load releases.";
+    load.hidden = false;
+    record("Filter failed · no rows", "Filter button");
+  }, 500);
+});
+
 load.addEventListener("click", () => {
   if (load.getAttribute("aria-disabled") === "true") return;
   load.focus();
   load.setAttribute("aria-disabled", "true");
-  byId("message").textContent = "Loading older releases…";
-  if (step === 1) {
-    if (!fixed) load.hidden = true;
-    record("Retry in progress", fixed ? "Try again" : "Page body");
-  }
-  timer = setTimeout(() => {
-    load.removeAttribute("aria-disabled");
-    if (step === 0) {
-      step = 1;
-      byId("message").textContent = "Could not load older releases.";
-      load.textContent = "Try again";
-      record("Load failed", "Try again");
-      return;
-    }
-    rows[2].hidden = rows[3].hidden = false;
+  byId("message").textContent = "Loading releases…";
+  if (!fixed) {
     load.hidden = true;
-    byId("message").textContent = "Showing all four releases.";
-    const target = rows[fixed ? 2 : 0];
-    target.focus();
-    record("Retry succeeded", target.textContent.trim());
-  }, step ? 1200 : 500);
+    rows[0].hidden = rows[1].hidden = false;
+    byId("results").setAttribute("aria-busy", "true");
+  }
+  record(fixed ? "Retry · no rows" : "Retry · old rows visible", fixed ? "Try again" : "Page body");
+  timer = setTimeout(() => {
+    const moveFocus = fixed && document.activeElement === load;
+    rows[0].hidden = true;
+    rows[1].hidden = rows[2].hidden = false;
+    byId("results").removeAttribute("aria-busy");
+    load.hidden = true;
+    byId("message").textContent = "Showing two matching releases.";
+    if (moveFocus) rows[1].focus();
+    const active = document.activeElement;
+    record("Success · matching rows", active === document.body ? "Page body" : active.textContent.trim());
+  }, 1200);
 });
 byId("before").onclick = () => reset(false);
 byId("after").onclick = () => reset(true);
@@ -167,7 +184,7 @@ setTheme(matchMedia("(prefers-color-scheme: dark)").matches);
 theme.onclick = () => setTheme(document.documentElement.style.colorScheme !== "dark");
 byId("copy").onclick = async event => {
   const button = event.currentTarget;
-  const steps = "Choose Before, load older releases and retry with Enter. Repeat with After. Check that focus stays on Try again while loading and moves to v1.2.0 on success.";
+  const steps = "Choose Before, select You need to do something, then Tab to Try again and press Enter. Repeat with After. Check that old rows stay hidden and focus moves from Try again to v1.3.0.";
   try {
     await navigator.clipboard.writeText(steps);
     button.textContent = "Steps copied";
