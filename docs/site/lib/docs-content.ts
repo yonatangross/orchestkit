@@ -38,7 +38,7 @@ export async function readDocBody(slugs: string[]): Promise<string | null> {
 
 // MDX component tags are useless to a Markdown reader: substitute each one the
 // body can carry with a plain-Markdown rendering of the same data.
-function expandMdxForMarkdown(body: string): string {
+export function expandMdxForMarkdown(body: string): string {
 	return body
 		// The imports at the top of a page are code for the site, not text. Only
 		// that first block: an import inside a code example stays.

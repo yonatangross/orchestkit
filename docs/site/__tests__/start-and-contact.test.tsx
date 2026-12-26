@@ -4,7 +4,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import ContactPage from "@/app/(home)/contact/page";
 import { SITE } from "@/lib/constants";
-import { readDocBody, stripFrontmatter } from "@/lib/docs-content";
+import { expandMdxForMarkdown, readDocBody, stripFrontmatter } from "@/lib/docs-content";
 import { hostInstallMarkdown } from "@/lib/host-installs";
 
 // readDocBody reads the .mdx file itself; the built page tree is not needed.
@@ -53,6 +53,11 @@ describe("first 10 minutes guide", () => {
 });
 
 describe("Markdown of every docs page", () => {
+	it("keeps an import that opens a code example at the very top", () => {
+		const body = '```ts\nimport { x } from "y";\n```\n\nText.';
+		expect(expandMdxForMarkdown(body)).toBe(body);
+	});
+
 	const root = join(process.cwd(), "content/docs");
 	const pages = readdirSync(root, { recursive: true, encoding: "utf8" }).filter((f) => f.endsWith(".mdx"));
 
