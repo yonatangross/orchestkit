@@ -891,6 +891,17 @@
 #nd-subnav {
   background-color: var(--color-fd-background);
 }
+/* The links in the home header need about 730px, but fumadocs shows them from
+   640px, which pushed search and the menu off the screen. Below 768px keep the
+   phone header: links live in the menu. */
+@media (min-width: 640px) and (max-width: 767.98px) {
+  #nd-nav ul.max-sm\:hidden { display: none; }
+  #nd-nav .sm\:hidden { display: flex; }
+  #nd-nav .sm\:flex-row.sm\:justify-end { flex-direction: column; align-items: stretch; justify-content: flex-start; }
+  /* Home only: without the links, Humans | Agents would slide up beside the
+     logo. The side margins fill the row, so it stays on its own line. */
+  #nd-nav nav .ork-aud { margin-inline: max(0px, calc(50% - 13rem)); }
+}
 #nd-sidebar {
   view-transition-name: docs-sidebar;
 }

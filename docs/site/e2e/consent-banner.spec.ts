@@ -41,7 +41,7 @@ test('390: "Get started" is clear of the consent card before any answer', async 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
   const card = await page.getByTestId('analytics-consent-card').boundingBox();
-  const start = await page.getByRole('link', { name: 'Get started' }).first().boundingBox();
+  const start = await page.locator('.home-hero').getByRole('link', { name: 'Get started' }).boundingBox();
   expect(card).not.toBeNull();
   expect(start).not.toBeNull();
   expect(start!.y + start!.height).toBeLessThanOrEqual(card!.y);
@@ -53,3 +53,39 @@ test('390: the contact page does not scroll sideways', async ({ page }) => {
   await page.goto('/contact');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
+
+// The home header links only fit from 768px. Below that the menu holds them.
+for (const width of [640, 767, 768]) {
+  test(`${width}: search and menu stay on screen`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto('/contact');
+    await page.waitForLoadState('networkidle');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    const nav = page.locator('#nd-nav');
+    const links = nav.getByRole('link', { name: 'Changelog' });
+    const menu = nav.getByRole('button', { name: 'Toggle Menu' });
+    await expect(menu).toBeInViewport({ ratio: 1 });
+    if (width < 768) {
+      await expect(links).toBeHidden();
+      await menu.click();
+      await expect(links).toBeVisible();
+      // The top of the list must be on screen, not pushed above it.
+      await expect(nav.getByRole('link', { name: /^Get started/ })).toBeInViewport({ ratio: 1 });
+      await nav.getByRole('link', { name: /^Get started/ }).click({ trial: true });
+      // And the end of it scrolls into reach.
+      await nav.getByRole('link', { name: 'About' }).click({ trial: true });
+    } else {
+      await expect(links).toBeInViewport({ ratio: 1 });
+    }
+  });
+}
+
+for (const width of [640, 767]) {
+  test(`${width}: Humans and Agents keep their own row under the home header`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto('/');
+    const menu = await page.locator('#nd-nav').getByRole('button', { name: 'Toggle Menu' }).boundingBox();
+    const toggle = await page.getByRole('radiogroup', { name: 'Who is reading this page' }).boundingBox();
+    expect(toggle!.y).toBeGreaterThanOrEqual(menu!.y + menu!.height);
+  });
+}
