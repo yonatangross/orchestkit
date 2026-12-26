@@ -60,6 +60,7 @@ export interface ChangelogEntry {
   date: string;
   compareUrl: string;
   sections: ChangelogSection[];
+  breaking?: string[];
   notes?: ReleaseNotes;
 }
 
@@ -80,7 +81,7 @@ export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
         "type": "changed",
         "heading": "Documentation",
         "items": [
-          "**site:** add a line for companies to the install page ([#5949](https://github.com/yonatangross/orchestkit/issues/5949)) [deploy] ([35ddbe1](https://github.com/yonatangross/orchestkit/commit/35ddbe18cf41eaa1d66bfb33a5e8d6bb28f64e71))"
+          "**site:** add a line for companies to the install page ([#5949](https://github.com/yonatangross/orchestkit/issues/5949)) ([35ddbe1](https://github.com/yonatangross/orchestkit/commit/35ddbe18cf41eaa1d66bfb33a5e8d6bb28f64e71))"
         ]
       }
     ]
@@ -129,7 +130,7 @@ export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
         "type": "fixed",
         "heading": "Bug Fixes",
         "items": [
-          "**docs-site:** state what each MCP tool does, without orders ([#5929](https://github.com/yonatangross/orchestkit/issues/5929)) [deploy] ([15a3df6](https://github.com/yonatangross/orchestkit/commit/15a3df6af4b4f81e2dca7c7c0f5e35eb2ff611bd))",
+          "**docs-site:** state what each MCP tool does, without orders ([#5929](https://github.com/yonatangross/orchestkit/issues/5929)) ([15a3df6](https://github.com/yonatangross/orchestkit/commit/15a3df6af4b4f81e2dca7c7c0f5e35eb2ff611bd))",
           "**plugin:** use the short listing text ([#5930](https://github.com/yonatangross/orchestkit/issues/5930)) ([39e3dd4](https://github.com/yonatangross/orchestkit/commit/39e3dd438c1a2c2df018965e3f0b52226b2375ac))",
           "**skills:** check the dev server without downloading a package ([#5927](https://github.com/yonatangross/orchestkit/issues/5927)) ([850ca32](https://github.com/yonatangross/orchestkit/commit/850ca32b914e6d294eb7288433b494d3371eed4e))"
         ]
@@ -172,7 +173,7 @@ export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
           "**conduct:** replace only ended lanes and run every review leg ([#5899](https://github.com/yonatangross/orchestkit/issues/5899)) ([190d1bb](https://github.com/yonatangross/orchestkit/commit/190d1bb54211db6d9055fe898e2830ae52988638))",
           "**cursor:** package the listing and preserve Claude mirror documents ([#5913](https://github.com/yonatangross/orchestkit/issues/5913)) ([9fedb4f](https://github.com/yonatangross/orchestkit/commit/9fedb4fb5be0aaa024832c9aefddb8a773cd8e48))",
           "**docs-site:** readable MCP tool titles, public logos, Cursor install steps ([#5919](https://github.com/yonatangross/orchestkit/issues/5919)) ([c3d77c0](https://github.com/yonatangross/orchestkit/commit/c3d77c0dd7929753505932eedef9907f72b7d1ae))",
-          "**docs-site:** redirect retired URLs, trim long titles [deploy] ([#5901](https://github.com/yonatangross/orchestkit/issues/5901)) ([9978787](https://github.com/yonatangross/orchestkit/commit/99787870d1fa54435a584aa70c802257133ce80c))",
+          "**docs-site:** redirect retired URLs, trim long titles ([#5901](https://github.com/yonatangross/orchestkit/issues/5901)) ([9978787](https://github.com/yonatangross/orchestkit/commit/99787870d1fa54435a584aa70c802257133ce80c))",
           "**hooks:** close the shell shapes the guards miss or over-hold ([#5896](https://github.com/yonatangross/orchestkit/issues/5896)) ([8b35a2c](https://github.com/yonatangross/orchestkit/commit/8b35a2ced1ec9b6bcf986b806505d866d2d49823))",
           "**skills:** pin commands that download and run packages ([#5908](https://github.com/yonatangross/orchestkit/issues/5908)) ([72f574e](https://github.com/yonatangross/orchestkit/commit/72f574e3c2d40c4581d2cfe233a65642d70d8644))",
           "**skills:** refresh vendor guidance and model examples ([#5915](https://github.com/yonatangross/orchestkit/issues/5915)) ([b8f828d](https://github.com/yonatangross/orchestkit/commit/b8f828d4561f94c8b02f15e5387f9d97a8d7ffc8))"
@@ -193,7 +194,7 @@ export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
           "**deps:** Update dependency prettier to v3.10.2 ([#5905](https://github.com/yonatangross/orchestkit/issues/5905)) ([f115edd](https://github.com/yonatangross/orchestkit/commit/f115eddb243de5ad31e977ba0f495b0e61a85a6c))",
           "**deps:** Update docs-site minor and patch ([#5906](https://github.com/yonatangross/orchestkit/issues/5906)) ([d2366d1](https://github.com/yonatangross/orchestkit/commit/d2366d16808c5e881832cbdc9e42166b8a6cf7c9))",
           "**deps:** Update remotion to v4.0.548 ([#5909](https://github.com/yonatangross/orchestkit/issues/5909)) ([acd460d](https://github.com/yonatangross/orchestkit/commit/acd460d0253c4ca9fc0d8f80b4dc8d0701c4e449))",
-          "**traffic:** traffic snapshot week of 2026-12-14 ([#5923](https://github.com/yonatangross/orchestkit/issues/5923)) [deploy] ([6eec598](https://github.com/yonatangross/orchestkit/commit/6eec598bfdca43de2a19e3557bbb863a739488b3))"
+          "**traffic:** traffic snapshot week of 2026-12-14 ([#5923](https://github.com/yonatangross/orchestkit/issues/5923)) ([6eec598](https://github.com/yonatangross/orchestkit/commit/6eec598bfdca43de2a19e3557bbb863a739488b3))"
         ]
       },
       {
@@ -228,8 +229,8 @@ export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
           "**hooks:** directory readiness for the plugin directory mirror ([#5788](https://github.com/yonatangross/orchestkit/issues/5788)) ([fcca675](https://github.com/yonatangross/orchestkit/commit/fcca675a49317f4ef5192fa8e8031714afc490f9))",
           "**hooks:** read and traverse plain Bash expressions and branches ([#5812](https://github.com/yonatangross/orchestkit/issues/5812)) ([c89ed2e](https://github.com/yonatangross/orchestkit/commit/c89ed2ec6385e6183dcd7747ce9c3f1d56692329))",
           "**hooks:** walk the shell tree in the destructive guard ([#5819](https://github.com/yonatangross/orchestkit/issues/5819)) ([0ccc3a1](https://github.com/yonatangross/orchestkit/commit/0ccc3a125246474a122ff05671c09601352c30b3))",
-          "**site:** AI Agents Directory badge in the footer [deploy] ([#5829](https://github.com/yonatangross/orchestkit/issues/5829)) ([daa1a14](https://github.com/yonatangross/orchestkit/commit/daa1a14249a7e86f0ed248d23928902d605bec42))",
-          "**site:** publish ARD search queries and verify public counts [deploy] ([#5808](https://github.com/yonatangross/orchestkit/issues/5808)) ([f8238db](https://github.com/yonatangross/orchestkit/commit/f8238dbd8d345169c9b325e25c930d2bab9dc25c))",
+          "**site:** AI Agents Directory badge in the footer ([#5829](https://github.com/yonatangross/orchestkit/issues/5829)) ([daa1a14](https://github.com/yonatangross/orchestkit/commit/daa1a14249a7e86f0ed248d23928902d605bec42))",
+          "**site:** publish ARD search queries and verify public counts ([#5808](https://github.com/yonatangross/orchestkit/issues/5808)) ([f8238db](https://github.com/yonatangross/orchestkit/commit/f8238dbd8d345169c9b325e25c930d2bab9dc25c))",
           "**skills:** put copy controls beside each paste request ([#5828](https://github.com/yonatangross/orchestkit/issues/5828)) ([874bc0d](https://github.com/yonatangross/orchestkit/commit/874bc0d42fa20343a1b974ede4cf5cd3240632ad))"
         ]
       },
@@ -267,7 +268,7 @@ export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
           "**scripts:** name bytecode-only CC binaries in the contract probe ([#5871](https://github.com/yonatangross/orchestkit/issues/5871)) ([d4b2fb3](https://github.com/yonatangross/orchestkit/commit/d4b2fb3c3bb7dce45846d18d6a22cc9ea25f19e0))",
           "**site:** API-Version request header and document.modelContext for WebMCP ([#5789](https://github.com/yonatangross/orchestkit/issues/5789)) ([51f3fd3](https://github.com/yonatangross/orchestkit/commit/51f3fd38a3849b20f0bf22e00b1e6a1de7f87eaf))",
           "**site:** keep email paths out of anonymous analytics ([#5800](https://github.com/yonatangross/orchestkit/issues/5800)) ([21bb6d7](https://github.com/yonatangross/orchestkit/commit/21bb6d7ef90b13e5b0fd763618674d9a7f2eea23))",
-          "**site:** run the host Bun on Vercel and name install failures [deploy] ([#5787](https://github.com/yonatangross/orchestkit/issues/5787)) ([61e5139](https://github.com/yonatangross/orchestkit/commit/61e5139eeb8acfb6b1225c56b7e533517d34d836))",
+          "**site:** run the host Bun on Vercel and name install failures ([#5787](https://github.com/yonatangross/orchestkit/issues/5787)) ([61e5139](https://github.com/yonatangross/orchestkit/commit/61e5139eeb8acfb6b1225c56b7e533517d34d836))",
           "**site:** serve public data files to agents and repair dead links ([#5799](https://github.com/yonatangross/orchestkit/issues/5799)) ([27323e7](https://github.com/yonatangross/orchestkit/commit/27323e76e5904200a810932224f1a80eb6bb4430))",
           "**skills:** demo project stops advertising removed unprefixed commands ([#5763](https://github.com/yonatangross/orchestkit/issues/5763) follow-ups) ([#5878](https://github.com/yonatangross/orchestkit/issues/5878)) ([7b46cba](https://github.com/yonatangross/orchestkit/commit/7b46cbadc2c3e1bcf8fe5f9c3f0562988a30eb49))",
           "**skills:** diagnose blocked merges and denied tool calls ([#5802](https://github.com/yonatangross/orchestkit/issues/5802)) ([6feacdb](https://github.com/yonatangross/orchestkit/commit/6feacdbf656e98f24253777257743e4a286f7656))",
@@ -290,7 +291,7 @@ export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
           "**design:** remove the retired Claude Design handoff ([#5817](https://github.com/yonatangross/orchestkit/issues/5817)) ([1dc86a0](https://github.com/yonatangross/orchestkit/commit/1dc86a078daa551090b70b28a33420e85bd08ad2))",
           "**labs:** refresh agent-browser pins and explain watcher CI ([#5826](https://github.com/yonatangross/orchestkit/issues/5826)) ([cff00fe](https://github.com/yonatangross/orchestkit/commit/cff00fe146b0de55d4b97411183727014c380863))",
           "**memory:** retire the MCP memory graph surface (step 2 of [#4537](https://github.com/yonatangross/orchestkit/issues/4537)) ([#5843](https://github.com/yonatangross/orchestkit/issues/5843)) ([b01a6b5](https://github.com/yonatangross/orchestkit/commit/b01a6b53c96539a97c9db193162ad44d1245d11e))",
-          "prune old playground sources and retired migration scripts [deploy] ([#5803](https://github.com/yonatangross/orchestkit/issues/5803)) ([c266c06](https://github.com/yonatangross/orchestkit/commit/c266c061d1238c720b162ce73ff8ebaacad7f6e2))",
+          "prune old playground sources and retired migration scripts ([#5803](https://github.com/yonatangross/orchestkit/issues/5803)) ([c266c06](https://github.com/yonatangross/orchestkit/commit/c266c061d1238c720b162ce73ff8ebaacad7f6e2))",
           "**skills:** refresh Playwright, FastAPI and Vitest floors ([#5852](https://github.com/yonatangross/orchestkit/issues/5852)) ([84983be](https://github.com/yonatangross/orchestkit/commit/84983bebe3343d9860afa2cdd1f85f9481d63e64))",
           "**traffic:** snapshot week of 2026-12-07 ([#5794](https://github.com/yonatangross/orchestkit/issues/5794)) ([785ff68](https://github.com/yonatangross/orchestkit/commit/785ff6835c174732f32c41907fe433611e310f66))"
         ]
@@ -379,6 +380,9 @@ export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
           "**deps:** the root workspace installs with Bun from bun.lock ([#5770](https://github.com/yonatangross/orchestkit/issues/5770)) ([79a9d8f](https://github.com/yonatangross/orchestkit/commit/79a9d8fa4e7885fa333f23ca0f8a9b113b892d42))"
         ]
       }
+    ],
+    "breaking": [
+      "**skills:** 16 /ork: slash commands no longer exist."
     ]
   },
   {
@@ -439,7 +443,7 @@ export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
         "heading": "Documentation",
         "items": [
           "**hooks:** drop claims about hooks removed in 11.0 ([#5742](https://github.com/yonatangross/orchestkit/issues/5742)) ([d79bef3](https://github.com/yonatangross/orchestkit/commit/d79bef370d778e908ffa8e5538f809570153e20e))",
-          "**plugin:** directory submission note, shrink plugin icon [deploy] ([#5729](https://github.com/yonatangross/orchestkit/issues/5729)) ([9030eaf](https://github.com/yonatangross/orchestkit/commit/9030eaffad71523642a90203acb091db65893b34))",
+          "**plugin:** directory submission note, shrink plugin icon ([#5729](https://github.com/yonatangross/orchestkit/issues/5729)) ([9030eaf](https://github.com/yonatangross/orchestkit/commit/9030eaffad71523642a90203acb091db65893b34))",
           "**plugin:** submit orchestkit-plugin to the plugin directory ([#5735](https://github.com/yonatangross/orchestkit/issues/5735)) ([eb3cd58](https://github.com/yonatangross/orchestkit/commit/eb3cd58a564c8c3578fb35351ff66b0e49c6bf34))",
           "**security:** fix the two stale SECURITY.md sentences from L7 ([#5690](https://github.com/yonatangross/orchestkit/issues/5690)) ([#5737](https://github.com/yonatangross/orchestkit/issues/5737)) ([f295a22](https://github.com/yonatangross/orchestkit/commit/f295a22444d75c39b4b1d791e1e32e3dab7c9a7a))",
           "**skills:** drop three setup settings that nothing reads ([#5746](https://github.com/yonatangross/orchestkit/issues/5746)) ([0bc62e2](https://github.com/yonatangross/orchestkit/commit/0bc62e24bab77dba79888986b9817a0b0c7e7d53))",
@@ -485,7 +489,7 @@ export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
         "heading": "Miscellaneous",
         "items": [
           "**ci:** add an invented canary digest to the private-names list ([#5677](https://github.com/yonatangross/orchestkit/issues/5677)) ([2953d98](https://github.com/yonatangross/orchestkit/commit/2953d9850390d4b1da6a30f7058e4070fba52ad5))",
-          "rolling 2026-12-09 (hook-cut and lean-CI follow-ups, test diet 1b-1d, Claude Code mods docs) [deploy] ([#5679](https://github.com/yonatangross/orchestkit/issues/5679)) ([bf1f9f3](https://github.com/yonatangross/orchestkit/commit/bf1f9f3c29dc7c53783e897516d821cfdaad09ed))"
+          "rolling 2026-12-09 (hook-cut and lean-CI follow-ups, test diet 1b-1d, Claude Code mods docs) ([#5679](https://github.com/yonatangross/orchestkit/issues/5679)) ([bf1f9f3](https://github.com/yonatangross/orchestkit/commit/bf1f9f3c29dc7c53783e897516d821cfdaad09ed))"
         ]
       },
       {
@@ -551,6 +555,9 @@ export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
           "weekly release train and lean PR gates ([#5667](https://github.com/yonatangross/orchestkit/issues/5667)) ([20de9ce](https://github.com/yonatangross/orchestkit/commit/20de9cee47c67b78ff0ad2f2216689d0bdab1c99))"
         ]
       }
+    ],
+    "breaking": [
+      "**cc:** the Claude Code support floor rises from 2.1.332 to 2.1.336. Sessions on Claude Code older than 2.1.336 are no longer supported."
     ],
     "notes": {
       "version": "11.0.0",
@@ -977,14 +984,14 @@ export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
         "heading": "Features",
         "items": [
           "**site:** dated API-Version header and versioning policy ([#5597](https://github.com/yonatangross/orchestkit/issues/5597)) ([2e3d56e](https://github.com/yonatangross/orchestkit/commit/2e3d56e9b71dd9606d8abf0530c505c33c08b972))",
-          "**site:** flat gold conductor site mark [deploy] ([#5600](https://github.com/yonatangross/orchestkit/issues/5600)) ([2614ee1](https://github.com/yonatangross/orchestkit/commit/2614ee1a19394ea0ad157171450d145d232eebd2))"
+          "**site:** flat gold conductor site mark ([#5600](https://github.com/yonatangross/orchestkit/issues/5600)) ([2614ee1](https://github.com/yonatangross/orchestkit/commit/2614ee1a19394ea0ad157171450d145d232eebd2))"
         ]
       },
       {
         "type": "fixed",
         "heading": "Bug Fixes",
         "items": [
-          "**site:** home cookbook, MCP proof and install FAQ drift [deploy] ([#5595](https://github.com/yonatangross/orchestkit/issues/5595)) ([d207c0e](https://github.com/yonatangross/orchestkit/commit/d207c0e78b511c92d5c7af1268fbb246aecd459c))"
+          "**site:** home cookbook, MCP proof and install FAQ drift ([#5595](https://github.com/yonatangross/orchestkit/issues/5595)) ([d207c0e](https://github.com/yonatangross/orchestkit/commit/d207c0e78b511c92d5c7af1268fbb246aecd459c))"
         ]
       }
     ]
@@ -1305,7 +1312,7 @@ export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
         "type": "fixed",
         "heading": "Bug Fixes",
         "items": [
-          "**site:** plum and gold home, ship prep ([#5499](https://github.com/yonatangross/orchestkit/issues/5499)) [deploy] ([80caf4b](https://github.com/yonatangross/orchestkit/commit/80caf4b69859f4abefaca2b7e099b6e2a6674672))"
+          "**site:** plum and gold home, ship prep ([#5499](https://github.com/yonatangross/orchestkit/issues/5499)) ([80caf4b](https://github.com/yonatangross/orchestkit/commit/80caf4b69859f4abefaca2b7e099b6e2a6674672))"
         ]
       }
     ]
@@ -2805,6 +2812,9 @@ export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
           "**hooks:** stdin watchdog defers one turn before an empty pipe ([#4849](https://github.com/yonatangross/orchestkit/issues/4849)) ([640a2a5](https://github.com/yonatangross/orchestkit/commit/640a2a590abfd86f4e734dc155a07ce23e681f4a))"
         ]
       }
+    ],
+    "breaking": [
+      "**glyph:** the skill formerly invoked as `/ork:quickviz` is now `/ork:glyph`. There is no alias, because a stub named quickviz would reintroduce the `/quit` prefix collision this change exists to remove."
     ]
   },
   {
@@ -3835,6 +3845,12 @@ export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
         ]
       }
     ]
+  },
+  {
+    "version": "9.8.1",
+    "date": "2026-09-29",
+    "compareUrl": "",
+    "sections": []
   },
   {
     "version": "10.0.0-beta.132",
@@ -8037,6 +8053,9 @@ export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
           "**glyph:** rename quickviz, its prefix collided with /quit ([#3301](https://github.com/yonatangross/orchestkit/issues/3301)) ([bdce685](https://github.com/yonatangross/orchestkit/commit/bdce68503f4d5934415cac37673807ff289a6f4c))"
         ]
       }
+    ],
+    "breaking": [
+      "**glyph:** the skill formerly invoked as `/ork:quickviz` is now `/ork:glyph`. There is no alias, because a stub named quickviz would reintroduce the `/quit` prefix collision this change exists to remove."
     ]
   },
   {
@@ -8511,6 +8530,9 @@ export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
           "**deps:** weekly upstream pin sync ([#3145](https://github.com/yonatangross/orchestkit/issues/3145)) ([9dd49fe](https://github.com/yonatangross/orchestkit/commit/9dd49fe42764acb297b6c019cb63621703ba5b12))"
         ]
       }
+    ],
+    "breaking": [
+      "**cc:** the Claude Code support floor is now 2.1.220. Claude Code 2.1.206 through 2.1.219 are no longer supported; hooks and skills may no-op or error on them, and that is not treated as a bug. Upgrade Claude Code before updating OrchestKit."
     ]
   },
   {
@@ -12514,6 +12536,9 @@ export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
           "update anthropics/claude-code-action requirement to 26ec041249acb0a944c0a47b6c0c13f05dbc5b44 ([#1098](https://github.com/yonatangross/orchestkit/issues/1098)) ([8a7600e](https://github.com/yonatangross/orchestkit/commit/8a7600e2b9270547dcfc522d95dde26e9b8f3bc3))"
         ]
       }
+    ],
+    "breaking": [
+      "removes the entire monitors mechanism from ork. The 3 monitors (goal-convergence, chain-state-watcher, uncommitted-work-reminder) are deleted with no replacement in this PR. Subsequent M168 phases (#1912-#1916) add SQLite-backed event-driven replacements."
     ]
   },
   {
@@ -12538,6 +12563,9 @@ export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
           "Closes #1877 — `goal-convergence` notification spam (monitor deleted entirely)"
         ]
       }
+    ],
+    "breaking": [
+      "**monitors:** the entire `src/monitors/` mechanism is deleted with no backwards compatibility. The 3 polling shells (`goal-convergence`, `chain-state-watcher`, `uncommitted-work-reminder`) are removed in this release as Phase 1 of M168 Coordination Redesign (#1908). Subsequent M168 phases (#1912-#1916) ship SQLite-backed event-driven replacements. `commit-nudge.ts` (PostToolUse hook) continues to fire and covers the only useful monitor signal (uncommitted-work-reminder)."
     ]
   },
   {
@@ -14394,6 +14422,34 @@ export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
     ]
   },
   {
+    "version": "7.60.1",
+    "date": "2026-04-21",
+    "compareUrl": "",
+    "sections": [
+      {
+        "type": "fixed",
+        "heading": "Fixed",
+        "items": [
+          "**Release Video composition paths.** `release-video.yml` constructed composition IDs like `Production/Landscape-16x9/ReleaseNotes/RN-v${SAFE_VERSION}` with a fictional folder prefix — Remotion Studio's folder tree is cosmetic and the CLI resolves bare `id` attributes only. Additionally no per-version `RN-v*` comps get registered (the only one, `RN-v602`, is from v6.0.2). Both the bespoke path and the `Templates/TPL-ReleaseNotes` fallback had this bug, so the workflow has silently failed every release since its creation. Simplified to bare `TPL-ReleaseNotes` (already registered) for landscape and registered a new `TPL-ReleaseNotesSquare` template in `orchestkit-demos/src/Root.tsx` for the square render. Verified locally against v7.60.0 CHANGELOG props — both render cleanly (1.7 MB landscape, 1.1 MB square for 30-frame smoke render)."
+        ]
+      }
+    ]
+  },
+  {
+    "version": "7.59.1",
+    "date": "2026-04-21",
+    "compareUrl": "",
+    "sections": [
+      {
+        "type": "fixed",
+        "heading": "Fixed",
+        "items": [
+          "**`orchestkit-demos` zod peer-dep conflict.** `@remotion/zod-types@4.0.447` added a `peer zod@\"4.3.6\"` requirement, which `npm ERESOLVE`'d against the pinned `zod@3.22.3`. The `Release Video` workflow had been failing `npm install` on every release since — including v7.58.0 and v7.59.0. Bumped to `zod@^4.3.6`; existing usage (`z.object`, `z.string`, `z.number`, `z.array`, `z.union`, `z.record`, `z.infer`) is API-compatible v3↔v4, `tsc --noEmit` passes clean."
+        ]
+      }
+    ]
+  },
+  {
     "version": "7.61.0",
     "date": "2026-04-20",
     "compareUrl": "https://github.com/yonatangross/orchestkit/compare/v7.60.1...v7.61.0",
@@ -14577,20 +14633,6 @@ export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
     ]
   },
   {
-    "version": "7.60.1",
-    "date": "2026-04-21",
-    "compareUrl": "",
-    "sections": [
-      {
-        "type": "fixed",
-        "heading": "Fixed",
-        "items": [
-          "**Release Video composition paths.** `release-video.yml` constructed composition IDs like `Production/Landscape-16x9/ReleaseNotes/RN-v${SAFE_VERSION}` with a fictional folder prefix — Remotion Studio's folder tree is cosmetic and the CLI resolves bare `id` attributes only. Additionally no per-version `RN-v*` comps get registered (the only one, `RN-v602`, is from v6.0.2). Both the bespoke path and the `Templates/TPL-ReleaseNotes` fallback had this bug, so the workflow has silently failed every release since its creation. Simplified to bare `TPL-ReleaseNotes` (already registered) for landscape and registered a new `TPL-ReleaseNotesSquare` template in `orchestkit-demos/src/Root.tsx` for the square render. Verified locally against v7.60.0 CHANGELOG props — both render cleanly (1.7 MB landscape, 1.1 MB square for 30-frame smoke render)."
-        ]
-      }
-    ]
-  },
-  {
     "version": "7.60.0",
     "date": "2026-04-20",
     "compareUrl": "https://github.com/yonatangross/orchestkit/compare/v7.59.1...v7.60.0",
@@ -14767,20 +14809,6 @@ export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
           "bump github/codeql-action from 4.34.1 to 4.35.1 ([#1204](https://github.com/yonatangross/orchestkit/issues/1204)) ([33fb020](https://github.com/yonatangross/orchestkit/commit/33fb020b803a890ad381dda3e4cb4715c5d7dc60))",
           "bump googleapis/release-please-action from 4.4.0 to 4.4.1 ([#1419](https://github.com/yonatangross/orchestkit/issues/1419)) ([ec12455](https://github.com/yonatangross/orchestkit/commit/ec12455da2682259a0fd5020228d3515ea1e33cd))",
           "update anthropics/claude-code-action requirement to 26ec041249acb0a944c0a47b6c0c13f05dbc5b44 ([#1098](https://github.com/yonatangross/orchestkit/issues/1098)) ([8a7600e](https://github.com/yonatangross/orchestkit/commit/8a7600e2b9270547dcfc522d95dde26e9b8f3bc3))"
-        ]
-      }
-    ]
-  },
-  {
-    "version": "7.59.1",
-    "date": "2026-04-21",
-    "compareUrl": "",
-    "sections": [
-      {
-        "type": "fixed",
-        "heading": "Fixed",
-        "items": [
-          "**`orchestkit-demos` zod peer-dep conflict.** `@remotion/zod-types@4.0.447` added a `peer zod@\"4.3.6\"` requirement, which `npm ERESOLVE`'d against the pinned `zod@3.22.3`. The `Release Video` workflow had been failing `npm install` on every release since — including v7.58.0 and v7.59.0. Bumped to `zod@^4.3.6`; existing usage (`z.object`, `z.string`, `z.number`, `z.array`, `z.union`, `z.record`, `z.infer`) is API-compatible v3↔v4, `tsc --noEmit` passes clean."
         ]
       }
     ]
@@ -15814,21 +15842,6 @@ export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
     ]
   },
   {
-    "version": "7.51.0",
-    "date": "2026-04-17",
-    "compareUrl": "https://github.com/yonatangross/orchestkit/compare/v7.50.0...v7.51.0",
-    "sections": [
-      {
-        "type": "added",
-        "heading": "Features",
-        "items": [
-          "**hooks:** Usage-Driven Hardening bundle — 5 analytics hooks + batch rule ([#1378](https://github.com/yonatangross/orchestkit/issues/1378)) ([7c5a3d1](https://github.com/yonatangross/orchestkit/commit/7c5a3d1e2ee79fa2160d6676da18325dd5116ce9))",
-          "**hooks:** Usage-Driven Hardening completion — milestone close-out (3 issues) ([#1380](https://github.com/yonatangross/orchestkit/issues/1380)) ([e23be85](https://github.com/yonatangross/orchestkit/commit/e23be85534fd5183bfa006287ba1e10708ae549c))"
-        ]
-      }
-    ]
-  },
-  {
     "version": "7.52.0",
     "date": "2026-04-17",
     "compareUrl": "https://github.com/yonatangross/orchestkit/compare/v7.51.0...v7.52.0",
@@ -15857,6 +15870,14 @@ export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
     "date": "2026-04-17",
     "compareUrl": "https://github.com/yonatangross/orchestkit/compare/v7.50.0...v7.51.0",
     "sections": [
+      {
+        "type": "added",
+        "heading": "Features",
+        "items": [
+          "**hooks:** Usage-Driven Hardening bundle — 5 analytics hooks + batch rule ([#1378](https://github.com/yonatangross/orchestkit/issues/1378)) ([7c5a3d1](https://github.com/yonatangross/orchestkit/commit/7c5a3d1e2ee79fa2160d6676da18325dd5116ce9))",
+          "**hooks:** Usage-Driven Hardening completion — milestone close-out (3 issues) ([#1380](https://github.com/yonatangross/orchestkit/issues/1380)) ([e23be85](https://github.com/yonatangross/orchestkit/commit/e23be85534fd5183bfa006287ba1e10708ae549c))"
+        ]
+      },
       {
         "type": "added",
         "heading": "Added",
@@ -15890,14 +15911,7 @@ export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
         "items": [
           "**compat:** CC 2.1.111 + Opus 4.7 full adoption ([#1376](https://github.com/yonatangross/orchestkit/issues/1376)) ([425a7f7](https://github.com/yonatangross/orchestkit/commit/425a7f77d06580300a3ade0f44f96275dba51ec9))"
         ]
-      }
-    ]
-  },
-  {
-    "version": "7.50.0",
-    "date": "2026-04-17",
-    "compareUrl": "https://github.com/yonatangross/orchestkit/compare/v7.49.0...v7.50.0",
-    "sections": [
+      },
       {
         "type": "added",
         "heading": "Added",
@@ -16641,6 +16655,9 @@ export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
           "**hooks:** add `windowsHide: true` to 140+ subprocess calls across 38 source files — fixes Windows CMD window spam ([#1338](https://github.com/yonatangross/orchestkit/issues/1338))"
         ]
       }
+    ],
+    "breaking": [
+      "Removed `TaskOutput` from 5 skill allowed-tools — deprecated in CC 2.1.83 (use `Read` on task output file instead)"
     ]
   },
   {
@@ -18860,14 +18877,7 @@ export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
           "bump actions/setup-node from 6.2.0 to 6.3.0 ([#1008](https://github.com/yonatangross/orchestkit/issues/1008)) ([61f73f5](https://github.com/yonatangross/orchestkit/commit/61f73f5f49327e0a773110aefb387d4b2bb2113b))",
           "bump github/codeql-action from 4.32.4 to 4.32.6 ([#1009](https://github.com/yonatangross/orchestkit/issues/1009)) ([13a0975](https://github.com/yonatangross/orchestkit/commit/13a097584115d899681c321d15e2b8c05bda68ac))"
         ]
-      }
-    ]
-  },
-  {
-    "version": "7.9.0",
-    "date": "2026-03-15",
-    "compareUrl": "",
-    "sections": [
+      },
       {
         "type": "added",
         "heading": "Added",
@@ -19076,6 +19086,15 @@ export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
           "**docs:** update generated plugins-data version to 7.4.0 ([#1058](https://github.com/yonatangross/orchestkit/issues/1058)) ([e2693b1](https://github.com/yonatangross/orchestkit/commit/e2693b16b3f8cddb40348b5790611a004f37009e))",
           "**skills:** add ExitWorktree + model override to Agent Teams teardown paths ([#1061](https://github.com/yonatangross/orchestkit/issues/1061)) ([c326666](https://github.com/yonatangross/orchestkit/commit/c3266663634912450ed965fae5ca6df752019705))"
         ]
+      },
+      {
+        "type": "changed",
+        "heading": "Changed",
+        "items": [
+          "**platform:** bump minimum Claude Code version from >= 2.1.73 to >= 2.1.74\n  - SessionEnd `hook.timeout` now respected (was hardcoded to 1.5s — hooks silently killed)\n  - New `CLAUDE_CODE_SESSIONEND_HOOKS_TIMEOUT_MS` env var for timeout override\n  - Managed policy `ask` rules now correctly override user `allow` + skill `allowed-tools`\n  - Full model IDs (`claude-opus-4-6`) accepted in agent frontmatter (symbolic names still recommended)\n  - `/context` command surfaces actionable optimization suggestions\n  - `autoMemoryDirectory` setting for custom auto-memory storage path\n  - `--plugin-dir` local overrides take precedence over marketplace plugins\n  - Streaming API + bash prefix caching memory leaks fixed",
+          "**skills:** update `compatibility` field to \"Claude Code 2.1.74+\" across 78 skills",
+          "**docs:** update version matrix with 12 new features (4 for 2.1.73, 8 for 2.1.74) and \"Full+++++\" compatibility level"
+        ]
       }
     ]
   },
@@ -19133,30 +19152,7 @@ export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
           "bump actions/setup-node from 6.2.0 to 6.3.0 ([#1008](https://github.com/yonatangross/orchestkit/issues/1008)) ([61f73f5](https://github.com/yonatangross/orchestkit/commit/61f73f5f49327e0a773110aefb387d4b2bb2113b))",
           "bump github/codeql-action from 4.32.4 to 4.32.6 ([#1009](https://github.com/yonatangross/orchestkit/issues/1009)) ([13a0975](https://github.com/yonatangross/orchestkit/commit/13a097584115d899681c321d15e2b8c05bda68ac))"
         ]
-      }
-    ]
-  },
-  {
-    "version": "7.5.0",
-    "date": "2026-03-12",
-    "compareUrl": "",
-    "sections": [
-      {
-        "type": "changed",
-        "heading": "Changed",
-        "items": [
-          "**platform:** bump minimum Claude Code version from >= 2.1.73 to >= 2.1.74\n  - SessionEnd `hook.timeout` now respected (was hardcoded to 1.5s — hooks silently killed)\n  - New `CLAUDE_CODE_SESSIONEND_HOOKS_TIMEOUT_MS` env var for timeout override\n  - Managed policy `ask` rules now correctly override user `allow` + skill `allowed-tools`\n  - Full model IDs (`claude-opus-4-6`) accepted in agent frontmatter (symbolic names still recommended)\n  - `/context` command surfaces actionable optimization suggestions\n  - `autoMemoryDirectory` setting for custom auto-memory storage path\n  - `--plugin-dir` local overrides take precedence over marketplace plugins\n  - Streaming API + bash prefix caching memory leaks fixed",
-          "**skills:** update `compatibility` field to \"Claude Code 2.1.74+\" across 78 skills",
-          "**docs:** update version matrix with 12 new features (4 for 2.1.73, 8 for 2.1.74) and \"Full+++++\" compatibility level"
-        ]
-      }
-    ]
-  },
-  {
-    "version": "7.4.0",
-    "date": "2026-03-11",
-    "compareUrl": "",
-    "sections": [
+      },
       {
         "type": "changed",
         "heading": "Changed",
@@ -19225,14 +19221,7 @@ export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
         "items": [
           "fix hono CVE + organize playgrounds by date ([#1039](https://github.com/yonatangross/orchestkit/issues/1039)) ([b43cf2d](https://github.com/yonatangross/orchestkit/commit/b43cf2dc8f9d62d54b727de72928e123c2330e51))"
         ]
-      }
-    ]
-  },
-  {
-    "version": "7.3.2",
-    "date": "2026-03-11",
-    "compareUrl": "",
-    "sections": [
+      },
       {
         "type": "security",
         "heading": "Security",
@@ -19304,14 +19293,7 @@ export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
           "bump actions/setup-node from 6.2.0 to 6.3.0 ([#1008](https://github.com/yonatangross/orchestkit/issues/1008)) ([61f73f5](https://github.com/yonatangross/orchestkit/commit/61f73f5f49327e0a773110aefb387d4b2bb2113b))",
           "bump github/codeql-action from 4.32.4 to 4.32.6 ([#1009](https://github.com/yonatangross/orchestkit/issues/1009)) ([13a0975](https://github.com/yonatangross/orchestkit/commit/13a097584115d899681c321d15e2b8c05bda68ac))"
         ]
-      }
-    ]
-  },
-  {
-    "version": "7.3.0",
-    "date": "2026-03-10",
-    "compareUrl": "",
-    "sections": [
+      },
       {
         "type": "fixed",
         "heading": "Fixed",
@@ -19801,7 +19783,7 @@ export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   },
   {
     "version": "7.0.0",
-    "date": "2026-02-26",
+    "date": "2026-03-03",
     "compareUrl": "",
     "sections": [
       {
@@ -19844,7 +19826,16 @@ export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
           "6 Bash security hook vulnerabilities fixed (#879-#883)"
         ]
       }
+    ],
+    "breaking": [
+      "**plugins:** Unified plugin architecture — `orkl` and `ork-creative` removed, consolidated into single `ork` plugin (69 skills, 38 agents, 96 hooks). Migration: `claude plugin uninstall orkl && claude plugin install ork`."
     ]
+  },
+  {
+    "version": "7.0.0-rc.1",
+    "date": "2026-03-01",
+    "compareUrl": "",
+    "sections": []
   },
   {
     "version": "6.7.2",
@@ -19887,6 +19878,9 @@ export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
           "Resolve all verification findings (Langfuse v2 remnants, credential warnings, sync guards)"
         ]
       }
+    ],
+    "breaking": [
+      "**skills:** Remove `worktree-coordination` skill — fully superseded by native CC 2.1.56 EnterWorktree tool and Task(isolation:\"worktree\") (#830)"
     ]
   },
   {
@@ -20227,6 +20221,37 @@ export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
     ]
   },
   {
+    "version": "6.2.0",
+    "date": "2026-02-20",
+    "compareUrl": "https://github.com/yonatangross/orchestkit/compare/v6.1.4...v6.2.0",
+    "sections": [
+      {
+        "type": "added",
+        "heading": "Features",
+        "items": [
+          "dead code cleanup & PostToolUse consolidation ([#684](https://github.com/yonatangross/orchestkit/issues/684)) ([#790](https://github.com/yonatangross/orchestkit/issues/790)) ([da245ac](https://github.com/yonatangross/orchestkit/commit/da245ac82c587763b95269c62bf2b9f3c44115d3))",
+          "security hardening & hook consolidation (Milestone [#72](https://github.com/yonatangross/orchestkit/issues/72)) ([#788](https://github.com/yonatangross/orchestkit/issues/788)) ([5f014b4](https://github.com/yonatangross/orchestkit/commit/5f014b477d7e4aad04fbaeb13d8b72db08edc19a))"
+        ]
+      },
+      {
+        "type": "fixed",
+        "heading": "Bug Fixes",
+        "items": [
+          "eliminate 91 CodeQL alerts + fix 30 pre-existing test failures ([#782](https://github.com/yonatangross/orchestkit/issues/782)) ([ca47641](https://github.com/yonatangross/orchestkit/commit/ca476416b81c217998af5e9b5305b44a4b6ffa8a))",
+          "**release:** scope release-please from v6.1.0 to prevent 7.0.0 ([#786](https://github.com/yonatangross/orchestkit/issues/786)) ([83a248b](https://github.com/yonatangross/orchestkit/commit/83a248b522313c453fa9fbdeb5e020998542350f))"
+        ]
+      },
+      {
+        "type": "changed",
+        "heading": "Miscellaneous",
+        "items": [
+          "**main:** release 6.1.3 ([#787](https://github.com/yonatangross/orchestkit/issues/787)) ([612ad89](https://github.com/yonatangross/orchestkit/commit/612ad8939f4a456ea5714212f96dab9cf6eca75a))",
+          "**main:** release 6.2.0 ([#789](https://github.com/yonatangross/orchestkit/issues/789)) ([54042ff](https://github.com/yonatangross/orchestkit/commit/54042ff5f4a4e654e9bb05708a752cd71ce10a97))"
+        ]
+      }
+    ]
+  },
+  {
     "version": "6.1.6",
     "date": "2026-02-20",
     "compareUrl": "",
@@ -20262,37 +20287,6 @@ export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
     ]
   },
   {
-    "version": "6.2.0",
-    "date": "2026-02-20",
-    "compareUrl": "https://github.com/yonatangross/orchestkit/compare/v6.1.4...v6.2.0",
-    "sections": [
-      {
-        "type": "added",
-        "heading": "Features",
-        "items": [
-          "dead code cleanup & PostToolUse consolidation ([#684](https://github.com/yonatangross/orchestkit/issues/684)) ([#790](https://github.com/yonatangross/orchestkit/issues/790)) ([da245ac](https://github.com/yonatangross/orchestkit/commit/da245ac82c587763b95269c62bf2b9f3c44115d3))",
-          "security hardening & hook consolidation (Milestone [#72](https://github.com/yonatangross/orchestkit/issues/72)) ([#788](https://github.com/yonatangross/orchestkit/issues/788)) ([5f014b4](https://github.com/yonatangross/orchestkit/commit/5f014b477d7e4aad04fbaeb13d8b72db08edc19a))"
-        ]
-      },
-      {
-        "type": "fixed",
-        "heading": "Bug Fixes",
-        "items": [
-          "eliminate 91 CodeQL alerts + fix 30 pre-existing test failures ([#782](https://github.com/yonatangross/orchestkit/issues/782)) ([ca47641](https://github.com/yonatangross/orchestkit/commit/ca476416b81c217998af5e9b5305b44a4b6ffa8a))",
-          "**release:** scope release-please from v6.1.0 to prevent 7.0.0 ([#786](https://github.com/yonatangross/orchestkit/issues/786)) ([83a248b](https://github.com/yonatangross/orchestkit/commit/83a248b522313c453fa9fbdeb5e020998542350f))"
-        ]
-      },
-      {
-        "type": "changed",
-        "heading": "Miscellaneous",
-        "items": [
-          "**main:** release 6.1.3 ([#787](https://github.com/yonatangross/orchestkit/issues/787)) ([612ad89](https://github.com/yonatangross/orchestkit/commit/612ad8939f4a456ea5714212f96dab9cf6eca75a))",
-          "**main:** release 6.2.0 ([#789](https://github.com/yonatangross/orchestkit/issues/789)) ([54042ff](https://github.com/yonatangross/orchestkit/commit/54042ff5f4a4e654e9bb05708a752cd71ce10a97))"
-        ]
-      }
-    ]
-  },
-  {
     "version": "6.1.4",
     "date": "2026-02-20",
     "compareUrl": "",
@@ -20320,20 +20314,6 @@ export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
         "heading": "Fixed",
         "items": [
           "skill-edit-tracker path bug (missing `context/` segment in session state path)"
-        ]
-      }
-    ]
-  },
-  {
-    "version": "6.2.0",
-    "date": "2026-02-20",
-    "compareUrl": "https://github.com/yonatangross/orchestkit/compare/v6.1.3...v6.2.0",
-    "sections": [
-      {
-        "type": "added",
-        "heading": "Features",
-        "items": [
-          "security hardening & hook consolidation (Milestone [#72](https://github.com/yonatangross/orchestkit/issues/72)) ([#788](https://github.com/yonatangross/orchestkit/issues/788)) ([5f014b4](https://github.com/yonatangross/orchestkit/commit/5f014b477d7e4aad04fbaeb13d8b72db08edc19a))"
         ]
       }
     ]
@@ -21078,6 +21058,10 @@ export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
           "Playgrounds updated for two-tier plugin system (setup-wizard, data.js, index.html)"
         ]
       }
+    ],
+    "breaking": [
+      "`orkl` (119 skills) — Universal toolkit, language-agnostic, all workflows work out of the box",
+      "`ork` (195 skills) — Full specialized toolkit with Python, React, LLM/RAG patterns"
     ]
   },
   {

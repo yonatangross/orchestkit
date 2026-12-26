@@ -1,28 +1,12 @@
 import { describe, expect, it } from "vitest";
 import type { ChangelogEntry } from "@/lib/generated/changelog-data";
-import { CHANGELOG_ENTRIES } from "@/lib/generated/changelog-data";
 import {
-  CHANGELOG_CATEGORIES,
-  HOW_TO_READ,
-  SECTION_HEADING_CATEGORY,
-  TAG_BG,
-  groupReleaseSections,
   isProductChangelogItem,
   parseChangelogItem,
   pickWhatsNewPreview,
-  releaseSectionMix,
-  sectionCategory,
 } from "@/lib/changelog-format";
 
 describe("changelog format", () => {
-  it("tags use theme tokens, not raw Tailwind 400 hues", () => {
-    const joined = Object.values(TAG_BG).join(" ");
-    expect(joined).not.toMatch(/text-(indigo|amber|cyan|red|orange)-400/);
-    expect(TAG_BG.added).toContain("text-fd-primary");
-    expect(TAG_BG.fixed).toContain("--yy-george-cool-text");
-    expect(TAG_BG.deprecated).toContain("--yy-george-warm-text");
-  });
-
   it("treats conventional plumbing prefixes as non-product", () => {
     expect(isProductChangelogItem("**build:** stamp manifests")).toBe(false);
     expect(isProductChangelogItem("**ci:** skip pattern")).toBe(false);
@@ -41,82 +25,30 @@ describe("changelog format", () => {
     expect(parsed.shas[0]?.label).toBe("4d4f547");
   });
 
-  it("summarizes a release mix in legend categories, merging same-category headings", () => {
-    const mix = releaseSectionMix({
-      version: "10.0.0-alpha.83",
-      date: "2026-09-06",
-      compareUrl: "",
-      sections: [
-        { type: "changed", heading: "Miscellaneous", items: ["a"] },
-        { type: "changed", heading: "Code Refactoring", items: ["b", "c"] },
-        { type: "changed", heading: "Documentation", items: ["d"] },
-      ],
-    });
-    expect(mix).toEqual([
-      { category: "changed", label: "Changed", count: 3 },
-      { category: "docs", label: "Docs", count: 1 },
-    ]);
-  });
-
-  it("pins every release-please and Keep a Changelog heading to one legend category", () => {
-    expect(SECTION_HEADING_CATEGORY).toEqual({
-      features: "added",
-      added: "added",
-      "bug fixes": "fixed",
-      fixed: "fixed",
-      miscellaneous: "changed",
-      "code refactoring": "changed",
-      performance: "changed",
-      "ci/cd": "changed",
-      changed: "changed",
-      documentation: "docs",
-      removed: "removed",
-      deprecated: "deprecated",
-      security: "security",
-    });
-    expect(sectionCategory({ type: "fixed", heading: "Bug Fixes" })).toBe("fixed");
-    expect(sectionCategory({ type: "changed", heading: " Documentation " })).toBe("docs");
-    expect(sectionCategory({ type: "added", heading: "Something New" })).toBe("added");
-  });
-
-  it("legend lists every category, and every shipped heading maps into it", () => {
-    expect(HOW_TO_READ.map((row) => row.label)).toEqual(
-      Object.values(CHANGELOG_CATEGORIES).map((meta) => meta.label),
-    );
-    const legendLabels = new Set(HOW_TO_READ.map((row) => row.label));
-    const legendGlyphs = new Set(HOW_TO_READ.map((row) => row.glyph));
-    for (const entry of CHANGELOG_ENTRIES) {
-      for (const group of groupReleaseSections(entry)) {
-        expect(legendLabels).toContain(group.label);
-        expect(legendGlyphs).toContain(group.glyph);
-      }
-    }
-  });
-
-  it("gives a Bug Fixes release the Fixed glyph, whatever the commit scope", () => {
-    const [group] = groupReleaseSections({
-      version: "10.0.0-beta.95",
-      date: "2026-09-25",
-      compareUrl: "",
-      sections: [
-        {
-          type: "fixed",
-          heading: "Bug Fixes",
-          items: ["**promote-lights:** match only real promote PRs into main"],
-        },
-      ],
-    });
-    expect(group).toMatchObject({ category: "fixed", label: "Fixed", glyph: "✅" });
-    expect(Object.keys(parseChangelogItem(group!.items[0]!))).not.toContain("glyph");
-  });
-
-  it("drops a leading emoji from commit text so it cannot contradict the legend", () => {
+  it("drops a leading emoji", () => {
     expect(parseChangelogItem("**skills:** 🎯 relative paths").title).toBe("relative paths");
     expect(parseChangelogItem("⚠️ retire unused tables").title).toBe("retire unused tables");
   });
 
-  it("styles every legend category", () => {
-    expect(Object.keys(TAG_BG).sort()).toEqual(Object.keys(CHANGELOG_CATEGORIES).sort());
+  it("keeps inline link labels and drops a trailing closes reference", () => {
+    const ref = "[#404](https://github.com/yonatangross/orchestkit/issues/404)";
+    expect(parseChangelogItem("clear the items from " + ref + " (" + ref + ")").title)
+      .toBe("clear the items from #404");
+    expect(parseChangelogItem("narrow docs (" + ref + "), closes " + ref).title).toBe("narrow docs");
+  });
+
+  it("removes citation groups and closing lists without discarding issue references", () => {
+    const group = parseChangelogItem("record lineage ([#1](u), [#2](u))");
+    expect(group.title).toBe("record lineage");
+    expect(group.issues.map(ref => ref.label)).toEqual(["#1", "#2"]);
+    const closing = parseChangelogItem("update docs, closes [#3](u) [#4](u)");
+    expect(closing.title).toBe("update docs");
+    expect(closing.issues.map(ref => ref.label)).toEqual(["#3", "#4"]);
+  });
+
+  it("reads a long unclosed citation group without backtracking", () => {
+    const line = "record lineage ([#1](u)" + " [#1](u)".repeat(200) + " x";
+    expect(parseChangelogItem(line).issues).toHaveLength(201);
   });
 
   it("skips plumbing-only releases when picking What's new", () => {

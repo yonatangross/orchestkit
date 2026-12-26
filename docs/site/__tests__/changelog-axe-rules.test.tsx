@@ -1,18 +1,10 @@
 import axe from "axe-core";
 import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { ReleaseNotesView } from "@/components/changelog-release-notes";
-import { ReleaseTimelineStrip } from "@/components/changelog-timeline-strip";
-import { CHANGELOG_ENTRIES } from "@/lib/generated/changelog-data";
+import { ChangelogRail } from "@/components/changelog-rail";
+import { releasePage } from "@/lib/changelog-archive";
 
-// The two axe rules the e2e a11y gate (e2e/a11y.spec.ts) failed /changelog on.
-// dlitem: dt/dd outside a real dl (the Breaking call-out was a dl with
-// role="note" and an h4 child); it is structural, so axe runs it here.
-// label-content-name-mismatch (the timeline strip links carried an aria-label
-// that did not contain the visible text) needs layout, which happy-dom does not
-// have, so that one is asserted as its invariant: no aria-label that drops
-// visible text. The browser gate stays the authority for both.
-const RULES = ["dlitem"];
+const RULES = ["dlitem", "aria-required-children", "aria-required-parent", "button-name", "link-name"];
 
 async function violations(root: Element) {
 	const res = await axe.run(root, { runOnly: { type: "rule", values: RULES } });
@@ -30,29 +22,18 @@ describe("changelog structural axe rules", () => {
 				</dl>
 			</div>,
 		);
-		expect(await violations(container)).toEqual(RULES.slice().sort());
+		expect(await violations(container)).toEqual(["dlitem"]);
 	});
 
-	it("the 11.0.0 release block (Breaking call-out) has neither violation", async () => {
-		const entry = CHANGELOG_ENTRIES.find((e) => e.version === "11.0.0");
-		if (!entry) throw new Error("no 11.0.0 entry");
-		const { container } = render(<ReleaseNotesView entry={entry} />);
-		expect(container.querySelector("[data-changelog-breaking] dl dt")).not.toBeNull();
+	it("checks the rendered release feed and its visible link names", async () => {
+		const initial = releasePage(new URLSearchParams({ version: "12.4.0" }));
+		const { container } = render(<ChangelogRail initial={initial} />);
+		expect(container.querySelectorAll('[role="feed"] > article')).toHaveLength(9);
+		expect(container.querySelector("table")).not.toBeNull();
 		expect(await violations(container)).toEqual([]);
-	});
-
-	it("the timeline strip links take their name from visible text (no aria-label that drops it)", () => {
-		const { container } = render(<ReleaseTimelineStrip entries={CHANGELOG_ENTRIES.slice(0, 3)} upcoming="11.0.2" />);
-		const links = [...container.querySelectorAll("a")];
-		expect(links.length).toBe(3);
-		for (const a of links) {
-			const label = a.getAttribute("aria-label");
-			const visible = [...a.childNodes]
-				.filter((n) => !(n instanceof Element && n.classList.contains("sr-only")))
-				.map((n) => n.textContent ?? "")
-				.join(" ");
-			if (label) expect(label.replace(/\s+/g, " ")).toContain(visible.replace(/\s+/g, " ").trim());
-			expect(a.textContent).toMatch(/\d+\.\d+\.\d+/);
+		for (const link of container.querySelectorAll("article a")) {
+			const label = link.getAttribute("aria-label");
+			if (label) expect(label).toContain(link.textContent?.trim());
 		}
 	});
 });

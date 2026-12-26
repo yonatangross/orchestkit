@@ -1,3 +1,6 @@
-"use client";
+import { releasePage } from "@/lib/changelog-archive";
+import { ChangelogRail } from "./changelog-rail";
 
-export { ChangelogRail as ChangelogTimeline } from "./changelog-rail";
+export function ChangelogTimeline() {
+  return <ChangelogRail initial={releasePage()} />;
+}

@@ -52,8 +52,10 @@ const SECTION_ALIASES = {
 const entries = [];
 let current = null;
 let currentSection = null;
+let inBreaking = false;
 
-for (const line of lines) {
+for (const source of lines) {
+  const line = source.replace(/\s*\[deploy\]/gi, "");
   // Version header — two formats:
   //   Keep a Changelog: ## [6.0.16] - 2026-02-16
   //   Release-please:   ## [7.16.0](https://...) (2026-03-20)
@@ -70,12 +72,14 @@ for (const line of lines) {
       sections: [],
     };
     currentSection = null;
+    inBreaking = false;
     continue;
   }
 
   // Section header: ### Added, ### Fixed, ### Features, ### Bug Fixes, etc.
   const sectionMatch = line.match(/^### (.+)$/);
   if (sectionMatch && current) {
+    inBreaking = /^(?:⚠️?\s*)?breaking changes\b/i.test(sectionMatch[1].trim());
     const rawType = sectionMatch[1].toLowerCase().trim();
     const type = SECTION_ALIASES[rawType] || rawType;
     if (SECTION_TYPES.has(type)) {
@@ -93,7 +97,12 @@ for (const line of lines) {
 
   // Bullet item (- or * prefix)
   const bulletMatch = line.match(/^[-*] (.+)/);
-  if (bulletMatch && currentSection) {
+  if (inBreaking && current) {
+    if (bulletMatch) (current.breaking ??= []).push(bulletMatch[1]);
+    else if (/^\s+\S/.test(line) && current.breaking?.length) {
+      current.breaking[current.breaking.length - 1] += " " + line.trim();
+    }
+  } else if (bulletMatch && currentSection) {
     currentSection.items.push(bulletMatch[1]);
   } else if (line.match(/^\s+[-*] /) && currentSection && currentSection.items.length > 0) {
     // Sub-bullet — append to last item
@@ -103,10 +112,55 @@ for (const line of lines) {
 
 if (current) entries.push(current);
 
-// Filter out Unreleased if it has no sections
-const filtered = entries.filter(
-  (e) => e.version !== "Unreleased" || e.sections.length > 0
-);
+// Some versions have two headings. Retain every distinct change in source order.
+const byVersion = new Map();
+for (const entry of entries) {
+  if (entry.version === "Unreleased" && !entry.sections.length) continue;
+  const previous = byVersion.get(entry.version);
+  if (!previous) {
+    byVersion.set(entry.version, entry);
+    continue;
+  }
+  if (entry.breaking) {
+    previous.breaking = [...new Set([...(previous.breaking ?? []), ...entry.breaking])];
+  }
+  const seen = new Set(previous.sections.flatMap(section => section.items));
+  for (const section of entry.sections) {
+    const items = section.items.filter(item => !seen.has(item));
+    if (items.length) previous.sections.push({ ...section, items });
+    for (const item of items) seen.add(item);
+  }
+}
+
+// Two tags have no source heading. Only supplement the project archive,
+// never the small fixture changelogs used to exercise this parser.
+if (fs.existsSync(path.join(ROOT, "docs/site/lib/versions-without-release.json"))) {
+  for (const [version, date] of [["9.8.1", "2026-09-29"], ["7.0.0-rc.1", "2026-03-01"]]) {
+    if (!byVersion.has(version)) byVersion.set(version, { version, date, compareUrl: "", sections: [] });
+  }
+  // Stable users first encountered the alpha's command rename at 10.0.0.
+  const ten = byVersion.get("10.0.0");
+  const rename = byVersion.get("10.0.0-alpha")?.breaking?.find(line => line.includes("/ork:quickviz"));
+  if (ten && rename) ten.breaking ??= [rename];
+
+  // 6.0.0 used a bold bullet instead of a separate breaking section.
+  const six = byVersion.get("6.0.0");
+  const plugins = six?.sections.flatMap(section => section.items).find(item => item.startsWith("**Breaking**:"));
+  // The first line already supplies the headline. Show the two options below it.
+  if (six && plugins) six.breaking ??= plugins.split("\n").slice(1).map(line => line.replace(/^\s*- /, ""));
+
+  // The source records the preparation date. GitHub published after rc.1.
+  const stable = byVersion.get("7.0.0");
+  if (stable?.date === "2026-02-26") stable.date = "2026-03-03";
+}
+
+const numeric = new Intl.Collator("en", { numeric: true });
+const filtered = [...byVersion.values()].sort((a, b) => {
+  const [av, preA] = a.version.split("-", 2);
+  const [bv, preB] = b.version.split("-", 2);
+  return b.date.localeCompare(a.date) || numeric.compare(bv, av) ||
+    Number(!!preA) - Number(!!preB) || numeric.compare(preB ?? "", preA ?? "");
+});
 
 // Reviewed per-release notes: release-notes/v<version>.json next to CHANGELOG.md.
 // A file is published only when it says `"reviewed": true`; a draft from
@@ -190,6 +244,7 @@ export interface ChangelogEntry {
   date: string;
   compareUrl: string;
   sections: ChangelogSection[];
+  breaking?: string[];
   notes?: ReleaseNotes;
 }
 

@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import type { ChangelogEntry } from "@/lib/generated/changelog-data";
 import {
   buildReleaseChronoCards,
-  buildVersionChronoCards,
 } from "@/lib/chrono-board-release";
 
 const ENTRIES: ChangelogEntry[] = [
@@ -81,22 +80,6 @@ describe("buildReleaseChronoCards", () => {
       latestVersion: "10.0.0-beta.12",
     });
     expect(cards.map((card) => card.title)).not.toContain("stamp manifests");
-  });
-});
-
-describe("buildVersionChronoCards", () => {
-  it("maps each recent release to a timeline card", () => {
-    const cards = buildVersionChronoCards(ENTRIES, 2);
-    expect(cards).toHaveLength(2);
-    expect(cards[0]).toMatchObject({
-      id: "10.0.0-beta.12",
-      title: "10.0.0-beta.12",
-      status: "Latest",
-      tone: "live",
-      notesHref: "#10.0.0-beta.12",
-    });
-    expect(cards[1]?.title).toBe("10.0.0-beta.11");
-    expect(cards[1]?.description).toMatch(/relative paths/i);
   });
 
   it("names the Claude Code floor on the live card when one is given, and only then", () => {

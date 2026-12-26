@@ -1,222 +1,245 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import {
-  CHANGELOG_ENTRIES,
-  type ChangelogEntry,
-} from "@/lib/generated/changelog-data";
-import { ReleaseNotesView } from "@/components/changelog-release-notes";
-import {
-  TAG_BG,
-  type ReleaseGroup,
-  formatChangelogDate,
-  groupReleaseSections,
-  parseChangelogItem,
-  releaseKind,
-} from "@/lib/changelog-format";
+import { useEffect, useRef, useState } from "react";
+import { useTheme } from "next-themes";
+import type { Release, ReleasePage } from "@/lib/changelog-archive";
+import { formatChangelogDate } from "@/lib/changelog-format";
+import styles from "./changelog-rail.module.css";
 
-const INITIAL_VISIBLE = 8;
+const repository = "https://github.com/yonatangross/orchestkit";
+const filters = { all: "All", act: "You need to do something", new: "New for you" };
+const labels: Record<string, string> = {
+  read: "Read before you update", breaking: "Breaking change", new: "New",
+};
 
-function VersionRow({
-  entry,
-  isLatest,
-  position,
-  total,
-}: {
-  entry: ChangelogEntry;
-  isLatest: boolean;
-  position: number;
-  total: number;
-}) {
+function SkillMoves({ moves }: { moves: string[][] }) {
   return (
-    <article
-      id={entry.version}
-      aria-posinset={position}
-      aria-setsize={total}
-      className="relative flex flex-col gap-4 border-b border-fd-border pb-10 md:flex-row md:gap-12"
-    >
-      <div className="top-24 flex h-min shrink-0 flex-col gap-1 md:sticky md:w-56">
-        <h2
-          className={`w-fit rounded-md px-2 py-0.5 font-mono text-xs font-semibold ${
-            isLatest
-              ? "bg-[var(--color-fd-primary-20)] text-fd-primary"
-              : "bg-fd-muted text-fd-muted-foreground"
-          }`}
-        >
-          {entry.version}
-        </h2>
-        <span className="font-mono text-[11px] text-fd-muted-foreground">
-          {formatChangelogDate(entry.date)}
-        </span>
-        {entry.notes ? (
-          <span className="w-fit rounded-full border border-current px-2 text-[10px] font-semibold uppercase text-fd-muted-foreground">
-            {releaseKind(entry.version)}
-          </span>
-        ) : null}
-        {isLatest ? (
-          <span className="mt-1 w-fit rounded-sm bg-[var(--color-fd-primary-20)] px-1.5 py-px text-[9px] font-bold uppercase tracking-wider text-fd-primary">
-            Latest
-          </span>
-        ) : null}
+    <table aria-label="Removed skills and replacements">
+      <thead><tr><th scope="col">Before</th><th scope="col">Now</th></tr></thead>
+      <tbody>{moves.map(([before, now]) => (
+        <tr key={before}>
+          <td><code>/ork:{before}</code></td>
+          <td>{now.startsWith("/") ? <code>{now}</code> : now}</td>
+        </tr>
+      ))}</tbody>
+    </table>
+  );
+}
+
+function Inline({ text }: { text: string }) {
+  return text.split("`").map((part, i) => i % 2 ? <code key={i}>{part}</code> : part);
+}
+
+function Changes({ rows }: { rows: Release["also"] }) {
+  if (!rows.length) return null;
+  return (
+    <ul>{rows.map(({ title, note, pr }, i) => (
+      <li key={i}>
+        <Inline text={title} />{note && <>. <Inline text={note} /></>}
+        {pr && <> <a href={`${repository}/pull/${pr}`}>#{pr}</a></>}
+      </li>
+    ))}</ul>
+  );
+}
+
+function VersionRow({ entry, position, total }: { entry: Release; position: number; total: number }) {
+  const { version, date, kind, title, metric, hood, actions } = entry;
+  const preview = entry.description ? entry.also : entry.also.slice(0, 2);
+  const more = entry.also.slice(preview.length);
+  return (
+    <article id={version} tabIndex={0} aria-labelledby={`title-${version}`} aria-posinset={position} aria-setsize={total}>
+      <div className={styles.meta}>
+        <a href={`#${version}`}>{version}</a>
+        <time dateTime={date}>{formatChangelogDate(date)}</time>
       </div>
-      <div className="min-w-0 flex-1 space-y-5">
-        {entry.notes ? (
-          <ReleaseNotesView entry={entry} />
-        ) : (
-          groupReleaseSections(entry).map((group) => (
-            <SectionBlock key={group.category} group={group} />
-          ))
+      <div>
+        {labels[kind] && <span className={styles.tag} data-kind={kind}>{labels[kind]}</span>}
+        <h2 id={`title-${version}`} className={title === version ? "sr-only" : undefined}>
+          {title !== version && <span className="sr-only">{version} </span>}
+          <Inline text={title} />
+        </h2>
+        {metric && <div className={styles.metric}>
+          <s><span className="sr-only">Before </span>{metric[0].toLocaleString("en-US")}</s>
+          <strong><span className="sr-only">Now </span>{metric[1].toLocaleString("en-US")}</strong>
+          <span>{metric[2]}</span>
+        </div>}
+        {entry.breakingLines.map(line => <p key={line}><Inline text={line} /></p>)}
+        {entry.description && <p><Inline text={entry.description} /></p>}
+        {entry.summary?.map(({ label, text }) => (
+          <p key={label}><strong>{label}</strong> <Inline text={text} /></p>
+        ))}
+        <Changes rows={preview} />
+        {(actions.length > 0 || entry.moves) && (
+          <div className={styles.action}>
+            <b>What to do</b>
+            {/* docs-facts-ignore: dated count of one past release */ entry.moves && <><p>Of the 16 removed skills, only 10 were commands you could type. The other 6 ran internally.</p><SkillMoves moves={entry.moves} /></>}
+            {entry.breaking?.map(item => <p key={item.what}><Inline text={item.what} /></p>)}
+            {actions.map(action => <div key={action}><Inline text={action} /></div>)}
+            {entry.breaking?.map(item => (
+              <div key={item.what}>
+                <Inline text={item.check} />
+                {item.links?.map(link => <span key={link.href}> <a href={link.href}>{link.label}</a></span>)}
+              </div>
+            ))}
+          </div>
         )}
-        {entry.compareUrl ? (
-          <a
-            href={entry.compareUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex text-[12px] text-fd-muted-foreground transition-colors hover:text-fd-primary"
-          >
-            Full diff on GitHub →
-          </a>
-        ) : null}
+        {more.length > 0 && <details>
+          <summary>{more.length} more {more.length === 1 ? "change" : "changes"}</summary>
+          <Changes rows={more} />
+        </details>}
+        {hood.length > 0 && <details>
+          <summary>{hood.length} {hood.length === 1 ? "change" : "changes"} inside the project</summary>
+          <Changes rows={hood} />
+        </details>}
+        {entry.published && <a href={`${repository}/releases/tag/v${version}`}>Release on GitHub</a>}
+        {entry.compareUrl && <a href={entry.compareUrl}>Full diff on GitHub</a>}
+        {entry.leadPr && <> <a href={`${repository}/pull/${entry.leadPr}`}>#{entry.leadPr}</a></>}
       </div>
     </article>
   );
 }
 
-/** Heading, glyph and tag color all come from the legend's category table. */
-function SectionBlock({ group }: { group: ReleaseGroup }) {
-  return (
-    <div>
-      <h3
-        className={`inline-flex items-center gap-1.5 rounded-sm px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide ${TAG_BG[group.category]}`}
-      >
-        <span aria-hidden="true">{group.glyph}</span>
-        {group.label}
-        <span className="font-mono tabular-nums opacity-70">
-          {group.items.length}
-        </span>
-      </h3>
-      <ul className="mt-2 space-y-3">
-        {group.items.map((item, i) => (
-          <ChangeItem key={i} raw={item} glyph={group.glyph} />
-        ))}
-      </ul>
-    </div>
-  );
-}
-
-function ChangeItem({ raw, glyph }: { raw: string; glyph: string }) {
-  const parsed = parseChangelogItem(raw);
-  return (
-    <li className="rounded-lg border border-fd-border bg-[var(--color-fd-surface-raised)] px-3.5 py-3">
-      <p className="text-[14px] leading-[1.5] text-fd-foreground">
-        <span aria-hidden="true" className="mr-1.5">
-          {glyph}
-        </span>
-        {parsed.scope ? (
-          <span className="mr-1.5 font-mono text-[11px] font-semibold uppercase tracking-wide text-fd-primary">
-            {parsed.scope}
-          </span>
-        ) : null}
-        {parsed.title}
-      </p>
-      {parsed.issues.length > 0 || parsed.shas.length > 0 ? (
-        <p className="mt-2 flex flex-wrap gap-x-2.5 gap-y-1 font-mono text-[11px]">
-          {parsed.issues.map((r) => (
-            <a
-              key={`${r.label}-${r.href}`}
-              href={r.href}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-fd-primary hover:underline"
-            >
-              {r.label.startsWith("#") ? r.label : `#${r.label}`}
-            </a>
-          ))}
-          {parsed.shas.map((r) => (
-            <a
-              key={r.href}
-              href={r.href}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-fd-muted-foreground hover:text-fd-primary"
-            >
-              {r.label}
-            </a>
-          ))}
-        </p>
-      ) : null}
-    </li>
-  );
-}
-
-function hashVersion(): string {
-  if (typeof window === "undefined") return "";
-  const fragment = window.location.hash.slice(1);
+function hashVersion() {
   try {
-    return decodeURIComponent(fragment);
+    return decodeURIComponent(window.location.hash.slice(1));
   } catch {
     return "";
   }
 }
 
-export function ChangelogRail({
-  initialVisible = INITIAL_VISIBLE,
-}: {
-  initialVisible?: number;
-}) {
-  const [showAll, setShowAll] = useState(false);
-  const [targetVersion, setTargetVersion] = useState("");
+function focusVersion(version: string) {
+  const article = document.getElementById(version);
+  if (!article?.matches("article")) return false;
+  article.focus({ preventScroll: true });
+  article.scrollIntoView({ block: "start" });
+  return true;
+}
+
+export function ChangelogRail({ initial }: { initial: ReleasePage }) {
+  const [page, setPage] = useState<ReleasePage & { nextOffset?: number }>(initial);
+  const focusFirst = useRef(false);
+  const appendStart = useRef(0);
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState("all");
+  const [target, setTarget] = useState("");
+  const [offset, setOffset] = useState(0);
+  const [loading, setLoading] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [retry, setRetry] = useState(0);
+  const { resolvedTheme, setTheme } = useTheme();
 
   useEffect(() => {
-    const sync = () => setTargetVersion(hashVersion());
+    function sync() {
+      const version = hashVersion();
+      if (!/^\d+\.\d+\.\d+(?:-[\w.-]+)?$/.test(version) || focusVersion(version)) return;
+      setTarget(version);
+      setOffset(0);
+      setFilter("all");
+      setQuery("");
+    }
     sync();
     window.addEventListener("hashchange", sync);
     return () => window.removeEventListener("hashchange", sync);
   }, []);
 
-  const visible = useMemo(() => {
-    if (showAll) return CHANGELOG_ENTRIES;
-    const sliced = CHANGELOG_ENTRIES.slice(0, initialVisible);
-    if (!targetVersion) return sliced;
-    const extra = CHANGELOG_ENTRIES.find((e) => e.version === targetVersion);
-    if (!extra || sliced.some((e) => e.version === extra.version)) return sliced;
-    return [...sliced, extra];
-  }, [showAll, targetVersion, initialVisible]);
+  useEffect(() => {
+    setFailed(false);
+    if (!offset && !query && filter === "all" &&
+        (!target || initial.entries.some(entry => entry.version === target))) {
+      setPage(initial);
+      setLoading(false);
+      return;
+    }
+    const controller = new AbortController();
+    const { signal } = controller;
+    setLoading(true);
+    const timer = window.setTimeout(async () => {
+      try {
+        const params = new URLSearchParams({ q: query, filter, offset: String(offset), version: target });
+        const response = await fetch(`/api/changelog?${params}`, { signal });
+        if (!response.ok) throw new Error();
+        const result: ReleasePage = await response.json();
+        if (!signal.aborted) setPage(previous => {
+          if (!offset) return result;
+          // Adjacent cached pages can overlap after a new release. Advance
+          // by the server page size even when some rows were already shown.
+          const seen = new Set(previous.entries.map(entry => entry.version));
+          return {
+            ...result, offset: previous.offset, nextOffset: result.offset + result.entries.length,
+            entries: [...previous.entries, ...result.entries.filter(entry => !seen.has(entry.version))],
+          };
+        });
+      } catch {
+        if (!signal.aborted) setFailed(true);
+      } finally {
+        if (!signal.aborted) setLoading(false);
+      }
+    }, query && !offset ? 200 : 0);
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [initial, query, filter, target, offset, retry]);
 
   useEffect(() => {
-    if (!targetVersion) return;
-    document.getElementById(targetVersion)?.scrollIntoView({ block: "start" });
-  }, [targetVersion, visible]);
+    if (focusFirst.current && page === initial) {
+      focusFirst.current = false;
+      if (page.entries.length) focusVersion(page.entries[0].version);
+      return;
+    }
+    const version = target || (offset ? page.entries[appendStart.current]?.version : "");
+    if (version) focusVersion(version);
+  }, [target, page, offset, initial]);
 
-  const hiddenCount = CHANGELOG_ENTRIES.length - initialVisible;
-  const latestVersion = CHANGELOG_ENTRIES[0]?.version;
+  function reset() {
+    if (window.location.hash) window.history.replaceState(null, "", window.location.pathname + window.location.search);
+    setTarget("");
+    setOffset(0);
+  }
 
+  const next = page.nextOffset ?? page.offset + page.entries.length;
   return (
-    <div className="space-y-10">
-      {/* role=feed allows only article children (axe aria-required-children,
-          critical): the "older releases" button lives outside the feed. */}
-      <div className="space-y-10" role="feed" aria-label="Changelog">
-      {visible.map((entry) => (
-        <VersionRow
-          key={entry.version}
-          entry={entry}
-          isLatest={entry.version === latestVersion}
-          position={
-            CHANGELOG_ENTRIES.findIndex((e) => e.version === entry.version) + 1
-          }
-          total={CHANGELOG_ENTRIES.length}
-        />
-      ))}
-      </div>
-      {!showAll && hiddenCount > 0 ? (
-        <button
-          type="button"
-          onClick={() => setShowAll(true)}
-          className="w-full rounded-md border border-dashed border-fd-border py-2.5 text-[13px] text-fd-muted-foreground transition-colors hover:border-[var(--color-fd-primary-30)] hover:text-fd-primary"
-        >
-          {hiddenCount} older releases
+    <div className={styles.rail}>
+      <div className={styles.bar}>
+        {Object.entries(filters).map(([key, label]) => (
+          <button key={key} type="button" aria-pressed={filter === key}
+            onClick={() => { reset(); setFilter(key); }}>{label}</button>
+        ))}
+        <input type="search" maxLength={100} aria-label="Search releases" placeholder="Search releases" value={query}
+          onChange={event => { reset(); setQuery(event.target.value); }} />
+        <button type="button" data-theme-toggle onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}>
+          <span className="hidden dark:inline">Light</span><span className="dark:hidden">Dark</span>
         </button>
-      ) : null}
+      </div>
+      <div role="status"><span className={failed || loading || !page.total ? undefined : "sr-only"}>
+        {failed ? "Could not load releases." : loading ? "Loading releases" :
+          page.total ? `Showing ${page.entries.length} of ${page.total} releases` : "No matching releases."}
+      </span></div>
+      {failed && <button type="button" onClick={() => setRetry(n => n + 1)}>Try again</button>}
+      {page.offset > 0 && !failed && <button type="button" disabled={loading} onClick={() => { focusFirst.current = true; reset(); }}>
+        Show newer releases
+      </button>}
+      {(!failed || offset > 0) && page.entries.length > 0 && <div role="feed" aria-label="Changelog" aria-busy={loading}
+        onKeyDown={event => {
+          if (event.key !== "PageDown" && event.key !== "PageUp") return;
+          const article = (event.target as HTMLElement).closest("article");
+          const neighbor = event.key === "PageDown" ? article?.nextElementSibling : article?.previousElementSibling;
+          if (neighbor instanceof HTMLElement) {
+            event.preventDefault();
+            neighbor.focus();
+          }
+        }}>
+        {page.entries.map((entry, index) => (
+          <VersionRow key={entry.version} entry={entry} position={page.offset + index + 1} total={page.total} />
+        ))}
+      </div>}
+      <div className={styles.older}>
+        <h2>Older versions</h2>
+        {!failed && next < page.total && <button type="button" disabled={loading}
+          onClick={() => { appendStart.current = page.entries.length; setTarget(""); setOffset(next); }}>Show older releases</button>}
+        <a href={repository + "/releases"}>All releases on GitHub</a>
+        <a href={repository + "/blob/main/CHANGELOG.md"}>Full CHANGELOG.md</a>
+      </div>
     </div>
   );
 }
