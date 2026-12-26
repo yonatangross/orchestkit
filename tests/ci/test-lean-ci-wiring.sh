@@ -181,6 +181,32 @@ mutate "any bot's PR is rebuilt" "$RP" '"app/orchestkit-release-bot"|"orchestkit
               echo "::warning::unused"'
 mutate "an unreadable diff reads as allowed" "$RP" 'if ! CHANGED=$(git diff --name-only "origin/main...origin/${BRANCH}"); then' 'if ! CHANGED=$(git diff --name-only "origin/main...origin/${BRANCH}" || true); then'
 CIY=.github/workflows/ci.yml
+mutate "Private names renamed" .github/workflows/private-names.yml '    name: Private names' '    name: Renamed'
+mutate "CodeQL loses the required language" .github/workflows/codeql.yml 'language: [javascript-typescript, python, actions]' 'language: [python, actions]'
+mutate "Private names behind paths" .github/workflows/private-names.yml '    branches: [main]' '    branches: [main]
+    paths: [src/**]'
+mutate "CodeQL behind paths" .github/workflows/codeql.yml '  pull_request:
+    branches: [main]' '  pull_request:
+    branches: [main]
+    paths: [src/**]'
+
+# Use block scalars so the shell sees the comment and each added line.
+mask_command() {
+  local label="$1" cmd="$2" block='run: |
+          '
+  mutate "$label or true" "$CIY" "run: $cmd" "$block$cmd || true"
+  mutate "$label then true" "$CIY" "run: $cmd" "$block$cmd; true"
+  mutate "$label pipes to cat" "$CIY" "run: $cmd" "$block$cmd | cat"
+  mutate "$label or echo" "$CIY" "run: $cmd" "$block$cmd || echo failed"
+  mutate "$label only echoed" "$CIY" "run: $cmd" "${block}echo $cmd"
+  mutate "$label exits zero" "$CIY" "run: $cmd" "$block$cmd
+          exit 0"
+  mutate "$label disables errexit" "$CIY" "run: $cmd" "${block}set +e
+          $cmd"
+  mutate "$label only in a comment" "$CIY" "run: $cmd" "$block# $cmd"
+}
+mask_command "pinned gates" "node tests/ci/test-pinned-gates.mjs"
+mask_command "dependency audit" "bash .github/scripts/audit-gate.sh"
 mutate "first CI shard dropped" "$CIY" 'shard: [1, 2]' 'shard: [2]'
 mutate "second CI shard dropped" "$CIY" 'shard: [1, 2]' 'shard: [1]'
 mutate "both CI jobs run the entire directory" "$CIY" ' --ci-shard "$SHARD" "$PINNED_GATES_OUTCOME"' ''
