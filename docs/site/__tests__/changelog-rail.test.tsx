@@ -51,7 +51,8 @@ describe("ChangelogRail fragments", () => {
     setHash(encodedOlderHash);
     render(<ChangelogRail initial={first} />);
     await waitFor(() => expect(document.getElementById(olderVersion)).toBeVisible());
-    expect(scroll).toHaveBeenCalledWith({ block: "start" });
+    // The scroll runs in an effect, just after the row is in the page.
+    await waitFor(() => expect(scroll).toHaveBeenCalledWith({ block: "start" }));
     expect(scroll.mock.contexts).toContain(document.getElementById(olderVersion));
   });
 
@@ -231,8 +232,9 @@ describe("one release list", () => {
     const retry = await screen.findByRole("button", { name: "Try again" });
     expect(screen.queryByRole("article")).toBeNull();
     fireEvent.click(retry);
-    await waitFor(() => expect(document.getElementById("12.2.1")).toBeVisible());
-    expect(document.getElementById("12.4.0")).toBeNull();
+    // The unfiltered rows stay up while the retry loads, so wait for them to go.
+    await waitFor(() => expect(document.getElementById("12.4.0")).toBeNull());
+    expect(document.getElementById("12.2.1")).toBeVisible();
   });
 
   it("preserves a query on a loaded permalink and announces empty matches", async () => {
