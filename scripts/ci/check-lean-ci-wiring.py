@@ -14,6 +14,8 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from functools import cache
+from itertools import product
 from pathlib import Path
 
 import yaml
@@ -37,8 +39,14 @@ def check(cond: bool, msg: str) -> None:
         print(f"  FAIL: {msg}")
 
 
+@cache
+def workflow(path: Path) -> dict:
+    # The release and required-check scans inspect the same immutable files.
+    return yaml.safe_load(path.read_text())
+
+
 def jobs(name: str) -> dict:
-    return yaml.safe_load((root / ".github/workflows" / name).read_text())["jobs"]
+    return workflow(root / ".github/workflows" / name)["jobs"]
 
 
 def step(job: dict, key: str, value: str) -> dict:
@@ -300,45 +308,94 @@ for job in top["needs"]:
 # turn that result green while silently dropping half the CI tests.
 split = ci["build-ci-tests"]
 check(
-    split.get("strategy", {}).get("matrix") == {"shard": [1, 2]},
+    (split.get("strategy") or {}).get("matrix") == {"shard": [1, 2]},
     "both CI shards run exactly once",
 )
 
-# A skipped step can leave its matrix job green. Check the commands so
-# renaming a step cannot hide a misplaced condition.
-for command, condition in (
-    ("node tests/ci/test-pinned-gates.mjs", "matrix.shard == 1"),
-    ("run-tests.sh tests/build ", "matrix.shard == 1"),
-    ("run-tests.sh tests/worktree ", "matrix.shard == 1"),
-    ("run-tests.sh tests/external ", "matrix.shard == 2"),
-    ("run-tests.sh tests/ci ", None),
+
+# Pin the whole run block, including wrappers. Finding the command in a
+# comment or before a successful final command does not prove the suite gates CI.
+def commands(step: dict) -> tuple[str, ...]:
+    return tuple(line.strip() for line in str(step.get("run", "")).strip().splitlines())
+
+
+def exact_run(label: str, steps: list[dict], expected: tuple[str, ...]) -> list[dict]:
+    matches = [s for s in steps if commands(s) == expected]
+    message = f"{label}: run block must match exactly once"
+    if len(matches) != 1:
+        found = [commands(s) for s in steps if "run" in s]
+        message += f", expected {expected!r}, found {found!r}"
+    check(len(matches) == 1, message)
+    return matches
+
+
+PINNED = "node tests/ci/test-pinned-gates.mjs"
+CI_RUN = (
+    'bash scripts/ci/ratchet-run.sh "CI Meta" bash scripts/ci/run-tests.sh tests/ci '
+    '--verbose --ci-shard "$SHARD" "$PINNED_GATES_OUTCOME"',
+)
+BUILD_WORKTREE = (
+    "bash scripts/ci/ratchet-run.sh Build bash scripts/ci/run-tests.sh tests/build --verbose",
+    "bash scripts/ci/ratchet-run.sh Worktree bash scripts/ci/run-tests.sh tests/worktree --verbose",
+)
+EXTERNAL = (
+    'bash scripts/ci/ratchet-run.sh "External Installation" bash scripts/ci/run-tests.sh tests/external --verbose',
+)
+# Keep the occurrence check too: a second, differently wrapped invocation
+# must not slip onto another shard alongside the expected one.
+for command, expected, condition in (
+    (PINNED, (PINNED,), "matrix.shard == 1"),
+    ("run-tests.sh tests/build ", BUILD_WORKTREE, "matrix.shard == 1"),
+    ("run-tests.sh tests/worktree ", BUILD_WORKTREE, "matrix.shard == 1"),
+    ("run-tests.sh tests/external ", EXTERNAL, "matrix.shard == 2"),
+    ("run-tests.sh tests/ci ", CI_RUN, None),
 ):
     matches = [s for s in split["steps"] if command in str(s.get("run", ""))]
+    if len(matches) != 1:
+        check(False, f"{command.strip()}: expected one invocation, found {len(matches)}")
+    runners = exact_run(command.strip(), matches or split["steps"], expected)
+    if len(runners) != 1 or len(matches) != 1:
+        continue
     check(
-        len(matches) == 1
-        and ("if" not in matches[0] if condition is None else matches[0].get("if") == condition),
+        "if" not in matches[0] if condition is None else matches[0].get("if") == condition,
         f"{command.strip()} runs on {condition or 'both shards without a condition'}",
     )
 
 # Every heavy gate: wired, running its tool, and not allowed to fail softly.
-GATES = {
-    "build-ci-tests": 'bash scripts/ci/run-tests.sh tests/ci --verbose --ci-shard "$SHARD" "$PINNED_GATES_OUTCOME"',
-    "secret-scanning": "gitleaks/gitleaks-action@",
-    "security-audit": "bash .github/scripts/audit-gate.sh",
-    "security-tests": "bash scripts/ci/run-tests.sh tests/security",
-    "coverage-report": "npx vitest run --coverage",
-    "agent-skill-tests": "bash scripts/ci/ratchet-run.sh Agents bash scripts/ci/run-tests.sh tests/agents",
+PROJECT_DIR = 'export CLAUDE_PROJECT_DIR="${{ github.workspace }}"'
+AGENT_RUNS = {
+    label: (
+        PROJECT_DIR,
+        f"bash scripts/ci/ratchet-run.sh {label} bash scripts/ci/run-tests.sh tests/{label.lower()} --verbose",
+    )
+    for label in ("Agents", "Skills", "Subagents")
 }
-for name, tool in GATES.items():
+GATES = {
+    "build-ci-tests": CI_RUN,
+    "security-audit": ("bash .github/scripts/audit-gate.sh",),
+    "security-tests": (
+        PROJECT_DIR,
+        "bash scripts/ci/ratchet-run.sh Security bash scripts/ci/run-tests.sh tests/security --verbose",
+    ),
+    "coverage-report": ("npx vitest run --coverage",),
+}
+for name in (*GATES, "secret-scanning", "agent-skill-tests"):
     job = ci[name]
-    text = "\n".join(str(s.get("uses", "")) + "\n" + str(s.get("run", "")) for s in job["steps"])
-    check(tool in text, f"{name}: runs {tool}")
+    if name == "secret-scanning":
+        runners = [
+            s for s in job["steps"]
+            if str(s.get("uses", "")).startswith("gitleaks/gitleaks-action@")
+        ]
+        check(len(runners) == 1, f"{name}: runs the expected gate exactly once")
+    elif name in GATES:
+        exact_run(name, job["steps"], GATES[name])
+    # The three agent-skill-tests blocks are checked together in section 3.
     soft = [s.get("name", "step") for s in [job, *job["steps"]] if s.get("continue-on-error")]
     check(not soft, f"{name}: no continue-on-error")
     check(name in ci["summary"]["needs"], f"{name}: CI Summary waits for it")
 for name, tool in (
-    ("secret-scanning", GATES["secret-scanning"]),
-    ("security-tests", GATES["security-tests"]),
+    ("secret-scanning", "gitleaks/gitleaks-action@"),
+    ("security-tests", "bash scripts/ci/run-tests.sh tests/security"),
 ):
     runners = [
         s for s in ci[name]["steps"] if tool in str(s.get("uses", "")) + str(s.get("run", ""))
@@ -388,14 +445,10 @@ check(checkout["with"].get("ref") == "refs/heads/main", "the engine checks out m
 # Since the per-job ratchet (#5670) the Agents & Skills job holds each category to
 # its own line on every PR, with no scope condition, and no job re-runs the full suite.
 agents_steps = ci["agent-skill-tests"]["steps"]
-for label in ("Agents", "Skills", "Subagents"):
-    check(
-        any(
-            f"ratchet-run.sh {label} " in str(s.get("run", "")) and "if" not in s
-            for s in agents_steps
-        ),
-        f"Agents & Skills holds {label} to its own warnings line on every PR",
-    )
+for label, expected in AGENT_RUNS.items():
+    runners = exact_run(label, agents_steps, expected)
+    if len(runners) == 1:
+        check("if" not in runners[0], f"{label}: the matched step must have no if")
 check(
     not any(
         "tests/run-all-tests.sh" in str(s.get("run", ""))
@@ -410,7 +463,7 @@ check("if" not in ci["agent-skill-tests"], "Agents & Skills has no scope conditi
 ACTION = "googleapis/release-please-action@"
 openers = []
 for wf in sorted((root / ".github/workflows").glob("*.yml")):
-    for job_name, job in (yaml.safe_load(wf.read_text()).get("jobs") or {}).items():
+    for job_name, job in (workflow(wf).get("jobs") or {}).items():
         for s in job.get("steps") or []:
             if str(s.get("uses", "")).startswith(ACTION):
                 if (
@@ -450,7 +503,7 @@ for bad_outcome in ("failure", "skipped", "cancelled"):
     )
 
 # 5. The weekly train --------------------------------------------------------
-train_doc = yaml.safe_load((root / ".github/workflows/weekly-release.yml").read_text())
+train_doc = workflow(root / ".github/workflows/weekly-release.yml")
 check(
     set(train_doc[True]) == {"schedule", "workflow_dispatch"}, "the train has exactly two triggers"
 )
@@ -498,7 +551,7 @@ soft = [
 ]
 check(not soft, "no continue-on-error on the train validate job or its steps")
 
-# The required checks on main, as read on 2026-12-08. A required check behind
+# The required checks on main, including matrix suffixes. A check behind
 # on.paths never reports on an unmatched PR and blocks it for good.
 REQUIRED = [
     "Check Version Bump & Changelog", "Build", "Static Analysis", "Dependency Audit", "Secret Scanning",
@@ -507,11 +560,83 @@ REQUIRED = [
     "TypeScript Tests (node 22, shard 4/4)", "Validation Summary", "CI Summary", "Agents & Skills",
     "CC Plugin Validate", "Manifests & Schemas", "PR Playground", "Validate Renderer", "Build (CI)",
     "Build (Plugin Validation)", "Mods", "Docs Site Build", "standards gate (base scripts, head as data)",
+    "Private names", "CodeQL Analysis (javascript-typescript)",
 ]  # fmt: skip
+
+
+def reported_names(job: dict, template: str) -> list[str]:
+    # Screen out unrelated jobs before rejecting unsupported matrix forms.
+    # This pattern can only select candidates. Actual reporters still need
+    # a concrete name from the matrix below.
+    if "${{" in template:
+        parts = re.split(r"\$\{\{.*?\}\}", template)
+        candidate = ".*".join(map(re.escape, parts))
+        if not any(re.fullmatch(candidate, name) for name in REQUIRED):
+            return []
+    elif not any(name == template or name.startswith(f"{template} (") for name in REQUIRED):
+        return []
+
+    strategy = job.get("strategy", {})
+    if not isinstance(strategy, dict):
+        check(False, f"{template}: strategy must be a mapping")
+        return []
+    if "matrix" not in strategy:
+        return [template]
+    matrix = strategy["matrix"]
+    if not isinstance(matrix, dict) or not matrix:
+        check(False, f"{template}: matrix must be a nonempty mapping")
+        return []
+    if "include" in matrix:
+        check(False, f"{template}: matrix.include is unsupported")
+        return []
+    excluded = matrix.get("exclude", [])
+    if not isinstance(excluded, list) or not all(isinstance(row, dict) for row in excluded):
+        check(False, f"{template}: matrix.exclude must be a list of mappings")
+        return []
+
+    axes = {}
+    for key, values in matrix.items():
+        if key == "exclude":
+            continue
+        # The Unit Tests axis selects its first JSON list on pull requests.
+        if isinstance(values, str):
+            pr = re.fullmatch(
+                r"\$\{\{ github.event_name == 'pull_request' && fromJSON\('([^']+)'\) "
+                r"\|\| fromJSON\('[^']+'\) \}\}",
+                values,
+            )
+            if pr:
+                try:
+                    values = json.loads(pr[1])
+                except ValueError:
+                    check(False, f"{template}: invalid JSON for matrix axis {key}")
+                    return []
+        if not isinstance(values, list):
+            check(False, f"{template}: unsupported matrix axis {key}")
+            return []
+        axes[key] = values
+
+    names = []
+    for values in product(*axes.values()):
+        row = dict(zip(axes, values, strict=True))
+        if any(all(row.get(k) == v for k, v in rule.items()) for rule in excluded):
+            continue
+        if "${{" in template:
+            name = re.sub(
+                r"\$\{\{\s*matrix\.([\w-]+)\s*\}\}",
+                lambda m, row=row: str(row.get(m[1], m[0])),
+                template,
+            )
+        else:
+            name = f"{template} ({', '.join(map(str, values))})"
+        names.append(name)
+    return names
+
+
 reporters: dict[str, list[str]] = {name: [] for name in REQUIRED}
 filtered: list[str] = []
 for wf in sorted((root / ".github/workflows").glob("*.yml")):
-    doc = yaml.safe_load(wf.read_text())
+    doc = workflow(wf)
     events = doc.get(True) or {}
     pr_events = (
         {k: v for k, v in events.items() if k in ("pull_request", "pull_request_target")}
@@ -522,9 +647,8 @@ for wf in sorted((root / ".github/workflows").glob("*.yml")):
         continue
     for key, job in (doc.get("jobs") or {}).items():
         template = str(job.get("name", key))
-        pattern = ".+".join(re.escape(part) for part in re.split(r"\$\{\{.*?\}\}", template))
-        for name in REQUIRED:
-            if re.fullmatch(pattern, name):
+        for name in reported_names(job, template):
+            if name in reporters:
                 reporters[name].append(wf.name)
                 if any(set(v or {}) & {"paths", "paths-ignore"} for v in pr_events.values()):
                     filtered.append(f"{wf.name}: {name}")

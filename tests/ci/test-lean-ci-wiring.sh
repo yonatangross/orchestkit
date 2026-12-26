@@ -136,10 +136,10 @@ else
 fi
 cat "$TMP/real.log"
 
-# mutate <label> <file> <old> <new>: the checker must go red on a broken copy.
-mutate() {
-  local label="$1" file="$2" copy="$TMP/mut" rc=0
-  rm -rf "$copy"
+# Each worker owns its workflow copy, checker scratch directory and log.
+run_mutation() {
+  local copy="$1" file="$2" expected="$5" want=1 rc=0
+  if [[ "$expected" == PASS:* ]]; then want=0; fi
   mkdir -p "$copy/.github" "$copy/scripts"
   cp -R "$ROOT/.github/workflows" "$copy/.github/workflows"
   cp "$ROOT/.github/CODEOWNERS" "$ROOT/.github/zizmor.yml" "$copy/.github/"
@@ -147,15 +147,58 @@ mutate() {
   if ! python3 -c 'import sys,pathlib
 p=pathlib.Path(sys.argv[1]); s=p.read_text(); old,new=sys.argv[2],sys.argv[3]
 sys.exit(1) if old not in s else p.write_text(s.replace(old,new,1))' "$copy/$file" "$3" "$4"; then
-    bad "$label: mutation did not apply (anchor text gone)"
-    return
+    echo "mutation did not apply (anchor text gone)"
+    return 1
   fi
-  python3 "$CHECK" "$copy" > "$TMP/mut.log" 2>&1 || rc=$?
-  if [[ "$rc" -eq 1 ]] && grep -q 'FAIL:' "$TMP/mut.log"; then
-    ok "$label: checker went red"
+  TMPDIR="$copy" python3 "$CHECK" "$copy" > "$copy/check.log" 2>&1 || rc=$?
+  # A traceback after an earlier FAIL must never count as an expected rejection.
+  if ! grep -Eq '^Results: [0-9]+ passed, [0-9]+ failed$' "$copy/check.log"; then
+    tail -10 "$copy/check.log"
+    return 1
+  fi
+  if [[ "$rc" -eq "$want" ]] && grep -qF "  $expected" "$copy/check.log"; then
+    echo PASS > "$copy/result"
   else
-    bad "$label: survived (rc=$rc)"
+    echo "expected $expected (rc=$rc)"
+    grep -F 'FAIL:' "$copy/check.log" || true
+    echo FAIL > "$copy/result"
   fi
+}
+
+# Wait in submission order, including the last partial batch. Only the
+# parent updates the totals. A missing verdict is a failed case.
+before_mutations=$((PASS + FAIL))
+submitted=0
+collected=0
+reported=0
+collect_batch() {
+  local i copy
+  while (( collected < submitted )); do
+    i=$((collected + 1))
+    copy="$TMP/mut-$i"
+    if wait "${pids[$i]}" && [[ -s "$copy/result" ]]; then
+      reported=$((reported + 1))
+      if [[ "$(<"$copy/result")" == PASS ]]; then
+        ok "${labels[$i]}"
+      else
+        bad "${labels[$i]}"
+      fi
+    else
+      bad "${labels[$i]}: worker failed or gave no result"
+    fi
+    if [[ -s "$copy.log" ]]; then cat "$copy.log"; fi
+    collected=$i
+  done
+}
+
+# mutate <label> <file> <old> <new> [expected diagnostic]
+mutate() {
+  submitted=$((submitted + 1))
+  local copy="$TMP/mut-$submitted"
+  labels[$submitted]="$1"
+  run_mutation "$copy" "$2" "$3" "$4" "${5:-FAIL:}" > "$copy.log" 2>&1 &
+  pids[$submitted]=$!
+  if (( submitted - collected == 4 )); then collect_batch; fi
 }
 
 echo "4. mutation arms"
@@ -181,6 +224,90 @@ mutate "any bot's PR is rebuilt" "$RP" '"app/orchestkit-release-bot"|"orchestkit
               echo "::warning::unused"'
 mutate "an unreadable diff reads as allowed" "$RP" 'if ! CHANGED=$(git diff --name-only "origin/main...origin/${BRANCH}"); then' 'if ! CHANGED=$(git diff --name-only "origin/main...origin/${BRANCH}" || true); then'
 CIY=.github/workflows/ci.yml
+mutate "Private names renamed" .github/workflows/private-names.yml '    name: Private names' '    name: Renamed' "FAIL: every required check has a job that reports it (missing ['Private names']"
+mutate "CodeQL loses the required language" .github/workflows/codeql.yml 'language: [javascript-typescript, python, actions]' 'language: [python, actions]' "FAIL: every required check has a job that reports it (missing ['CodeQL Analysis (javascript-typescript)']"
+mutate "Private names behind paths" .github/workflows/private-names.yml '    branches: [main]' '    branches: [main]
+    paths: [src/**]' "FAIL: no required check sits behind on.paths (found ['private-names.yml: Private names']"
+mutate "CodeQL behind paths" .github/workflows/codeql.yml '  pull_request:
+    branches: [main]' '  pull_request:
+    branches: [main]
+    paths: [src/**]' "FAIL: no required check sits behind on.paths (found ['codeql.yml: CodeQL Analysis (javascript-typescript)']"
+
+# Use block scalars so the shell sees the comment and each added line.
+mask_command() {
+  local reason="FAIL: $3: run block must match exactly once"
+  local label="$1" cmd="$2" block='run: |
+          '
+  mutate "$label or true" "$CIY" "run: $cmd" "$block$cmd || true" "$reason"
+  mutate "$label then true" "$CIY" "run: $cmd" "$block$cmd; true" "$reason"
+  mutate "$label pipes to cat" "$CIY" "run: $cmd" "$block$cmd | cat" "$reason"
+  mutate "$label or echo" "$CIY" "run: $cmd" "$block$cmd || echo failed" "$reason"
+  mutate "$label only echoed" "$CIY" "run: $cmd" "${block}echo $cmd" "$reason"
+  mutate "$label exits zero" "$CIY" "run: $cmd" "$block$cmd
+          exit 0" "$reason"
+  mutate "$label disables errexit" "$CIY" "run: $cmd" "${block}set +e
+          $cmd" "$reason"
+  mutate "$label only in a comment" "$CIY" "run: $cmd" "$block# $cmd" "$reason"
+}
+mask_command "pinned gates" "node tests/ci/test-pinned-gates.mjs" "node tests/ci/test-pinned-gates.mjs"
+mask_command "dependency audit" "bash .github/scripts/audit-gate.sh" security-audit
+
+# The diagnostic is part of the contract. A crash or an unrelated failure
+# cannot prove that a masked command or missing matrix leg was caught.
+for suite in Skills Subagents; do
+  case "$suite" in
+    Skills) dir=skills ;;
+    Subagents) dir=subagents ;;
+  esac
+  cmd="bash scripts/ci/ratchet-run.sh $suite bash scripts/ci/run-tests.sh tests/$dir --verbose"
+  reason="FAIL: $suite: run block must match exactly once"
+  mutate "$suite or true" "$CIY" "$cmd" "$cmd || true" "$reason"
+  mutate "$suite exits zero" "$CIY" "$cmd" "$cmd
+          exit 0" "$reason"
+  mutate "$suite only in a comment" "$CIY" "$cmd" "# $cmd" "$reason"
+done
+mutate "Agents skipped with a decoy comment" "$CIY" '      - name: Run agent tests' '      - run: |
+          # ratchet-run.sh Agents decoy
+      - name: Run agent tests
+        if: false' 'FAIL: Agents: the matched step must have no if'
+
+masked_block() {
+  mutate "$1 or true" "$CIY" "$2" "$2 || true" "FAIL: $3: run block must match exactly once"
+}
+masked_block Build 'tests/build --verbose' 'run-tests.sh tests/build'
+masked_block Worktree 'tests/worktree --verbose' 'run-tests.sh tests/worktree'
+masked_block External 'tests/external --verbose' 'run-tests.sh tests/external'
+masked_block CI 'tests/ci --verbose --ci-shard "$SHARD" "$PINNED_GATES_OUTCOME"' 'run-tests.sh tests/ci'
+masked_block Security 'tests/security --verbose' security-tests
+masked_block Coverage 'npx vitest run --coverage' coverage-report
+masked_block Agents 'tests/agents --verbose' Agents
+
+QL=.github/workflows/codeql.yml
+LANGS='language: [javascript-typescript, python, actions]'
+mutate "explicit CodeQL language" "$QL" 'name: CodeQL Analysis' 'name: CodeQL Analysis (${{ matrix.language }})' 'PASS: every required check has a job'
+# Replace the name and its axis together, leaving only a Python leg.
+analysis="$(sed -n '/^    name: CodeQL Analysis$/,/^        language:/p' "$ROOT/$QL")"
+python_only="$(printf '%s\n' "${analysis:?}" | sed '
+  s/name: CodeQL Analysis$/name: CodeQL Analysis (${{ matrix.lang }})/
+  s/language: .*/lang: [python]/
+')"
+mutate "wrong CodeQL axis cannot invent JavaScript" "$QL" "$analysis" "$python_only" "FAIL: every required check has a job that reports it (missing ['CodeQL Analysis (javascript-typescript)']"
+mutate "null strategy" "$QL" "    strategy:
+      fail-fast: false
+      matrix:
+        $LANGS" '    strategy: null' 'FAIL: CodeQL Analysis: strategy must be a mapping'
+mutate "null matrix" "$QL" "matrix:
+        $LANGS" 'matrix: null' 'FAIL: CodeQL Analysis: matrix must be a nonempty mapping'
+mutate "null exclude" "$QL" "$LANGS" "$LANGS
+        exclude: null" 'FAIL: CodeQL Analysis: matrix.exclude must be a list'
+mutate "unrelated include does not affect required checks" .github/workflows/memory-sdk-compat.yml '        end: [floor, newest]' '        end: [floor, newest]
+        include: [{end: preview}]' 'PASS: every required check has a job'
+mutate "unsupported include" "$QL" "$LANGS" "$LANGS
+        include: [{language: ruby}]" 'FAIL: CodeQL Analysis: matrix.include is unsupported'
+mutate "TypeScript loses a shard" "$CIY" "shard: ['1/4', '2/4', '3/4', '4/4']" "shard: ['1/4', '2/4', '3/4']" "FAIL: every required check has a job that reports it (missing ['TypeScript Tests (node 22, shard 4/4)']"
+
+mutate "Unit Tests lose node 22 on PRs" "$CIY" "fromJSON('[\"22\"]')" "fromJSON('[\"20\"]')" "FAIL: every required check has a job that reports it (missing ['Unit Tests (node 22)']"
+
 mutate "first CI shard dropped" "$CIY" 'shard: [1, 2]' 'shard: [2]'
 mutate "second CI shard dropped" "$CIY" 'shard: [1, 2]' 'shard: [1]'
 mutate "both CI jobs run the entire directory" "$CIY" ' --ci-shard "$SHARD" "$PINNED_GATES_OUTCOME"' ''
@@ -266,6 +393,12 @@ mutate "the 3000-file guard is dropped" scripts/ci/heavy-scope.sh 'if [[ "$count
 mutate "a catch-all owner returns" .github/CODEOWNERS '/.github/ @yonatangross' '* @yonatangross
 /.github/ @yonatangross'
 mutate "the unexpected-skip check is dropped" "$CIY" 'if [[ "$RP_SKIPPED" != "true" ]]; then' 'if [[ "$RP_SKIPPED" == "never" ]]; then'
+
+collect_batch
+echo "Mutation results: $reported of $submitted reported"
+if (( PASS + FAIL - before_mutations != submitted || submitted == 0 )); then
+  bad "incomplete mutation accounting"
+fi
 
 # The scope prints exactly two lines: the unused full= output is gone.
 printf '%s\n' "README.md" > "$TMP/files"
