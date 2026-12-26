@@ -136,12 +136,10 @@ else
 fi
 cat "$TMP/real.log"
 
-# mutate <label> <file> <old> <new> [expected diagnostic], defaulting to any failure.
-mutate() {
-  local label="$1" file="$2" copy="$TMP/mut" rc=0
-  local expected="${5:-FAIL:}" want=1
+# Each worker owns its workflow copy, checker scratch directory and log.
+run_mutation() {
+  local copy="$1" file="$2" expected="$5" want=1 rc=0
   if [[ "$expected" == PASS:* ]]; then want=0; fi
-  rm -rf "$copy"
   mkdir -p "$copy/.github" "$copy/scripts"
   cp -R "$ROOT/.github/workflows" "$copy/.github/workflows"
   cp "$ROOT/.github/CODEOWNERS" "$ROOT/.github/zizmor.yml" "$copy/.github/"
@@ -149,16 +147,58 @@ mutate() {
   if ! python3 -c 'import sys,pathlib
 p=pathlib.Path(sys.argv[1]); s=p.read_text(); old,new=sys.argv[2],sys.argv[3]
 sys.exit(1) if old not in s else p.write_text(s.replace(old,new,1))' "$copy/$file" "$3" "$4"; then
-    bad "$label: mutation did not apply (anchor text gone)"
-    return
+    echo "mutation did not apply (anchor text gone)"
+    return 1
   fi
-  python3 "$CHECK" "$copy" > "$TMP/mut.log" 2>&1 || rc=$?
-  if [[ "$rc" -eq "$want" ]] && grep -qF "  $expected" "$TMP/mut.log"; then
-    ok "$label: matched $expected"
+  TMPDIR="$copy" python3 "$CHECK" "$copy" > "$copy/check.log" 2>&1 || rc=$?
+  # A traceback after an earlier FAIL must never count as an expected rejection.
+  if ! grep -Eq '^Results: [0-9]+ passed, [0-9]+ failed$' "$copy/check.log"; then
+    tail -10 "$copy/check.log"
+    return 1
+  fi
+  if [[ "$rc" -eq "$want" ]] && grep -qF "  $expected" "$copy/check.log"; then
+    echo PASS > "$copy/result"
   else
-    bad "$label: expected $expected (rc=$rc)"
-    grep -F 'FAIL:' "$TMP/mut.log" || true
+    echo "expected $expected (rc=$rc)"
+    grep -F 'FAIL:' "$copy/check.log" || true
+    echo FAIL > "$copy/result"
   fi
+}
+
+# Wait in submission order, including the last partial batch. Only the
+# parent updates the totals. A missing verdict is a failed case.
+before_mutations=$((PASS + FAIL))
+submitted=0
+collected=0
+reported=0
+collect_batch() {
+  local i copy
+  while (( collected < submitted )); do
+    i=$((collected + 1))
+    copy="$TMP/mut-$i"
+    if wait "${pids[$i]}" && [[ -s "$copy/result" ]]; then
+      reported=$((reported + 1))
+      if [[ "$(<"$copy/result")" == PASS ]]; then
+        ok "${labels[$i]}"
+      else
+        bad "${labels[$i]}"
+      fi
+    else
+      bad "${labels[$i]}: worker failed or gave no result"
+    fi
+    if [[ -s "$copy.log" ]]; then cat "$copy.log"; fi
+    collected=$i
+  done
+}
+
+# mutate <label> <file> <old> <new> [expected diagnostic]
+mutate() {
+  submitted=$((submitted + 1))
+  local copy="$TMP/mut-$submitted"
+  labels[$submitted]="$1"
+  run_mutation "$copy" "$2" "$3" "$4" "${5:-FAIL:}" > "$copy.log" 2>&1 &
+  pids[$submitted]=$!
+  if (( submitted - collected == 4 )); then collect_batch; fi
 }
 
 echo "4. mutation arms"
@@ -260,6 +300,8 @@ mutate "null matrix" "$QL" "matrix:
         $LANGS" 'matrix: null' 'FAIL: CodeQL Analysis: matrix must be a nonempty mapping'
 mutate "null exclude" "$QL" "$LANGS" "$LANGS
         exclude: null" 'FAIL: CodeQL Analysis: matrix.exclude must be a list'
+mutate "unrelated include does not affect required checks" .github/workflows/memory-sdk-compat.yml '        end: [floor, newest]' '        end: [floor, newest]
+        include: [{end: preview}]' 'PASS: every required check has a job'
 mutate "unsupported include" "$QL" "$LANGS" "$LANGS
         include: [{language: ruby}]" 'FAIL: CodeQL Analysis: matrix.include is unsupported'
 mutate "TypeScript loses a shard" "$CIY" "shard: ['1/4', '2/4', '3/4', '4/4']" "shard: ['1/4', '2/4', '3/4']" "FAIL: every required check has a job that reports it (missing ['TypeScript Tests (node 22, shard 4/4)']"
@@ -351,6 +393,12 @@ mutate "the 3000-file guard is dropped" scripts/ci/heavy-scope.sh 'if [[ "$count
 mutate "a catch-all owner returns" .github/CODEOWNERS '/.github/ @yonatangross' '* @yonatangross
 /.github/ @yonatangross'
 mutate "the unexpected-skip check is dropped" "$CIY" 'if [[ "$RP_SKIPPED" != "true" ]]; then' 'if [[ "$RP_SKIPPED" == "never" ]]; then'
+
+collect_batch
+echo "Mutation results: $reported of $submitted reported"
+if (( PASS + FAIL - before_mutations != submitted || submitted == 0 )); then
+  bad "incomplete mutation accounting"
+fi
 
 # The scope prints exactly two lines: the unused full= output is gone.
 printf '%s\n' "README.md" > "$TMP/files"

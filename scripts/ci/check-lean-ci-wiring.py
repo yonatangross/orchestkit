@@ -565,6 +565,17 @@ REQUIRED = [
 
 
 def reported_names(job: dict, template: str) -> list[str]:
+    # Screen out unrelated jobs before rejecting unsupported matrix forms.
+    # This pattern can only select candidates. Actual reporters still need
+    # a concrete name from the matrix below.
+    if "${{" in template:
+        parts = re.split(r"\$\{\{.*?\}\}", template)
+        candidate = ".*".join(map(re.escape, parts))
+        if not any(re.fullmatch(candidate, name) for name in REQUIRED):
+            return []
+    elif not any(name == template or name.startswith(f"{template} (") for name in REQUIRED):
+        return []
+
     strategy = job.get("strategy", {})
     if not isinstance(strategy, dict):
         check(False, f"{template}: strategy must be a mapping")
