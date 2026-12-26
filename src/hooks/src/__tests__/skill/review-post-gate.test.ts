@@ -3156,6 +3156,23 @@ describe('a plugin installed under the config dir runs its own scripts, and noth
         allDenied(x);
       }
     });
+    // The gate judges the pinned path, but the shell runs the typed one. Everything else about these seats is right:
+    // the same setup with a plain folder name passes, so the name alone decides.
+    describe.each(['session', 'recorded'])('a seat folder name the shell would read as more than a path, %s seat', (route) => {
+      const named = (name: string) => {
+        const config = join(home, '.claude-seats', name);
+        mkdirSync(config, { mode: 0o755 });
+        for (const n of ['plugins', 'projects']) symlinkSync(join(home, '.claude', n), join(config, n));
+        record(route === 'recorded' ? join(config, REL) : root);
+        return own(at(config)).map((c) => denied(run(c, route === 'session' ? config : undefined)));
+      };
+      test.each(['b', 'B.c_d-e@f+1', 'zo\u00e9'])('plain name %s passes', (name) => {
+        expect(named(name)).toEqual([false, false, false, false, false]);
+      });
+      test.each(['a;id;b', 'a$(id)b', 'a`id`b', 'a$Xb', 'a{b,c}d', 'a*b', 'a&b', 'a|b', 'a>b', 'a<b', 'a~b', '~', 'a#b', '#a', 'a?b', 'a[b]c', 'a(b)c', 'a!b', 'a=b', 'a^b', 'a%b'])('name %s is refused', (name) => {
+        expect(named(name)).toEqual([true, true, true, true, true]);
+      });
+    });
     // The config folder can itself be a git work tree, with <seat>/.git linked to its .git beside plugins and projects.
     describe('a seat whose .git is a link', () => {
       const shared = () => join(home, '.claude', '.git');

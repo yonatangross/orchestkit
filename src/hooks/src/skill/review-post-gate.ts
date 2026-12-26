@@ -1145,6 +1145,12 @@ function pathTargets(input: HookInput, deps: ReviewPostGateDeps): PathTargets {
 /** The scripts of this skill that Claude runs, relative to the plugin root. */
 const OWN_SCRIPTS = ['git-read.mjs', 'gh-read.mjs', 'post-review.mjs', 'resolve-target.sh', 'collect-rules.mjs'].map((f) => `skills/review-pr/scripts/${f}`);
 const SCRIPT_WORD = /^(node|bash) +([^\s'"\\]+)(?= |$)/;
+/**
+ * An absolute path of characters no shell reads as syntax or expands: letters
+ * and digits of any script, and . _ @ + - /. A list of what is allowed, so a
+ * character nobody thought of is refused.
+ */
+const PLAIN_PATH = /^\/[\p{L}\p{M}\p{N}._@+\-/]+$/u;
 
 /**
  * Whether the plugins dir of this seat is the one Claude Code itself recorded
@@ -1155,7 +1161,8 @@ const SCRIPT_WORD = /^(node|bash) +([^\s'"\\]+)(?= |$)/;
  * change what runs. CLAUDE_CONFIG_DIR is not read: it need not name that seat.
  * A seat the model may write to (job dir) or a checkout can move is refused; the
  * one repository that does not count is the config folder's own (sharesConfigGit),
- * and then the folders above the seat are still checked.
+ * and then the folders above the seat are still checked. A .git at HOME itself
+ * does not count (inGitRepo stops below HOME): it could move ~/.claude as well.
  */
 function recordedSeat(seat: string, root: string, pluginsDir: string, deps: ReviewPostGateDeps): boolean {
   const home = (deps.home?.() ?? '').replace(/\/+$/, '');
@@ -1177,13 +1184,15 @@ function recordedSeat(seat: string, root: string, pluginsDir: string, deps: Revi
  * session's transcript is in, and the one recordedSeat accepts; and only while
  * that script exists and its real path is the pinned script. Any other link to
  * the script stays refused: it could be pointed elsewhere between this check
- * and the run.
+ * and the run. The shell runs the word as typed, while every later check reads
+ * the pinned path, so a word that is not a PLAIN_PATH is never replaced.
  */
 function seatToRoot(command: string, input: HookInput, deps: ReviewPostGateDeps): string {
   const root = deps.pluginRoot();
   const word = command.match(SCRIPT_WORD)?.[2];
   const tp = input.transcript_path;
   if (!root || !word || word.startsWith(`${root}/`) || typeof tp !== 'string' || !tp.startsWith('/') || !deps.realpath) return command;
+  if (!PLAIN_PATH.test(word)) return command;
   const cut = tp.lastIndexOf('/projects/');
   if (cut <= 0) return command;
   const session = tp.slice(0, cut);

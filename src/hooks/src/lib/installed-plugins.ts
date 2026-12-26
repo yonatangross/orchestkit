@@ -28,9 +28,11 @@ export function installPaths(pluginsDir: string): string[] {
 
 /**
  * Whether <seat>/plugins is a link straight to pluginsDir that only this user
- * can point elsewhere: seat is below home, each folder from home down to it is
- * a real folder (no link) of this user that no one else can write to, and the
- * link names pluginsDir itself, not a second link.
+ * can point elsewhere: seat is below home, each folder below home down to it is
+ * a real folder (no link) of this user with no write bit for group or others,
+ * and the link names pluginsDir itself, not a second link. Not checked: home
+ * itself, whose writer reaches ~/.claude too, and ACLs (macOS, POSIX), which
+ * can let others write where the mode bits do not.
  */
 export function isOwnSeat(seat: string, home: string, pluginsDir: string): boolean {
   const uid = process.getuid?.();
