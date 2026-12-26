@@ -61,7 +61,7 @@ for agent_file in "$AGENTS_DIR"/*.md; do
         FAILED=1
         ;;
     esac
-    if ! printf '%s\n' "$delegation_section" | grep -q "$ref"; then
+    if [[ "$delegation_section" != *"$ref"* ]]; then
       echo "FAIL: $agent_name's Delegation section does not mention declared sub-agent '$ref'"
       FAILED=1
     fi

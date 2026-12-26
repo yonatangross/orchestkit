@@ -375,19 +375,19 @@ test_coord_status() {
     local output=""
     output=$(coord_status 2>&1)
 
-    if echo "$output" | grep -q "WORKTREE COORDINATION STATUS"; then
+    if [[ "$output" == *"WORKTREE COORDINATION STATUS"* ]]; then
         log_pass "Status output contains header"
     else
         log_fail "Status output missing header"
     fi
 
-    if echo "$output" | grep -q "Active Instances"; then
+    if [[ "$output" == *"Active Instances"* ]]; then
         log_pass "Status output contains instances section"
     else
         log_fail "Status output missing instances section"
     fi
 
-    if echo "$output" | grep -q "File Locks"; then
+    if [[ "$output" == *"File Locks"* ]]; then
         log_pass "Status output contains locks section"
     else
         log_fail "Status output missing locks section"

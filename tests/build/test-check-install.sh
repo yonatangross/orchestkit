@@ -41,9 +41,9 @@ set -e
 
 if [ "$rc" -ne 1 ]; then
   report_fail "expected exit 1, got $rc"
-elif ! echo "$out" | grep -q "node_modules is missing"; then
+elif ! echo "$out" | grep "node_modules is missing" >/dev/null; then
   report_fail "stderr did not mention 'node_modules is missing'"
-elif ! echo "$out" | grep -q "^  bun install$"; then
+elif ! echo "$out" | grep "^  bun install$" >/dev/null; then
   report_fail "stderr did not tell the reader to run 'bun install'"
 else
   report_pass "missing node_modules → exit 1 with actionable message"
