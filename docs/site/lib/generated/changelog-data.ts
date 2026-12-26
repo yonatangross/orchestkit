@@ -66,6 +66,47 @@ export interface ChangelogEntry {
 
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
+    "version": "12.5.0",
+    "date": "2026-12-26",
+    "compareUrl": "https://github.com/yonatangross/orchestkit/compare/v12.4.0...v12.5.0",
+    "sections": [
+      {
+        "type": "added",
+        "heading": "Features",
+        "items": [
+          "**doctor:** warn on plugin copies at two scopes and on the guard move ([#5957](https://github.com/yonatangross/orchestkit/issues/5957)) ([c3210f2](https://github.com/yonatangross/orchestkit/commit/c3210f2f8f661e5def5a6c689b9bfc7148736d8b))",
+          "**site:** changelog you can filter, search and link to ([#5964](https://github.com/yonatangross/orchestkit/issues/5964)) ([1b6d2ec](https://github.com/yonatangross/orchestkit/commit/1b6d2ec4c4d8152a5d19935f7ab0ae47b56996e7))"
+        ]
+      },
+      {
+        "type": "fixed",
+        "heading": "Bug Fixes",
+        "items": [
+          "**ci:** close 2 gaps in the check of our own workflow files ([#5966](https://github.com/yonatangross/orchestkit/issues/5966)) ([e65ccc7](https://github.com/yonatangross/orchestkit/commit/e65ccc7187dd97b1be18cb15d6494b8620b0523a))",
+          "**docs:** keep focus and filter when the changelog retries ([#5965](https://github.com/yonatangross/orchestkit/issues/5965)) ([b6536ad](https://github.com/yonatangross/orchestkit/commit/b6536ad7719bad4a8d9087e20a594f4ce61064b4))",
+          "**review-pr:** run its own scripts on a marketplace install ([#5963](https://github.com/yonatangross/orchestkit/issues/5963)) ([fbed4c3](https://github.com/yonatangross/orchestkit/commit/fbed4c3c58c9f722cf638540b1050a3eb6dc44ed))",
+          "**secrets-veil:** faster PNG checks, fewer harmless images withheld ([#5961](https://github.com/yonatangross/orchestkit/issues/5961)) ([f1595c2](https://github.com/yonatangross/orchestkit/commit/f1595c2548576047f6999cc96e0c67d3bffdb90e))",
+          "**tests:** give each test the runners start its own temp folder ([#5950](https://github.com/yonatangross/orchestkit/issues/5950)) ([0a902a2](https://github.com/yonatangross/orchestkit/commit/0a902a20c2a5ec8b0011e788334db00008bd5e49))",
+          "**tests:** isolate guard timing and stop on temp allocation failures ([#5958](https://github.com/yonatangross/orchestkit/issues/5958)) ([e98f01f](https://github.com/yonatangross/orchestkit/commit/e98f01f87be1a3cb33a8c08cd81725562b7ab4e1))"
+        ]
+      },
+      {
+        "type": "changed",
+        "heading": "Documentation",
+        "items": [
+          "**site:** add a Contact link to the footer ([#5959](https://github.com/yonatangross/orchestkit/issues/5959)) ([4f1429d](https://github.com/yonatangross/orchestkit/commit/4f1429d0bc30df70d4886e21561c428f7f0a802c))"
+        ]
+      },
+      {
+        "type": "changed",
+        "heading": "CI/CD",
+        "items": [
+          "split the slow CI tests over two runners ([#5962](https://github.com/yonatangross/orchestkit/issues/5962)) ([75ca054](https://github.com/yonatangross/orchestkit/commit/75ca054ec779aa021a10608ba827ce2002cdf10a))"
+        ]
+      }
+    ]
+  },
+  {
     "version": "12.4.0",
     "date": "2026-12-23",
     "compareUrl": "https://github.com/yonatangross/orchestkit/compare/v12.3.0...v12.4.0",

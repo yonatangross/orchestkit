@@ -1,5 +1,5 @@
 // OrchestKit Hooks - skill bundle
-// ork-build-id: 62ab3abb2e694a76
+// ork-build-id: f94daa383c14ba79
 
 
 // src/lib/output.ts
@@ -1407,6 +1407,43 @@ function pathTargets(input, deps) {
 	const real = (d) => deps.realpath ? deps.realpath(d).toLowerCase() : d;
 	return { configDirs: [...new Set([...config].flatMap((d) => [d, real(d)]))], codeDirs: [...new Set(code.flatMap((d) => [d, real(d)]))] };
 }
+var OWN_SCRIPTS = ["git-read.mjs", "gh-read.mjs", "post-review.mjs", "resolve-target.sh", "collect-rules.mjs"].map((f) => `skills/review-pr/scripts/${f}`);
+var SCRIPT_WORD = /^(node|bash) +([^\s'"\\]+)(?= |$)/;
+function seatToRoot(command, input, deps) {
+	const root = deps.pluginRoot();
+	const word = command.match(SCRIPT_WORD)?.[2];
+	const tp = input.transcript_path;
+	if (!root || !word || word.startsWith(`${root}/`) || typeof tp !== "string" || !tp.startsWith("/") || !deps.realpath) return command;
+	const cut = tp.lastIndexOf("/projects/");
+	if (cut <= 0) return command;
+	const plugins = `${tp.slice(0, cut)}/plugins`;
+	const real = deps.realpath(plugins);
+	if (!root.startsWith(`${real}/`)) return command;
+	const rel = OWN_SCRIPTS.find((f) => word === `${plugins}${root.slice(real.length)}/${f}`);
+	if (rel === void 0) return command;
+	const pinned = `${root}/${rel}`;
+	const links = (deps.linkCount ?? linkCount)(word);
+	if (links < 1 || !Number.isFinite(links) || deps.realpath(word) !== pinned) return command;
+	return command.replace(word, () => pinned);
+}
+var SHELL_SYNTAX = /[$`;&|<>\\*?[\]\r\n]/;
+function oneDataCall(command, program, script) {
+	const m = command.match(SCRIPT_WORD);
+	if (m?.[1] !== program || m[2] !== script || SHELL_SYNTAX.test(command)) return false;
+	const parsed = tokenizeAllowed(command);
+	return parsed.ok && parsed.commands.length === 1;
+}
+function namesConfig(text, cwd, t, deps) {
+	const home = (deps.home?.() ?? "").replace(/\/+$/, "");
+	return [text, ...text.split(/[\s=:,'"()[\]{}]+/)].some((part) => {
+		const p = resolvePath(part, cwd.toLowerCase(), home.toLowerCase());
+		if (p === null) return false;
+		if (targetOf(p, t) === "config") return true;
+		const typed = part.startsWith("~/") ? `${home}${part.slice(1)}` : part;
+		const raw = typed.startsWith("/") ? typed : `${cwd}/${typed}`;
+		return deps.realpath !== void 0 && targetOf(deps.realpath(raw).toLowerCase(), t) === "config";
+	});
+}
 function targetOf(p, t) {
 	for (const dir of t.configDirs) {
 		if (p === dir || p.startsWith(`${dir}/`)) return "config";
@@ -1504,6 +1541,47 @@ function writeAllowed(fp, cwd, deps) {
 	return [raw, posix3.normalize(raw)].every((x) => ok(x, rp(x)));
 }
 var TRANSCRIPT_DENY = "review-pr may not touch a session transcript (.claude/projects): the --post opt-in is read from it. Do not retry another way.";
+var CONFIG_DENY = "review-pr may not touch this path: it is under the Claude config folder, which is off limits during a review. Do not retry another way.";
+var FORM_DENY = (script) => `review-pr did not run ${script}: the form of this call is not allowed. Call ${script} alone, as one plain command, without redirects or shell characters.`;
+function maybeTranscript(p, t) {
+	const below = t.configDirs.filter((d) => p === d || p.startsWith(`${d}/`)).map((d) => p.slice(d.length + 1));
+	return below.length === 0 || /[*?[{$`\\]/.test(p) || below.some((r) => r === "" || r === "projects" || r.startsWith("projects/"));
+}
+function configDenyText(command, cwd, t, deps, pinnedCall) {
+	try {
+		const root = deps.pluginRoot();
+		const home = (deps.home?.() ?? "").replace(/\/+$/, "");
+		const quote = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+		const scripts = root === "" ? [] : OWN_SCRIPTS.map((f) => `${root}/${f}`);
+		let rest = decodeAnsiC(command).replace(/['"]/g, "");
+		let called = null;
+		for (const s of scripts) {
+			const spelled = home !== "" && s.startsWith(`${home}/`) ? `(?:${quote(home)}|~|\\$HOME|\\$\\{HOME\\})${quote(s.slice(home.length))}` : quote(s);
+			const without = rest.replace(new RegExp(`(^|[\\s;&|(])${s.endsWith(".sh") ? "bash" : "node"}[ \\t]+${spelled}(?=$|[\\s;&|()<>])`, "g"), "$1");
+			if (without !== rest) called ??= posix3.basename(s);
+			rest = without;
+		}
+		if (/[$`*?[{\\]/.test(rest) && /projects|\.jsonl/i.test(rest)) return TRANSCRIPT_DENY;
+		const own = scripts.map((s) => resolvePath(s, "", ""));
+		const typed = rest.split(/[\s=:,()[\]{};&|<>`]+/).filter((w) => w !== "" && !w.startsWith("-"));
+		const seen = [command, checkShellPrograms(command).flat].flatMap((v) => pathSegments(v, cwd, home)).flatMap((x) => x.paths).filter((p) => !own.includes(p));
+		if (typed.length + seen.length > 200) return TRANSCRIPT_DENY;
+		const real = (p) => deps.realpath ? deps.realpath(p).toLowerCase() : p.toLowerCase();
+		const paths = seen.flatMap((p) => [p, real(p)]);
+		for (const w of typed) {
+			const p = resolvePath(w, cwd.toLowerCase(), home.toLowerCase());
+			if (p === null) continue;
+			const full = w.startsWith("~/") ? `${home}${w.slice(1)}` : w;
+			paths.push(p, real(full.startsWith("/") ? full : `${cwd}/${full}`));
+		}
+		const config = paths.filter((p) => targetOf(p, t) === "config");
+		if (config.some((p) => maybeTranscript(p, t))) return TRANSCRIPT_DENY;
+		if (config.length > 0) return CONFIG_DENY;
+		return called !== null && !pinnedCall ? FORM_DENY(called) : TRANSCRIPT_DENY;
+	} catch {
+		return TRANSCRIPT_DENY;
+	}
+}
 function keepTurnDeny(reason) {
 	return outputDeny(`${reason} The review gate is on. Type /ork:review-pr --done to release it, or /clear.`);
 }
@@ -1542,7 +1620,11 @@ function gate(input, ctx, deps) {
 		const real = p !== null && deps.realpath ? deps.realpath(raw).toLowerCase() : null;
 		const hit = p === null ? null : targetOf(p, targets2) ?? (real ? targetOf(real, targets2) : null);
 		const isTranscript = typeof fp === "string" && typeof input.transcript_path === "string" && pathFold(fp) === pathFold(input.transcript_path);
-		if (hit === "config" || isTranscript) return deny(ctx, input, TRANSCRIPT_DENY);
+		if (hit === "config" || isTranscript) {
+			const config = [p, real].filter((x) => x !== null && targetOf(x, targets2) === "config");
+			const other = !isTranscript && config.length > 0 && !config.some((x) => maybeTranscript(x, targets2));
+			return deny(ctx, input, other ? CONFIG_DENY : TRANSCRIPT_DENY);
+		}
 		if (hit === "code" || typeof fp === "string" && /(?:^|\/)post-review\.mjs$/i.test(fp)) {
 			return deny(ctx, input, "review-pr may not write the hook code, post-review.mjs or its own skill dir: the post gate runs from them.");
 		}
@@ -1585,7 +1667,7 @@ function gate(input, ctx, deps) {
 	if (Buffer.byteLength(typed, "utf8") > MAX_COMMAND_BYTES) {
 		return deny(ctx, input, "review-pr does not run a command over 64 KiB. Write long text to a file and pass its path.");
 	}
-	const command = typed.replace(/\\\n/g, "");
+	const command = seatToRoot(typed.replace(/\\\n/g, ""), input, deps);
 	if (!command) return deny(ctx, input, "review-pr: a Bash or Monitor call with no command is denied (the gate cannot read it).");
 	const credential = deps.ghCredential?.() ?? null;
 	if (credential) return deny(ctx, input, CREDENTIAL_DENY(credential, deps.pluginRoot()));
@@ -1599,13 +1681,24 @@ function gate(input, ctx, deps) {
 	const pluginRoot = deps.pluginRoot();
 	const plainGitReadCall = pluginRoot !== "" && GIT_READ_CALL.test(command.trim()) && PLAIN_CALL.test(command.trim()) && command.trim().split(/\s+/)[1] === `${pluginRoot}/${GIT_READ_REL}`;
 	const plainGhReadCall = pluginRoot !== "" && GH_READ_CALL.test(command.trim()) && GH_PLAIN_CALL.test(command.trim()) && command.trim().split(/\s+/)[1] === `${pluginRoot}/${GH_READ_REL}`;
+	const pinnedGuardCall = plainGuardCall && pluginRoot !== "" && command.trim().split(/\s+/)[1] === `${pluginRoot}/${SCRIPT_REL}`;
+	const ownScriptCall = pluginRoot !== "" && ["bash", "node"].some((c) => oneDataCall(command.trim(), c, `${pluginRoot}/skills/review-pr/scripts/${SKILL_SCRIPTS[c]}`));
+	const ownScript = pinnedGuardCall || plainGitReadCall || plainGhReadCall || ownScriptCall ? resolvePath(command.trim().split(/\s+/)[1], "", "") : null;
+	if (ownScript !== null) {
+		const parsed = tokenizeAllowed(command);
+		const args = parsed.ok ? parsed.commands.flat().slice(2) : [];
+		if (args.some((w) => namesConfig(w.text, input.cwd ?? "", targets, deps))) return deny(ctx, input, configDenyText(command, input.cwd ?? "", targets, deps, true));
+	}
 	const views = checkShellPrograms(command);
 	const pathViews = [.../* @__PURE__ */ new Set([views.rest, views.flat, command])];
 	const envCdpath = Boolean((deps.cdpath?.() ?? "").trim());
-	for (const { seg, paths } of pathViews.flatMap((v) => pathSegments(v, input.cwd ?? "", deps.home?.() ?? "", envCdpath))) {
+	const scanned = pathViews.flatMap((v) => pathSegments(v, input.cwd ?? "", deps.home?.() ?? "", envCdpath).map((x, i) => ({ ...x, first: i === 0 })));
+	for (const { seg, paths, first } of scanned) {
 		if (seg === UNRESOLVED_CD) return deny(ctx, input, "review-pr: a cd or pushd target the gate cannot resolve (cd -, a variable, a command) is denied, because the paths after it would be unseen.");
 		const hits = paths.map((p) => targetOf(p, targets));
-		if (hits.includes("config")) return deny(ctx, input, TRANSCRIPT_DENY);
+		const own = first && ownScript !== null ? paths.indexOf(ownScript) : -1;
+		if (own >= 0) hits[own] = "code";
+		if (hits.includes("config")) return deny(ctx, input, configDenyText(command, input.cwd ?? "", targets, deps, ownScript !== null));
 		if (!hits.includes("code") || plainGuardCall || plainGitReadCall || plainGhReadCall) continue;
 		const quiet = seg.replace(/\s2>(?:\/dev\/null|&1)(?=\s|$)/g, " ");
 		const scriptWhy = /[<>]/.test(quiet) ? null : allowlistReason(quiet, allowCtx);
