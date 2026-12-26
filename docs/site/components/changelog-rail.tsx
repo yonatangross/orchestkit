@@ -118,6 +118,9 @@ function focusVersion(version: string) {
 export function ChangelogRail({ initial }: { initial: ReleasePage }) {
   const [page, setPage] = useState<ReleasePage & { nextOffset?: number }>(initial);
   const focusFirst = useRef(false);
+  const retryButton = useRef<HTMLButtonElement>(null);
+  const focusRetryResult = useRef(false);
+  const status = useRef<HTMLDivElement>(null);
   const appendStart = useRef(0);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("all");
@@ -160,6 +163,7 @@ export function ChangelogRail({ initial }: { initial: ReleasePage }) {
         if (!response.ok) throw new Error();
         const result: ReleasePage = await response.json();
         if (signal.aborted) return;
+        focusRetryResult.current = document.activeElement === retryButton.current;
         setFailed(false);
         setPage(previous => {
           if (!offset) return result;
@@ -184,9 +188,11 @@ export function ChangelogRail({ initial }: { initial: ReleasePage }) {
   }, [initial, query, filter, target, offset, retry]);
 
   useEffect(() => {
-    if (focusFirst.current && page === initial) {
+    if (focusRetryResult.current || (focusFirst.current && page === initial)) {
+      focusRetryResult.current = false;
       focusFirst.current = false;
       if (page.entries.length) focusVersion(page.entries[0].version);
+      else status.current?.focus();
       return;
     }
     const version = target || (offset ? page.entries[appendStart.current]?.version : "");
@@ -213,11 +219,12 @@ export function ChangelogRail({ initial }: { initial: ReleasePage }) {
           <span className="hidden dark:inline">Light</span><span className="dark:hidden">Dark</span>
         </button>
       </div>
-      <div role="status"><span className={failed || loading || !page.total ? undefined : "sr-only"}>
+      <div role="status" ref={status} tabIndex={-1}><span className={failed || loading || !page.total ? undefined : "sr-only"}>
         {loading ? "Loading releases" : failed ? "Could not load releases." :
           page.total ? `Showing ${page.entries.length} of ${page.total} releases` : "No matching releases."}
       </span></div>
-      {failed && !loading && <button type="button" onClick={() => setRetry(n => n + 1)}>Try again</button>}
+      {failed && <button type="button" ref={retryButton} aria-disabled={loading}
+        onClick={() => { if (!loading) setRetry(n => n + 1); }}>Try again</button>}
       {page.offset > 0 && !failed && <button type="button" disabled={loading} onClick={() => { focusFirst.current = true; reset(); }}>
         Show newer releases
       </button>}

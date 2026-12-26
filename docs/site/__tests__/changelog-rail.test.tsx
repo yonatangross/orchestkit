@@ -225,17 +225,32 @@ describe("one release list", () => {
   });
 
   it("hides stale filter results on failure and retries", async () => {
-    vi.mocked(fetch).mockRejectedValueOnce(new Error("offline"));
+    const pending = Promise.withResolvers<Response>();
+    vi.mocked(fetch).mockRejectedValueOnce(new Error("offline")).mockReturnValueOnce(pending.promise);
     render(<ChangelogRail initial={first} />);
     fireEvent.click(screen.getByRole("button", { name: "You need to do something" }));
     expect(screen.getByText("Loading releases")).toBeVisible();
     const retry = await screen.findByRole("button", { name: "Try again" });
     expect(screen.queryByRole("article")).toBeNull();
+    retry.focus();
     fireEvent.click(retry);
     expect(screen.getByText("Loading releases")).toBeVisible();
     expect(screen.queryByRole("article")).toBeNull();
-    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+    expect(retry).toHaveFocus();
+    expect(retry).toHaveAttribute("aria-disabled", "true");
+    await waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
+    fireEvent.click(retry);
+    pending.reject(new Error("still offline"));
+    expect(await screen.findByText("Could not load releases.")).toBeVisible();
+    expect(retry).toHaveFocus();
+    expect(retry).toHaveAttribute("aria-disabled", "false");
+    expect(screen.queryByRole("article")).toBeNull();
+    fireEvent.click(retry);
+    expect(retry).toHaveFocus();
     await waitFor(() => expect(document.getElementById("12.2.1")).toBeVisible());
+    expect(screen.getAllByRole("article")[0]).toHaveFocus();
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+    expect(fetch).toHaveBeenCalledTimes(3);
     expect(document.getElementById("12.4.0")).toBeNull();
   });
 
