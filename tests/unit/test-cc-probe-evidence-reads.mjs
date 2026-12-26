@@ -14,10 +14,12 @@ import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { gzipSync } from 'node:zlib';
+import { pipeline } from 'node:stream/promises';
+import { createGzip, gzipSync } from 'node:zlib';
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const FIXTURES = join(REPO, 'tests/fixtures/cc-probe-sdk');
+const CASE_MS = 90_000;
 const MB = 1024 * 1024;
 const MARKER = 'SECRET_MARKER_TEXT';
 
@@ -38,20 +40,23 @@ const dts = readFileSync(join(FIXTURES, 'sdk-clean/sdk.d.ts'));
 const page = readFileSync(join(FIXTURES, 'pricing/page.md'));
 
 /** One ustar entry. type: 0 file, 1 hard link, 2 symbolic link. */
-function entry(name, body, type = '0', link = '') {
+function header(name, size, type = '0', link = '') {
   const h = Buffer.alloc(512);
   h.write(name, 0);
   h.write('0000644\0', 100);
   h.write('0000000\0', 108);
   h.write('0000000\0', 116);
-  h.write(`${body.length.toString(8).padStart(11, '0')}\0`, 124);
+  h.write(`${size.toString(8).padStart(11, '0')}\0`, 124);
   h.write('00000000000\0', 136);
   h.write('        ', 148);
   h.write(type, 156);
   h.write(link, 157);
   h.write('ustar\x0000', 257);
   h.write(`${h.reduce((a, b) => a + b, 0).toString(8).padStart(6, '0')}\0 `, 148);
-  return Buffer.concat([h, body, Buffer.alloc((512 - (body.length % 512)) % 512)]);
+  return h;
+}
+function entry(name, body, type, link) {
+  return Buffer.concat([header(name, body.length, type, link), body, Buffer.alloc((512 - (body.length % 512)) % 512)]);
 }
 const tgz = (...entries) => gzipSync(Buffer.concat([...entries, Buffer.alloc(1024)]));
 const PKG = 'package/package.json';
@@ -86,17 +91,21 @@ writeFileSync(
   `const real = globalThis.fetch;\nglobalThis.fetch = (url, init) => real(${JSON.stringify(origin)} + new URL(url).pathname, init);\n`,
 );
 
-function run(script, env = {}) {
+function run(script, env = {}, signal = AbortSignal.timeout(CASE_MS)) {
   return new Promise((ok) => {
     const child = execFile(
       process.execPath,
       ['--import', preload, `scripts/${script}`, '--check'],
       {
         cwd: tree,
+        signal,
+        killSignal: 'SIGKILL',
         maxBuffer: 64 * MB,
         env: { PATH: process.env.PATH, HOME: work, TMPDIR: work, CC_OUTPUT_KEYS_CLI_VERSION: '2.1.900', ...env },
       },
-      (_err, stdout, stderr) => ok({ rc: child.exitCode, out: stdout + stderr }),
+      (err, stdout, stderr) => ok(err?.code === 'ABORT_ERR'
+        ? { rc: null, out: `${script} timed out` }
+        : { rc: child.exitCode, out: stdout + stderr }),
     );
   });
 }
@@ -116,6 +125,12 @@ const blind = (r) => r.rc === 2 && /CANNOT[- ]OBSERVE/.test(r.out) && !r.out.inc
 console.log('contract probe evidence reads');
 
 // ── SDK tarball ────────────────────────────────────────────────────────────
+// A probe that stalls must fail the case, even if it would later exit 2.
+writeFileSync(join(tree, 'scripts/stall.mjs'), 'setTimeout(() => process.exit(2), 1500);');
+const stalled = await run('stall.mjs', {}, AbortSignal.timeout(250));
+check('a stuck probe times out without counting as a refusal',
+  stalled.rc === null && stalled.out.includes('stall.mjs timed out') && !blind(stalled), stalled);
+
 const good = tgz(entry(PKG, pkg), entry(DTS, dts));
 let r = await derive({ body: good });
 check('control: a clean tarball from the registry URL passes', r.rc === 0, r);
@@ -141,8 +156,30 @@ check('hard-linked sdk.d.ts is refused', blind(r), r);
 r = await derive({ body: tgz(entry(PKG, pkg), entry(DTS, Buffer.concat([dts, Buffer.alloc(40 * MB, '\n')]))) });
 check('oversized sdk.d.ts in a small archive is refused', blind(r), r);
 
-r = await derive({ body: tgz(entry(PKG, pkg), entry(DTS, dts), entry('package/pad', Buffer.alloc(160 * MB))) });
-check('an archive that unpacks past the total cap is refused', blind(r), r);
+// One deadline covers both compression and the child. Synchronous gzip would
+// block the timer and require several copies of the 160 MiB fixture.
+async function checkUnpackCap() {
+  const label = 'an archive that unpacks past the total cap is refused';
+  const signal = AbortSignal.timeout(CASE_MS);
+  const block = Buffer.alloc(MB);
+  const chunks = [];
+  try {
+    await pipeline(
+      [entry(PKG, pkg), entry(DTS, dts), header('package/pad', 160 * MB),
+        ...Array(160).fill(block), Buffer.alloc(1024)],
+      createGzip(),
+      async (source) => { for await (const chunk of source) chunks.push(chunk); },
+      { signal },
+    );
+  } catch (err) {
+    if (!signal.aborted) throw err;
+    return check(label, false, { rc: null, out: `fixture compression timed out after ${CASE_MS} ms` });
+  }
+  serve = { body: Buffer.concat(chunks) };
+  const result = await run('derive-cc-output-keys.mjs', {}, signal);
+  check(label, blind(result), result);
+}
+await checkUnpackCap();
 
 // An archive inside the archive escapes the unpack cap, because bsdtar
 // decompresses again on its own. The second form hides `ustar` at offset 257
