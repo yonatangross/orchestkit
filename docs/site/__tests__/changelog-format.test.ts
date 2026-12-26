@@ -46,7 +46,7 @@ describe("changelog format", () => {
     expect(closing.issues.map(ref => ref.label)).toEqual(["#3", "#4"]);
   });
 
-  it("handles long whitespace before a closing keyword or a near miss", () => {
+  it("handles long whitespace before a closing keyword or a near miss", { timeout: 2000 }, () => {
     const gap = " ".repeat(4096);
     expect(parseChangelogItem(`update docs,${gap}Closes`).title).toBe("update docs");
     expect(parseChangelogItem(`update docs${gap}closely`).title).toBe("update docs closely");
