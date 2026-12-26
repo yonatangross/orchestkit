@@ -232,9 +232,11 @@ describe("one release list", () => {
     const retry = await screen.findByRole("button", { name: "Try again" });
     expect(screen.queryByRole("article")).toBeNull();
     fireEvent.click(retry);
-    // The unfiltered rows stay up while the retry loads, so wait for them to go.
-    await waitFor(() => expect(document.getElementById("12.4.0")).toBeNull());
-    expect(document.getElementById("12.2.1")).toBeVisible();
+    expect(screen.getByText("Loading releases")).toBeVisible();
+    expect(screen.queryByRole("article")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+    await waitFor(() => expect(document.getElementById("12.2.1")).toBeVisible());
+    expect(document.getElementById("12.4.0")).toBeNull();
   });
 
   it("preserves a query on a loaded permalink and announces empty matches", async () => {

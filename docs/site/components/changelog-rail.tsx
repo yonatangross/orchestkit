@@ -143,9 +143,9 @@ export function ChangelogRail({ initial }: { initial: ReleasePage }) {
   }, []);
 
   useEffect(() => {
-    setFailed(false);
     if (!offset && !query && filter === "all" &&
         (!target || initial.entries.some(entry => entry.version === target))) {
+      setFailed(false);
       setPage(initial);
       setLoading(false);
       return;
@@ -159,7 +159,9 @@ export function ChangelogRail({ initial }: { initial: ReleasePage }) {
         const response = await fetch(`/api/changelog?${params}`, { signal });
         if (!response.ok) throw new Error();
         const result: ReleasePage = await response.json();
-        if (!signal.aborted) setPage(previous => {
+        if (signal.aborted) return;
+        setFailed(false);
+        setPage(previous => {
           if (!offset) return result;
           // Adjacent cached pages can overlap after a new release. Advance
           // by the server page size even when some rows were already shown.
@@ -212,10 +214,10 @@ export function ChangelogRail({ initial }: { initial: ReleasePage }) {
         </button>
       </div>
       <div role="status"><span className={failed || loading || !page.total ? undefined : "sr-only"}>
-        {failed ? "Could not load releases." : loading ? "Loading releases" :
+        {loading ? "Loading releases" : failed ? "Could not load releases." :
           page.total ? `Showing ${page.entries.length} of ${page.total} releases` : "No matching releases."}
       </span></div>
-      {failed && <button type="button" onClick={() => setRetry(n => n + 1)}>Try again</button>}
+      {failed && !loading && <button type="button" onClick={() => setRetry(n => n + 1)}>Try again</button>}
       {page.offset > 0 && !failed && <button type="button" disabled={loading} onClick={() => { focusFirst.current = true; reset(); }}>
         Show newer releases
       </button>}
