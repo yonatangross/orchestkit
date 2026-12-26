@@ -102,8 +102,8 @@ import { tmpdir } from 'node:os';
 import { posix } from 'node:path';
 import { gitConfigPrograms } from '../lib/git-config-programs.js';
 import { hasLink, realPath, linkCount } from '../lib/real-path.js';
-import { inGitRepo } from '../lib/repo-root.js';
-import { installPaths, isOwnSeat } from '../lib/installed-plugins.js';
+import { inGitRepo, isGitDir } from '../lib/repo-root.js';
+import { installPaths, isOwnSeat, sharesConfigGit } from '../lib/installed-plugins.js';
 
 const HOOK = 'review-post-gate';
 
@@ -955,6 +955,8 @@ export interface ReviewPostGateDeps {
   installPaths?: (pluginsDir: string) => string[];
   /** Whether only this user can point <seat>/plugins away from this plugins dir (isOwnSeat); unset reads as no. */
   isOwnSeat?: (seat: string, home: string, pluginsDir: string) => boolean;
+  /** Whether <seat>/.git is a direct link to the .git beside this plugins dir (sharesConfigGit); unset reads as no. */
+  sharesConfigGit?: (seat: string, pluginsDir: string) => boolean;
   /** The config subset of configEnv (no PATH lists): never read, in the repo either. */
   secretEnv?: () => string[];
   /** The repo's local git config keys that name a program a git read can run (gitConfigPrograms); null when unreadable. */
@@ -996,6 +998,7 @@ const DEFAULT_DEPS: ReviewPostGateDeps = {
   gitConfigPrograms,
   installPaths,
   isOwnSeat,
+  sharesConfigGit,
 };
 
 /**
@@ -1150,7 +1153,9 @@ const SCRIPT_WORD = /^(node|bash) +([^\s'"\\]+)(?= |$)/;
  * names the seat that installed last, and the transcript lies elsewhere. The
  * file sits beside the plugin's own code, so who can write it can already
  * change what runs. CLAUDE_CONFIG_DIR is not read: it need not name that seat.
- * A seat the model may write to (job dir) or a checkout can move is refused.
+ * A seat the model may write to (job dir) or a checkout can move is refused; the
+ * one repository that does not count is the config folder's own (sharesConfigGit),
+ * and then the folders above the seat are still checked.
  */
 function recordedSeat(seat: string, root: string, pluginsDir: string, deps: ReviewPostGateDeps): boolean {
   const home = (deps.home?.() ?? '').replace(/\/+$/, '');
@@ -1158,7 +1163,9 @@ function recordedSeat(seat: string, root: string, pluginsDir: string, deps: Revi
   if (!deps.isOwnSeat?.(seat, home, pluginsDir)) return false;
   const temps = tempRoots(deps.tempDirs?.() ?? DEFAULT_TEMP(), rp);
   const job = jobRootOk(deps, rp, home, temps);
-  if (inGitRepo(seat, { home, temps }) || (job !== '' && underAny(seat, [job]))) return false;
+  const bounds = { home, temps };
+  const inTree = deps.sharesConfigGit?.(seat, pluginsDir) ? isGitDir(seat) || inGitRepo(posix.dirname(seat), bounds) : inGitRepo(seat, bounds);
+  if (inTree || (job !== '' && underAny(seat, [job]))) return false;
   return (deps.installPaths?.(pluginsDir) ?? []).includes(`${seat}/plugins${root.slice(pluginsDir.length)}`);
 }
 

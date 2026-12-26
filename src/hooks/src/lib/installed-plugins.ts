@@ -48,3 +48,21 @@ export function isOwnSeat(seat: string, home: string, pluginsDir: string): boole
     return false;
   }
 }
+
+/**
+ * Whether <seat>/.git is a link straight to the .git folder of the config
+ * folder that holds pluginsDir. Who controls that repository can already check
+ * out other plugin code there, so it moves nothing in the seat that it could
+ * not move at the source. A .git that is a folder or a file in the seat, a
+ * second link, another target, and a config folder whose own .git is a file or
+ * a link (another repository controls it) all read as no.
+ */
+export function sharesConfigGit(seat: string, pluginsDir: string): boolean {
+  const git = posix.join(posix.dirname(pluginsDir), '.git');
+  try {
+    // readlink throws on anything that is not a link.
+    return posix.resolve(seat, readlinkSync(`${seat}/.git`)) === git && lstatSync(git).isDirectory();
+  } catch {
+    return false;
+  }
+}

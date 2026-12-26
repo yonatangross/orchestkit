@@ -521,6 +521,10 @@ describe('review-post-gate through the real runner', { timeout: 280_000 }, () =>
       ...linked.flatMap((c) => [`${c} ${seat}/projects/p/other.jsonl`, `${c}; ls`]).map((command) => ({ name: `seat path: ${command}`, call: { ...base, command }, deny: true, reason })),
     );
     // The session is in ~/.claude, and installed_plugins.json names the seat that installed last.
+    // The config folder is a git work tree, and the seat links its .git too.
+    mkdirSync(join(home, '.claude', '.git', 'objects'), { recursive: true });
+    writeFileSync(join(home, '.claude', '.git', 'HEAD'), 'ref: refs/heads/main\n');
+    symlinkSync(join(home, '.claude', '.git'), join(seat, '.git'));
     const plain = at(join(home, '.claude'));
     await expectVerdicts(linked.map((command) => ({ name: `not recorded: ${command}`, call: { ...plain, command }, deny: true })));
     writeFileSync(join(home, '.claude', 'plugins', 'installed_plugins.json'), JSON.stringify({ version: 2, plugins: { 'ork@orchestkit': [{ scope: 'user', installPath: join(seat, rel) }] } }));

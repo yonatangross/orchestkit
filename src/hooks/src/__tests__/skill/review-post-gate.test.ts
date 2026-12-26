@@ -3156,6 +3156,69 @@ describe('a plugin installed under the config dir runs its own scripts, and noth
         allDenied(x);
       }
     });
+    // The config folder can itself be a git work tree, with <seat>/.git linked to its .git beside plugins and projects.
+    describe('a seat whose .git is a link', () => {
+      const shared = () => join(home, '.claude', '.git');
+      /** A git dir with what git needs to take it as one. */
+      const gitDir = (d: string) => {
+        mkdirSync(join(d, 'objects'), { recursive: true });
+        writeFileSync(join(d, 'HEAD'), 'ref: refs/heads/main\n');
+      };
+      const linkGit = (target: string) => {
+        rmSync(join(seat, '.git'), { recursive: true, force: true });
+        symlinkSync(target, join(seat, '.git'));
+      };
+      beforeEach(() => {
+        gitDir(shared());
+        linkGit(shared());
+      });
+      test.each([0, 1, 2, 3, 4])('script %i passes when it is the .git of the config folder in use', (i) => {
+        const r = run(own(at(seat))[i]);
+        expect(denied(r), reasonOf(r)).toBe(false);
+      });
+      test('that link gives no trust by itself: an unrecorded seat is refused', () => {
+        record(root);
+        allDenied(seat);
+      });
+      test('a .git folder or a .git file in the seat is refused', () => {
+        rmSync(join(seat, '.git'));
+        gitDir(join(seat, '.git'));
+        allDenied(seat);
+        rmSync(join(seat, '.git'), { recursive: true });
+        writeFileSync(join(seat, '.git'), `gitdir: ${shared()}\n`);
+        allDenied(seat);
+      });
+      test('a link to another repository, or to the right one through a second link, is refused', () => {
+        const other = join(home, 'code', '.git');
+        gitDir(other);
+        linkGit(other);
+        allDenied(seat);
+        const hop = join(home, 'hop.git');
+        symlinkSync(shared(), hop);
+        linkGit(hop);
+        allDenied(seat);
+      });
+      test('a config folder whose own .git is a file or a link is refused: another repository controls it', () => {
+        const other = join(home, 'code', '.git');
+        gitDir(other);
+        rmSync(shared(), { recursive: true });
+        writeFileSync(shared(), `gitdir: ${other}\n`);
+        allDenied(seat);
+        rmSync(shared());
+        symlinkSync(other, shared());
+        allDenied(seat);
+      });
+      test('a work tree above the seat, or a seat that is a git dir itself, is refused', () => {
+        const above = join(home, '.claude-seats', '.git');
+        gitDir(above);
+        allDenied(seat);
+        rmSync(above, { recursive: true });
+        gitDir(seat);
+        allDenied(seat);
+        rmSync(join(seat, 'HEAD'));
+        expect(denied(run(own(at(seat))[0]))).toBe(false);
+      });
+    });
     test('.. in the command or in the record is refused', () => {
       const dots = `${home}/.claude-seats/a/../a`;
       allDenied(dots);
