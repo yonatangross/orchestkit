@@ -136,9 +136,11 @@ else
 fi
 cat "$TMP/real.log"
 
-# mutate <label> <file> <old> <new>: the checker must go red on a broken copy.
+# mutate <label> <file> <old> <new> [expected diagnostic], defaulting to any failure.
 mutate() {
   local label="$1" file="$2" copy="$TMP/mut" rc=0
+  local expected="${5:-FAIL:}" want=1
+  if [[ "$expected" == PASS:* ]]; then want=0; fi
   rm -rf "$copy"
   mkdir -p "$copy/.github" "$copy/scripts"
   cp -R "$ROOT/.github/workflows" "$copy/.github/workflows"
@@ -151,10 +153,11 @@ sys.exit(1) if old not in s else p.write_text(s.replace(old,new,1))' "$copy/$fil
     return
   fi
   python3 "$CHECK" "$copy" > "$TMP/mut.log" 2>&1 || rc=$?
-  if [[ "$rc" -eq 1 ]] && grep -q 'FAIL:' "$TMP/mut.log"; then
-    ok "$label: checker went red"
+  if [[ "$rc" -eq "$want" ]] && grep -qF "  $expected" "$TMP/mut.log"; then
+    ok "$label: matched $expected"
   else
-    bad "$label: survived (rc=$rc)"
+    bad "$label: expected $expected (rc=$rc)"
+    grep -F 'FAIL:' "$TMP/mut.log" || true
   fi
 }
 
@@ -181,32 +184,88 @@ mutate "any bot's PR is rebuilt" "$RP" '"app/orchestkit-release-bot"|"orchestkit
               echo "::warning::unused"'
 mutate "an unreadable diff reads as allowed" "$RP" 'if ! CHANGED=$(git diff --name-only "origin/main...origin/${BRANCH}"); then' 'if ! CHANGED=$(git diff --name-only "origin/main...origin/${BRANCH}" || true); then'
 CIY=.github/workflows/ci.yml
-mutate "Private names renamed" .github/workflows/private-names.yml '    name: Private names' '    name: Renamed'
-mutate "CodeQL loses the required language" .github/workflows/codeql.yml 'language: [javascript-typescript, python, actions]' 'language: [python, actions]'
+mutate "Private names renamed" .github/workflows/private-names.yml '    name: Private names' '    name: Renamed' "FAIL: every required check has a job that reports it (missing ['Private names']"
+mutate "CodeQL loses the required language" .github/workflows/codeql.yml 'language: [javascript-typescript, python, actions]' 'language: [python, actions]' "FAIL: every required check has a job that reports it (missing ['CodeQL Analysis (javascript-typescript)']"
 mutate "Private names behind paths" .github/workflows/private-names.yml '    branches: [main]' '    branches: [main]
-    paths: [src/**]'
+    paths: [src/**]' "FAIL: no required check sits behind on.paths (found ['private-names.yml: Private names']"
 mutate "CodeQL behind paths" .github/workflows/codeql.yml '  pull_request:
     branches: [main]' '  pull_request:
     branches: [main]
-    paths: [src/**]'
+    paths: [src/**]' "FAIL: no required check sits behind on.paths (found ['codeql.yml: CodeQL Analysis (javascript-typescript)']"
 
 # Use block scalars so the shell sees the comment and each added line.
 mask_command() {
+  local reason="FAIL: $3: run block must match exactly once"
   local label="$1" cmd="$2" block='run: |
           '
-  mutate "$label or true" "$CIY" "run: $cmd" "$block$cmd || true"
-  mutate "$label then true" "$CIY" "run: $cmd" "$block$cmd; true"
-  mutate "$label pipes to cat" "$CIY" "run: $cmd" "$block$cmd | cat"
-  mutate "$label or echo" "$CIY" "run: $cmd" "$block$cmd || echo failed"
-  mutate "$label only echoed" "$CIY" "run: $cmd" "${block}echo $cmd"
+  mutate "$label or true" "$CIY" "run: $cmd" "$block$cmd || true" "$reason"
+  mutate "$label then true" "$CIY" "run: $cmd" "$block$cmd; true" "$reason"
+  mutate "$label pipes to cat" "$CIY" "run: $cmd" "$block$cmd | cat" "$reason"
+  mutate "$label or echo" "$CIY" "run: $cmd" "$block$cmd || echo failed" "$reason"
+  mutate "$label only echoed" "$CIY" "run: $cmd" "${block}echo $cmd" "$reason"
   mutate "$label exits zero" "$CIY" "run: $cmd" "$block$cmd
-          exit 0"
+          exit 0" "$reason"
   mutate "$label disables errexit" "$CIY" "run: $cmd" "${block}set +e
-          $cmd"
-  mutate "$label only in a comment" "$CIY" "run: $cmd" "$block# $cmd"
+          $cmd" "$reason"
+  mutate "$label only in a comment" "$CIY" "run: $cmd" "$block# $cmd" "$reason"
 }
-mask_command "pinned gates" "node tests/ci/test-pinned-gates.mjs"
-mask_command "dependency audit" "bash .github/scripts/audit-gate.sh"
+mask_command "pinned gates" "node tests/ci/test-pinned-gates.mjs" "node tests/ci/test-pinned-gates.mjs"
+mask_command "dependency audit" "bash .github/scripts/audit-gate.sh" security-audit
+
+# The diagnostic is part of the contract. A crash or an unrelated failure
+# cannot prove that a masked command or missing matrix leg was caught.
+for suite in Skills Subagents; do
+  case "$suite" in
+    Skills) dir=skills ;;
+    Subagents) dir=subagents ;;
+  esac
+  cmd="bash scripts/ci/ratchet-run.sh $suite bash scripts/ci/run-tests.sh tests/$dir --verbose"
+  reason="FAIL: $suite: run block must match exactly once"
+  mutate "$suite or true" "$CIY" "$cmd" "$cmd || true" "$reason"
+  mutate "$suite exits zero" "$CIY" "$cmd" "$cmd
+          exit 0" "$reason"
+  mutate "$suite only in a comment" "$CIY" "$cmd" "# $cmd" "$reason"
+done
+mutate "Agents skipped with a decoy comment" "$CIY" '      - name: Run agent tests' '      - run: |
+          # ratchet-run.sh Agents decoy
+      - name: Run agent tests
+        if: false' 'FAIL: Agents: the matched step must have no if'
+
+masked_block() {
+  mutate "$1 or true" "$CIY" "$2" "$2 || true" "FAIL: $3: run block must match exactly once"
+}
+masked_block Build 'tests/build --verbose' 'run-tests.sh tests/build'
+masked_block Worktree 'tests/worktree --verbose' 'run-tests.sh tests/worktree'
+masked_block External 'tests/external --verbose' 'run-tests.sh tests/external'
+masked_block CI 'tests/ci --verbose --ci-shard "$SHARD" "$PINNED_GATES_OUTCOME"' 'run-tests.sh tests/ci'
+masked_block Security 'tests/security --verbose' security-tests
+masked_block Coverage 'npx vitest run --coverage' coverage-report
+masked_block Agents 'tests/agents --verbose' Agents
+
+QL=.github/workflows/codeql.yml
+LANGS='language: [javascript-typescript, python, actions]'
+mutate "explicit CodeQL language" "$QL" 'name: CodeQL Analysis' 'name: CodeQL Analysis (${{ matrix.language }})' 'PASS: every required check has a job'
+# Replace the name and its axis together, leaving only a Python leg.
+analysis="$(sed -n '/^    name: CodeQL Analysis$/,/^        language:/p' "$ROOT/$QL")"
+python_only="$(printf '%s\n' "${analysis:?}" | sed '
+  s/name: CodeQL Analysis$/name: CodeQL Analysis (${{ matrix.lang }})/
+  s/language: .*/lang: [python]/
+')"
+mutate "wrong CodeQL axis cannot invent JavaScript" "$QL" "$analysis" "$python_only" "FAIL: every required check has a job that reports it (missing ['CodeQL Analysis (javascript-typescript)']"
+mutate "null strategy" "$QL" "    strategy:
+      fail-fast: false
+      matrix:
+        $LANGS" '    strategy: null' 'FAIL: CodeQL Analysis: strategy must be a mapping'
+mutate "null matrix" "$QL" "matrix:
+        $LANGS" 'matrix: null' 'FAIL: CodeQL Analysis: matrix must be a nonempty mapping'
+mutate "null exclude" "$QL" "$LANGS" "$LANGS
+        exclude: null" 'FAIL: CodeQL Analysis: matrix.exclude must be a list'
+mutate "unsupported include" "$QL" "$LANGS" "$LANGS
+        include: [{language: ruby}]" 'FAIL: CodeQL Analysis: matrix.include is unsupported'
+mutate "TypeScript loses a shard" "$CIY" "shard: ['1/4', '2/4', '3/4', '4/4']" "shard: ['1/4', '2/4', '3/4']" "FAIL: every required check has a job that reports it (missing ['TypeScript Tests (node 22, shard 4/4)']"
+
+mutate "Unit Tests lose node 22 on PRs" "$CIY" "fromJSON('[\"22\"]')" "fromJSON('[\"20\"]')" "FAIL: every required check has a job that reports it (missing ['Unit Tests (node 22)']"
+
 mutate "first CI shard dropped" "$CIY" 'shard: [1, 2]' 'shard: [2]'
 mutate "second CI shard dropped" "$CIY" 'shard: [1, 2]' 'shard: [1]'
 mutate "both CI jobs run the entire directory" "$CIY" ' --ci-shard "$SHARD" "$PINNED_GATES_OUTCOME"' ''

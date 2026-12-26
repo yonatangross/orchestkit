@@ -15,6 +15,7 @@ import subprocess
 import sys
 import tempfile
 from functools import cache
+from itertools import product
 from pathlib import Path
 
 import yaml
@@ -307,7 +308,7 @@ for job in top["needs"]:
 # turn that result green while silently dropping half the CI tests.
 split = ci["build-ci-tests"]
 check(
-    split.get("strategy", {}).get("matrix") == {"shard": [1, 2]},
+    (split.get("strategy") or {}).get("matrix") == {"shard": [1, 2]},
     "both CI shards run exactly once",
 )
 
@@ -316,6 +317,16 @@ check(
 # comment or before a successful final command does not prove the suite gates CI.
 def commands(step: dict) -> tuple[str, ...]:
     return tuple(line.strip() for line in str(step.get("run", "")).strip().splitlines())
+
+
+def exact_run(label: str, steps: list[dict], expected: tuple[str, ...]) -> list[dict]:
+    matches = [s for s in steps if commands(s) == expected]
+    message = f"{label}: run block must match exactly once"
+    if len(matches) != 1:
+        found = [commands(s) for s in steps if "run" in s]
+        message += f", expected {expected!r}, found {found!r}"
+    check(len(matches) == 1, message)
+    return matches
 
 
 PINNED = "node tests/ci/test-pinned-gates.mjs"
@@ -340,15 +351,25 @@ for command, expected, condition in (
     ("run-tests.sh tests/ci ", CI_RUN, None),
 ):
     matches = [s for s in split["steps"] if command in str(s.get("run", ""))]
+    if len(matches) != 1:
+        check(False, f"{command.strip()}: expected one invocation, found {len(matches)}")
+    runners = exact_run(command.strip(), matches or split["steps"], expected)
+    if len(runners) != 1 or len(matches) != 1:
+        continue
     check(
-        len(matches) == 1
-        and commands(matches[0]) == expected
-        and ("if" not in matches[0] if condition is None else matches[0].get("if") == condition),
+        "if" not in matches[0] if condition is None else matches[0].get("if") == condition,
         f"{command.strip()} runs on {condition or 'both shards without a condition'}",
     )
 
 # Every heavy gate: wired, running its tool, and not allowed to fail softly.
 PROJECT_DIR = 'export CLAUDE_PROJECT_DIR="${{ github.workspace }}"'
+AGENT_RUNS = {
+    label: (
+        PROJECT_DIR,
+        f"bash scripts/ci/ratchet-run.sh {label} bash scripts/ci/run-tests.sh tests/{label.lower()} --verbose",
+    )
+    for label in ("Agents", "Skills", "Subagents")
+}
 GATES = {
     "build-ci-tests": CI_RUN,
     "security-audit": ("bash .github/scripts/audit-gate.sh",),
@@ -357,21 +378,18 @@ GATES = {
         "bash scripts/ci/ratchet-run.sh Security bash scripts/ci/run-tests.sh tests/security --verbose",
     ),
     "coverage-report": ("npx vitest run --coverage",),
-    "agent-skill-tests": (
-        PROJECT_DIR,
-        "bash scripts/ci/ratchet-run.sh Agents bash scripts/ci/run-tests.sh tests/agents --verbose",
-    ),
 }
-for name in (*GATES, "secret-scanning"):
+for name in (*GATES, "secret-scanning", "agent-skill-tests"):
     job = ci[name]
     if name == "secret-scanning":
         runners = [
             s for s in job["steps"]
             if str(s.get("uses", "")).startswith("gitleaks/gitleaks-action@")
         ]
-    else:
-        runners = [s for s in job["steps"] if commands(s) == GATES[name]]
-    check(len(runners) == 1, f"{name}: runs the expected gate exactly once")
+        check(len(runners) == 1, f"{name}: runs the expected gate exactly once")
+    elif name in GATES:
+        exact_run(name, job["steps"], GATES[name])
+    # The three agent-skill-tests blocks are checked together in section 3.
     soft = [s.get("name", "step") for s in [job, *job["steps"]] if s.get("continue-on-error")]
     check(not soft, f"{name}: no continue-on-error")
     check(name in ci["summary"]["needs"], f"{name}: CI Summary waits for it")
@@ -427,14 +445,10 @@ check(checkout["with"].get("ref") == "refs/heads/main", "the engine checks out m
 # Since the per-job ratchet (#5670) the Agents & Skills job holds each category to
 # its own line on every PR, with no scope condition, and no job re-runs the full suite.
 agents_steps = ci["agent-skill-tests"]["steps"]
-for label in ("Agents", "Skills", "Subagents"):
-    check(
-        any(
-            f"ratchet-run.sh {label} " in str(s.get("run", "")) and "if" not in s
-            for s in agents_steps
-        ),
-        f"Agents & Skills holds {label} to its own warnings line on every PR",
-    )
+for label, expected in AGENT_RUNS.items():
+    runners = exact_run(label, agents_steps, expected)
+    if len(runners) == 1:
+        check("if" not in runners[0], f"{label}: the matched step must have no if")
 check(
     not any(
         "tests/run-all-tests.sh" in str(s.get("run", ""))
@@ -551,20 +565,61 @@ REQUIRED = [
 
 
 def reported_names(job: dict, template: str) -> list[str]:
-    # Actions appends the language to CodeQL's static job name. Only an
-    # actual matrix leg can supply that suffix, never an arbitrary wildcard.
-    matrix = job.get("strategy", {}).get("matrix", {})
-    if isinstance(matrix, dict) and "language" in matrix:
-        languages = matrix["language"]
-        if not isinstance(languages, list) or set(matrix) - {"language", "exclude"}:
+    strategy = job.get("strategy", {})
+    if not isinstance(strategy, dict):
+        check(False, f"{template}: strategy must be a mapping")
+        return []
+    if "matrix" not in strategy:
+        return [template]
+    matrix = strategy["matrix"]
+    if not isinstance(matrix, dict) or not matrix:
+        check(False, f"{template}: matrix must be a nonempty mapping")
+        return []
+    if "include" in matrix:
+        check(False, f"{template}: matrix.include is unsupported")
+        return []
+    excluded = matrix.get("exclude", [])
+    if not isinstance(excluded, list) or not all(isinstance(row, dict) for row in excluded):
+        check(False, f"{template}: matrix.exclude must be a list of mappings")
+        return []
+
+    axes = {}
+    for key, values in matrix.items():
+        if key == "exclude":
+            continue
+        # The Unit Tests axis selects its first JSON list on pull requests.
+        if isinstance(values, str):
+            pr = re.fullmatch(
+                r"\$\{\{ github.event_name == 'pull_request' && fromJSON\('([^']+)'\) "
+                r"\|\| fromJSON\('[^']+'\) \}\}",
+                values,
+            )
+            if pr:
+                try:
+                    values = json.loads(pr[1])
+                except ValueError:
+                    check(False, f"{template}: invalid JSON for matrix axis {key}")
+                    return []
+        if not isinstance(values, list):
+            check(False, f"{template}: unsupported matrix axis {key}")
             return []
-        return [
-            f"{template} ({language})"
-            for language in languages
-            if {"language": language} not in matrix.get("exclude", [])
-        ]
-    pattern = ".+".join(re.escape(part) for part in re.split(r"\$\{\{.*?\}\}", template))
-    return [name for name in REQUIRED if re.fullmatch(pattern, name)]
+        axes[key] = values
+
+    names = []
+    for values in product(*axes.values()):
+        row = dict(zip(axes, values, strict=True))
+        if any(all(row.get(k) == v for k, v in rule.items()) for rule in excluded):
+            continue
+        if "${{" in template:
+            name = re.sub(
+                r"\$\{\{\s*matrix\.([\w-]+)\s*\}\}",
+                lambda m, row=row: str(row.get(m[1], m[0])),
+                template,
+            )
+        else:
+            name = f"{template} ({', '.join(map(str, values))})"
+        names.append(name)
+    return names
 
 
 reporters: dict[str, list[str]] = {name: [] for name in REQUIRED}
