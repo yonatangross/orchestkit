@@ -1,7 +1,7 @@
 ---
 title: Your First 10 Minutes
 seoTitle: "OrchestKit in 10 Minutes: Your First Claude Code Session"
-description: "Run a health check, write a conventional commit, watch agents start from plain prompts, and store a decision in memory. All in your first ten minutes."
+description: "Run a health check, write a conventional commit, try a debugging prompt and store a project decision in memory in your first ten minutes with OrchestKit."
 ---
 
 import { AgentSkills } from "@/components/agent-skills";
@@ -51,20 +51,15 @@ Commit message:
 Proceed? [Y/n]
 ```
 
-## Step 3: See Agents Activate
+## Step 3: See Agents at Work
 
-Agents activate from keywords in your natural language. Try:
+If you have a failing test, paste the stack trace and ask Claude:
 
 ```
-"Review the code I just committed for security issues"
+Why is this test failing? Trace the error to its source before suggesting a fix.
 ```
 
-**What happens:**
-- Claude matches your request to the `security-auditor` agent's description and spawns it
-- The agent preloads the skills in its frontmatter: `security-patterns`
-- Hooks fire: `pretool/guards` checks each Bash, Write and Edit call
-
-**You didn't name the agent.** You just described what you wanted, and OrchestKit matched the right specialist.
+Claude may investigate directly or delegate to `debug-investigator` based on the agent's description. To request the specialist explicitly, try "Use `debug-investigator` to trace this failure."
 
 ## Step 4: Try Multi-Agent Orchestration
 
@@ -74,7 +69,7 @@ For a more powerful example:
 /ork:implement "Add rate limiting middleware to the API"
 ```
 
-This spawns **multiple agents in parallel**:
+The workflow can use several agents in parallel. Here are three you might see.
 
 | Agent | Role |
 |---|---|
@@ -104,7 +99,7 @@ Check what's remembered:
 
 ## What Just Happened?
 
-In 10 minutes, you used:
+This walkthrough covered four parts of OrchestKit.
 
 - **3 command skills**: `/ork:commit`, `/ork:implement`, `/ork:memory remember`
 - **Agents** such as `security-auditor`, `backend-system-architect` and `test-generator`

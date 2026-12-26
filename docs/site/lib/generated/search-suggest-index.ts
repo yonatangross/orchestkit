@@ -583,7 +583,7 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
     "headings": [
       "Step 1: Health Check",
       "Step 2: Your First Command Skill",
-      "Step 3: See Agents Activate",
+      "Step 3: See Agents at Work",
       "Step 4: Try Multi-Agent Orchestration",
       "Step 5: Explore the Memory System",
       "What Just Happened?",
