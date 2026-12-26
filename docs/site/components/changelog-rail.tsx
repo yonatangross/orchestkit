@@ -72,7 +72,7 @@ function VersionRow({ entry, position, total }: { entry: Release; position: numb
         {(actions.length > 0 || entry.moves) && (
           <div className={styles.action}>
             <b>What to do</b>
-            {entry.moves && <><p>Of the 16 removed skills, only 10 were commands you could type. The other 6 ran internally.</p><SkillMoves moves={entry.moves} /></>}
+            {/* docs-facts-ignore: dated count of one past release */ entry.moves && <><p>Of the 16 removed skills, only 10 were commands you could type. The other 6 ran internally.</p><SkillMoves moves={entry.moves} /></>}
             {entry.breaking?.map(item => <p key={item.what}><Inline text={item.what} /></p>)}
             {actions.map(action => <div key={action}><Inline text={action} /></div>)}
             {entry.breaking?.map(item => (
