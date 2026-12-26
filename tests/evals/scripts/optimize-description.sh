@@ -214,7 +214,7 @@ Output ONLY the improved description text, nothing else. No quotes, no explanati
         # A text rewrite of a fixed prompt needs no tools, skills or repo files, so
         # it runs lean (#3000) and on an explicit model (override with
         # EVAL_OPTIMIZE_MODEL; the rewrite quality on haiku is not measured here).
-        new_desc=$(echo "$improve_prompt" | run_lean claude -p "${bare_flag[@]}" --model "${EVAL_OPTIMIZE_MODEL:-haiku}" ${LEAN_FLAGS[@]+"${LEAN_FLAGS[@]}"} --max-turns 1 --output-format text 2>/dev/null | tr '\n' ' ' | sed 's/  */ /g' | sed 's/^ *//;s/ *$//')
+        new_desc=$(echo "$improve_prompt" | run_lean claude -p ${bare_flag[@]+"${bare_flag[@]}"} --model "${EVAL_OPTIMIZE_MODEL:-haiku}" ${LEAN_FLAGS[@]+"${LEAN_FLAGS[@]}"} --max-turns 1 --output-format text 2>/dev/null | tr '\n' ' ' | sed 's/  */ /g' | sed 's/^ *//;s/ *$//')
 
         if [[ -z "$new_desc" || ${#new_desc} -gt 1024 ]]; then
             echo -e "  ${YELLOW}Iter $iter: Bad response (empty or >1024 chars), skipping${NC}"
@@ -296,27 +296,33 @@ run_trigger_with_desc() {
     escaped_desc=$(printf '%s' "$desc" | sed 's/[&/\]/\\&/g')
     sed -i '' "s/^description: .*/description: \"$escaped_desc\"/" "$tmp_skill_dir/SKILL.md"
 
-    # Run trigger eval with custom eval file and reduced reps
-    # A measured miss still has a score. A failed worker leaves no fresh score.
-    local trigger_rc=0
-    bash "$TRIGGER_RUNNER" "$skill_id" --reps "$REPS" >/dev/null 2>&1 || trigger_rc=$?
-    if [[ $trigger_rc == 3 ]]; then
-        echo "Trigger worker failed for $skill_id" >&2
+    # A cache hit has no new measurement. Clear the old report before each
+    # attempt because exit 1 can mean either a measured miss or a startup error.
+    [[ "$skill_id" =~ $SKILL_NAME_RE ]] || return 1
+    local report="$RESULTS_DIR/$skill_id.trigger.json" trigger_rc=0
+    rm -f "$report" || return 1
+    # The runner prints some diagnostics on stdout. Keep them out of the
+    # numeric score and replay them on failure. Stderr stays visible.
+    local runner_log="${eval_file%/*}/trigger.log"
+    bash "$TRIGGER_RUNNER" "$skill_id" --reps "$REPS" --force > "$runner_log" || trigger_rc=$?
+    if [[ $trigger_rc != 0 && $trigger_rc != 1 ]]; then
+        cat "$runner_log" >&2
+        echo "Trigger evaluation failed for $skill_id (exit $trigger_rc)" >&2
         return 1
     fi
 
-    # Read precision + recall from result
-    local precision recall
-    if [[ -f "$RESULTS_DIR/${skill_id}.trigger.json" ]]; then
-        precision=$(jq -r '.precision // 0' "$RESULTS_DIR/${skill_id}.trigger.json")
-        recall=$(jq -r '.recall // 0' "$RESULTS_DIR/${skill_id}.trigger.json")
-    else
-        precision=0
-        recall=0
+    # Only answered prompts appear in results. Reject missing, partial or
+    # unmeasured reports instead of interpreting absent metrics as zero.
+    if [[ ! -s "$report" ]] || ! jq -es '
+        select(length == 1) | .[0]
+        | select(.results | type == "array" and length > 0)
+        | select([.precision, .recall] | all(type == "number" and . >= 0 and . <= 100))
+        | .precision + .recall
+    ' "$report"; then
+        cat "$runner_log" >&2
+        echo "No fresh measured trigger score for $skill_id (exit $trigger_rc)" >&2
+        return 1
     fi
-
-    # Return combined score (precision + recall, max 200)
-    echo "$(echo "$precision + $recall" | bc)"
 }
 
 # =============================================================================
