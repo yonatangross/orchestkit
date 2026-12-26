@@ -50,7 +50,7 @@
 .rail code { white-space: normal; font-size: 13px; }
 .rail summary { padding: 6px 0; }
 .older { border-top: 1px solid var(--color-fd-border); padding-top: 28px; }
-.older :is(a, button) { display: inline-block; margin: 0 14px 8px 0; }
+.older :is(a, button), .rail article > div:last-child > a { display: inline-block; margin: 0 14px 8px 0; }
 @media (max-width: 640px) {
   .rail article { grid-template-columns: minmax(0, 1fr); gap: 8px; }
   .meta { display: flex; gap: 12px; align-items: baseline; }
