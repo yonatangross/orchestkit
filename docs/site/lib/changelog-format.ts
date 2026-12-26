@@ -100,7 +100,8 @@ export function parseChangelogItem(raw: string): ParsedChange {
     .replace(/\(\s*\)/g, "")
     .replace(/\(\s+/g, "(")
     .replace(/\s+\)/g, ")")
-    .replace(/\s*,?\s*\bcloses?\s*$/i, "")
+    // The next pass already trims commas and whitespace before the keyword.
+    .replace(/\bcloses?\s*$/i, "")
     .replace(/[,\s]+$/g, "")
     .replace(/\s{2,}/g, " ")
     .trim();
