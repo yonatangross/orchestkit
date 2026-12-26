@@ -163,7 +163,7 @@ export function ChangelogRail({ initial }: { initial: ReleasePage }) {
         if (!response.ok) throw new Error();
         const result: ReleasePage = await response.json();
         if (signal.aborted) return;
-        focusRetryResult.current = document.activeElement === retryButton.current;
+        focusRetryResult.current = retryButton.current !== null && document.activeElement === retryButton.current;
         setFailed(false);
         setPage(previous => {
           if (!offset) return result;
@@ -191,7 +191,8 @@ export function ChangelogRail({ initial }: { initial: ReleasePage }) {
     if (focusRetryResult.current || (focusFirst.current && page === initial)) {
       focusRetryResult.current = false;
       focusFirst.current = false;
-      if (page.entries.length) focusVersion(page.entries[0].version);
+      const entry = page.entries[offset ? appendStart.current : 0];
+      if (entry) focusVersion(entry.version);
       else status.current?.focus();
       return;
     }
@@ -224,7 +225,11 @@ export function ChangelogRail({ initial }: { initial: ReleasePage }) {
           page.total ? `Showing ${page.entries.length} of ${page.total} releases` : "No matching releases."}
       </span></div>
       {failed && <button type="button" ref={retryButton} aria-disabled={loading}
-        onClick={() => { if (!loading) setRetry(n => n + 1); }}>Try again</button>}
+        onClick={() => {
+          if (loading) return;
+          setLoading(true);
+          setRetry(n => n + 1);
+        }}>Try again</button>}
       {page.offset > 0 && !failed && <button type="button" disabled={loading} onClick={() => { focusFirst.current = true; reset(); }}>
         Show newer releases
       </button>}

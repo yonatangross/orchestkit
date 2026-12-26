@@ -224,6 +224,18 @@ describe("one release list", () => {
     expect(CHANGELOG_ENTRIES.find(e => e.version === "7.0.0")?.date).toBe("2026-03-03");
   });
 
+  it("retries older releases once on a double click and focuses the first new release", async () => {
+    vi.mocked(fetch).mockRejectedValueOnce(new Error("offline"));
+    render(<ChangelogRail initial={first} />);
+    fireEvent.click(screen.getByRole("button", { name: "Show older releases" }));
+    const retry = await screen.findByRole("button", { name: "Try again" });
+    retry.focus();
+    fireEvent.click(retry);
+    fireEvent.click(retry);
+    await waitFor(() => expect(document.getElementById(olderVersion)).toHaveFocus());
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
   it("hides stale filter results on failure and retries", async () => {
     const pending = Promise.withResolvers<Response>();
     vi.mocked(fetch).mockRejectedValueOnce(new Error("offline")).mockReturnValueOnce(pending.promise);

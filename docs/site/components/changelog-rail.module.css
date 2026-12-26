@@ -56,6 +56,6 @@
   .meta { display: flex; gap: 12px; align-items: baseline; }
   .bar input { margin: 0; }
 }
-.rail [aria-busy="true"], .rail button:disabled { opacity: .55; }
-.rail button:disabled { cursor: wait; }
+.rail [aria-busy="true"], .rail button:is(:disabled, [aria-disabled="true"]) { opacity: .55; }
+.rail button:is(:disabled, [aria-disabled="true"]) { cursor: wait; }
 .rail [role="status"] { min-height: 1.6em; color: var(--color-fd-muted-foreground); }
