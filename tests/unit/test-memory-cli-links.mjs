@@ -11,7 +11,7 @@ for (const [script, verb, marker] of [
   ['handoff.mjs', 'resume', 'invented handoff'],
   ['native-memory.mjs', 'load', 'invented memory'],
 ]) {
-  test(`${script} reads the same fixture through a linked directory`, (t) => {
+  test(`${script} runs through directory and file links and stays silent on import`, (t) => {
     const cwd = mkdtempSync(join(tmpdir(), 'ork-linked-memory-'));
     t.after(() => rmSync(cwd, { recursive: true, force: true }));
     const memory = join(cwd, 'memory');
@@ -23,7 +23,13 @@ for (const [script, verb, marker] of [
     writeFileSync(join(memory, 'MEMORY.md'), 'invented memory\n');
     symlinkSync(scripts, linked, 'dir');
 
-    const read = (dir) => execFileSync(process.execPath, [join(dir, script), verb], options);
-    for (const dir of [scripts, linked]) assert.ok(read(dir).includes(marker), dir);
+    symlinkSync(join(scripts, script), join(cwd, script), 'file');
+    for (const path of [join(scripts, script), join(linked, script), `./${script}`]) {
+      const output = execFileSync(process.execPath, [path, verb], options);
+      assert.ok(output.includes(marker), path);
+    }
+
+    writeFileSync(join(cwd, 'importer.mjs'), `import './${script}';`);
+    assert.equal(execFileSync(process.execPath, ['importer.mjs', verb], options), '');
   });
 }

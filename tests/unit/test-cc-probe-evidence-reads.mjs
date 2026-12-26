@@ -104,7 +104,7 @@ function run(script, env = {}, signal = AbortSignal.timeout(CASE_MS)) {
         env: { PATH: process.env.PATH, HOME: work, TMPDIR: work, CC_OUTPUT_KEYS_CLI_VERSION: '2.1.900', ...env },
       },
       (err, stdout, stderr) => ok(err?.code === 'ABORT_ERR'
-        ? { rc: null, out: `${script} timed out` }
+        ? { rc: null, out: `${script} timed out\n${stdout}${stderr}` }
         : { rc: child.exitCode, out: stdout + stderr }),
     );
   });
@@ -126,7 +126,7 @@ console.log('contract probe evidence reads');
 
 // ── SDK tarball ────────────────────────────────────────────────────────────
 // A probe that stalls must fail the case, even if it would later exit 2.
-writeFileSync(join(tree, 'scripts/stall.mjs'), 'setTimeout(() => process.exit(2), 1500);');
+writeFileSync(join(tree, 'scripts/stall.mjs'), 'setTimeout(() => process.exit(2), 30_000);');
 const stalled = await run('stall.mjs', {}, AbortSignal.timeout(250));
 check('a stuck probe times out without counting as a refusal',
   stalled.rc === null && stalled.out.includes('stall.mjs timed out') && !blind(stalled), stalled);
