@@ -11,7 +11,7 @@
 
 import { load } from 'js-yaml';
 import { describe, test, expect, beforeAll, afterAll, beforeEach, afterEach, vi } from 'vitest';
-import { linkSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
+import { chmodSync, linkSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import type { HookInput } from '../../types.js';
@@ -3028,6 +3028,166 @@ describe('a plugin installed under the config dir runs its own scripts, and noth
     test('config arguments, chains and pipes stay refused', () => {
       const t = `${seat}/projects/p/other.jsonl`;
       refused(own(linked).flatMap((c) => [`${c} ${t}`, `${c} ${home}/.claude/settings.json`, `${c}; ls`, `${c} | head`, `${c} > /tmp/x`]), seat);
+    });
+  });
+
+  // Seats that link both plugins and projects share one installed_plugins.json. Its installPath, which the skill text
+  // is made from, names the seat that installed last, while the session (and its transcript) can be in ~/.claude.
+  describe('a script named through the seat installed_plugins.json records, from a session in ~/.claude', () => {
+    const FILES = ['git-read.mjs', 'gh-read.mjs', 'post-review.mjs', 'resolve-target.sh', 'collect-rules.mjs'];
+    const at = (config: string) => `${config}/${REL}/skills/review-pr/scripts`;
+    const registry = () => join(home, '.claude', 'plugins', 'installed_plugins.json');
+    const record = (...paths: unknown[]) => writeFileSync(registry(), JSON.stringify({ version: 2, plugins: { 'ork@orchestkit': paths.map((installPath) => ({ scope: 'user', installPath })) } }));
+    const linkPlugins = (config: string, target = join(home, '.claude', 'plugins')) => {
+      rmSync(join(config, 'plugins'), { force: true });
+      symlinkSync(target, join(config, 'plugins'));
+    };
+    const allDenied = (config: string, session?: string) => {
+      for (const c of own(at(config))) expect(denied(run(c, session)), c).toBe(true);
+    };
+    beforeEach(() => {
+      for (const f of FILES) writeFileSync(join(s, f), '');
+      for (const d of [home, join(home, '.claude-seats'), seat]) chmodSync(d, 0o755);
+      record(join(seat, REL));
+    });
+    test.each([0, 1, 2, 3, 4])('script %i passes', (i) => {
+      const r = run(own(at(seat))[i]);
+      expect(denied(r), reasonOf(r)).toBe(false);
+    });
+    test('it passes from a session in a second seat with the same links', () => {
+      const b = join(home, '.claude-seats', 'b');
+      mkdirSync(b, { mode: 0o755 });
+      for (const n of ['plugins', 'projects']) symlinkSync(join(home, '.claude', n), join(b, n));
+      for (const c of own(at(seat))) expect(denied(run(c, b)), c).toBe(false);
+    });
+    test('it gives no post consent: without --post typed the guard call is refused', () => {
+      const p = join(home, '.claude', 'projects', 'p', 'plain.jsonl');
+      writeFileSync(p, readFileSync(transcript([typed('4668')])));
+      const r = reviewPostGate(bash(own(at(seat))[2], p), ctx);
+      expect(denied(r)).toBe(true);
+      expect(reasonOf(r)).toContain('never posts unless the user typed --post');
+    });
+    test('a seat with the same links that is not the recorded one is refused', () => {
+      const b = join(home, '.claude-seats', 'b');
+      mkdirSync(b, { mode: 0o755 });
+      linkPlugins(b);
+      allDenied(b);
+    });
+    test('no record, an unreadable one, a link in its place or a malformed one is refused', () => {
+      rmSync(registry());
+      allDenied(seat);
+      for (const text of ['{ not json', 'null', '[]', '{}', '{"plugins":null}', '{"plugins":{"ork@orchestkit":null}}', '{"plugins":{"ork@orchestkit":[null,{},{"installPath":7}]}}']) {
+        writeFileSync(registry(), text);
+        allDenied(seat);
+      }
+      const real = join(home, 'planted.json');
+      writeFileSync(real, JSON.stringify({ plugins: { x: [{ installPath: join(seat, REL) }] } }));
+      rmSync(registry());
+      symlinkSync(real, registry());
+      allDenied(seat);
+    });
+    test('a recorded seat outside HOME, another user\'s included, is refused', () => {
+      const other = join(realpathSync(dir), 'Other', '.claude-seats', 'a');
+      mkdirSync(other, { recursive: true, mode: 0o755 });
+      linkPlugins(other);
+      record(join(other, REL));
+      allDenied(other);
+      // HOME as a mere string prefix of the seat.
+      const near = `${home}2/a`;
+      mkdirSync(near, { recursive: true, mode: 0o755 });
+      linkPlugins(near);
+      record(join(near, REL));
+      allDenied(near);
+    });
+    test('a recorded seat that belongs to another user is refused', () => {
+      const uid = vi.spyOn(process, 'getuid').mockReturnValue((process.getuid?.() ?? 0) + 1);
+      try {
+        allDenied(seat);
+      } finally {
+        uid.mockRestore();
+      }
+      expect(denied(run(own(at(seat))[0]))).toBe(false);
+    });
+    test('a seat, or a folder above it, that others can write to is refused', () => {
+      for (const d of [seat, join(home, '.claude-seats')]) {
+        for (const mode of [0o777, 0o775]) {
+          chmodSync(d, mode);
+          allDenied(seat);
+        }
+        chmodSync(d, 0o755);
+      }
+    });
+    test('a plugins link that was pointed elsewhere, or that goes through a second link, is refused', () => {
+      const copy = join(home, 'copy');
+      const scripts = join(copy, REL.replace('plugins/', ''), 'skills/review-pr/scripts');
+      mkdirSync(scripts, { recursive: true });
+      for (const f of FILES) writeFileSync(join(scripts, f), '');
+      linkPlugins(seat, copy);
+      allDenied(seat);
+      const hop = join(realpathSync(dir), 'hop');
+      symlinkSync(join(home, '.claude', 'plugins'), hop);
+      linkPlugins(seat, hop);
+      allDenied(seat);
+      linkPlugins(seat);
+      expect(denied(run(own(at(seat))[0]))).toBe(false);
+    });
+    test('a seat reached through a link is refused', () => {
+      symlinkSync(seat, join(home, '.claude-seats', 'c'));
+      record(join(home, '.claude-seats', 'c', REL));
+      allDenied(join(home, '.claude-seats', 'c'));
+    });
+    test('a copy of the scripts in a real plugins folder is refused', () => {
+      const b = join(home, '.claude-seats', 'b');
+      mkdirSync(at(b), { recursive: true });
+      for (const f of FILES) writeFileSync(join(at(b), f), '');
+      record(join(b, REL));
+      allDenied(b);
+    });
+    test('a seat inside a git work tree or the job dir is refused', () => {
+      const inRepo = join(home, 'code', 'seat');
+      mkdirSync(join(home, 'code', '.git'), { recursive: true });
+      const job = join(home, 'job');
+      const inJob = join(job, 'seat');
+      process.env.CLAUDE_JOB_DIR = job;
+      for (const x of [inRepo, inJob]) {
+        mkdirSync(x, { recursive: true, mode: 0o755 });
+        linkPlugins(x);
+        record(join(x, REL));
+        allDenied(x);
+      }
+    });
+    test('.. in the command or in the record is refused', () => {
+      const dots = `${home}/.claude-seats/a/../a`;
+      allDenied(dots);
+      record(`${dots}/${REL}`);
+      allDenied(dots);
+    });
+    test('CLAUDE_CONFIG_DIR is no source: neither in the command nor in the environment', () => {
+      const saved = process.env.CLAUDE_CONFIG_DIR;
+      for (const c of own(at(seat))) expect(denied(run(`CLAUDE_CONFIG_DIR=${seat} ${c}`)), c).toBe(true);
+      record(root);
+      process.env.CLAUDE_CONFIG_DIR = seat;
+      try {
+        allDenied(seat);
+      } finally {
+        if (saved === undefined) delete process.env.CLAUDE_CONFIG_DIR;
+        else process.env.CLAUDE_CONFIG_DIR = saved;
+      }
+    });
+    test('another version, another file, a missing script, quotes and letter case are refused', () => {
+      const old = join(home, '.claude', 'plugins/cache/orchestkit/ork/12.3.0/skills/review-pr/scripts');
+      mkdirSync(old, { recursive: true });
+      for (const f of FILES) writeFileSync(join(old, f), '');
+      writeFileSync(join(s, 'stage-input.mjs'), '');
+      record(join(seat, REL), join(seat, REL.replace('12.4.0', '12.3.0')));
+      const cmds = [...own(at(seat).replace('12.4.0', '12.3.0')), ...own(at(seat).replace('/plugins/', '/Plugins/')), `node ${at(seat)}/stage-input.mjs`, `node "${at(seat)}/git-read.mjs" log`, `bash ${at(seat)}/git-read.mjs log`];
+      for (const c of cmds) expect(denied(run(c)), c).toBe(true);
+      for (const f of FILES) rmSync(join(s, f));
+      allDenied(seat);
+    });
+    test('config arguments, chains, pipes and redirects stay refused', () => {
+      const t = `${seat}/projects/p/other.jsonl`;
+      refused(own(at(seat)).flatMap((c) => [`${c} ${t}`, `${c} ${home}/.claude/settings.json`, `${c}; ls`, `${c} | head`, `${c} > /tmp/x`]));
     });
   });
 

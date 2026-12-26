@@ -520,6 +520,14 @@ describe('review-post-gate through the real runner', { timeout: 280_000 }, () =>
       ...linked.map((command) => ({ name: `seat path: ${command}`, call: { ...base, command }, deny: false })),
       ...linked.flatMap((c) => [`${c} ${seat}/projects/p/other.jsonl`, `${c}; ls`]).map((command) => ({ name: `seat path: ${command}`, call: { ...base, command }, deny: true, reason })),
     );
+    // The session is in ~/.claude, and installed_plugins.json names the seat that installed last.
+    const plain = at(join(home, '.claude'));
+    await expectVerdicts(linked.map((command) => ({ name: `not recorded: ${command}`, call: { ...plain, command }, deny: true })));
+    writeFileSync(join(home, '.claude', 'plugins', 'installed_plugins.json'), JSON.stringify({ version: 2, plugins: { 'ork@orchestkit': [{ scope: 'user', installPath: join(seat, rel) }] } }));
+    all.push(
+      ...linked.map((command) => ({ name: `recorded seat path: ${command}`, call: { ...plain, command }, deny: false })),
+      ...linked.flatMap((c) => [`${c} ${seat}/projects/p/other.jsonl`, `${c}; ls`]).map((command) => ({ name: `recorded seat path: ${command}`, call: { ...plain, command }, deny: true, reason })),
+    );
     await expectVerdicts(all);
   });
 

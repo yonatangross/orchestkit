@@ -103,6 +103,7 @@ import { posix } from 'node:path';
 import { gitConfigPrograms } from '../lib/git-config-programs.js';
 import { hasLink, realPath, linkCount } from '../lib/real-path.js';
 import { inGitRepo } from '../lib/repo-root.js';
+import { installPaths, isOwnSeat } from '../lib/installed-plugins.js';
 
 const HOOK = 'review-post-gate';
 
@@ -950,6 +951,10 @@ export interface ReviewPostGateDeps {
   configEnv?: () => string[];
   /** The link count of a file, 0 when absent (lib/real-path.ts linkCount). */
   linkCount?: (p: string) => number;
+  /** The plugin folders Claude Code recorded in this plugins dir (lib/installed-plugins.ts); unset reads as none. */
+  installPaths?: (pluginsDir: string) => string[];
+  /** Whether only this user can point <seat>/plugins away from this plugins dir (isOwnSeat); unset reads as no. */
+  isOwnSeat?: (seat: string, home: string, pluginsDir: string) => boolean;
   /** The config subset of configEnv (no PATH lists): never read, in the repo either. */
   secretEnv?: () => string[];
   /** The repo's local git config keys that name a program a git read can run (gitConfigPrograms); null when unreadable. */
@@ -989,6 +994,8 @@ const DEFAULT_DEPS: ReviewPostGateDeps = {
   secretEnv: () => envConfigDirs(process.env, false),
   realpath: realPath,
   gitConfigPrograms,
+  installPaths,
+  isOwnSeat,
 };
 
 /**
@@ -1137,13 +1144,33 @@ const OWN_SCRIPTS = ['git-read.mjs', 'gh-read.mjs', 'post-review.mjs', 'resolve-
 const SCRIPT_WORD = /^(node|bash) +([^\s'"\\]+)(?= |$)/;
 
 /**
+ * Whether the plugins dir of this seat is the one Claude Code itself recorded
+ * for the running plugin. Seats that link both plugins and projects share one
+ * installed_plugins.json: its installPath, which the skill text is made from,
+ * names the seat that installed last, and the transcript lies elsewhere. The
+ * file sits beside the plugin's own code, so who can write it can already
+ * change what runs. CLAUDE_CONFIG_DIR is not read: it need not name that seat.
+ * A seat the model may write to (job dir) or a checkout can move is refused.
+ */
+function recordedSeat(seat: string, root: string, pluginsDir: string, deps: ReviewPostGateDeps): boolean {
+  const home = (deps.home?.() ?? '').replace(/\/+$/, '');
+  const rp = deps.realpath ?? ((x: string) => x);
+  if (!deps.isOwnSeat?.(seat, home, pluginsDir)) return false;
+  const temps = tempRoots(deps.tempDirs?.() ?? DEFAULT_TEMP(), rp);
+  const job = jobRootOk(deps, rp, home, temps);
+  if (inGitRepo(seat, { home, temps }) || (job !== '' && underAny(seat, [job]))) return false;
+  return (deps.installPaths?.(pluginsDir) ?? []).includes(`${seat}/plugins${root.slice(pluginsDir.length)}`);
+}
+
+/**
  * The command with the seat spelling of an own script replaced by the plugin
  * root's. A seat's plugins dir can be a link to ~/.claude/plugins: the skill
  * text then names <seat>/plugins/..., while node resolves links, so the root is
- * the real path. Only the config dir this session's transcript is in counts,
- * spelled exactly, and only while that script exists and its real path is the
- * pinned script. Any other link to the script stays refused: it could be
- * pointed elsewhere between this check and the run.
+ * the real path. Only two seats count, spelled exactly: the config dir this
+ * session's transcript is in, and the one recordedSeat accepts; and only while
+ * that script exists and its real path is the pinned script. Any other link to
+ * the script stays refused: it could be pointed elsewhere between this check
+ * and the run.
  */
 function seatToRoot(command: string, input: HookInput, deps: ReviewPostGateDeps): string {
   const root = deps.pluginRoot();
@@ -1152,11 +1179,15 @@ function seatToRoot(command: string, input: HookInput, deps: ReviewPostGateDeps)
   if (!root || !word || word.startsWith(`${root}/`) || typeof tp !== 'string' || !tp.startsWith('/') || !deps.realpath) return command;
   const cut = tp.lastIndexOf('/projects/');
   if (cut <= 0) return command;
-  const plugins = `${tp.slice(0, cut)}/plugins`;
+  const session = tp.slice(0, cut);
+  const seat = word.startsWith(`${session}/plugins/`) ? session : word.slice(0, Math.max(0, word.indexOf('/plugins/cache/')));
+  if (!seat) return command;
+  const plugins = `${seat}/plugins`;
   const real = deps.realpath(plugins);
   if (!root.startsWith(`${real}/`)) return command;
   const rel = OWN_SCRIPTS.find((f) => word === `${plugins}${root.slice(real.length)}/${f}`);
   if (rel === undefined) return command;
+  if (seat !== session && !recordedSeat(seat, root, real, deps)) return command;
   const pinned = `${root}/${rel}`;
   const links = (deps.linkCount ?? linkCount)(word);
   if (links < 1 || !Number.isFinite(links) || deps.realpath(word) !== pinned) return command;
