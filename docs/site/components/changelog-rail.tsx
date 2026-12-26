@@ -118,6 +118,9 @@ function focusVersion(version: string) {
 export function ChangelogRail({ initial }: { initial: ReleasePage }) {
   const [page, setPage] = useState<ReleasePage & { nextOffset?: number }>(initial);
   const focusFirst = useRef(false);
+  const retryButton = useRef<HTMLButtonElement>(null);
+  const focusRetryResult = useRef(false);
+  const status = useRef<HTMLDivElement>(null);
   const appendStart = useRef(0);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("all");
@@ -143,9 +146,9 @@ export function ChangelogRail({ initial }: { initial: ReleasePage }) {
   }, []);
 
   useEffect(() => {
-    setFailed(false);
     if (!offset && !query && filter === "all" &&
         (!target || initial.entries.some(entry => entry.version === target))) {
+      setFailed(false);
       setPage(initial);
       setLoading(false);
       return;
@@ -159,7 +162,10 @@ export function ChangelogRail({ initial }: { initial: ReleasePage }) {
         const response = await fetch(`/api/changelog?${params}`, { signal });
         if (!response.ok) throw new Error();
         const result: ReleasePage = await response.json();
-        if (!signal.aborted) setPage(previous => {
+        if (signal.aborted) return;
+        focusRetryResult.current = retryButton.current !== null && document.activeElement === retryButton.current;
+        setFailed(false);
+        setPage(previous => {
           if (!offset) return result;
           // Adjacent cached pages can overlap after a new release. Advance
           // by the server page size even when some rows were already shown.
@@ -182,9 +188,12 @@ export function ChangelogRail({ initial }: { initial: ReleasePage }) {
   }, [initial, query, filter, target, offset, retry]);
 
   useEffect(() => {
-    if (focusFirst.current && page === initial) {
+    if (focusRetryResult.current || (focusFirst.current && page === initial)) {
+      focusRetryResult.current = false;
       focusFirst.current = false;
-      if (page.entries.length) focusVersion(page.entries[0].version);
+      const entry = page.entries[offset ? appendStart.current : 0];
+      if (entry) focusVersion(entry.version);
+      else status.current?.focus();
       return;
     }
     const version = target || (offset ? page.entries[appendStart.current]?.version : "");
@@ -211,11 +220,16 @@ export function ChangelogRail({ initial }: { initial: ReleasePage }) {
           <span className="hidden dark:inline">Light</span><span className="dark:hidden">Dark</span>
         </button>
       </div>
-      <div role="status"><span className={failed || loading || !page.total ? undefined : "sr-only"}>
-        {failed ? "Could not load releases." : loading ? "Loading releases" :
+      <div role="status" ref={status} tabIndex={-1}><span className={failed || loading || !page.total ? undefined : "sr-only"}>
+        {loading ? "Loading releases" : failed ? "Could not load releases." :
           page.total ? `Showing ${page.entries.length} of ${page.total} releases` : "No matching releases."}
       </span></div>
-      {failed && <button type="button" onClick={() => setRetry(n => n + 1)}>Try again</button>}
+      {failed && <button type="button" ref={retryButton} aria-disabled={loading}
+        onClick={() => {
+          if (loading) return;
+          setLoading(true);
+          setRetry(n => n + 1);
+        }}>Try again</button>}
       {page.offset > 0 && !failed && <button type="button" disabled={loading} onClick={() => { focusFirst.current = true; reset(); }}>
         Show newer releases
       </button>}

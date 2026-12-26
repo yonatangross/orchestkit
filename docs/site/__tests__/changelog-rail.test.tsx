@@ -224,17 +224,46 @@ describe("one release list", () => {
     expect(CHANGELOG_ENTRIES.find(e => e.version === "7.0.0")?.date).toBe("2026-03-03");
   });
 
-  it("hides stale filter results on failure and retries", async () => {
+  it("retries older releases once on a double click and focuses the first new release", async () => {
     vi.mocked(fetch).mockRejectedValueOnce(new Error("offline"));
+    render(<ChangelogRail initial={first} />);
+    fireEvent.click(screen.getByRole("button", { name: "Show older releases" }));
+    const retry = await screen.findByRole("button", { name: "Try again" });
+    retry.focus();
+    fireEvent.click(retry);
+    fireEvent.click(retry);
+    await waitFor(() => expect(document.getElementById(olderVersion)).toHaveFocus());
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it("hides stale filter results on failure and retries", async () => {
+    const pending = Promise.withResolvers<Response>();
+    vi.mocked(fetch).mockRejectedValueOnce(new Error("offline")).mockReturnValueOnce(pending.promise);
     render(<ChangelogRail initial={first} />);
     fireEvent.click(screen.getByRole("button", { name: "You need to do something" }));
     expect(screen.getByText("Loading releases")).toBeVisible();
     const retry = await screen.findByRole("button", { name: "Try again" });
     expect(screen.queryByRole("article")).toBeNull();
+    retry.focus();
     fireEvent.click(retry);
-    // The unfiltered rows stay up while the retry loads, so wait for them to go.
-    await waitFor(() => expect(document.getElementById("12.4.0")).toBeNull());
-    expect(document.getElementById("12.2.1")).toBeVisible();
+    expect(screen.getByText("Loading releases")).toBeVisible();
+    expect(screen.queryByRole("article")).toBeNull();
+    expect(retry).toHaveFocus();
+    expect(retry).toHaveAttribute("aria-disabled", "true");
+    await waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
+    fireEvent.click(retry);
+    pending.reject(new Error("still offline"));
+    expect(await screen.findByText("Could not load releases.")).toBeVisible();
+    expect(retry).toHaveFocus();
+    expect(retry).toHaveAttribute("aria-disabled", "false");
+    expect(screen.queryByRole("article")).toBeNull();
+    fireEvent.click(retry);
+    expect(retry).toHaveFocus();
+    await waitFor(() => expect(document.getElementById("12.2.1")).toBeVisible());
+    expect(screen.getAllByRole("article")[0]).toHaveFocus();
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+    expect(fetch).toHaveBeenCalledTimes(3);
+    expect(document.getElementById("12.4.0")).toBeNull();
   });
 
   it("preserves a query on a loaded permalink and announces empty matches", async () => {
