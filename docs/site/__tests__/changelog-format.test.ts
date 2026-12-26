@@ -46,6 +46,11 @@ describe("changelog format", () => {
     expect(closing.issues.map(ref => ref.label)).toEqual(["#3", "#4"]);
   });
 
+  it("reads a long unclosed citation group without backtracking", () => {
+    const line = "record lineage ([#1](u)" + " [#1](u)".repeat(200) + " x";
+    expect(parseChangelogItem(line).issues).toHaveLength(201);
+  });
+
   it("skips plumbing-only releases when picking What's new", () => {
     const entries: ChangelogEntry[] = [
       {

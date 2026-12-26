@@ -89,7 +89,7 @@ export function parseChangelogItem(raw: string): ParsedChange {
   const refs = Array.from(line.matchAll(/\[([^\]]+)\]\(([^)]+)\)/g),
     ([, label, href]) => ({ label, href }));
   const withoutLinks = line
-    .replace(/\(\s*\[[^\]]+\]\([^)]+\)(?:\s*,?\s*\[[^\]]+\]\([^)]+\))*\s*\)/g, "")
+    .replace(/\(\s*\[[^\]]+\]\([^)]+\)(?:\s*(?:,\s*)?\[[^\]]+\]\([^)]+\))*\s*\)/g, "")
     .replace(/\bcloses?\s+\[[^\]]+\]\([^)]+\)(?:[ ,]+\[[^\]]+\]\([^)]+\))*/gi, "");
   const issues = refs.filter(
     (r) => /\/issues\/|\/pull\//.test(r.href) || r.label.startsWith("#"),
