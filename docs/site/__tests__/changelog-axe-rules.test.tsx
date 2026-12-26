@@ -26,9 +26,11 @@ describe("changelog structural axe rules", () => {
 	});
 
 	it("checks the rendered release feed and its visible link names", async () => {
-		const initial = releasePage(new URLSearchParams({ version: "12.4.0" }));
+		// 12.0.0 is never the newest release again and always has the moves table.
+		const initial = releasePage(new URLSearchParams({ version: "12.0.0" }));
 		const { container } = render(<ChangelogRail initial={initial} />);
-		expect(container.querySelectorAll('[role="feed"] > article')).toHaveLength(9);
+		expect(initial.entries[0].version).toBe("12.0.0");
+		expect(container.querySelectorAll('[role="feed"] > article')).toHaveLength(initial.entries.length);
 		expect(container.querySelector("table")).not.toBeNull();
 		expect(await violations(container)).toEqual([]);
 		for (const link of container.querySelectorAll("article a")) {
