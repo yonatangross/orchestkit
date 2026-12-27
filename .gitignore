@@ -284,3 +284,6 @@ evals/results/
 
 # Interrupted Vercel skill syncs can leave staging directories behind.
 /vendor/vercel-skills/.sync.*/
+
+# Local add-on builds mirror release-owned bundles. Keep them out of feature commits.
+/plugins/ork-guards/hooks/dist/

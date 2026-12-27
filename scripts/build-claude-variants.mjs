@@ -44,3 +44,17 @@ for (const file of ['SKILL.md', 'references/review-report-template.md', 'referen
     .replace(/^\*\*What the post gate guards\.\*\*[^]*?^Anything else is refused,.*$/m, warning)
     .replace(/^The skill.s .*hook enforces this in code\..*$/m, warning) : body);
 }
+
+// Use the split package layout from #5953, but keep the existing handlers,
+// matchers and failure policy. The review gate is scoped to ork's skill.
+const guards = packageDir('ork-guards', ['LICENSE', '.claude-plugin/icon.png', 'hooks/bin', 'hooks/dist', 'hooks/package.json']);
+const { name, author, version, license, homepage, repository, icon } = original;
+write(guards, manifest, {
+  name: name + '-guards', version, author, license, homepage, repository, icon, userConfig,
+  description: 'Command, skill shell, elicitation and output checks for ork-lite.',
+});
+const { PreToolUse, PreSkillShellCommand, Elicitation, PostToolUse } = read('hooks/hooks.json').hooks;
+write(guards, 'hooks/hooks.json', {
+  description: 'OrchestKit global guards without session handoff or the skill-scoped review gate.',
+  hooks: { PreToolUse, PreSkillShellCommand, Elicitation, PostToolUse },
+});
