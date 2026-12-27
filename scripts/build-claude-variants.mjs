@@ -58,3 +58,10 @@ write(guards, 'hooks/hooks.json', {
   description: 'OrchestKit global guards without session handoff or the skill-scoped review gate.',
   hooks: { PreToolUse, PreSkillShellCommand, Elicitation, PostToolUse },
 });
+
+// The manual memory commands import the handoff parser and writer. Keep
+// that module available without registering any lifecycle event.
+cpSync(join(source, 'hooks/bin/handoff.mjs'), join(lite, 'shared/handoff.mjs'));
+const memory = join(lite, 'skills/memory/scripts/handoff.mjs');
+writeFileSync(memory, readFileSync(memory, 'utf8')
+  .replace('../../../hooks/bin/handoff.mjs', '../../../shared/handoff.mjs'));

@@ -141,15 +141,15 @@ for pair in false:true true:false; do
   settings "$PROJ/.claude/settings.json" "\"ork-guards@orchestkit\":${pair#*:}"
   run "$PROJ/sub"
   expect "git subfolder, user:root $pair: the root project file decides nothing" 2 \
-    "+UNOBSERVABLE guard-move: ork-guards is installed, but the project settings could not be resolved" "-OK guard-move" "-WARN"
+    "+UNOBSERVABLE guard-addon: ork-guards is installed, but the project settings could not be resolved" "-OK guard-addon" "-WARN"
   if [[ "$pair" == false:true ]]; then
     run
-    expect "same files at the repo root: the project file decides" 0 "+OK guard-move"
+    expect "same files at the repo root: the project file decides" 0 "+OK guard-addon"
   fi
   mv "$PROJ/.claude/settings.json" "$PROJ/.claude/settings.local.json"
   run "$PROJ/sub"
-  expect "git subfolder, user:root local $pair: not decided" 2 "+the local settings could not be resolved" "-OK guard-move" "-WARN"
-  if [[ "$pair" == false:true ]]; then run; expect "same local file at the root: decides" 0 "+OK guard-move"; fi
+  expect "git subfolder, user:root local $pair: not decided" 2 "+the local settings could not be resolved" "-OK guard-addon" "-WARN"
+  if [[ "$pair" == false:true ]]; then run; expect "same local file at the root: decides" 0 "+OK guard-addon"; fi
 
   # A linked worktree and a repo at home do not pass the root local file down.
   mkdir -p "$PROJ/.git/worktrees/wt" "$TMP/wt/.claude" "$TMP/wt/a/b" "$TMP/home/.git" "$TMP/home/a/b"
@@ -157,15 +157,15 @@ for pair in false:true true:false; do
   printf '../..\n' > "$PROJ/.git/worktrees/wt/commondir"
   mv "$PROJ/.claude/settings.local.json" "$TMP/wt/.claude/settings.local.json"
   run "$TMP/wt/a/b"
-  expect "linked worktree subfolder, user:root local $pair: not decided" 2 "+the local settings could not be resolved" "-OK guard-move" "-WARN"
+  expect "linked worktree subfolder, user:root local $pair: not decided" 2 "+the local settings could not be resolved" "-OK guard-addon" "-WARN"
   mv "$TMP/wt/.claude/settings.local.json" "$CFG/settings.local.json"
   run "$TMP/home/a/b"
-  expect "home repo subfolder, user:root local $pair: not decided" 2 "+the local settings could not be resolved" "-OK guard-move" "-WARN"
+  expect "home repo subfolder, user:root local $pair: not decided" 2 "+the local settings could not be resolved" "-OK guard-addon" "-WARN"
   rm "$CFG/settings.local.json"
   mkdir -p "$PROJ/sub/mid/deep" "$PROJ/sub/mid/.claude"
   settings "$PROJ/sub/mid/.claude/settings.json" "\"ork-guards@orchestkit\":${pair#*:}"
   run "$PROJ/sub/mid/deep"
-  expect "a folder between root and here, $pair: not decided" 2 "+the project settings could not be resolved" "-OK guard-move" "-WARN"
+  expect "a folder between root and here, $pair: not decided" 2 "+the project settings could not be resolved" "-OK guard-addon" "-WARN"
 done
 
 fresh; marketplace false
@@ -173,22 +173,10 @@ records ork@orchestkit user:12.4.0 and ork-guards@orchestkit user:13.0.0
 settings "$CFG/settings.json" "$GUARDS_ON"
 settings "$PROJ/.claude/settings.json" '"hq@mk":true'
 run "$PROJ/sub"
-expect "git subfolder: a root project file without a relevant key changes nothing" 0 "+OK guard-move"
+expect "git subfolder: a root project file without a relevant key changes nothing" 0 "+OK guard-addon"
 printf '{"disableAllHooks":true}\n' > "$PROJ/.claude/settings.json"
 run "$PROJ/sub"
-expect "git subfolder: root project disableAllHooks is not decided" 2 "+UNOBSERVABLE guard-move" "-OK guard-move"
-
-for file in wt/.claude home/.claude; do
-  fresh; marketplace true
-  records ork@orchestkit user:12.4.0
-  settings "$CFG/settings.json" "$ORK_ON" '"env":{"DISABLE_UPDATES":"1"}'
-  mkdir -p "$PROJ/.git/worktrees/wt" "$TMP/wt/.claude" "$TMP/wt/a" "$TMP/home/.git" "$TMP/home/a"
-  printf 'gitdir: %s\n' "$PROJ/.git/worktrees/wt" > "$TMP/wt/.git"
-  printf '../..\n' > "$PROJ/.git/worktrees/wt/commondir"
-  printf '{"env":{"DISABLE_UPDATES":"0"}}\n' > "$TMP/$file/settings.local.json"
-  run "$TMP/${file%%/*}/a"
-  expect "${file%%/*} subfolder: a root local update switch is not decided" 2 "+UNOBSERVABLE guard-move" "-WARN" "-OK guard-move"
-done
+expect "git subfolder: root project disableAllHooks is not decided" 2 "+UNOBSERVABLE guard-addon" "-OK guard-addon"
 
 # Home is the repo root: its project file is the user file, the subfolder's is not.
 fresh; marketplace false
@@ -196,10 +184,10 @@ records ork@orchestkit user:12.4.0 and ork-guards@orchestkit user:13.0.0
 settings "$CFG/settings.json" "$GUARDS_ON"
 mkdir -p "$TMP/home/.git" "$TMP/home/code/.claude"
 run "$TMP/home/code"
-expect "home is the repo: the user file still decides" 0 "+OK guard-move"
+expect "home is the repo: the user file still decides" 0 "+OK guard-addon"
 settings "$TMP/home/code/.claude/settings.json" '"ork-guards@orchestkit":false'
 run "$TMP/home/code"
-expect "home is the repo: the subfolder's own project file gives no OK" 2 "+UNOBSERVABLE guard-move" "-OK guard-move"
+expect "home is the repo: the subfolder's own project file gives no OK" 2 "+UNOBSERVABLE guard-addon" "-OK guard-addon"
 
 fresh; marketplace false
 records ork@orchestkit project:12.2.1:proj user:12.3.0
@@ -297,32 +285,21 @@ for pair in "12.4.0+a 12.4.0+b" "abc123 12.4.0"; do
     "+update ork@orchestkit --scope user" "-claude plugin uninstall ork"
 done
 
-echo "guard move (#5956)"
-
+echo "editions (#5956)"
 fresh; marketplace true
-records ork@orchestkit user:12.4.0
+records ork@orchestkit user:12.5.0
 run
-expect "auto-update on, ork 12, no ork-guards: warns" 1 "+WARN guard-move" "+ork-guards was not released" \
-  "+turn auto-update off" "-plugin install"
-
-fresh; marketplace false
-records ork@orchestkit user:12.4.0
+expect "ork keeps guards through updates" 0 "+ork@orchestkit is installed here (includes guards)" "-auto-update" "-13.0.0"
+records ork-lite@orchestkit user:12.5.0 and ork@orchestkit project:12.5.0:elsewhere
 run
-expect "auto-update off" 0 "+OK guard-move: auto-update is off"
-
-fresh; marketplace false
-records ork@orchestkit user:12.4.0
-printf '{"extraKnownMarketplaces":{"orchestkit":{"autoUpdate":true}}}\n' > "$CFG/settings.json"
+expect "only lite applies here" 0 "+ork-lite@orchestkit is installed here (no built-in guards)" "-WARN"
+records ork-lite@orchestkit user:12.5.0 and ork@orchestkit project:12.5.0:proj
 run
-expect "a settings declaration wins over known_marketplaces.json" 1 \
-  "+extraKnownMarketplaces in user settings" "+set autoUpdate to false"
-
-fresh; marketplace true
-records ork@orchestkit user:12.4.0
-run "$PROJ" DISABLE_AUTOUPDATER=1
-expect "DISABLE_AUTOUPDATER in the process only: off here, unknown elsewhere" 2 "+DISABLE_AUTOUPDATER" "-OK guard-move"
-run "$PROJ" DISABLE_AUTOUPDATER=1 FORCE_AUTOUPDATE_PLUGINS=1
-expect "FORCE_AUTOUPDATE_PLUGINS turns it back on" 1 "+WARN guard-move"
+expect "both editions" 1 "+WARN editions: both ork and ork-lite are installed here"
+records ork-lite@orchestkit user:12.5.0 and ork-guards@orchestkit user:12.5.0
+settings "$CFG/settings.json" '"ork-lite@orchestkit":true,"ork-guards@orchestkit":true'
+run
+expect "lite plus guards" 0 "+ork-lite@orchestkit is installed" "+OK guard-addon"
 
 guarded() { # enabled-body
   fresh; marketplace true
@@ -331,70 +308,21 @@ guarded() { # enabled-body
 }
 
 guarded "$GUARDS_ON"; run
-expect "ork-guards installed and enabled" 0 "+OK guard-move: ork-guards is installed and enabled"
+expect "ork-guards installed and enabled" 0 "+OK guard-addon: ork-guards is installed and enabled"
 guarded "$ORK_ON"; run
-expect "ork-guards with no enablement entry: warns" 1 "+installed but not on here (no settings level" "-OK guard-move"
+expect "ork-guards with no enablement entry: warns" 1 "+installed but not on here (no settings level" "-OK guard-addon"
 guarded "$GUARDS_ON"; settings "$PROJ/.claude/settings.local.json" '"ork-guards@orchestkit":false'; run
-expect "ork-guards disabled: warns" 1 "+installed but not on here (disabled by local" "-OK guard-move"
+expect "ork-guards disabled: warns" 1 "+installed but not on here (disabled by local" "-OK guard-addon"
 guarded "$GUARDS_ON"; rm -rf "${CFG:?}/plugins/cache/ork-guards-orchestkit"; run
-expect "ork-guards folder missing: warns" 1 "+folder is missing from the plugin cache" "-OK guard-move"
+expect "ork-guards folder missing: warns" 1 "+folder is missing from the plugin cache" "-OK guard-addon"
 guarded "$GUARDS_ON"; printf '{' > "$PROJ/.claude/settings.local.json"; run
-expect "ork-guards enabled but local settings broken" 2 "+UNOBSERVABLE guard-move" "-OK guard-move"
+expect "ork-guards enabled but local settings broken" 2 "+UNOBSERVABLE guard-addon" "-OK guard-addon"
 guarded "$GUARDS_ON"; printf '{' > "$MANAGED"; run
-expect "ork-guards enabled but managed settings broken" 2 "+UNOBSERVABLE guard-move" "-OK guard-move"
+expect "ork-guards enabled but managed settings broken" 2 "+UNOBSERVABLE guard-addon" "-OK guard-addon"
 guarded '"ork@orchestkit":true,"ork-guards@orchestkit":"false"'; run
-expect "ork-guards enablement that is not a boolean" 2 "+UNOBSERVABLE guard-move" "-OK guard-move"
+expect "ork-guards enablement that is not a boolean" 2 "+UNOBSERVABLE guard-addon" "-OK guard-addon"
 guarded "$GUARDS_ON"; printf '{"strictKnownMarketplaces":[]}' > "$MANAGED"; run
-expect "managed marketplace restriction: no OK" 2 "+UNOBSERVABLE guard-move" "-OK guard-move"
-
-for value in '"true"' 1 null '{}'; do
-  fresh; marketplace "$value"
-  records ork@orchestkit user:12.4.0
-  run
-  expect "known autoUpdate $value: could not check" 2 "+is not true or false" "-OK guard-move"
-  fresh; marketplace false
-  records ork@orchestkit user:12.4.0
-  settings "$CFG/settings.json" "$ORK_ON" "\"extraKnownMarketplaces\":{\"orchestkit\":{\"autoUpdate\":$value}}"
-  run
-  expect "declared autoUpdate $value: could not check" 2 "+UNOBSERVABLE guard-move" "-OK guard-move"
-done
-
-declare_auto() { # FILE true|false
-  settings "$1" "$ORK_ON" "\"extraKnownMarketplaces\":{\"orchestkit\":{\"autoUpdate\":$2}}"
-}
-fresh; marketplace false; records ork@orchestkit user:12.4.0
-declare_auto "$CFG/settings.json" true; declare_auto "$MANAGED" false; run
-expect "managed declaration wins over user" 0 "+auto-update is off" "+in managed settings"
-fresh; marketplace false; records ork@orchestkit user:12.4.0
-declare_auto "$CFG/settings.json" false; declare_auto "$PROJ/.claude/settings.json" true
-declare_auto "$PROJ/.claude/settings.local.json" false; run
-expect "local declaration wins over project and user" 0 "+auto-update is off" "+in local settings"
-fresh; marketplace false; records ork@orchestkit user:12.4.0
-declare_auto "$PROJ/.claude/settings.json" true; declare_auto "$CFG/settings.json" false; run
-expect "project declaration wins over user in this folder" 1 "+in project settings"
-fresh; marketplace true; records ork@orchestkit user:12.4.0
-declare_auto "$PROJ/.claude/settings.json" false; run
-expect "project false does not hide auto-update elsewhere" 1 "+for sessions in other folders (off for this one)"
-
-envfile() { settings "$1" "$ORK_ON" "\"env\":{\"$2\":\"$3\"}"; }
-env_case() { fresh; marketplace true; records ork@orchestkit user:12.4.0; }
-env_case; envfile "$CFG/settings.json" DISABLE_AUTOUPDATER 1; envfile "$MANAGED" DISABLE_AUTOUPDATER 0; run
-expect "managed env 0 wins over user env 1" 1 "+WARN guard-move"
-env_case; envfile "$CFG/settings.json" DISABLE_AUTOUPDATER 0; envfile "$MANAGED" DISABLE_AUTOUPDATER 1; run
-expect "managed env 1 wins over user env 0" 0 "+auto-update is off" "+(an environment variable)"
-env_case; envfile "$CFG/settings.json" DISABLE_AUTOUPDATER 0; run "$PROJ" DISABLE_AUTOUPDATER=1
-expect "a settings env value overwrites the shell" 1 "+WARN guard-move"
-env_case; envfile "$PROJ/.claude/settings.json" DISABLE_UPDATES 1; run
-expect "project env off does not cover other folders" 1 "+for sessions in other folders (off for this one)"
-env_case; envfile "$CFG/settings.json" CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC 0; run
-expect "nonessential traffic 0: docs disagree, could not check" 2 "+could not be resolved" "-OK guard-move"
-env_case; run "$PROJ" DISABLE_AUTOUPDATER=1 FORCE_AUTOUPDATE_PLUGINS=true
-expect "an unclear FORCE value: could not check" 2 "+could not be resolved" "-OK guard-move"
-
-fresh; marketplace true
-records ork@orchestkit user:13.0.0
-run
-expect "ork already 13: says nothing about guards" 0 "+INFO guard-move: ork is already 13" "-OK guard-move"
+expect "managed marketplace restriction: no OK" 2 "+UNOBSERVABLE guard-addon" "-OK guard-addon"
 
 echo "fail closed and no secrets"
 
@@ -409,20 +337,20 @@ expect "broken plugin records" 2 "+UNOBSERVABLE plugin records are not readable"
 fresh
 records ork@orchestkit user:12.4.0
 run
-expect "no known_marketplaces.json" 2 "+UNOBSERVABLE guard-move" "-OK guard-move"
+expect "marketplace data unnecessary" 0 "+ork@orchestkit is installed"
 
 fresh; marketplace false
 records ork@orchestkit user:12.4.0
 printf '{"env":{"API_TOKEN":"sk-fixture-secret"},' > "$CFG/settings.json"
 run
 expect "broken settings: could not check, content not echoed" 2 \
-  "+the user settings could not be resolved" "-OK guard-move" "-sk-fixture-secret"
+  "+the user settings could not be resolved" "-OK guard-addon" "-sk-fixture-secret"
 
 fresh; marketplace true
 records ork@orchestkit user:12.4.0
 printf '{"env":{"API_TOKEN":"sk-fixture-secret"}}\n' > "$CFG/settings.json"
 run
-expect "settings values are never printed" 1 "-sk-fixture-secret" "-API_TOKEN"
+expect "settings values are never printed" 0 "-sk-fixture-secret" "-API_TOKEN"
 
 fresh; marketplace false
 # shellcheck disable=SC2016 # the hostile id must stay literal
@@ -442,35 +370,19 @@ mainl="$PROJ/.claude/settings.local.json"
 
 guarded "$GUARDS_ON"; worktree
 settings "$wtl" '"ork-guards@orchestkit":false'; settings "$mainl" "$ORK_ON"; run "$TMP/wt"
-expect "worktree: a key only the worktree file sets still counts" 1 "+disabled by local" "-OK guard-move"
+expect "worktree: a key only the worktree file sets still counts" 1 "+disabled by local" "-OK guard-addon"
 guarded "$GUARDS_ON"; worktree; settings "$wtl" '"ork-guards@orchestkit":false'; run "$TMP/wt"
-expect "worktree: a worktree file alone counts" 1 "+disabled by local" "-OK guard-move"
+expect "worktree: a worktree file alone counts" 1 "+disabled by local" "-OK guard-addon"
 guarded "$GUARDS_ON"; worktree
 settings "$wtl" '"ork-guards@orchestkit":false'; settings "$mainl" '"ork-guards@orchestkit":true'; run "$TMP/wt"
-expect "worktree: the main file wins per key" 0 "+OK guard-move: ork-guards"
-env_case; worktree; envfile "$CFG/settings.json" DISABLE_UPDATES 1; envfile "$wtl" DISABLE_UPDATES 0
-settings "$mainl" "$ORK_ON"; run "$TMP/wt"
-expect "worktree: env from the worktree file is not skipped" 1 "+WARN guard-move"
-
-for key in DISABLE_UPDATES DISABLE_AUTOUPDATER CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC; do
-  for level in settings.json settings.local.json; do
-    env_case; envfile "$PROJ/.claude/$level" "$key" 1; run "$PROJ" "$key=1"
-    expect "other folders: $level sets $key, the inherited value proves nothing" 2 \
-      "+UNOBSERVABLE guard-move" "+$key" "-OK guard-move"
-  done
-done
-env_case; run "$PROJ" DISABLE_UPDATES=1
-expect "off in this process only is not off elsewhere" 2 "+DISABLE_UPDATES" "-OK guard-move"
-env_case; envfile "$CFG/settings.json" DISABLE_UPDATES 1; run "$PROJ" DISABLE_UPDATES=1
-expect "off in user settings is off" 0 "+OK guard-move: auto-update is off"
-
+expect "worktree: the main file wins per key" 0 "+OK guard-addon: ork-guards"
 gdir() { printf '%s' "$CFG/plugins/cache/ork-guards-orchestkit/13.0.0"; }
 guarded "$GUARDS_ON"; rm -rf "${CFG:?}/plugins/cache/ork-guards-orchestkit/13.0.0"; printf 'x' > "$(gdir)"; run
-expect "guard path is a file" 2 "+UNOBSERVABLE guard-move" "-OK guard-move"
+expect "guard path is a file" 2 "+UNOBSERVABLE guard-addon" "-OK guard-addon"
 guarded "$GUARDS_ON"; rm -rf "${CFG:?}/plugins/cache/ork-guards-orchestkit"; printf 'x' > "$CFG/plugins/cache/ork-guards-orchestkit"; run
-expect "guard path cannot be stat'ed" 2 "+UNOBSERVABLE guard-move" "-OK guard-move"
+expect "guard path cannot be stat'ed" 2 "+UNOBSERVABLE guard-addon" "-OK guard-addon"
 guarded "$GUARDS_ON"; rm -rf "${CFG:?}/plugins/cache/ork-guards-orchestkit/13.0.0/.claude-plugin"; run
-expect "guard folder with no plugin manifest" 2 "+UNOBSERVABLE guard-move" "-OK guard-move"
+expect "guard folder with no plugin manifest" 2 "+UNOBSERVABLE guard-addon" "-OK guard-addon"
 fresh; marketplace false
 records ork@orchestkit project:12.2.1:proj user:12.3.0
 rm -rf "${CFG:?}/plugins/cache/ork-orchestkit/12.2.1"; printf 'x' > "$CFG/plugins/cache/ork-orchestkit/12.2.1"; run
@@ -486,18 +398,18 @@ hooks_case() { # FILE BODY
 }
 for f in "$MANAGED" "$CFG/settings.json" "$PROJ/.claude/settings.json" "$PROJ/.claude/settings.local.json"; do
   hooks_case "$f" '"disableAllHooks":true'
-  expect "disableAllHooks in ${f##*/}" 1 "+disableAllHooks" "-OK guard-move"
+  expect "disableAllHooks in ${f##*/}" 1 "+disableAllHooks" "-OK guard-addon"
 done
 hooks_case "$MANAGED" '"allowManagedHooksOnly":true'
-expect "allowManagedHooksOnly" 1 "+allowManagedHooksOnly" "-OK guard-move"
+expect "allowManagedHooksOnly" 1 "+allowManagedHooksOnly" "-OK guard-addon"
 guarded "$GUARDS_ON"; settings "$MANAGED" '"ork-guards@orchestkit":true' '"allowManagedHooksOnly":true'; run
-expect "allowManagedHooksOnly with a forced plugin: no OK either way" 2 "+UNOBSERVABLE guard-move" "-OK guard-move"
+expect "allowManagedHooksOnly with a forced plugin: no OK either way" 2 "+UNOBSERVABLE guard-addon" "-OK guard-addon"
 hooks_case "$MANAGED" '"disableAllHooks":"yes"'
-expect "disableAllHooks that is not a boolean" 2 "+UNOBSERVABLE guard-move" "-OK guard-move"
+expect "disableAllHooks that is not a boolean" 2 "+UNOBSERVABLE guard-addon" "-OK guard-addon"
 guarded "$GUARDS_ON"; settings "$PROJ/.claude/settings.local.json" "$GUARDS_ON"; printf '{' > "$CFG/settings.json"; run
-expect "a broken lower level could turn hooks off" 2 "+UNOBSERVABLE guard-move" "-OK guard-move"
+expect "a broken lower level could turn hooks off" 2 "+UNOBSERVABLE guard-addon" "-OK guard-addon"
 guarded "$GUARDS_ON"; settings "$CFG/settings.json" "$GUARDS_ON" '"disableAllHooks":true'; settings "$PROJ/.claude/settings.json" '' '"disableAllHooks":false'; run
-expect "a lower disableAllHooks that a higher level undoes: no OK" 2 "+UNOBSERVABLE guard-move" "-OK guard-move"
+expect "a lower disableAllHooks that a higher level undoes: no OK" 2 "+UNOBSERVABLE guard-addon" "-OK guard-addon"
 
 fresh; marketplace false; records ork@orchestkit user:12.4.0
 mkdir -p "$PROJ/sub/deeper"; records ork@orchestkit project:12.2.1:proj/sub user:12.3.0; run "$PROJ/sub/deeper"
@@ -505,10 +417,6 @@ expect "a record for a parent folder inside the repo is unclear" 2 "+UNOBSERVABL
 fresh; marketplace false; records ork@orchestkit user:12.4.0
 node -e 'const fs=require("fs"),f=process.argv[1],d=JSON.parse(fs.readFileSync(f));d.version=3;fs.writeFileSync(f,JSON.stringify(d))' "$CFG/plugins/installed_plugins.json"; run
 expect "an unknown records format" 2 "+UNOBSERVABLE" "-OK "
-fresh; marketplace true; records ork@orchestkit user:12.4.0
-declare_auto "$CFG/settings.json" false
-settings "$PROJ/.claude/settings.json" "$ORK_ON" '"extraKnownMarketplaces":{"orchestkit":{}}'; run
-expect "a higher entry without autoUpdate: could not check" 2 "+UNOBSERVABLE guard-move" "-OK guard-move"
 
 fresh; marketplace true
 records ork@orchestkit project:12.2.1:proj user:12.3.0

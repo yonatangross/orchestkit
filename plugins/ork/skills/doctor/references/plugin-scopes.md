@@ -1,6 +1,6 @@
-# Plugin scopes and unattended updates (Check 0)
+# Plugin scopes and editions (Check 0)
 
-Script: `scripts/check-plugin-scopes.cjs`. It reads `installed_plugins.json`, `known_marketplaces.json` and the settings files, and writes nothing.
+Script: `scripts/check-plugin-scopes.cjs`. It reads `installed_plugins.json` and the settings files, and writes nothing.
 
 ## Which record Claude Code selects
 
@@ -43,20 +43,6 @@ OK is printed only for what the files read here prove. Anything else is `WARN` o
 
 It does not prove that the plugin loads in a session: folder trust, load errors, server-managed settings and launch flags are not read.
 
-## Marketplace auto-update
+## Editions
 
-Source: [When auto-update runs](https://code.claude.com/docs/en/plugins/loading). The first that applies decides:
-
-1. `autoUpdate` on the marketplace's `extraKnownMarketplaces` entry, by [settings precedence](https://code.claude.com/docs/en/settings).
-2. `autoUpdate` in `known_marketplaces.json` (the `/plugin` Marketplaces toggle writes it).
-3. Off, for a third-party marketplace such as orchestkit.
-
-A value that is present but not `true` or `false` is `could not check`. So is a `false` declaration when another level declares the marketplace without `autoUpdate`.
-
-`DISABLE_UPDATES=1`, `DISABLE_AUTOUPDATER=1` or `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1` turn it off, unless `FORCE_AUTOUPDATE_PLUGINS=1`. A settings `env` value overwrites the shell's, by settings precedence ([env](https://code.claude.com/docs/en/settings-reference#env)). The docs disagree on whether any value of the third variable counts, so another value is `could not check`.
-
-The script judges auto-update twice, for this folder and for other folders (user and managed settings only), and warns when either is on: the updated files are shared by every folder. For other folders, a variable that only this session's environment has is not evidence, because it may come from this project's settings or this one terminal: the result is `could not check`, not off.
-
-The docs describe the update pass for interactive sessions. Not read: server-managed settings and a `--settings` file passed at launch.
-
-A settings level that cannot be read, including managed drop-in files the script does not merge, is never skipped to reach a lower one.
+The marketplace names distinguish the two editions. Both use the internal name `ork`. The doctor reports install records that apply here, even for a disabled plugin. Installing `ork-lite` leaves any existing `ork` guards in place. Use `/plugin` to choose one edition. The optional `ork-guards` adds global checks to lite. The review gate and automatic handoff belong to the full edition.

@@ -26,7 +26,7 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-const HOOK = '../../../hooks/bin/handoff.mjs';
+const HOOK = '../../../shared/handoff.mjs';
 
 function run(cmd, args, cwd, timeout = 4000) {
   const r = spawnSync(cmd, args, { cwd, encoding: 'utf8', timeout, windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'] });
