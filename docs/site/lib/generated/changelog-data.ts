@@ -66,6 +66,31 @@ export interface ChangelogEntry {
 
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
+    "version": "12.5.1",
+    "date": "2026-12-27",
+    "compareUrl": "https://github.com/yonatangross/orchestkit/compare/v12.5.0...v12.5.1",
+    "sections": [
+      {
+        "type": "fixed",
+        "heading": "Bug Fixes",
+        "items": [
+          "**auto:** describe development goals, steady 59 test checks ([#5975](https://github.com/yonatangross/orchestkit/issues/5975)) ([940190b](https://github.com/yonatangross/orchestkit/commit/940190bcb1640f153ff82b2aea33bdad4186ca33))",
+          "**docs:** say what agents really do, stop measuring on a failed step ([#5973](https://github.com/yonatangross/orchestkit/issues/5973)) ([bc02a6b](https://github.com/yonatangross/orchestkit/commit/bc02a6bdde7eda2aee2488b43eec1053af048cde))",
+          "**memory:** run the memory commands through a linked folder ([#5974](https://github.com/yonatangross/orchestkit/issues/5974)) ([5862223](https://github.com/yonatangross/orchestkit/commit/5862223f6b0865a1306de4c963cd4410fdb3467f))",
+          "**review-pr:** run own scripts through a linked account folder ([#5971](https://github.com/yonatangross/orchestkit/issues/5971)) ([d11e988](https://github.com/yonatangross/orchestkit/commit/d11e988de991835e692d46c5946b15e80c980f3b))",
+          "**site:** keep Get started visible on a phone and show a mail contact ([#5972](https://github.com/yonatangross/orchestkit/issues/5972)) ([f06d718](https://github.com/yonatangross/orchestkit/commit/f06d718e52fff6877c36d69fd83f61da9ed67a75))"
+        ]
+      },
+      {
+        "type": "changed",
+        "heading": "Miscellaneous",
+        "items": [
+          "**plugins:** ship license and security notes in every package ([#5970](https://github.com/yonatangross/orchestkit/issues/5970)) ([a195035](https://github.com/yonatangross/orchestkit/commit/a19503583b663718760095234077c8e2253a7ac6))"
+        ]
+      }
+    ]
+  },
+  {
     "version": "12.5.0",
     "date": "2026-12-26",
     "compareUrl": "https://github.com/yonatangross/orchestkit/compare/v12.4.0...v12.5.0",
