@@ -1,5 +1,5 @@
 // OrchestKit Hooks - skill bundle
-// ork-build-id: f94daa383c14ba79
+// ork-build-id: f4a2c2442fdc7025
 
 
 // src/lib/output.ts
@@ -625,7 +625,7 @@ function reviewGateEvent(input) {
 
 // src/skill/review-post-gate.ts
 import { tmpdir } from "node:os";
-import { posix as posix3 } from "node:path";
+import { posix as posix4 } from "node:path";
 
 // src/lib/git-config-programs.ts
 import { execFileSync } from "node:child_process";
@@ -759,6 +759,46 @@ function inGitRepo(dir, bounds = {}) {
 		if (cur === "/" || k === "" || k === home) return false;
 		if (!skip.has(k) && (existsSync5(posix2.join(cur, ".git")) || isGitDir(cur))) return true;
 		cur = posix2.dirname(cur);
+	}
+}
+
+// src/lib/installed-plugins.ts
+import { lstatSync as lstatSync2, readFileSync as readFileSync4, readlinkSync as readlinkSync2 } from "node:fs";
+import { posix as posix3 } from "node:path";
+var MAX_REGISTRY_BYTES = 4 * 1024 * 1024;
+function installPaths(pluginsDir) {
+	try {
+		const file = posix3.join(pluginsDir, "installed_plugins.json");
+		const st = lstatSync2(file);
+		if (!st.isFile() || st.size > MAX_REGISTRY_BYTES) return [];
+		const plugins = JSON.parse(readFileSync4(file, "utf8"))?.plugins;
+		if (typeof plugins !== "object" || plugins === null) return [];
+		return Object.values(plugins).flatMap((records) => Array.isArray(records) ? records : []).map((r) => r?.installPath).filter((p) => typeof p === "string");
+	} catch {
+		return [];
+	}
+}
+function isOwnSeat(seat, home, pluginsDir) {
+	const uid = process.getuid?.();
+	if (uid === void 0 || !home.startsWith("/") || !seat.startsWith(`${home}/`) || posix3.normalize(seat) !== seat) return false;
+	try {
+		let cur = home;
+		for (const name of seat.slice(home.length + 1).split("/")) {
+			cur = `${cur}/${name}`;
+			const st = lstatSync2(cur);
+			if (!st.isDirectory() || st.uid !== uid || (st.mode & 18) !== 0) return false;
+		}
+		return posix3.resolve(seat, readlinkSync2(`${seat}/plugins`)) === pluginsDir;
+	} catch {
+		return false;
+	}
+}
+function sharesConfigGit(seat, pluginsDir) {
+	const git = posix3.join(posix3.dirname(pluginsDir), ".git");
+	try {
+		return posix3.resolve(seat, readlinkSync2(`${seat}/.git`)) === git && lstatSync2(git).isDirectory();
+	} catch {
+		return false;
 	}
 }
 
@@ -993,8 +1033,8 @@ var RUNS_VAR = /^(?:export\s+)?(?:GIT_PAGER|PAGER|GH_PAGER|GIT_EDITOR|GIT_SEQUEN
 var STDIN_FILE = /^(?:\/dev\/stdin|\/dev\/fd\/\d+|\/proc\/[^/]+\/fd\/\d+)$/;
 function unseenScriptPath(f) {
 	if (/^[-<]/.test(f) || /[$`]/.test(f)) return true;
-	if (f.startsWith("/")) return STDIN_FILE.test(posix3.normalize(f));
-	return STDIN_FILE.test(posix3.normalize(`/${f}`)) || /(?:^|\/)(?:stdin|\d+)$/.test(f) || /(?:^|\/)(?:dev|proc|fd)(?:\/|$)/.test(f);
+	if (f.startsWith("/")) return STDIN_FILE.test(posix4.normalize(f));
+	return STDIN_FILE.test(posix4.normalize(`/${f}`)) || /(?:^|\/)(?:stdin|\d+)$/.test(f) || /(?:^|\/)(?:dev|proc|fd)(?:\/|$)/.test(f);
 }
 var NO_ARG_FLAG = /^-[elxuvn]+$/;
 var CHECKED = /^sh -c :(?:\s|$)/;
@@ -1324,7 +1364,10 @@ var DEFAULT_DEPS = {
 	linkCount,
 	secretEnv: () => envConfigDirs(process.env, false),
 	realpath: realPath,
-	gitConfigPrograms
+	gitConfigPrograms,
+	installPaths,
+	isOwnSeat,
+	sharesConfigGit
 };
 function envConfigDirs(env, lists = true) {
 	const xdg = (env.XDG_CONFIG_HOME ?? "").replace(/\/+$/, "");
@@ -1338,7 +1381,7 @@ function namedRoots(deps, rp, cwd, env = deps.configEnv) {
 	const values = [...env?.() ?? [], ...xdg ? [xdg] : []].map((v) => v.startsWith("~/") && home.startsWith("/") ? `${home}${v.slice(1)}` : v);
 	if (values.some((v) => v.startsWith("~"))) return null;
 	if (values.some((v) => !v.startsWith("/")) && !cwd.startsWith("/")) return null;
-	return tempRoots(values.map((v) => v.startsWith("/") ? v : posix3.join(cwd, v)), rp);
+	return tempRoots(values.map((v) => v.startsWith("/") ? v : posix4.join(cwd, v)), rp);
 }
 var SCRIPT_REL = "skills/review-pr/scripts/post-review.mjs";
 function decodeAnsiC(text) {
@@ -1363,14 +1406,14 @@ function resolvePath(word, cwd, home) {
 		w = home + w.replace(HOME_ALIAS, "");
 	}
 	const abs = w.startsWith("/") ? w : cwd ? `${cwd}/${w}` : null;
-	return abs === null ? null : posix3.normalize(abs).replace(/^\/system\/volumes\/data(?=\/)/, "").replace(/(.)\/+$/, "$1");
+	return abs === null ? null : posix4.normalize(abs).replace(/^\/system\/volumes\/data(?=\/)/, "").replace(/(.)\/+$/, "$1");
 }
 var UNRESOLVED_CD = "\0unresolved-cd";
 function pathSegments(command, startCwd, home, envCdpath = false) {
 	const cdpath = envCdpath || /(?:^|[\s;&|(])(?:export\s+)?CDPATH=/.test(command);
 	const out = [];
 	const h = home.toLowerCase().replace(/\/+$/, "");
-	let cwd = startCwd ? posix3.normalize(startCwd.toLowerCase()) : "";
+	let cwd = startCwd ? posix4.normalize(startCwd.toLowerCase()) : "";
 	for (const seg of segments(decodeAnsiC(command))) {
 		const words = shellWords(seg).map(
 			(t) => t.replace(/'[^']*'|"[^"]*"/g, (q) => q.slice(1, -1).replace(/[*?[{]/g, "_")).replace(/\\(.)/g, "$1")
@@ -1399,28 +1442,45 @@ function pathTargets(input, deps) {
 	const home = (deps.home?.() ?? "").toLowerCase().replace(/\/+$/, "");
 	const config = /* @__PURE__ */ new Set();
 	if (home) config.add(`${home}/.claude`);
-	const tp = typeof input.transcript_path === "string" ? posix3.normalize(input.transcript_path.toLowerCase()) : "";
+	const tp = typeof input.transcript_path === "string" ? posix4.normalize(input.transcript_path.toLowerCase()) : "";
 	const cut = tp.lastIndexOf("/projects/");
 	if (cut > 0) config.add(tp.slice(0, cut));
-	const root = deps.pluginRoot() ? posix3.normalize(deps.pluginRoot().toLowerCase()).replace(/\/+$/, "") : "";
+	const root = deps.pluginRoot() ? posix4.normalize(deps.pluginRoot().toLowerCase()).replace(/\/+$/, "") : "";
 	const code = root ? [`${root}/hooks`, `${root}/skills/review-pr`] : [];
 	const real = (d) => deps.realpath ? deps.realpath(d).toLowerCase() : d;
 	return { configDirs: [...new Set([...config].flatMap((d) => [d, real(d)]))], codeDirs: [...new Set(code.flatMap((d) => [d, real(d)]))] };
 }
 var OWN_SCRIPTS = ["git-read.mjs", "gh-read.mjs", "post-review.mjs", "resolve-target.sh", "collect-rules.mjs"].map((f) => `skills/review-pr/scripts/${f}`);
 var SCRIPT_WORD = /^(node|bash) +([^\s'"\\]+)(?= |$)/;
+var PLAIN_PATH = /^\/[\p{L}\p{M}\p{N}._@+\-/]+$/u;
+function recordedSeat(seat, root, pluginsDir, deps) {
+	const home = (deps.home?.() ?? "").replace(/\/+$/, "");
+	const rp = deps.realpath ?? ((x) => x);
+	if (!deps.isOwnSeat?.(seat, home, pluginsDir)) return false;
+	const temps = tempRoots(deps.tempDirs?.() ?? DEFAULT_TEMP(), rp);
+	const job = jobRootOk(deps, rp, home, temps);
+	const bounds = { home, temps };
+	const inTree = deps.sharesConfigGit?.(seat, pluginsDir) ? isGitDir(seat) || inGitRepo(posix4.dirname(seat), bounds) : inGitRepo(seat, bounds);
+	if (inTree || job !== "" && underAny(seat, [job])) return false;
+	return (deps.installPaths?.(pluginsDir) ?? []).includes(`${seat}/plugins${root.slice(pluginsDir.length)}`);
+}
 function seatToRoot(command, input, deps) {
 	const root = deps.pluginRoot();
 	const word = command.match(SCRIPT_WORD)?.[2];
 	const tp = input.transcript_path;
 	if (!root || !word || word.startsWith(`${root}/`) || typeof tp !== "string" || !tp.startsWith("/") || !deps.realpath) return command;
+	if (!PLAIN_PATH.test(word)) return command;
 	const cut = tp.lastIndexOf("/projects/");
 	if (cut <= 0) return command;
-	const plugins = `${tp.slice(0, cut)}/plugins`;
+	const session = tp.slice(0, cut);
+	const seat = word.startsWith(`${session}/plugins/`) ? session : word.slice(0, Math.max(0, word.indexOf("/plugins/cache/")));
+	if (!seat) return command;
+	const plugins = `${seat}/plugins`;
 	const real = deps.realpath(plugins);
 	if (!root.startsWith(`${real}/`)) return command;
 	const rel = OWN_SCRIPTS.find((f) => word === `${plugins}${root.slice(real.length)}/${f}`);
 	if (rel === void 0) return command;
+	if (seat !== session && !recordedSeat(seat, root, real, deps)) return command;
 	const pinned = `${root}/${rel}`;
 	const links = (deps.linkCount ?? linkCount)(word);
 	if (links < 1 || !Number.isFinite(links) || deps.realpath(word) !== pinned) return command;
@@ -1447,7 +1507,7 @@ function namesConfig(text, cwd, t, deps) {
 function targetOf(p, t) {
 	for (const dir of t.configDirs) {
 		if (p === dir || p.startsWith(`${dir}/`)) return "config";
-		const parent = posix3.dirname(dir);
+		const parent = posix4.dirname(dir);
 		const child = p.startsWith(`${parent}/.`) ? p.slice(parent.length + 1).split("/")[0] : "";
 		if (/[*?[{]/.test(child)) return "config";
 	}
@@ -1479,7 +1539,7 @@ function reachesConfig(real, cwd, deps) {
 	});
 }
 function tempRoots(dirs, rp) {
-	const all = dirs.filter((d) => d.startsWith("/")).flatMap((d) => [posix3.normalize(d), rp(d)]);
+	const all = dirs.filter((d) => d.startsWith("/")).flatMap((d) => [posix4.normalize(d), rp(d)]);
 	return [...new Set(all.map((d) => d.replace(/\/+$/, "").toLowerCase()).filter((d) => d !== ""))];
 }
 function gitMember(real, temps) {
@@ -1494,7 +1554,7 @@ function dotClaude(x) {
 	return x.toLowerCase().split("/").includes(".claude");
 }
 function claudeMd(x) {
-	return /^claude(?:\.local)?\.md$/i.test(posix3.basename(x));
+	return /^claude(?:\.local)?\.md$/i.test(posix4.basename(x));
 }
 function jobRootOk(deps, rp, home, temps) {
 	const job = (deps.jobDir?.() ?? "").replace(/\/+$/, "");
@@ -1524,7 +1584,7 @@ function writeAllowed(fp, cwd, deps) {
 	};
 	const temps = tempRoots(deps.tempDirs?.() ?? DEFAULT_TEMP(), rp);
 	const bounds = { home, temps };
-	const base = posix3.normalize(cwd).replace(/\/+$/, "");
+	const base = posix4.normalize(cwd).replace(/\/+$/, "");
 	const homes = home.startsWith("/") ? tempRoots([home], rp) : [];
 	const jobRoot = jobRootOk(deps, rp, home, temps);
 	const chain = base && inGitRepo(base, bounds) ? fixed(`${base}/.claude/chain`, base) : "";
@@ -1536,9 +1596,9 @@ function writeAllowed(fp, cwd, deps) {
 		const l = real.toLowerCase();
 		return chain !== "" && underAny(l, [chain]) && !dotClaude(l.slice(chain.length)) && claudeIn(x) <= claudeIn(base) + 1;
 	};
-	const ok = (x, real) => !underAny(real, named) && !gitMember(real, [...temps, ...roots]) && !claudeMd(x) && !claudeMd(real) && (inChain(x, real) || !dotClaude(x) && !dotClaude(real) && (underAny(real, [jobRoot].filter((r) => r !== "")) || underAny(real, temps) && !underAny(real, homes) && !inGitRepo(posix3.dirname(real), bounds)));
+	const ok = (x, real) => !underAny(real, named) && !gitMember(real, [...temps, ...roots]) && !claudeMd(x) && !claudeMd(real) && (inChain(x, real) || !dotClaude(x) && !dotClaude(real) && (underAny(real, [jobRoot].filter((r) => r !== "")) || underAny(real, temps) && !underAny(real, homes) && !inGitRepo(posix4.dirname(real), bounds)));
 	if ((deps.linkCount ?? linkCount)(raw) > 1) return false;
-	return [raw, posix3.normalize(raw)].every((x) => ok(x, rp(x)));
+	return [raw, posix4.normalize(raw)].every((x) => ok(x, rp(x)));
 }
 var TRANSCRIPT_DENY = "review-pr may not touch a session transcript (.claude/projects): the --post opt-in is read from it. Do not retry another way.";
 var CONFIG_DENY = "review-pr may not touch this path: it is under the Claude config folder, which is off limits during a review. Do not retry another way.";
@@ -1558,7 +1618,7 @@ function configDenyText(command, cwd, t, deps, pinnedCall) {
 		for (const s of scripts) {
 			const spelled = home !== "" && s.startsWith(`${home}/`) ? `(?:${quote(home)}|~|\\$HOME|\\$\\{HOME\\})${quote(s.slice(home.length))}` : quote(s);
 			const without = rest.replace(new RegExp(`(^|[\\s;&|(])${s.endsWith(".sh") ? "bash" : "node"}[ \\t]+${spelled}(?=$|[\\s;&|()<>])`, "g"), "$1");
-			if (without !== rest) called ??= posix3.basename(s);
+			if (without !== rest) called ??= posix4.basename(s);
 			rest = without;
 		}
 		if (/[$`*?[{\\]/.test(rest) && /projects|\.jsonl/i.test(rest)) return TRANSCRIPT_DENY;
@@ -1631,7 +1691,7 @@ function gate(input, ctx, deps) {
 		const home = (deps.home?.() ?? "").toLowerCase().replace(/\/+$/, "");
 		const xdg = (deps.xdgConfig?.() ?? "").toLowerCase();
 		const homeReal = home && deps.realpath ? deps.realpath(home).toLowerCase() : home;
-		const realNorm = real !== null && deps.realpath ? deps.realpath(posix3.normalize(raw)).toLowerCase() : null;
+		const realNorm = real !== null && deps.realpath ? deps.realpath(posix4.normalize(raw)).toLowerCase() : null;
 		const steers = (x) => x !== null && (steersCommand(x, home, xdg) || steersCommand(x, homeReal, xdg) || reachesConfig(x, input.cwd ?? "", deps));
 		if (p !== null && (steersCommand(p, home, xdg) || steers(real) || steers(realNorm))) {
 			return deny(ctx, input, "review-pr may not write git config, git hooks, attributes, or the project Claude settings or .mcp.json: a later read would run what they name.");
@@ -2136,13 +2196,13 @@ function pathOutside(arg, ctx) {
 	if (arg.glob) return `a glob in a path (${t}); name the file, or use rg -g`;
 	if (!ctx.cwd) return "no cwd to resolve paths against";
 	if (!inGitRepo(ctx.cwd, { home: ctx.home, temps: ctx.tempDirs ?? tempRoots(DEFAULT_TEMP(), ctx.realpath) })) return `the cwd (${ctx.cwd}) is in no git repo, so there is no repo to read`;
-	const rootReal = ctx.realpath(posix3.normalize(ctx.cwd)).replace(/\/+$/, "");
-	const homeReal = ctx.home ? ctx.realpath(posix3.normalize(ctx.home)) : "";
+	const rootReal = ctx.realpath(posix4.normalize(ctx.cwd)).replace(/\/+$/, "");
+	const homeReal = ctx.home ? ctx.realpath(posix4.normalize(ctx.home)) : "";
 	if (rootReal === "" || homeReal && (homeReal === rootReal || homeReal.startsWith(`${rootReal}/`))) {
 		return `the cwd (${ctx.cwd}) is the home dir or above it, not a repo`;
 	}
-	const abs = posix3.normalize(t.startsWith("/") ? t : `${ctx.cwd}/${t}`);
-	const root = posix3.normalize(ctx.cwd);
+	const abs = posix4.normalize(t.startsWith("/") ? t : `${ctx.cwd}/${t}`);
+	const root = posix4.normalize(ctx.cwd);
 	const inside = (p, base) => p === base || p.startsWith(`${base.replace(/\/$/, "")}/`);
 	const real = ctx.realpath(abs);
 	const temps = ctx.tempDirs ?? tempRoots(DEFAULT_TEMP(), ctx.realpath);
@@ -2182,8 +2242,8 @@ function collectRulesArgs(rest, ctx) {
 		const v = rest[i + 1];
 		if (t === "--repo") {
 			if (!v || v.variable || !v.text.startsWith("/") || v.text.split("/").includes("..")) return "collect-rules.mjs --repo needs the absolute repo root";
-			const repo = ctx.realpath(posix3.normalize(v.text)).replace(/\/+$/, "");
-			const cwd = ctx.realpath(posix3.normalize(ctx.cwd)).replace(/\/+$/, "");
+			const repo = ctx.realpath(posix4.normalize(v.text)).replace(/\/+$/, "");
+			const cwd = ctx.realpath(posix4.normalize(ctx.cwd)).replace(/\/+$/, "");
 			if (!repo || cwd !== repo) return `collect-rules.mjs --repo must be this repo, the cwd (${v.text})`;
 			i += 1;
 			continue;

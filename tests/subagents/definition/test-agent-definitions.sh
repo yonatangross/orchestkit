@@ -70,6 +70,11 @@ get_frontmatter() {
     awk '/^---$/{if(++n==1){next}else{exit}}n' "$file"
 }
 
+# Prefix a newline so the first key and later keys match the same way.
+has_field() {
+    [[ $'\n'"$1" == *$'\n'"$2:"* ]]
+}
+
 # Check if a skill exists (flat structure: skills/<skill-name>)
 skill_exists() {
     local skill_name="$1"
@@ -163,7 +168,7 @@ for agent_file in $AGENT_FILES; do
     all_found=true
 
     for field in "${REQUIRED_FRONTMATTER[@]}"; do
-        if ! grep -q "^${field}:" <<< "$frontmatter"; then
+        if ! has_field "$frontmatter" "$field"; then
             all_found=false
             missing="$missing $field"
         fi
@@ -209,11 +214,12 @@ REQUIRED_SECTIONS=("Directive" "Purpose" "Objective" "Description" "Role")
 
 for agent_file in $AGENT_FILES; do
     agent_id=$(basename "$agent_file" .md)
-    content=$(cat "$agent_file")
 
     found_section=false
     for section in "${REQUIRED_SECTIONS[@]}"; do
-        if echo "$content" | grep -q "^## $section\|^# $section"; then
+        # Read the file directly. An early grep match can give a piped writer
+        # SIGPIPE, turning a successful match into a failure under pipefail.
+        if grep -Eq "^#{1,2} $section" "$agent_file"; then
             found_section=true
             break
         fi
@@ -239,7 +245,7 @@ for agent_file in $AGENT_FILES; do
     frontmatter=$(get_frontmatter "$agent_file")
 
     # Check if skills key exists
-    if ! grep -q "^skills:" <<< "$frontmatter"; then
+    if ! has_field "$frontmatter" skills; then
         log_info "$agent_id has no skills in frontmatter"
         continue
     fi
@@ -280,7 +286,7 @@ for agent_file in $AGENT_FILES; do
     agent_id=$(basename "$agent_file" .md)
     frontmatter=$(get_frontmatter "$agent_file")
 
-    if ! grep -q "^tools:" <<< "$frontmatter"; then
+    if ! has_field "$frontmatter" tools; then
         log_fail "$agent_id has no tools declaration"
         continue
     fi

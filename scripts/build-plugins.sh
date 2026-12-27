@@ -263,6 +263,7 @@ for manifest in "$MANIFESTS_DIR"/*.json; do
 
     PLUGIN_DIR="$PLUGINS_DIR/$PLUGIN_NAME"
     mkdir -p "$PLUGIN_DIR/.claude-plugin"
+    cp "$SRC_DIR/SECURITY.md" "$PLUGIN_DIR/"
 
     skill_count=0
     agent_count=0

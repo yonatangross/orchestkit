@@ -167,9 +167,9 @@ for test_case in "${SUBSTITUTION_TESTS[@]}"; do
     substituted=$(sed "s|\$ARGUMENTS|$test_args|g" "$skill_file")
     
     # Verify substitution worked
-    if echo "$substituted" | grep -q "$test_args"; then
+    if echo "$substituted" | grep "$test_args" >/dev/null; then
         # Verify $ARGUMENTS was removed
-        if ! echo "$substituted" | grep -q '\$ARGUMENTS'; then
+        if [[ "$substituted" != *'$ARGUMENTS'* ]]; then
             SUBSTITUTION_SUCCESSES=$((SUBSTITUTION_SUCCESSES + 1))
             info "$skill_name: \$ARGUMENTS successfully substituted with '$test_args'"
         else

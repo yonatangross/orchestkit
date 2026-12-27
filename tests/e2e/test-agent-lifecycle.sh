@@ -158,7 +158,7 @@ for agent_id in "${AGENT_IDS[@]}"; do
 
         for skill in $skills_value; do
             skill=$(echo "$skill" | tr -d '[:space:]')
-            if [ -n "$skill" ] && ! echo "$valid_skill_ids" | grep -qx "$skill"; then
+            if [ -n "$skill" ] && ! echo "$valid_skill_ids" | grep -x "$skill" >/dev/null; then
                 fail "Agent '$agent_id' references non-existent skill: $skill"
                 ((invalid_skill_refs++)) || true
             fi

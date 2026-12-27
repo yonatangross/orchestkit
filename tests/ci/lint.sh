@@ -110,10 +110,10 @@ if command -v shellcheck &>/dev/null; then
         # Run shellcheck with specific exclusions for our patterns
         result=$(shellcheck -f gcc -e SC1090,SC1091,SC2034,SC2155 "$file" 2>&1 || true)
 
-        if echo "$result" | grep -q ":error:"; then
+        if [[ "$result" == *":error:"* ]]; then
             fail "Shellcheck errors in: $(basename "$file")"
             ((shell_errors++)) || true
-        elif echo "$result" | grep -q ":warning:"; then
+        elif [[ "$result" == *":warning:"* ]]; then
             # Warnings are acceptable but noted
             ((shell_warnings++)) || true
         fi
@@ -263,7 +263,7 @@ for agent_file in "$PROJECT_ROOT/src/agents"/*.md; do
         frontmatter=$(awk '/^---$/{if(++c==2) exit; next} c==1{print}' "$agent_file")
 
         # Only check files that have a hooks: section
-        if echo "$frontmatter" | grep -q "^hooks:"; then
+        if has_frontmatter_key "$frontmatter" hooks; then
             ((hook_checked++)) || true
             matcher_count=$(echo "$frontmatter" | grep -c "matcher:" || true)
             command_count=$(echo "$frontmatter" | grep -c "command:" || true)
@@ -281,7 +281,7 @@ while IFS= read -r -d '' skill_file; do
     skill_name=$(basename "$(dirname "$skill_file")")
     frontmatter=$(awk '/^---$/{if(++c==2) exit; next} c==1{print}' "$skill_file")
 
-    if echo "$frontmatter" | grep -q "^hooks:"; then
+    if has_frontmatter_key "$frontmatter" hooks; then
         ((hook_checked++)) || true
         matcher_count=$(echo "$frontmatter" | grep -c "matcher:" || true)
         command_count=$(echo "$frontmatter" | grep -c "command:" || true)

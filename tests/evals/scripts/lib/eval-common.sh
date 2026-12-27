@@ -275,7 +275,7 @@ preflight_check_plugin_errors() {
     fi
 
     local tmp_out
-    tmp_out=$(mktemp "${TMPDIR:-/tmp}/ork.XXXXXX")
+    tmp_out=$(mktemp "${TMPDIR:-/tmp}/ork.XXXXXX") || exit 1
     CLEANUP_FILES+=("$tmp_out")
 
     # Minimal probe: ask Claude to emit its init event and stop immediately.

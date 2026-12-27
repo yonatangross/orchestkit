@@ -188,7 +188,7 @@ run_prompt() {
     local skill_name="$2"
     local reps="$3"
     local triggered=0
-    local tmpfile; tmpfile=$(mktemp "${TMPDIR:-/tmp}/ork.XXXXXX")
+    local tmpfile; tmpfile=$(mktemp "${TMPDIR:-/tmp}/ork.XXXXXX") || return 1
     CLEANUP_FILES+=("$tmpfile")
 
     local classification_prompt
@@ -243,7 +243,7 @@ run_prompt_parallel() {
     local prompt; prompt=$(yq -r ".trigger_evals[$idx].prompt" "$eval_file")
     local should_trigger; should_trigger=$(yq -r ".trigger_evals[$idx].should_trigger" "$eval_file")
     # run_prompt returns "triggered|dead" (#3032).
-    local raw; raw=$(run_prompt "$prompt" "$skill_id" "$reps")
+    local raw; raw=$(run_prompt "$prompt" "$skill_id" "$reps") || return 1
     local triggered="${raw%%|*}"
     local dead="${raw##*|}"
 
@@ -332,7 +332,7 @@ eval_skill() {
     local result_dir; result_dir=$(mktemp -d "${TMPDIR:-/tmp}/ork.XXXXXX") || exit 1
     CLEANUP_DIRS+=("$result_dir")
     local pids=()
-    local running=0
+    local running=0 worker_failed=false
 
     echo -e "${BLUE}║${NC}  ${CYAN}Running $trigger_count prompts × $REPS reps (${MAX_PARALLEL} parallel)...${NC}"
 
@@ -343,16 +343,20 @@ eval_skill() {
 
         # Throttle to MAX_PARALLEL
         if [[ "$running" -ge "$MAX_PARALLEL" ]]; then
-            wait "${pids[0]}" 2>/dev/null || true
+            wait "${pids[0]}" || worker_failed=true
             pids=("${pids[@]:1}")
             ((running--))
+            if $worker_failed; then break; fi
         fi
     done
 
     # Wait for remaining
-    for pid in "${pids[@]}"; do
-        wait "$pid" 2>/dev/null || true
+    for pid in ${pids[@]+"${pids[@]}"}; do
+        wait "$pid" || worker_failed=true
     done
+    # Drain workers before cleanup. Exit 3 distinguishes a broken worker from
+    # a measured miss (1) or an inconclusive model response (2).
+    if $worker_failed; then exit 3; fi
 
     # --- Collect results (sorted by index) ---
     local tp=0 fp=0 tn=0 fn=0 flaky=0

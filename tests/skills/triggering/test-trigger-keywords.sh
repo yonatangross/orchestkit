@@ -29,7 +29,7 @@ for sd in "$SKILLS_DIR"/*/; do
 
     sn=$(basename "$sd")
     fm=$(awk '/^---$/{n++; next} n==1{print} n>=2{exit}' "$sf")
-    echo "$fm" | grep -q 'triggers:' || continue
+    [[ "$fm" == *"triggers:"* ]] || continue
 
     kws=$(echo "$fm" | yq -r '.triggers.keywords[]' 2>/dev/null || true)
     [[ -z "$kws" ]] && continue

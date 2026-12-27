@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>License and security notes in every plugin folder</title>
+<meta name="description" content="License and security notes in every plugin folder, before and after.">
+<style>
+:root{font:17px/1.55 system-ui,sans-serif;color:#172b32;background:#f8faf8}
+main{max-width:760px;margin:auto;padding:5vw 4vw}h1{font-size:clamp(1.8rem,5vw,2.6rem);line-height:1.1;letter-spacing:-.03em}
+button{font:inherit;padding:.5rem .8rem;margin:0 .4rem .5rem 0;border:1px solid #06694e;background:#fff;color:#172b32;border-radius:.3rem;cursor:pointer}
+button[aria-pressed=true]{background:#06694e;color:#fff}
+dl{margin:1rem 0}dt{font-weight:700;margin-top:1rem}dd{margin:.3rem 0 0;border:1px solid #b9cdc5;border-left:4px solid #06694e;background:#fff;padding:.7rem 1rem;border-radius:.3rem}
+</style>
+<main>
+<h1>License and security notes in every plugin folder</h1>
+<p>A plugin folder can be copied or listed without the rest of the repository. Each of the seven now carries its own license and a short note on how to report a security problem in private.</p>
+<div><button id="before">Before</button><button id="after">After</button></div>
+<dl id="list" aria-live="polite"></dl>
+</main>
+<script>
+const rows = [
+  {
+    "name": "ork, ork-agy, ork-codex",
+    "before": "The license or the security note was missing.",
+    "after": "Both files are there."
+  },
+  {
+    "name": "lesson-cards, memory-lens, prompt-enhancer, secrets-veil",
+    "before": "No license file and no security note.",
+    "after": "Both files are there."
+  },
+  {
+    "name": "One test of the stable channel",
+    "before": "Could hide the older git history of a full local clone.",
+    "after": "Leaves the history of a full clone alone."
+  }
+];
+const list = document.getElementById("list");
+const buttons = { before: document.getElementById("before"), after: document.getElementById("after") };
+function show(state) {
+  list.replaceChildren(...rows.flatMap((row) => {
+    const name = document.createElement("dt");
+    const text = document.createElement("dd");
+    name.textContent = row.name;
+    text.textContent = row[state];
+    return [name, text];
+  }));
+  for (const [key, button] of Object.entries(buttons)) button.setAttribute("aria-pressed", key === state);
+}
+buttons.before.onclick = () => show("before");
+buttons.after.onclick = () => show("after");
+show("after");
+</script>
+</html>

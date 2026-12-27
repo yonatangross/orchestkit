@@ -64,7 +64,7 @@ while IFS= read -r skill_dir; do
     # Check skill body (after frontmatter) for patterns that modify tools
     body=$(awk '/^---$/{n++; next} n>=2' "$skill_file" || true)
 
-    if echo "$body" | grep -qiE '(change|modify|update|add|remove).*(allowed.?tools|tool.?list)' 2>/dev/null; then
+    if echo "$body" | grep -iE '(change|modify|update|add|remove).*(allowed.?tools|tool.?list)' >/dev/null 2>/dev/null; then
         fail "$skill_name: body suggests modifying allowed-tools mid-session"
         DYNAMIC_TOOLS_FOUND=1
         if [[ "$VERBOSE" == "--verbose" ]]; then
@@ -115,7 +115,7 @@ while IFS= read -r skill_dir; do
     body=$(awk '/^---$/{n++; next} n>=2' "$skill_file" || true)
 
     # Check for instructions to change model mid-session
-    if echo "$body" | grep -qiE '(switch|change|set).*(model|to opus|to sonnet|to haiku).*mid.?session'; then
+    if echo "$body" | grep -iE '(switch|change|set).*(model|to opus|to sonnet|to haiku).*mid.?session' >/dev/null; then
         fail "$skill_name: suggests changing model mid-session (busts cache)"
         MODEL_CHANGE_FOUND=1
     fi
@@ -139,7 +139,7 @@ while IFS= read -r skill_dir; do
     body=$(awk '/^---$/{n++; next} n>=2' "$skill_file" || true)
 
     # Check for instructions to add MCP servers in body (should be frontmatter only)
-    if echo "$body" | grep -qiE '(add|install|configure|connect).*(mcp.?server|MCP server)' 2>/dev/null; then
+    if echo "$body" | grep -iE '(add|install|configure|connect).*(mcp.?server|MCP server)' >/dev/null 2>/dev/null; then
         # Exclude documentation/reference patterns
         match=$(echo "$body" | grep -iE '(add|install|configure|connect).*(mcp.?server|MCP server)' | head -1 || true)
         if ! echo "$match" | grep -qiE '(see|refer|documented|frontmatter|example|affects|unaffected|sourced|profile|persist)' 2>/dev/null; then

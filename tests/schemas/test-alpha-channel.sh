@@ -127,10 +127,17 @@ if [[ "$stable_idx" != "none" ]]; then
             pin_ready=0
             if git -C "$ROOT_DIR" rev-parse --verify --quiet "refs/tags/${stable_ref}" >/dev/null 2>&1; then
                 pin_ready=1
-            elif git -C "$ROOT_DIR" fetch --depth=1 origin tag "$stable_ref" >/dev/null 2>&1; then
-                pin_ready=1
             else
-                bad "could not fetch pin ref $stable_ref (git fetch --depth=1 origin tag $stable_ref failed)"
+                # A depth limit in a full clone truncates history for every linked worktree.
+                fetch_args=(--no-tags)
+                if [[ $(git -C "$ROOT_DIR" rev-parse --is-shallow-repository) == true ]]; then
+                    fetch_args+=(--depth=1)
+                fi
+                if git -C "$ROOT_DIR" fetch "${fetch_args[@]}" origin tag "$stable_ref" >/dev/null 2>&1; then
+                    pin_ready=1
+                else
+                    bad "could not fetch pin ref $stable_ref from origin"
+                fi
             fi
 
             if [[ "$pin_ready" -eq 1 ]]; then

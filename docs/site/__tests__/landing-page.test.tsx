@@ -82,6 +82,7 @@ vi.mock("..//components/optimized-thumbnail", () => ({
 // Mock constants
 vi.mock("..//lib/constants", () => ({
   BRAND: { mark: "/brand/conductor-mark.svg" },
+  CONTACT_EMAIL: "hi@yonyon.ai",
   SITE: {
     name: "OrchestKit",
     version: "6.3.0",
@@ -214,6 +215,15 @@ describe("landing page content", () => {
       ok: true,
       json: () => Promise.resolve({ stargazers_count: 86 }),
     });
+  });
+
+  it("asks for questions by email above the footer", async () => {
+    const HomePage = (await import("../app/(home)/page")).default;
+    render(await HomePage());
+
+    const link = screen.getByRole("link", { name: "hi@yonyon.ai" });
+    expect(link.getAttribute("href")).toBe("mailto:hi@yonyon.ai");
+    expect(link.parentElement?.textContent).toBe("Questions? Email hi@yonyon.ai");
   });
 
   it("shows correct skill/agent/hook counts from constants", async () => {

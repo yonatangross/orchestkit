@@ -112,6 +112,22 @@ const MAX_SDK_UNPACKED_BYTES = 128 * 1024 * 1024;
 const MAX_SDK_FILE_BYTES = 16 * 1024 * 1024;
 
 /**
+ * End the run with `code`. It throws to main().catch, which sets
+ * process.exitCode and lets Node end on its own: process.exit() can deadlock on
+ * Node 24 while it joins V8's worker threads (nodejs/node#64274).
+ */
+class Stop extends Error {
+  constructor(code) {
+    super(`exit ${code}`);
+    this.code = code;
+  }
+}
+
+function stop(code) {
+  throw new Stop(code);
+}
+
+/**
  * Resolve the real binary, not the shim. TWO layouts ship it and only one of
  * them was ever checked (#3409):
  *
@@ -426,7 +442,7 @@ function requireSpec() {
     console.error(`CANNOT OBSERVE: ${SPEC} is missing.`);
     console.error('  The generated module is mirrored from that spec; without it there is');
     console.error('  no source of truth to check against. Refusing to report a pass.');
-    process.exit(EXIT_CANNOT_OBSERVE);
+    stop(EXIT_CANNOT_OBSERVE);
   }
   const live = readFileSync(SPEC, 'utf8')
     .split('\n')
@@ -434,7 +450,7 @@ function requireSpec() {
   if (live.length === 0) {
     console.error(`CANNOT OBSERVE: ${SPEC} has no content beyond comments and blank lines.`);
     console.error('  An empty spec asserts nothing, so nothing here could be checked against it.');
-    process.exit(EXIT_CANNOT_OBSERVE);
+    stop(EXIT_CANNOT_OBSERVE);
   }
 }
 
@@ -445,7 +461,7 @@ function requireSpec() {
  */
 function finish(code, check) {
   if (!check) console.log(`\n(report mode: the findings above would exit ${code} with --check)`);
-  process.exit(check ? code : EXIT_OK);
+  stop(check ? code : EXIT_OK);
 }
 
 async function mainBinary() {
@@ -458,14 +474,14 @@ async function mainBinary() {
     if (requestedBinary) {
       console.error(`CANNOT OBSERVE: CC_OUTPUT_KEYS_BINARY is not a usable file: ${requestedBinary}`);
       console.error('  The explicit binary pin is authoritative, so no fallback binary was used.');
-      process.exit(EXIT_CANNOT_OBSERVE);
+      stop(EXIT_CANNOT_OBSERVE);
     }
     console.error('CANNOT OBSERVE: no CC binary found. Looked in both known layouts:');
     console.error(`    native: ${join(homedir(), '.local/share/claude/versions')}/<x.y.z>`);
     console.error('    npm:    `claude` on PATH, symlinks followed');
     console.error('  This script must run where CC is installed. ci.yml does not install it;');
     console.error('  CI verifies the committed generated module instead.');
-    process.exit(EXIT_CANNOT_OBSERVE);
+    stop(EXIT_CANNOT_OBSERVE);
   }
 
   let strings;
@@ -476,7 +492,7 @@ async function mainBinary() {
     });
   } catch (err) {
     console.error(`CANNOT OBSERVE: strings failed on ${bin.path} — ${err.message}`);
-    process.exit(EXIT_CANNOT_OBSERVE);
+    stop(EXIT_CANNOT_OBSERVE);
   }
 
   // Self-check: a run that finds nothing must not report a pass. This is the
@@ -485,7 +501,7 @@ async function mainBinary() {
     console.error('CANNOT OBSERVE: binary yielded no "hookSpecificOutput" literal.');
     console.error('  Either the extraction broke or CC stopped embedding its reference.');
     console.error('  Refusing to report a contract derived from nothing.');
-    process.exit(EXIT_CANNOT_OBSERVE);
+    stop(EXIT_CANNOT_OBSERVE);
   }
 
   const binaryAdditionalContext = additionalContextEventsFrom(strings);
@@ -500,7 +516,7 @@ async function mainBinary() {
       for (const line of BYTECODE_ONLY_EXPLANATION) console.error(line);
     }
     console.error('  Refusing to report EVENTS_WITH_HOOK_EVENT_NAME arbitration from nothing.');
-    process.exit(EXIT_CANNOT_OBSERVE);
+    stop(EXIT_CANNOT_OBSERVE);
   }
 
   console.log(`CC ${bin.version} - events the binary NAMES as additionalContext consumers:`);
@@ -519,7 +535,7 @@ async function mainBinary() {
     generated = await import(pathToFileURL(GENERATED).href + `?t=${process.hrtime.bigint()}`);
   } catch (err) {
     console.error(`CANNOT OBSERVE: failed to import ${GENERATED} - ${err.message}`);
-    process.exit(EXIT_CANNOT_OBSERVE);
+    stop(EXIT_CANNOT_OBSERVE);
   }
 
   const reviewedAdditionalContext =
@@ -580,7 +596,7 @@ async function mainBinary() {
   });
 
   if (acDrift.cannotObserve || henDrift.cannotObserve) {
-    process.exit(EXIT_CANNOT_OBSERVE);
+    stop(EXIT_CANNOT_OBSERVE);
   }
   if (acDrift.missing || henDrift.missing) {
     finish(EXIT_DRIFT, check);
@@ -591,7 +607,7 @@ async function mainBinary() {
 
   console.log('\nOK: EVENTS_WITH_ADDITIONAL_CONTEXT and EVENTS_WITH_HOOK_EVENT_NAME both');
   console.log('match the binary (every binary event present; every uncorroborated entry reviewed).');
-  process.exit(EXIT_OK);
+  stop(EXIT_OK);
 }
 
 /**
@@ -611,7 +627,7 @@ async function main() {
   if (source === 'binary') return mainBinary();
   if (source === 'sdk') return mainSdk();
   console.error(`CANNOT OBSERVE: unknown evidence source "${source}" (expected sdk or binary).`);
-  process.exit(EXIT_CANNOT_OBSERVE);
+  stop(EXIT_CANNOT_OBSERVE);
 }
 
 /**
@@ -706,7 +722,7 @@ async function mainSdk() {
   if (!cli) {
     console.error('CANNOT OBSERVE: no Claude Code version to lock the SDK declarations to.');
     console.error('  Set CC_OUTPUT_KEYS_CLI_VERSION, or install CC where the binary lookup finds it.');
-    process.exit(EXIT_CANNOT_OBSERVE);
+    stop(EXIT_CANNOT_OBSERVE);
   }
 
   let contract;
@@ -734,7 +750,7 @@ async function mainSdk() {
     // file should be, a permission error) is CANNOT-OBSERVE, never exit 1.
     console.error(`CANNOT OBSERVE: ${err.message}`);
     console.error('  Refusing to report a contract derived from SDK declarations that were not read.');
-    process.exit(EXIT_CANNOT_OBSERVE);
+    stop(EXIT_CANNOT_OBSERVE);
   }
 
   const sourceName = `SDK ${sdk.version} (CC ${cli.version})`;
@@ -751,7 +767,7 @@ async function mainSdk() {
     generated = await import(pathToFileURL(GENERATED).href + `?t=${process.hrtime.bigint()}`);
   } catch (err) {
     console.error(`CANNOT OBSERVE: failed to import ${GENERATED} - ${err.message}`);
-    process.exit(EXIT_CANNOT_OBSERVE);
+    stop(EXIT_CANNOT_OBSERVE);
   }
   const setOrEmpty = (v) => (v instanceof Set ? v : new Set());
   const reviewedAdditionalContext = setOrEmpty(generated.ADDITIONAL_CONTEXT_REVIEWED_EXCEPTIONS);
@@ -812,7 +828,7 @@ async function mainSdk() {
   reportUntrackedKeys(generated, contract, sourceName);
 
   if (acDrift.cannotObserve || henDrift.cannotObserve || keyDrift.cannotObserve) {
-    process.exit(EXIT_CANNOT_OBSERVE);
+    stop(EXIT_CANNOT_OBSERVE);
   }
   if (acDrift.missing || henDrift.missing || keyDrift.missing) finish(EXIT_DRIFT, check);
   if (acDrift.unreviewed || henDrift.unreviewed || keyDrift.unreviewed || acSchemaEvidence.invalid) {
@@ -820,7 +836,7 @@ async function mainSdk() {
   }
   console.log(`\nOK: EVENTS_WITH_ADDITIONAL_CONTEXT, EVENTS_WITH_HOOK_EVENT_NAME and KEY_EVENTS`);
   console.log(`match ${sourceName} (every declared pair of a tracked key is listed or excluded on review; every undeclared entry is reviewed).`);
-  process.exit(EXIT_OK);
+  stop(EXIT_OK);
 }
 
 /**
@@ -1092,6 +1108,10 @@ function arbitrateSet({
 // An uncaught exception exits 1, which the workflow reads as DRIFT, a finding
 // this run never made. Anything not classified above is CANNOT-OBSERVE.
 main().catch((err) => {
+  if (err instanceof Stop) {
+    process.exitCode = err.code;
+    return;
+  }
   console.error(`CANNOT OBSERVE: unexpected error, nothing was verified: ${err?.stack ?? err}`);
-  process.exit(EXIT_CANNOT_OBSERVE);
+  process.exitCode = EXIT_CANNOT_OBSERVE;
 });
