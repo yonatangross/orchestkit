@@ -94,38 +94,6 @@
         "path": "mods/prompt-enhancer",
         "ref": "main"
       }
-    },
-    {
-      "name": "ork-lite",
-      "version": "12.5.0",
-      "description": "OrchestKit skills and agents without hooks or command guards. Commands keep the /ork: prefix.",
-      "author": {
-        "name": "Yonatan Gross",
-        "email": "yonaigross@gmail.com"
-      },
-      "category": "development",
-      "source": {
-        "source": "git-subdir",
-        "url": "https://github.com/yonatangross/orchestkit.git",
-        "path": "plugins/ork-lite",
-        "ref": "v12.5.0"
-      }
-    },
-    {
-      "name": "ork-guards",
-      "version": "12.5.0",
-      "description": "Optional global command, skill shell, elicitation and output checks for ork-lite.",
-      "author": {
-        "name": "Yonatan Gross",
-        "email": "yonaigross@gmail.com"
-      },
-      "category": "development",
-      "source": {
-        "source": "git-subdir",
-        "url": "https://github.com/yonatangross/orchestkit.git",
-        "path": "plugins/ork-guards",
-        "ref": "v12.5.0"
-      }
     }
   ]
 }

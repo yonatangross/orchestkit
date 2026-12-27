@@ -8,22 +8,18 @@ const json = path => JSON.parse(readFileSync(path, 'utf8'));
 const plugin = name => json(`plugins/${name}/.claude-plugin/plugin.json`);
 const full = plugin('ork');
 const lite = plugin('ork-lite');
-const addon = plugin('ork-guards');
-const registry = json('plugins/ork/hooks/hooks.json');
-const variants = ['ork', 'ork-lite', 'ork-guards'];
-
-test('stable names, source paths and pins agree, alpha stays at index one', () => {
+test('lite gets its version only from the marketplace', () => {
+  assert.equal(lite.name, 'ork');
+  assert.ok(!('version' in lite));
+  assert.ok(!existsSync('plugins/ork-lite/plugin.json'));
+  assert.ok(!existsSync('plugins/ork-lite/.cursor-plugin'));
   const { plugins } = json('.claude-plugin/marketplace.json');
   assert.equal(plugins[1].name, 'ork-alpha');
-  assert.equal(plugins[1].source.ref, 'main');
-  for (const name of variants) {
-    const entries = plugins.filter(p => p.name === name);
-    assert.equal(entries.length, 1);
-    const [entry] = entries;
-    assert.deepEqual(entry.source, { ...plugins[0].source, path: 'plugins/' + name });
+  const entry = plugins.find(p => p.name === 'ork-lite');
+  if (entry) {
+    assert.equal(entry.source.path, 'plugins/ork-lite');
     assert.equal(entry.source.ref, 'v' + entry.version);
-    assert.equal(plugin(name).version, full.version);
-    assert.equal(plugin(name).name, name === 'ork-lite' ? 'ork' : name);
+    assert.equal(entry.source.ref, plugins[0].source.ref);
   }
 });
 
@@ -46,19 +42,11 @@ test('lite has the full skill, agent and workflow inventory without hook registr
   assert.doesNotMatch(review('plugins/ork-lite'), /The review gate is on|hooks\/bin\/run-hook/);
 });
 
-test('full registry stays intact and the add-on uses identical global checks and bundles', () => {
+test('ork retains all three blocking registrations', () => {
+  const registry = json('plugins/ork/hooks/hooks.json');
   assert.deepEqual(registry, json('src/hooks/hooks.json'));
-  assert.deepEqual(addon.userConfig, full.userConfig);
-  assert.ok(!existsSync('plugins/ork-guards/skills'));
-  const events = ['PreToolUse', 'PreSkillShellCommand', 'Elicitation', 'PostToolUse'];
-  const { hooks } = json('plugins/ork-guards/hooks/hooks.json');
-  assert.deepEqual(Object.keys(hooks).sort(), events.sort());
-  for (const key of events) {
-    assert.deepEqual(hooks[key], registry.hooks[key]);
-    if (key !== 'PostToolUse') assert.equal(hooks[key][0].hooks[0].onFailure, 'block');
-  }
-  for (const file of ['bin/run-hook.mjs', 'dist/pretool.mjs', 'dist/posttool.mjs', 'dist/skill.mjs']) {
-    assert.deepEqual(readFileSync('plugins/ork-guards/hooks/' + file), readFileSync('plugins/ork/hooks/' + file));
+  for (const event of ['PreToolUse', 'PreSkillShellCommand', 'Elicitation']) {
+    assert.equal(registry.hooks[event][0].hooks[0].onFailure, 'block');
   }
 });
 

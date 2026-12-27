@@ -32,17 +32,6 @@ In a linked worktree both `.claude/settings.local.json` files count. Per key, th
 
 The script prints `claude plugin update` only. It never prints a ready uninstall command: removing the last copy of a plugin can delete its saved data and options ([CLI reference](https://code.claude.com/docs/en/plugins/cli-reference)). Versions are ordered by SemVer 2.0.0. When the order is not certain (not SemVer, or two strings that differ only in build metadata), it prints an update for each copy and says so.
 
-## What OK means
-
-OK is printed only for what the files read here prove. Anything else is `WARN` or `UNOBSERVABLE`. ork-guards gets an OK only when all of these hold:
-
-- its `enabledPlugins` value is `true` at the deciding level (a marketplace plugin with no entry stays off, [enabledPlugins](https://code.claude.com/docs/en/settings-reference#enabledplugins));
-- its cache path is a folder with a readable plugin manifest;
-- no level sets [`disableAllHooks`](https://code.claude.com/docs/en/settings-reference#disableallhooks), and managed settings do not set [`allowManagedHooksOnly`](https://code.claude.com/docs/en/settings-reference#allowmanagedhooksonly);
-- managed settings do not restrict marketplaces.
-
-It does not prove that the plugin loads in a session: folder trust, load errors, server-managed settings and launch flags are not read.
-
 ## Editions
 
-The marketplace names distinguish the two editions. Both use the internal name `ork`. The doctor reports install records that apply here, even for a disabled plugin. Installing `ork-lite` leaves any existing `ork` guards in place. Use `/plugin` to choose one edition. The optional `ork-guards` adds global checks to lite. The review gate and automatic handoff belong to the full edition.
+The marketplace names distinguish the two editions. Both use the internal name `ork`. The doctor reports install records that apply here, even for a disabled plugin. Installing `ork-lite` leaves any existing `ork` guards in place. Use `/plugin` to choose one edition. The review gate and automatic handoff belong to the full edition.

@@ -1,6 +1,5 @@
 {
   "name": "ork",
-  "version": "12.5.0",
   "description": "OrchestKit skills and agents without hooks or command guards.",
   "author": {
     "name": "Yonatan Gross",

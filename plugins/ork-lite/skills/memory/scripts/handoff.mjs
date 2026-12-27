@@ -21,7 +21,7 @@
  */
 
 import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, realpathSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -231,4 +231,12 @@ async function main() {
   }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await main();
+// Node resolves linked directories in the module URL but can leave argv unchanged.
+function isMain(path) {
+  if (!path) return false;
+  const same = (p) => import.meta.url === pathToFileURL(p).href;
+  if (same(path)) return true;
+  try { return same(realpathSync(path)); } catch { return false; }
+}
+
+if (isMain(process.argv[1])) await main();

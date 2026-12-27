@@ -315,57 +315,6 @@ function checkScopes() {
 }
 
 const ORK = 'ork@orchestkit';
-const GUARDS = 'ork-guards@orchestkit';
-
-// Why the guard hooks may not run, as {warn} or {cannot}; null when nothing
-// read here stops them.
-// https://code.claude.com/docs/en/settings-reference#disableallhooks
-// https://code.claude.com/docs/en/settings-reference#allowmanagedhooksonly
-function hooksBlock() {
-  const forced = setting((d) => read(d, ['enabledPlugins', GUARDS], isBool), ['managed'])?.value === true;
-  const all = setting((d) => read(d, ['disableAllHooks'], isBool));
-  const only = setting((d) => read(d, ['allowManagedHooksOnly'], isBool), ['managed']);
-  if (all?.unknown || only?.unknown) {
-    return { cannot: `the ${all?.unknown || only.unknown} settings could not tell whether hooks are turned off` };
-  }
-  const key = all?.value ? `disableAllHooks in ${all.level} settings` : only?.value ? 'allowManagedHooksOnly in managed settings' : null;
-  if (key) {
-    return forced ? { cannot: `${key} is set, and whether the plugin is exempt as force-enabled was not measured` }
-      : { warn: `hooks are turned off by ${key}` };
-  }
-  const elsewhere = layers.some((l) => l.state === 'ok' && l.data.disableAllHooks !== undefined && l.data.disableAllHooks !== false);
-  return elsewhere ? { cannot: 'a lower settings level sets disableAllHooks, and a higher one undoes it' } : null;
-}
-
-// OK only when every condition read here is proven.
-function checkGuards(guards) {
-  const enabled = enablement(GUARDS);
-  const needed = guards.some((r) => r.scope === 'managed') ? guards : guards.slice(0, 1);
-  const folders = needed.map((r) => folder(r.installPath));
-  const hooks = hooksBlock();
-  const policy = layers.some((l) => l.level === 'managed' && l.state === 'ok'
-    && (l.data.strictKnownMarketplaces !== undefined || l.data.blockedMarketplaces !== undefined));
-  const manifest = (r) => readJson(path.join(r.installPath, '.claude-plugin', 'plugin.json')).state === 'ok';
-  if (enabled.state === 'unknown') {
-    cannot(`guard-addon: ork-guards is installed, but the ${enabled.level} settings could not be resolved, so it may be off.`);
-  } else if (enabled.state !== 'on') {
-    const why = enabled.state === 'off' ? `disabled by ${enabled.level} settings` : 'no settings level enables it';
-    warn(`guard-addon: ork-guards is installed but not on here (${why}). Check /plugin if you want the add-on.`);
-  } else if (folders.includes('missing')) {
-    warn('guard-addon: ork-guards is enabled, but its folder is missing from the plugin cache, so its guards cannot run.');
-  } else if (hooks?.warn) {
-    warn(`guard-addon: ork-guards is enabled, but ${hooks.warn}, so its guards do not run.`);
-  } else if (folders.includes('unknown') || !needed.every(manifest)) {
-    cannot('guard-addon: ork-guards is enabled, but its cache path is not a readable plugin folder.');
-  } else if (hooks) {
-    cannot(`guard-addon: ork-guards is installed and enabled, but ${hooks.cannot}.`);
-  } else if (policy) {
-    cannot('guard-addon: ork-guards is installed and enabled, but managed settings restrict marketplaces and this check does not evaluate that.');
-  } else {
-    say('OK guard-addon: ork-guards is installed and enabled for this folder, and no settings file read here turns hooks off. Folder trust, load errors and launch flags were not checked.');
-  }
-}
-
 function checkEditions() {
   const editions = [ORK, 'ork-lite@orchestkit'].filter((id) => applicable.has(id));
   if (editions.length === 2) {
@@ -378,8 +327,6 @@ function checkEditions() {
   } else if (recordsOk) {
     say('INFO editions: neither ork nor ork-lite is installed here.');
   }
-  const guards = applicable.get(GUARDS);
-  if (guards) checkGuards(guards);
 }
 
 checkScopes();

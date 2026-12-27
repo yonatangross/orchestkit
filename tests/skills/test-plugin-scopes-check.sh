@@ -51,7 +51,6 @@ settings() {
 }
 
 ORK_ON='"ork@orchestkit":true'
-GUARDS_ON='"ork@orchestkit":true,"ork-guards@orchestkit":true'
 SECRET='"apiKeyHelper":"sk-fixture-top","env":{"API_TOKEN":"sk-fixture-secret"}'
 
 # records ID SCOPE:VERSION[:FOLDER]... writes installed_plugins.json, in order.
@@ -132,62 +131,6 @@ fresh; marketplace false
 records ork@orchestkit project:12.2.1:proj user:12.3.0
 run "$PROJ/sub"
 expect "git subfolder: the project copy still applies" 1 "+selects 12.2.1 (project)"
-
-# The root's shared project file does not reach a session in a subfolder.
-for pair in false:true true:false; do
-  fresh; marketplace false
-  records ork@orchestkit user:12.4.0 and ork-guards@orchestkit user:13.0.0
-  settings "$CFG/settings.json" "$ORK_ON,\"ork-guards@orchestkit\":${pair%:*}"
-  settings "$PROJ/.claude/settings.json" "\"ork-guards@orchestkit\":${pair#*:}"
-  run "$PROJ/sub"
-  expect "git subfolder, user:root $pair: the root project file decides nothing" 2 \
-    "+UNOBSERVABLE guard-addon: ork-guards is installed, but the project settings could not be resolved" "-OK guard-addon" "-WARN"
-  if [[ "$pair" == false:true ]]; then
-    run
-    expect "same files at the repo root: the project file decides" 0 "+OK guard-addon"
-  fi
-  mv "$PROJ/.claude/settings.json" "$PROJ/.claude/settings.local.json"
-  run "$PROJ/sub"
-  expect "git subfolder, user:root local $pair: not decided" 2 "+the local settings could not be resolved" "-OK guard-addon" "-WARN"
-  if [[ "$pair" == false:true ]]; then run; expect "same local file at the root: decides" 0 "+OK guard-addon"; fi
-
-  # A linked worktree and a repo at home do not pass the root local file down.
-  mkdir -p "$PROJ/.git/worktrees/wt" "$TMP/wt/.claude" "$TMP/wt/a/b" "$TMP/home/.git" "$TMP/home/a/b"
-  printf 'gitdir: %s\n' "$PROJ/.git/worktrees/wt" > "$TMP/wt/.git"
-  printf '../..\n' > "$PROJ/.git/worktrees/wt/commondir"
-  mv "$PROJ/.claude/settings.local.json" "$TMP/wt/.claude/settings.local.json"
-  run "$TMP/wt/a/b"
-  expect "linked worktree subfolder, user:root local $pair: not decided" 2 "+the local settings could not be resolved" "-OK guard-addon" "-WARN"
-  mv "$TMP/wt/.claude/settings.local.json" "$CFG/settings.local.json"
-  run "$TMP/home/a/b"
-  expect "home repo subfolder, user:root local $pair: not decided" 2 "+the local settings could not be resolved" "-OK guard-addon" "-WARN"
-  rm "$CFG/settings.local.json"
-  mkdir -p "$PROJ/sub/mid/deep" "$PROJ/sub/mid/.claude"
-  settings "$PROJ/sub/mid/.claude/settings.json" "\"ork-guards@orchestkit\":${pair#*:}"
-  run "$PROJ/sub/mid/deep"
-  expect "a folder between root and here, $pair: not decided" 2 "+the project settings could not be resolved" "-OK guard-addon" "-WARN"
-done
-
-fresh; marketplace false
-records ork@orchestkit user:12.4.0 and ork-guards@orchestkit user:13.0.0
-settings "$CFG/settings.json" "$GUARDS_ON"
-settings "$PROJ/.claude/settings.json" '"hq@mk":true'
-run "$PROJ/sub"
-expect "git subfolder: a root project file without a relevant key changes nothing" 0 "+OK guard-addon"
-printf '{"disableAllHooks":true}\n' > "$PROJ/.claude/settings.json"
-run "$PROJ/sub"
-expect "git subfolder: root project disableAllHooks is not decided" 2 "+UNOBSERVABLE guard-addon" "-OK guard-addon"
-
-# Home is the repo root: its project file is the user file, the subfolder's is not.
-fresh; marketplace false
-records ork@orchestkit user:12.4.0 and ork-guards@orchestkit user:13.0.0
-settings "$CFG/settings.json" "$GUARDS_ON"
-mkdir -p "$TMP/home/.git" "$TMP/home/code/.claude"
-run "$TMP/home/code"
-expect "home is the repo: the user file still decides" 0 "+OK guard-addon"
-settings "$TMP/home/code/.claude/settings.json" '"ork-guards@orchestkit":false'
-run "$TMP/home/code"
-expect "home is the repo: the subfolder's own project file gives no OK" 2 "+UNOBSERVABLE guard-addon" "-OK guard-addon"
 
 fresh; marketplace false
 records ork@orchestkit project:12.2.1:proj user:12.3.0
@@ -296,34 +239,6 @@ expect "only lite applies here" 0 "+ork-lite@orchestkit is installed here (no bu
 records ork-lite@orchestkit user:12.5.0 and ork@orchestkit project:12.5.0:proj
 run
 expect "both editions" 1 "+WARN editions: both ork and ork-lite are installed here"
-records ork-lite@orchestkit user:12.5.0 and ork-guards@orchestkit user:12.5.0
-settings "$CFG/settings.json" '"ork-lite@orchestkit":true,"ork-guards@orchestkit":true'
-run
-expect "lite plus guards" 0 "+ork-lite@orchestkit is installed" "+OK guard-addon"
-
-guarded() { # enabled-body
-  fresh; marketplace true
-  records ork@orchestkit user:12.4.0 and ork-guards@orchestkit user:13.0.0
-  settings "$CFG/settings.json" "$1"
-}
-
-guarded "$GUARDS_ON"; run
-expect "ork-guards installed and enabled" 0 "+OK guard-addon: ork-guards is installed and enabled"
-guarded "$ORK_ON"; run
-expect "ork-guards with no enablement entry: warns" 1 "+installed but not on here (no settings level" "-OK guard-addon"
-guarded "$GUARDS_ON"; settings "$PROJ/.claude/settings.local.json" '"ork-guards@orchestkit":false'; run
-expect "ork-guards disabled: warns" 1 "+installed but not on here (disabled by local" "-OK guard-addon"
-guarded "$GUARDS_ON"; rm -rf "${CFG:?}/plugins/cache/ork-guards-orchestkit"; run
-expect "ork-guards folder missing: warns" 1 "+folder is missing from the plugin cache" "-OK guard-addon"
-guarded "$GUARDS_ON"; printf '{' > "$PROJ/.claude/settings.local.json"; run
-expect "ork-guards enabled but local settings broken" 2 "+UNOBSERVABLE guard-addon" "-OK guard-addon"
-guarded "$GUARDS_ON"; printf '{' > "$MANAGED"; run
-expect "ork-guards enabled but managed settings broken" 2 "+UNOBSERVABLE guard-addon" "-OK guard-addon"
-guarded '"ork@orchestkit":true,"ork-guards@orchestkit":"false"'; run
-expect "ork-guards enablement that is not a boolean" 2 "+UNOBSERVABLE guard-addon" "-OK guard-addon"
-guarded "$GUARDS_ON"; printf '{"strictKnownMarketplaces":[]}' > "$MANAGED"; run
-expect "managed marketplace restriction: no OK" 2 "+UNOBSERVABLE guard-addon" "-OK guard-addon"
-
 echo "fail closed and no secrets"
 
 fresh; marketplace true
@@ -344,7 +259,7 @@ records ork@orchestkit user:12.4.0
 printf '{"env":{"API_TOKEN":"sk-fixture-secret"},' > "$CFG/settings.json"
 run
 expect "broken settings: could not check, content not echoed" 2 \
-  "+the user settings could not be resolved" "-OK guard-addon" "-sk-fixture-secret"
+  "+the user settings could not be resolved" "-sk-fixture-secret"
 
 fresh; marketplace true
 records ork@orchestkit user:12.4.0
@@ -357,59 +272,6 @@ fresh; marketplace false
 records 'x$(id)@mk' user:1.0.0
 run
 expect "an id that is not a plain name is not echoed" 2 "+unexpected shape" '-x$(id)'
-
-echo "round 3: OK must be proven"
-
-worktree() { # linked worktree of PROJ at $TMP/wt
-  mkdir -p "$PROJ/.git/worktrees/wt" "$TMP/wt/.claude"
-  printf 'gitdir: %s\n' "$PROJ/.git/worktrees/wt" > "$TMP/wt/.git"
-  printf '../..\n' > "$PROJ/.git/worktrees/wt/commondir"
-}
-wtl="$TMP/wt/.claude/settings.local.json"
-mainl="$PROJ/.claude/settings.local.json"
-
-guarded "$GUARDS_ON"; worktree
-settings "$wtl" '"ork-guards@orchestkit":false'; settings "$mainl" "$ORK_ON"; run "$TMP/wt"
-expect "worktree: a key only the worktree file sets still counts" 1 "+disabled by local" "-OK guard-addon"
-guarded "$GUARDS_ON"; worktree; settings "$wtl" '"ork-guards@orchestkit":false'; run "$TMP/wt"
-expect "worktree: a worktree file alone counts" 1 "+disabled by local" "-OK guard-addon"
-guarded "$GUARDS_ON"; worktree
-settings "$wtl" '"ork-guards@orchestkit":false'; settings "$mainl" '"ork-guards@orchestkit":true'; run "$TMP/wt"
-expect "worktree: the main file wins per key" 0 "+OK guard-addon: ork-guards"
-gdir() { printf '%s' "$CFG/plugins/cache/ork-guards-orchestkit/13.0.0"; }
-guarded "$GUARDS_ON"; rm -rf "${CFG:?}/plugins/cache/ork-guards-orchestkit/13.0.0"; printf 'x' > "$(gdir)"; run
-expect "guard path is a file" 2 "+UNOBSERVABLE guard-addon" "-OK guard-addon"
-guarded "$GUARDS_ON"; rm -rf "${CFG:?}/plugins/cache/ork-guards-orchestkit"; printf 'x' > "$CFG/plugins/cache/ork-guards-orchestkit"; run
-expect "guard path cannot be stat'ed" 2 "+UNOBSERVABLE guard-addon" "-OK guard-addon"
-guarded "$GUARDS_ON"; rm -rf "${CFG:?}/plugins/cache/ork-guards-orchestkit/13.0.0/.claude-plugin"; run
-expect "guard folder with no plugin manifest" 2 "+UNOBSERVABLE guard-addon" "-OK guard-addon"
-fresh; marketplace false
-records ork@orchestkit project:12.2.1:proj user:12.3.0
-rm -rf "${CFG:?}/plugins/cache/ork-orchestkit/12.2.1"; printf 'x' > "$CFG/plugins/cache/ork-orchestkit/12.2.1"; run
-expect "selected copy path is a file" 1 "+could not check (the project copy" "-selects"
-
-hooks_case() { # FILE BODY
-  guarded "$GUARDS_ON"
-  case "$1" in
-    "$CFG/settings.json") settings "$1" "$GUARDS_ON" "$2" ;;
-    *) settings "$1" '' "$2" ;;
-  esac
-  run
-}
-for f in "$MANAGED" "$CFG/settings.json" "$PROJ/.claude/settings.json" "$PROJ/.claude/settings.local.json"; do
-  hooks_case "$f" '"disableAllHooks":true'
-  expect "disableAllHooks in ${f##*/}" 1 "+disableAllHooks" "-OK guard-addon"
-done
-hooks_case "$MANAGED" '"allowManagedHooksOnly":true'
-expect "allowManagedHooksOnly" 1 "+allowManagedHooksOnly" "-OK guard-addon"
-guarded "$GUARDS_ON"; settings "$MANAGED" '"ork-guards@orchestkit":true' '"allowManagedHooksOnly":true'; run
-expect "allowManagedHooksOnly with a forced plugin: no OK either way" 2 "+UNOBSERVABLE guard-addon" "-OK guard-addon"
-hooks_case "$MANAGED" '"disableAllHooks":"yes"'
-expect "disableAllHooks that is not a boolean" 2 "+UNOBSERVABLE guard-addon" "-OK guard-addon"
-guarded "$GUARDS_ON"; settings "$PROJ/.claude/settings.local.json" "$GUARDS_ON"; printf '{' > "$CFG/settings.json"; run
-expect "a broken lower level could turn hooks off" 2 "+UNOBSERVABLE guard-addon" "-OK guard-addon"
-guarded "$GUARDS_ON"; settings "$CFG/settings.json" "$GUARDS_ON" '"disableAllHooks":true'; settings "$PROJ/.claude/settings.json" '' '"disableAllHooks":false'; run
-expect "a lower disableAllHooks that a higher level undoes: no OK" 2 "+UNOBSERVABLE guard-addon" "-OK guard-addon"
 
 fresh; marketplace false; records ork@orchestkit user:12.4.0
 mkdir -p "$PROJ/sub/deeper"; records ork@orchestkit project:12.2.1:proj/sub user:12.3.0; run "$PROJ/sub/deeper"

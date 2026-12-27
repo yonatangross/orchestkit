@@ -1,4 +1,4 @@
-// Offline integration test run by test-ork-lite-install.sh inside Docker only.
+// Offline integration test run by ork-lite-install.sh inside Docker only.
 import { execFileSync, spawnSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
@@ -24,14 +24,18 @@ const next = '12.6.0'; // Synthetic version in the container only.
 function publishFixture(version) {
   const source = version === next ? '/built' : '/fixtures/' + version + '/plugins';
   const { owner, plugins } = json('/fixtures/marketplace.json');
-  const names = version === next ? ['ork', 'ork-lite', 'ork-guards'] : ['ork'];
-  const entries = plugins.filter(p => names.includes(p.name));
+  const names = version === next ? ['ork', 'ork-lite'] : ['ork'];
+  const entries = plugins.filter(p => p.name === 'ork');
+  if (version === next) {
+    const full = entries[0];
+    entries.push({ ...full, name: 'ork-lite', source: { ...full.source, path: 'plugins/ork-lite' } });
+  }
   assert.equal(entries.length, names.length);
   for (const entry of entries) {
     const dest = repo + '/' + entry.source.path;
     cpSync(source + '/' + entry.name, dest, { recursive: true });
     const file = dest + '/.claude-plugin/plugin.json';
-    writeFileSync(file, JSON.stringify({ ...json(file), version }));
+    if (entry.name === 'ork') writeFileSync(file, JSON.stringify({ ...json(file), version }));
     entry.source.url = url;
     entry.source.ref = 'v' + version;
     entry.version = version;
@@ -65,7 +69,7 @@ function check(version, ...names) {
   const init = session.stdout.trim().split('\n').map(line => JSON.parse(line)).find(event => event.subtype === 'init');
   assert.ok(init, session.stderr);
   assert.equal(init.slash_commands.filter(cmd => cmd === 'ork:doctor').length, 1);
-  const loaded = init.plugins.filter(p => ['ork', 'ork-guards'].includes(p.name));
+  const loaded = init.plugins.filter(p => p.name === 'ork');
   assert.deepEqual(loaded.map(p => p.path.split('/').at(-2)).sort(), names.sort());
   for (const { path } of loaded) {
     assert.ok(path.endsWith('/' + version));
@@ -101,8 +105,6 @@ update('skip');
 check(next, 'ork');
 install('fresh', 'ork-lite');
 check(next, 'ork-lite');
-plugin('install', 'ork-guards@orchestkit');
-check(next, 'ork-lite', 'ork-guards');
 account('A');
 plugin('install', 'ork-lite@orchestkit');
 check(next, 'ork', 'ork-lite');

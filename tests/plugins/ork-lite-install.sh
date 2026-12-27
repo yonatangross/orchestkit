@@ -2,7 +2,7 @@
 # Requires a local image with Node, git and the Linux Claude CLI on PATH.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
-fixtures=$(mktemp -d)
+fixtures=$(mktemp -d "${TMPDIR:-/tmp}/ork.XXXXXX")
 trap 'rm -rf "$fixtures"' EXIT
 for version in 12.3.0 12.5.0; do
   mkdir "$fixtures/$version"
