@@ -68,6 +68,8 @@ let sent = 0;
 const server = createServer((req, res) => {
   sent = 0;
   if (req.url === '/elsewhere') return void res.end(serve.target);
+  // An error or redirect answer whose body never ends.
+  if (serve.stall) return void res.writeHead(serve.stall, { location: '/elsewhere' }).write('unfinished');
   if (serve.redirect) return void res.writeHead(302, { location: '/elsewhere' }).end();
   if (!serve.padTo) return void res.end(serve.body);
   // Chunked, no Content-Length: the client has to count what arrives.
@@ -217,6 +219,20 @@ writeFileSync(join(pinned, 'sdk.d.ts'), dts);
 r = await derive({}, { CC_OUTPUT_KEYS_SDK_DIR: pinned });
 check('symlinked package.json in CC_OUTPUT_KEYS_SDK_DIR is refused', blind(r), r);
 
+// A refused answer must not hold the script open until the server gives up.
+const STALL_LIMIT_MS = 10_000;
+const stalledAnswer = (script, status) =>
+  ((serve = { stall: status }), run(script, {}, AbortSignal.timeout(STALL_LIMIT_MS)));
+for (const [what, script] of [
+  ['tarball', 'derive-cc-output-keys.mjs'],
+  ['pricing page', 'check-model-pricing-tiers.mjs'],
+]) {
+  for (const [kind, status] of [['HTTP error', 503], ['redirect', 302]]) {
+    r = await stalledAnswer(script, status);
+    check(`${what} ${kind} with an unfinished body is refused at once`, blind(r) && r.out.includes(`HTTP ${status}`), r);
+  }
+}
+
 // ── Pricing page ───────────────────────────────────────────────────────────
 r = await pricing({ body: page });
 check('control: a clean pricing page passes', r.rc === 0, r);
@@ -230,4 +246,4 @@ check(`pricing page stream is cut at the cap: server sent ${sent / MB} of 96 MB`
 server.closeAllConnections();
 server.close();
 console.log(`\ncontract probe evidence reads: ${pass} passed, ${fail} failed`);
-process.exit(fail === 0 ? 0 : 1);
+process.exitCode = fail === 0 ? 0 : 1;

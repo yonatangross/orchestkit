@@ -407,4 +407,5 @@ const rc = await main().catch((err) => {
 });
 // Report mode prints findings without failing on them, but a run that could
 // not read its evidence, or compared nothing, is never a success.
-process.exit(CHECK || rc === 2 ? rc : 0);
+// Not process.exit(): it can deadlock on Node 24 (nodejs/node#64274).
+process.exitCode = CHECK || rc === 2 ? rc : 0;
