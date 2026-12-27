@@ -5,7 +5,7 @@
     "": {
       "name": "@orchestkit/hooks",
       "devDependencies": {
-        "@biomejs/biome": "^2.6.10",
+        "@biomejs/biome": "^2.6.11",
         "@types/node": "^26.6.11",
         "@vitest/coverage-v8": "^5.1.2",
         "esbuild": "^0.28.2",
