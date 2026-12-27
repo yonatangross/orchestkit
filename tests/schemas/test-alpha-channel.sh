@@ -322,6 +322,9 @@ else
     fixture_dir=$(mktemp -d "${TMPDIR:-/tmp}/ork.XXXXXX")
     trap 'rm -rf "$fixture_dir"' EXIT
     fixture="$fixture_dir/marketplace.json"
+    # Model a real release tag from before ork-lite existed.
+    git -C "$fixture_dir" init -q
+    git -C "$fixture_dir" update-ref refs/tags/v99.0.0 "$(git -C "$fixture_dir" write-tree)"
 
     # The real file, so the writer is exercised against the shape that actually
     # ships rather than a hand-built stub that can drift away from it.
