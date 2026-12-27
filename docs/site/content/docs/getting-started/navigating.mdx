@@ -18,31 +18,24 @@ Pick your role to see your recommended toolkit:
 
 **Your key skills:**
 - `/ork:implement`: Full feature implementation
-- `python-backend`: FastAPI, async patterns, middleware
-- `database-patterns`: Schema design, indexes, migrations
+- `/ork:python-backend`: FastAPI, async sessions and SQLAlchemy migrations
 - `api-design`: REST endpoint patterns, versioning
-- `async-jobs`: Task queues, background processing
 
 ### Frontend Developer
 
 **Your agents:** `frontend-ui-developer`, `frontend-performance-engineer`
 
 **Your key skills:**
-- `performance`: Core Web Vitals, render optimization, bundle size
-- `ui-components`: Component patterns, design systems
-- `responsive-patterns`: Responsive layouts, mobile-first
-- `zustand-patterns`: State management
-- `performance`: Core Web Vitals, bundle optimization
+- `/ork:component-search`: Find React components in the 21st.dev registry
+- `/ork:design-to-code`: Turn a mockup or screenshot into React components
 
 ### AI / LLM Engineer
 
 **Your agents:** `workflow-architect`, `llm-integrator`, `data-pipeline-engineer`
 
 **Your key skills:**
-- `rag-retrieval`: Retrieval-Augmented Generation
-- `langgraph`: Multi-agent workflows, LangGraph patterns
-- `llm-integration`: Tool use, function calling, streaming
-- `multimodal-llm`: Vision, audio, video processing
+- `/ork:brainstorm`: Compare designs for a retrieval pipeline
+- `security-patterns`: Defend against prompt injection and filter retrieved content
 
 ### DevOps / Platform
 
@@ -50,7 +43,6 @@ Pick your role to see your recommended toolkit:
 
 **Your key skills:**
 - `devops-deployment`: CI/CD pipelines, Terraform, K8s
-- `monitoring-observability`: Prometheus, Grafana, OpenTelemetry
 
 ### Tech Lead
 
@@ -58,8 +50,8 @@ Pick your role to see your recommended toolkit:
 
 **Your key skills:**
 - `/ork:review-pr`: AI-powered code review
-- `scope-appropriate-architecture`: Right-size the architecture to the project
-- `quality-gates`: Code quality standards
+- `/ork:assess`: Compare design options and their tradeoffs
+- `/ork:verify`: Check tests, types and security before merging
 
 ### Security Engineer
 
@@ -67,7 +59,6 @@ Pick your role to see your recommended toolkit:
 
 **Your key skills:**
 - `security-patterns`: OWASP Top 10, defense-in-depth, input validation
-- `mcp-patterns`: MCP server security
 
 ## By Task
 
@@ -76,8 +67,8 @@ Pick your role to see your recommended toolkit:
 | Ship a feature fast | `/ork:implement` |
 | Review a PR | `/ork:review-pr` |
 | Fix a GitHub issue | `/ork:fix-issue #123` |
-| Write tests | Just ask; `test-generator` auto-activates |
-| Debug a problem | Just describe it; `debug-investigator` activates |
+| Write tests | Describe the cases to cover. Claude may delegate to `test-generator`. |
+| Debug a problem | Share the error and stack trace. Claude may delegate to `debug-investigator`. |
 | Create a commit | `/ork:commit` |
 | Run all checks | `/ork:verify` |
 | Search memory | `/ork:memory search "topic"` |

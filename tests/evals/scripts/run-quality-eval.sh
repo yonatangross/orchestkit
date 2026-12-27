@@ -582,7 +582,7 @@ classify_generation() {
 grade_assertions_batch() {
     local assertions_json="$1"  # JSON array of {name, check}
     local output_text="$2"
-    local tmpfile; tmpfile=$(mktemp "${TMPDIR:-/tmp}/ork.XXXXXX")
+    local tmpfile; tmpfile=$(mktemp "${TMPDIR:-/tmp}/ork.XXXXXX") || exit 1
     CLEANUP_FILES+=("$tmpfile")
 
     local grading_prompt
@@ -622,9 +622,9 @@ $output_text"
         return 0
     fi
 
-    # Fallback: return empty to signal caller should use per-assertion grading
+    # Empty output requests single grading. An allocation error is fatal.
     echo ""
-    return 1
+    return 0
 }
 
 # Grade a single assertion using Claude as grader (fallback for batch failure)
@@ -632,7 +632,7 @@ $output_text"
 grade_assertion() {
     local assertion_check="$1"
     local output_text="$2"
-    local tmpfile; tmpfile=$(mktemp "${TMPDIR:-/tmp}/ork.XXXXXX")
+    local tmpfile; tmpfile=$(mktemp "${TMPDIR:-/tmp}/ork.XXXXXX") || exit 1
     CLEANUP_FILES+=("$tmpfile")
 
     local grading_prompt
@@ -678,7 +678,7 @@ grade_assertion_with_reps() {
     local last_reason=""
 
     for ((r=1; r<=reps; r++)); do
-        local result; result=$(grade_assertion "$assertion_check" "$output_text")
+        local result; result=$(grade_assertion "$assertion_check" "$output_text") || exit 1
         local verdict; verdict=$(echo "$result" | cut -d'|' -f1)
         local reason; reason=$(echo "$result" | cut -d'|' -f2-)
         last_reason="$reason"
@@ -810,10 +810,12 @@ run_eval_entry() {
     local prompt="$1"
     local scaffold_cwd="$2"
 
-    local with_file; with_file=$(mktemp "${TMPDIR:-/tmp}/ork.XXXXXX")
-    local base_file; base_file=$(mktemp "${TMPDIR:-/tmp}/ork.XXXXXX")
-    local with_stderr; with_stderr=$(mktemp "${TMPDIR:-/tmp}/ork.XXXXXX")
-    CLEANUP_FILES+=("$with_file" "$base_file" "$with_stderr")
+    local with_file; with_file=$(mktemp "${TMPDIR:-/tmp}/ork.XXXXXX") || exit 1
+    CLEANUP_FILES+=("$with_file")
+    local base_file; base_file=$(mktemp "${TMPDIR:-/tmp}/ork.XXXXXX") || exit 1
+    CLEANUP_FILES+=("$base_file")
+    local with_stderr; with_stderr=$(mktemp "${TMPDIR:-/tmp}/ork.XXXXXX") || exit 1
+    CLEANUP_FILES+=("$with_stderr")
 
     # #3036: set when any generation this entry needs is unusable. The caller
     # must refuse to publish a score rather than grade whatever landed.
@@ -880,7 +882,7 @@ grade_eval_entry() {
     # --- Grade with-skill output (batch) ---
     local batch_skill_ok=false
     if [[ "$REPS" -eq 1 ]]; then
-        local batch_result; batch_result=$(grade_assertions_batch "$assertions_arr" "$with_text")
+        local batch_result; batch_result=$(grade_assertions_batch "$assertions_arr" "$with_text") || exit 1
         if [[ -n "$batch_result" ]]; then
             local parsed_count; parsed_count=$(echo "$batch_result" | jq 'length' 2>/dev/null)
             if [[ "$parsed_count" == "$assertion_count" ]]; then
@@ -899,7 +901,7 @@ grade_eval_entry() {
     if [[ "$batch_skill_ok" == "false" ]]; then
         for ((ai=0; ai<assertion_count; ai++)); do
             local acheck; acheck=$(yq -r ".quality_evals[$ei].assertions[$ai].check" "$eval_file")
-            local result; result=$(grade_assertion_with_reps "$acheck" "$with_text" "$REPS")
+            local result; result=$(grade_assertion_with_reps "$acheck" "$with_text" "$REPS") || exit 1
             _GRADE_SKILL_VERDICTS+=("$(echo "$result" | cut -d'|' -f1)")
             _GRADE_SKILL_REASONS+=("$(echo "$result" | cut -d'|' -f2-)")
         done
@@ -915,7 +917,7 @@ grade_eval_entry() {
     else
         local batch_base_ok=false
         if [[ "$REPS" -eq 1 ]]; then
-            local batch_result; batch_result=$(grade_assertions_batch "$assertions_arr" "$base_text")
+            local batch_result; batch_result=$(grade_assertions_batch "$assertions_arr" "$base_text") || exit 1
             if [[ -n "$batch_result" ]]; then
                 local parsed_count; parsed_count=$(echo "$batch_result" | jq 'length' 2>/dev/null)
                 if [[ "$parsed_count" == "$assertion_count" ]]; then
@@ -934,7 +936,7 @@ grade_eval_entry() {
         if [[ "$batch_base_ok" == "false" ]]; then
             for ((ai=0; ai<assertion_count; ai++)); do
                 local acheck; acheck=$(yq -r ".quality_evals[$ei].assertions[$ai].check" "$eval_file")
-                local result; result=$(grade_assertion_with_reps "$acheck" "$base_text" "$REPS")
+                local result; result=$(grade_assertion_with_reps "$acheck" "$base_text" "$REPS") || exit 1
                 _GRADE_BASE_VERDICTS+=("$(echo "$result" | cut -d'|' -f1)")
                 _GRADE_BASE_REASONS+=("$(echo "$result" | cut -d'|' -f2-)")
             done

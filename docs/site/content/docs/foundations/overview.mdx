@@ -1,20 +1,20 @@
 ---
 title: "OrchestKit docs and API"
 seoTitle: "OrchestKit Docs and API: The Claude Code Plugin Explained"
-description: "OrchestKit is one Claude Code plugin. Hooks run on every action, agents start from your prompt, and skills load the right patterns. Stop explaining your stack."
+description: "Learn how OrchestKit combines hooks, specialist agents and reusable skills in one Claude Code plugin, with examples for FastAPI endpoints and code reviews."
 ---
 
 import { Card, Cards } from 'fumadocs-ui/components/card';
 import { Steps, Step } from 'fumadocs-ui/components/steps';
 import { Count } from '@/components/count';
 
-OrchestKit is a **Claude Code plugin** that gives your AI assistant deep expertise in software engineering. Instead of explaining your stack on every prompt, OrchestKit injects the right knowledge at the right time.
+OrchestKit is a **Claude Code plugin**. Tell Claude which stack and constraints matter for your project. OrchestKit provides skills with examples and conventions for common tasks.
 
 ## Before vs After
 
 | Without OrchestKit | With OrchestKit |
 |---|---|
-| "Use FastAPI with async, SQLAlchemy 2.0..." | Just describe the feature |
+| Spell out async session patterns for each FastAPI endpoint | `/ork:python-backend How do I use an async SQLAlchemy 2.0 session in a FastAPI endpoint?` |
 | Manual code review checklists | `/ork:review-pr` runs 3 agents in parallel |
 | Copy-paste commit conventions | `/ork:commit` writes conventional commits |
 | "Remember to check OWASP..." | Security hooks fire automatically |
@@ -31,9 +31,9 @@ When you type a prompt, OrchestKit works in three layers:
     Guards check Bash, Write and Edit calls, and secrets in tool output are masked; you never invoke them directly.
   </Step>
   <Step>
-    ### Agents (<Count k="agents" />) activate from keywords
+    ### Agents (<Count k="agents" />) can handle specialized tasks
 
-    Say "review PR" and `security-auditor` spawns. Say "design API" and `backend-architect` activates. Multiple agents can run in parallel.
+    Claude may delegate a task based on an agent’s description. For example, it can ask `backend-system-architect` to design an API or handle the request itself.
   </Step>
   <Step>
     ### Skills (<Count k="skills" />) inject into agents
