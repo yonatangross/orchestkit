@@ -97,6 +97,8 @@ jobs:
 
             # Check required fields
             for field in name version description; do
+              # ork-lite gets its version from the tagged marketplace entry.
+              if [[ "$plugin_name" == ork-lite && "$field" == version ]]; then continue; fi
               value=$(jq -r ".$field // empty" "$plugin_json")
               if [[ -z "$value" ]]; then
                 echo "ERROR: $plugin_name missing field: $field"
@@ -131,9 +133,8 @@ jobs:
           echo "Verifying all manifests were built..."
 
           manifest_count=$(find manifests/ -name "*.json" -type f | wc -l | tr -d ' ')
-          # ork-agy is derived from plugins/ork by scripts/build-agy-plugin.sh and
-          # has no manifest of its own, so it is not counted here.
-          plugin_count=$(find plugins/ -mindepth 1 -maxdepth 1 -type d ! -name ork-agy | wc -l | tr -d ' ')
+          # ork-agy and ork-lite are derived from ork without separate manifests.
+          plugin_count=$(find plugins/ -mindepth 1 -maxdepth 1 -type d ! -name ork-agy ! -name ork-lite | wc -l | tr -d ' ')
 
           echo "Manifests: $manifest_count"
           echo "Built plugins: $plugin_count"
