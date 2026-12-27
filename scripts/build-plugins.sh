@@ -597,6 +597,9 @@ for manifest in "$MANIFESTS_DIR"/*.json; do
     echo -e "${GREEN}  Built $PLUGIN_NAME ($CURRENT/$MANIFEST_COUNT) - $skill_count skills, $agent_count agents, $command_count commands, $workflow_count workflows${NC}"
 done
 
+node "$SCRIPT_DIR/build-claude-variants.mjs" "$PLUGINS_DIR"
+PLUGINS_BUILT=$((PLUGINS_BUILT + 1))
+
 if [[ -x "$SCRIPT_DIR/build-codex-plugin.sh" ]]; then
     echo -e "${BLUE}  Building Codex adapter...${NC}"
     "$SCRIPT_DIR/build-codex-plugin.sh"

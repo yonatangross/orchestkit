@@ -1,0 +1,15 @@
+# Claude Code adapter: commit
+
+Slash invoke: `/ork:commit`
+
+Session chain files live at `.claude/chain/` (state.json, decisions.json, capabilities.json).
+Other hosts should persist equivalent run state in their own session store.
+
+Agent spawn form, when used: `Agent(ork:...)` is Claude Code. Portable body text uses the skill name.
+
+Lines that still mention a Claude-only path in the body:
+
+```
+Host-neutral workflow. Invoke by skill name (`commit`). Claude Code slash routing and `.claude/chain` live in `references/claude-code.md`.
+Write(".claude/chain/committed.json", JSON.stringify({
+```
