@@ -226,11 +226,11 @@ export async function jevSuggestOrder(
 
 export const LLM_RERANK_ENDPOINT =
 	"https://api.openai.com/v1/chat/completions";
-export const LLM_RERANK_MODEL = "gpt-4o-mini";
+export const LLM_RERANK_MODEL = "gpt-6-luna";
 export const LLM_TIMEOUT_MS = 3000;
-// gpt-4o-mini list pricing, used only for the dev footer's estimated cost.
-const LLM_USD_PER_INPUT_TOKEN = 0.15 / 1_000_000;
-const LLM_USD_PER_OUTPUT_TOKEN = 0.6 / 1_000_000;
+// gpt-6-luna standard list pricing, used only for the dev footer's estimated cost.
+const LLM_USD_PER_INPUT_TOKEN = 0.1 / 1_000_000;
+const LLM_USD_PER_OUTPUT_TOKEN = 0.5 / 1_000_000;
 const LLM_FALLBACK_COST_USD = 0.0002;
 
 export async function llmSuggestOrder(
@@ -248,7 +248,8 @@ export async function llmSuggestOrder(
 
 	const body = {
 		model: LLM_RERANK_MODEL,
-		temperature: 0,
+		// Medium reasoning is the default and may not fit LLM_TIMEOUT_MS.
+		reasoning_effort: "none",
 		response_format: { type: "json_object" },
 		messages: [
 			{

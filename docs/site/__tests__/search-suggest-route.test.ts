@@ -103,18 +103,16 @@ describe("GET /api/search/suggest", () => {
 		vi.stubEnv("OPENAI_API_KEY", "test-key");
 		const base = suggestCompletions("hook", SEARCH_SUGGEST_INDEX, 10);
 		const reversed = [...base].reverse().map((s) => s.url);
-		vi.stubGlobal(
-			"fetch",
-			vi.fn(async () => ({
-				ok: true,
-				json: async () => ({
-					choices: [
-						{ message: { content: JSON.stringify({ order: reversed }) } },
-					],
-					usage: { prompt_tokens: 1000, completion_tokens: 100 },
-				}),
-			})),
-		);
+		const fetchMock = vi.fn(async (_url: string, _init: RequestInit) => ({
+			ok: true,
+			json: async () => ({
+				choices: [
+					{ message: { content: JSON.stringify({ order: reversed }) } },
+				],
+				usage: { prompt_tokens: 1000, completion_tokens: 100 },
+			}),
+		}));
+		vi.stubGlobal("fetch", fetchMock);
 		const res = await GET(req("/api/search/suggest?query=hook&mode=llm"));
 		const body = (await res.json()) as {
 			items: { url: string }[];
@@ -123,8 +121,14 @@ describe("GET /api/search/suggest", () => {
 		};
 		expect(body.rankedBy).toBe("llm");
 		expect(body.items.map((i) => i.url)).toEqual(reversed);
-		// 1000 in * $0.15/M + 100 out * $0.60/M = 0.00021
-		expect(body.estCostUsd).toBeCloseTo(0.00021, 6);
+		// 1000 in * $0.10/M + 100 out * $0.50/M = 0.00015
+		expect(body.estCostUsd).toBeCloseTo(0.00015, 6);
+		const sent = JSON.parse(String(fetchMock.mock.calls[0]?.[1].body));
+		expect(sent).toMatchObject({
+			model: "gpt-6-luna",
+			reasoning_effort: "none",
+		});
+		expect(sent).not.toHaveProperty("temperature");
 	});
 
 	it("mode=llm is ignored in production even with flag and key set", async () => {
