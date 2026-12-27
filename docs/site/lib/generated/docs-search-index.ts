@@ -143,7 +143,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/foundations/overview",
     "title": "OrchestKit docs and API",
-    "description": "OrchestKit is one Claude Code plugin. Hooks run on every action, agents start from your prompt, and skills load the right patterns. Stop explaining your stack."
+    "description": "Learn how OrchestKit combines hooks, specialist agents and reusable skills in one Claude Code plugin, with examples for FastAPI endpoints and code reviews."
   },
   {
     "url": "/docs/foundations/peer-skills",
@@ -213,7 +213,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/getting-started/first-10-minutes",
     "title": "Your First 10 Minutes",
-    "description": "Run a health check, write a conventional commit, watch agents start from plain prompts, and store a decision in memory. All in your first ten minutes."
+    "description": "Run a health check, write a conventional commit, try a debugging prompt and store a project decision in memory in your first ten minutes with OrchestKit."
   },
   {
     "url": "/docs/getting-started/hosts",
