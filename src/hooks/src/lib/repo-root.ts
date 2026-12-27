@@ -25,7 +25,7 @@ const key = (d: string) => posix.normalize(d).replace(/\/+$/, '').toLowerCase();
  * .git entry, only HEAD and objects/; its hooks run all the same (HOLD
  * 6096491908 should 2).
  */
-function isGitDir(dir: string): boolean {
+export function isGitDir(dir: string): boolean {
   return existsSync(posix.join(dir, 'HEAD')) && existsSync(posix.join(dir, 'objects'));
 }
 
