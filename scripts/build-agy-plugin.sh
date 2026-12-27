@@ -79,6 +79,7 @@ rm -rf "$OUTPUT_DIR"
 mkdir -p "$OUTPUT_DIR/agents"
 
 cp "$SOURCE_PLUGIN/plugin.json" "$OUTPUT_DIR/plugin.json"
+cp "$PROJECT_ROOT/LICENSE" "$PROJECT_ROOT/src/SECURITY.md" "$OUTPUT_DIR/"
 cp -R "$SOURCE_PLUGIN/skills" "$OUTPUT_DIR/skills"
 # Agent bodies load shared/status-protocol.md through CLAUDE_PLUGIN_ROOT.
 if [[ -d "$SOURCE_PLUGIN/shared" ]]; then
