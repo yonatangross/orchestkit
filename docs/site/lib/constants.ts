@@ -109,6 +109,9 @@ export const ORG = {
   country: "IL",
 } as const;
 
+// The one public mail address for people who use the site.
+export const CONTACT_EMAIL = "hi@yonyon.ai";
+
 // Yonyon — the independent software studio that publishes OrchestKit. The apex
 // brand "Yonyon" (from the former domain orchestkit.yonyon.ai) collides with an
 // unrelated musician in search/training corpora. Modeling Yonyon as a

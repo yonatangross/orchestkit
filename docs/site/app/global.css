@@ -538,6 +538,20 @@
   .home-install-chip { min-height: 44px; flex: none; white-space: nowrap; }
 }
 
+/* Phone first screen: the consent card sits over the bottom of it until the
+   visitor answers, so "Get started" has to end above the card. Shorter art,
+   and the button before the counts. Only the order on screen changes: nothing
+   in between takes focus. */
+@media (max-width: 640px) {
+  /* 300px is the floor e2e/landing.spec.ts holds the phone art to. */
+  .home-hero-art { height: clamp(300px, 68vw, 560px); }
+  .home-hero-cta { margin-top: 12px; }
+  .home-hero-copy { display: flex; flex-direction: column; }
+  .home-hero-copy-top { display: contents; }
+  .home-hero-pill { align-self: flex-start; }
+  .home-hero-summary { order: 1; }
+}
+
 /* ============================================================
    CIRCUIT TRACE CONNECTORS
    ============================================================ */
@@ -879,6 +893,20 @@
 #nd-subnav {
   background-color: var(--color-fd-background);
 }
+/* The links in the home header need about 730px, but fumadocs shows them from
+   640px, which pushed search and the menu off the screen. Below 768px keep the
+   phone header: links live in the menu. */
+@media (min-width: 640px) and (max-width: 767.98px) {
+  #nd-nav ul.max-sm\:hidden { display: none; }
+  #nd-nav .sm\:hidden { display: flex; }
+  #nd-nav .sm\:flex-row.sm\:justify-end { flex-direction: column; align-items: stretch; justify-content: flex-start; }
+  /* Home only: without the links, Humans | Agents would slide up beside the
+     logo. The side margins fill the row, so it stays on its own line. */
+  #nd-nav nav .ork-aud { margin-inline: max(0px, calc(50% - 13rem)); }
+}
+/* The consent card is z-50 and the header z-40. While the phone menu is open
+   it has to be on top, or links reached with Tab sit behind the card. */
+#nd-nav:has([aria-label="Toggle Menu"][data-state="open"]) { z-index: 60; }
 #nd-sidebar {
   view-transition-name: docs-sidebar;
 }

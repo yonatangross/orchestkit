@@ -8,12 +8,17 @@ import { AgentSkills } from "@/components/agent-skills";
 
 import { Card, Cards } from 'fumadocs-ui/components/card';
 import { Count } from '@/components/count';
+import { HostInstall } from '@/components/host-install';
 
 This guide walks you through your first OrchestKit session. By the end, you'll understand how skills, agents, and hooks work together.
 
 ## Step 1: Health Check
 
-After installing, verify everything is working:
+Install the plugin first: paste the install line into your terminal. Then open Claude Code. The commands that start with `/ork:` are typed inside Claude Code, not in the terminal. For another host, see the [installation guide](/docs/getting-started/installation).
+
+<HostInstall host="claude" />
+
+In the same Claude Code session, run `/ork:doctor` to check that everything works:
 
 ```
 /ork:doctor
