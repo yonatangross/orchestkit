@@ -209,7 +209,7 @@ CC_TRIAGE_FIXTURE="$FIXTURE" \
 
 # Both inputs should produce only `[a-z0-9_]` slugs.
 SLUGS=$(jq -r '.[0].features[].feature_slug' shared/cc-adoption-gaps.json | tr '\n' ' ')
-if echo "$SLUGS" | grep -qE '^[a-z0-9_ ]+$'; then
+if [[ $SLUGS =~ ^[a-z0-9_\ ]+$ ]]; then
   log_pass "Slug sanitization: only [a-z0-9_] chars in output ('$SLUGS')"
 else
   log_fail "Slug sanitization" "leaked unsafe chars: '$SLUGS'"

@@ -668,7 +668,7 @@ for plugin_dir in "$PLUGINS_DIR"/*; do
     fi
 
     # Check for symlinks (should be none)
-    if find "$plugin_dir" -type l | grep -q .; then
+    if [[ -n "$(find "$plugin_dir" -type l -print -quit)" ]]; then
         echo -e "${RED}  $plugin_name: Contains symlinks${NC}"
         VALIDATION_ERRORS=$((VALIDATION_ERRORS + 1))
         continue

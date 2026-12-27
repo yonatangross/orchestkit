@@ -1380,7 +1380,7 @@ test_security_stage_rejects_path_stub() {
     else
         log_pass "PATH stub was not executed"
     fi
-    if printf '%s\n' "$out" | grep -F -q 'SKIP (not found)'; then
+    if [[ $out == *'SKIP (not found)'* ]]; then
         log_pass "missing checkout script is a skip, not a PATH success"
     else
         log_fail "expected SKIP (not found), got: $out"

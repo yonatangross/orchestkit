@@ -72,7 +72,7 @@ if [[ -n "$CMDS" ]]; then
         tok="${tok#--session=}"
         if [[ -z "$tok" || "$tok" == default ]]; then
             bad "workflow session token is '$tok' (must be set and not 'default')"
-        elif printf '%s' "$tok" | grep -qE '^\$|AGENT_BROWSER_SESSION'; then
+        elif [[ $tok == '$'* || $tok == *AGENT_BROWSER_SESSION* ]]; then
             bad "session token is a variable ($tok): env does not survive between Bash calls"
         else
             ok "all workflow commands name one session token: $tok"

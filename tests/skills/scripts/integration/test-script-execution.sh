@@ -118,7 +118,7 @@ for test_case in "${TEST_CASES[@]}"; do
             info "$skill_name: Command executed successfully"
         else
             # Command failed - check if it has a fallback
-            if echo "$cmd_text" | grep -qE '\|\|'; then
+            if [[ $cmd_text == *'||'* ]]; then
                 COMMAND_SUCCESSES=$((COMMAND_SUCCESSES + 1))
                 info "$skill_name: Command failed but has fallback (expected)"
             else

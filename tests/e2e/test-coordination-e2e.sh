@@ -223,8 +223,8 @@ else
 fi
 
 # Check for proper sequencing (worker1 should release before worker2 acquires)
-if grep -n "." "$RESULT_FILE" | sort -t: -k1 -n | grep -q "worker1:released" && \
-   grep -n "." "$RESULT_FILE" | sort -t: -k1 -n | grep -q "worker2:acquired"; then
+if grep -q "worker1:released" "$RESULT_FILE" && \
+   grep -q "worker2:acquired" "$RESULT_FILE"; then
     pass "Lock sequencing verified"
 fi
 

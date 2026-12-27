@@ -99,7 +99,7 @@ for skill_md in "$SKILLS_DIR"/*/SKILL.md; do
         # Double check it's not actually quoted
         while IFS= read -r line; do
             # Skip lines where $ARGUMENTS is properly quoted
-            if echo "$line" | grep -qE '"\$ARGUMENTS"'; then
+            if [[ $line == *'"$ARGUMENTS"'* ]]; then
                 continue
             fi
             UNQUOTED_VIOLATIONS+=("$skill_name")

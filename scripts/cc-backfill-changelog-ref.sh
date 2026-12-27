@@ -53,7 +53,7 @@ while IFS= read -r num; do
   body=$(gh issue view "$num" -R "$GH_REPO" --json body --jq '.body')
 
   # Already migrated → skip (idempotent).
-  if printf '%s' "$body" | grep -q 'Changelog-Ref:'; then
+  if [[ $body == *'Changelog-Ref:'* ]]; then
     skipped=$((skipped + 1))
     continue
   fi

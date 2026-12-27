@@ -46,7 +46,7 @@ for skill_file in "$SKILLS_DIR"/*/SKILL.md; do
   name=$(basename "$(dirname "$skill_file")")
   failed=0
   if [[ " $REFUSED_ONLY " == *" $name "* ]]; then
-    if grep -E '^allowed-tools:' "$skill_file" | grep -q "SendMessage"; then
+    if grep -q '^allowed-tools:.*SendMessage' "$skill_file"; then
       printf "${RED}FAIL${NC}: %s is exempt as refusing SendMessage only, but its allowed-tools grants it\n" "$name"
       FAIL_COUNT=$((FAIL_COUNT + 1))
     else

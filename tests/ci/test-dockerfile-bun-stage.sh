@@ -94,11 +94,11 @@ check_dockerfile() {
     else
         bad "first stage is not oven/bun:<x.y.z> pinned by digest"
     fi
-    local total_stages n_stage
+    local total_stages n_stage stage
     total_stages="$(grep -cE '^FROM ' "$file" || true)"
     local platform_ok=1
     for ((n_stage = 1; n_stage < total_stages; n_stage++)); do
-        if ! stage_text "$file" "$n_stage" | grep -qE '^FROM --platform=\$BUILDPLATFORM '; then
+        if ! stage=$(stage_text "$file" "$n_stage") || [[ $stage != 'FROM --platform=$BUILDPLATFORM '* ]]; then
             platform_ok=0
         fi
     done
