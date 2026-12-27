@@ -33,8 +33,10 @@ describe("/claude-code-plugins-marketplace data", () => {
 		expect(names).toContain("ork-alpha");
 	});
 
-	it("has a plain line for every listed entry and none for a missing one", () => {
-		const names = MARKETPLACE.plugins.map((p) => p.name).sort();
+	it("covers every entry and reserves only ork-lite before its first release", () => {
+		const names = MARKETPLACE.plugins.map((p) => p.name);
+		if (!names.includes("ork-lite")) names.push("ork-lite");
+		names.sort();
 		expect(Object.keys(PLUGIN_BLURBS).sort()).toEqual(names);
 	});
 

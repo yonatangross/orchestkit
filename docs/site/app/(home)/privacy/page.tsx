@@ -199,6 +199,10 @@ export default function PrivacyPage() {
 				Claude Code unredacted. So a result over the limit may pass
 				unredacted.
 			</p>
+			<p>
+				Version 12.5.x may have left an empty <code>guards-notice-13</code> file
+				in the plugin data folder, which you can safely delete.
+			</p>
 			<ul>
 				{PLUGIN_LOCAL_FILES.files.map((f) => (
 					<li key={f.path}>

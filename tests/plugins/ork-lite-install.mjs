@@ -1,5 +1,5 @@
 // Offline integration test run by ork-lite-install.sh inside Docker only.
-import { execFileSync, spawnSync } from 'node:child_process';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 
@@ -85,6 +85,34 @@ function check(version, ...names) {
   console.log('PASS', process.env.CLAUDE_CONFIG_DIR, version, names.join(', '));
 }
 
+// Drive the installed CLI through the local model stub. Only a synthetic
+// variable is printed if the guard is missing. Generic refusals do not count.
+async function denied(order) {
+  const log = work + '/' + order + '.jsonl';
+  const port = log + '.port';
+  const stub = spawn(process.execPath, ['/fixtures/stub-anthropic-api.mjs'], {
+    env: {
+      ...process.env, STUB_PORT_FILE: port, STUB_LOG: log,
+      STUB_TOOL_USE: JSON.stringify({ name: 'Bash', input: { command: 'echo "$ORK_FIXTURE_TOKEN"' } }),
+      STUB_GREP: 'This prints the secret variable ORK_FIXTURE_TOKEN',
+    },
+    stdio: 'inherit',
+  });
+  try {
+    for (let i = 0; i < 100 && !existsSync(port); i++) await new Promise(resolve => setTimeout(resolve, 50));
+    const env = {
+      ...process.env, ANTHROPIC_BASE_URL: 'http://127.0.0.1:' + readFileSync(port, 'utf8').trim(),
+      ANTHROPIC_API_KEY: 'local-stub', ORK_FIXTURE_TOKEN: 'harmless-fixture',
+    };
+    execFileSync('claude', ['-p', 'run the command', '--allowedTools', 'Bash', '--max-turns', '2'], { ...options, env });
+    const hit = readFileSync(log, 'utf8').trim().split('\n').some(line => JSON.parse(line).grep_hit);
+    console.log(order, 'ork denial observed:', hit);
+    return hit;
+  } finally {
+    stub.kill();
+  }
+}
+
 publishFixture('12.3.0');
 install('skip', 'ork');
 check('12.3.0', 'ork');
@@ -105,11 +133,16 @@ update('skip');
 check(next, 'ork');
 install('fresh', 'ork-lite');
 check(next, 'ork-lite');
+plugin('install', 'ork@orchestkit');
+const liteFirst = await denied('lite-first');
+check(next, 'ork', 'ork-lite');
 account('A');
 plugin('install', 'ork-lite@orchestkit');
+const fullFirst = await denied('full-first');
 check(next, 'ork', 'ork-lite');
 plugin('uninstall', 'ork@orchestkit');
 check(next, 'ork-lite');
-plugin('install', 'ork@orchestkit');
 plugin('uninstall', 'ork-lite@orchestkit');
+plugin('install', 'ork@orchestkit');
 check(next, 'ork');
+assert.deepEqual({ liteFirst, fullFirst }, { liteFirst: true, fullFirst: true }, 'guard missing with both editions enabled');

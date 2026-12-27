@@ -238,7 +238,19 @@ run
 expect "only lite applies here" 0 "+ork-lite@orchestkit is installed here (no built-in guards)" "-WARN"
 records ork-lite@orchestkit user:12.5.0 and ork@orchestkit project:12.5.0:proj
 run
-expect "both editions" 1 "+WARN editions: both ork and ork-lite are installed here"
+expect "both editions" 1 "+WARN editions: ork and ork-lite are installed here" "+may leave out the ork guards"
+fresh
+records ork@orchestkit user:12.5.0
+settings "$CFG/settings.json" '"ork@orchestkit":false'
+run
+expect "disabled ork" 0 "+guards off" "-includes guards"
+settings "$CFG/settings.json" "$ORK_ON" '"disableAllHooks":true'
+run
+expect "hooks disabled" 0 "+guards off" "-includes guards"
+settings "$CFG/settings.json" '"ork-alpha@orchestkit":true,"ork-lite@orchestkit":true'
+records ork-alpha@orchestkit user:12.5.0 and ork-lite@orchestkit user:12.5.0
+run
+expect "alpha shares the name" 1 "+WARN editions: ork-alpha and ork-lite" "+ork-alpha@orchestkit is installed here (includes guards)" "+may leave out the ork guards"
 echo "fail closed and no secrets"
 
 fresh; marketplace true

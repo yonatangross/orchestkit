@@ -2,7 +2,7 @@
 
 This guide covers the optional cross-model refuter for `assess` (Phase 2.5). Read it alongside the shared engine at `${CLAUDE_PLUGIN_ROOT}/shared/rules/adversarial-refutation.md` and the skill's bindings.
 
-> **Not run by `/ork:review-pr`.** Its transport is a shell command the user configured (`ORK_ALT_MODEL_CMD`), which review-pr's gated Bash allowlist denies, and the review workflow cannot shell out; review-pr has no Agent tool mode to run it in. It stays documented for `assess` (Phase 2.5).
+> **Not run by `/ork:review-pr`.** Its transport is a shell command the user configured (`ORK_ALT_MODEL_CMD`), which you must never run during review-pr, and the review workflow cannot shell out; review-pr has no Agent tool mode to run it in. It stays documented for `assess` (Phase 2.5).
 
 > Pseudocode below is **illustrative prompt-doc**, not a real API — function names (`build_neutral_claim()`, `run()`, etc.) name the steps Claude performs, not symbols to import.
 

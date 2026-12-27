@@ -21,6 +21,8 @@ paths:
   - ".claude/projects/**/memory/**"
 ---
 
+> **ork-lite.** No hooks save or restore context. Use `handoff <note>` to save it manually and `resume` to read it.
+
 # Memory - Remember, Search, Dream, Handoff, Resume
 
 Five verbs: `remember` (store, "Verb: remember" below), `search` (read, the subcommands below), `dream` (consolidate, `Read("references/verb-dream.md")`), `handoff` and `resume` (the session handoff, `Read("references/verb-handoff.md")`). Formerly a separate dream skill; it is now `/ork:memory dream`.

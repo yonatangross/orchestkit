@@ -34,4 +34,4 @@ The script prints `claude plugin update` only. It never prints a ready uninstall
 
 ## Editions
 
-The marketplace names distinguish the two editions. Both use the internal name `ork`. The doctor reports install records that apply here, even for a disabled plugin. Installing `ork-lite` leaves any existing `ork` guards in place. Use `/plugin` to choose one edition. The review gate and automatic handoff belong to the full edition.
+The marketplace names distinguish the two editions. Both use the internal name `ork`. The doctor reports install records that apply here, even for a disabled plugin. Keep only one enabled. With both on, Claude Code may leave out the ork guards. Disable the current edition in `/plugin` before enabling another one. The review gate and automatic handoff belong to the full edition.

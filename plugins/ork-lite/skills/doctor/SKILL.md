@@ -18,6 +18,8 @@ metadata:
   tags: "health-check, diagnostics, validation, permissions, hooks, skills, agents, memory"
 ---
 
+> **ork-lite.** No guard or redaction hooks run here. Run the checks manually. Hook diagnostics below describe full ork.
+
 # OrchestKit Health Diagnostics
 
 Host-neutral workflow. Invoke by skill name (`doctor`). Claude Code slash routing and `.claude/chain` live in `references/claude-code.md`.

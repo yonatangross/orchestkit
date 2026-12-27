@@ -92,8 +92,19 @@ fi
 #
 # The release job checks out main with full history. Inspect the target
 # tag, never the working tree. An older tag still gets the normal ork pin.
+repo=$(dirname "$MARKETPLACE")
+tag="refs/tags/v$VERSION"
+if ! git -C "$repo" rev-parse --verify --quiet "$tag^{tree}" >/dev/null; then
+    echo "bump-stable-pin: cannot read $tag, marketplace unchanged" >&2
+    exit 1
+fi
 has_lite=false
-if git cat-file -e "refs/tags/v$VERSION:plugins/ork-lite/.claude-plugin/plugin.json" 2>/dev/null; then
+if git -C "$repo" cat-file -e "$tag:plugins/ork-lite" 2>/dev/null; then
+    if ! git -C "$repo" show "$tag:plugins/ork-lite/.claude-plugin/plugin.json" |
+        jq -es 'length == 1 and (.[0] | .name == "ork" and (.description | strings | length > 0) and (has("version") | not))' >/dev/null; then
+        echo "bump-stable-pin: invalid ork-lite manifest in $tag, marketplace unchanged" >&2
+        exit 1
+    fi
     has_lite=true
 fi
 STABLE_NAMES='["ork","ork-lite"]'

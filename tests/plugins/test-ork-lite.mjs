@@ -1,6 +1,7 @@
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import assert from 'node:assert/strict';
-import { readFileSync, existsSync, readdirSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { cpSync, mkdtempSync, readFileSync, existsSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 
@@ -56,4 +57,47 @@ test('manual lite handoff can load its helper without registering hooks', () => 
   const script = 'plugins/ork-lite/skills/memory/scripts/handoff.mjs';
   const output = execFileSync(process.execPath, [script], { encoding: 'utf8' });
   assert.match(output, /Usage: handoff.mjs resume/);
+});
+
+test('lite reviews keep read-only rules without promising a hook', () => {
+  const dir = 'plugins/ork-lite/skills/review-pr';
+  for (const item of readdirSync(dir, { recursive: true, withFileTypes: true })) {
+    if (!item.isFile()) continue;
+    const path = join(item.parentPath, item.name);
+    assert.doesNotMatch(readFileSync(path, 'utf8'), /post[-\s]gate|review gate|gate\s+(denies|refuses|allows|blocks)|run-hook\.mjs/i, path);
+  }
+  const body = readFileSync(join(dir, 'SKILL.md'), 'utf8');
+  for (const rule of ['Never run raw `git` or `gh`', 'do not run local tests, lint or builds',
+    'Never use a login for reads', 'Posting requires explicit consent in this turn', '| Parent tools | Instructions |']) {
+    assert.ok(body.includes(rule), rule);
+  }
+  for (const name of ['setup', 'doctor', 'memory']) {
+    const skill = readFileSync(`plugins/ork-lite/skills/${name}/SKILL.md`, 'utf8');
+    assert.match(skill.split('\n---\n')[1].trimStart(), /^> \*\*ork-lite\.\*\* No /);
+  }
+});
+
+test('lite build rejects stale rewrites and unexpected claims anywhere in review-pr', t => {
+  const root = mkdtempSync(join(tmpdir(), 'ork-lite-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  for (const file of ['LICENSE', 'SECURITY.md', '.claude-plugin', 'skills/review-pr', 'skills/memory',
+    'skills/doctor', 'skills/setup', 'shared', 'agents', 'workflows', 'hooks/bin/handoff.mjs']) {
+    cpSync(join('plugins/ork', file), join(root, 'ork', file), { recursive: true });
+  }
+  const build = () => spawnSync(process.execPath, ['scripts/build-claude-variants.mjs', root], { encoding: 'utf8' });
+  const baseline = build();
+  assert.equal(baseline.status, 0, baseline.stderr);
+  for (const [file, change, expected] of [
+    ['SKILL.md', s => s.replace('the gate denies a', 'skip a'), /Stale lite edit/],
+    ['references/git-read-wrapper.md', s => s + '\nThe gate allows a call.', /Unexpected guard claim/],
+    ['scripts/post-review.mjs', s => s + '\n// The gate refuses a call.', /Unexpected guard claim/],
+  ]) {
+    const path = join(root, 'ork/skills/review-pr', file);
+    const original = readFileSync(path, 'utf8');
+    writeFileSync(path, change(original));
+    const result = build();
+    writeFileSync(path, original);
+    assert.notEqual(result.status, 0, file);
+    assert.match(result.stderr, expected);
+  }
 });

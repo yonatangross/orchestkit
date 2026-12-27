@@ -98,7 +98,7 @@ Then `/ork:setup`. The wizard scans the repo, recommends skills, and writes MCP 
 
 CLI equivalent: `claude plugin install ork --marketplace yonatangross/orchestkit`. One command since Claude Code 2.1.292 (`--marketplace` adds the marketplace if needed, then installs). On an older host, run `claude plugin marketplace add yonatangross/orchestkit` first, then `claude plugin install ork@orchestkit`.
 
-**Claude Code without hooks.** The standard `ork` install keeps its command guards on update. Once `ork-lite` appears in the marketplace, get the same skills, agents and `/ork:` commands without hooks by running `claude plugin install ork-lite@orchestkit`. If switching, uninstall the previous edition after installing the new one, then restart Claude Code. Installing lite alone leaves existing `ork` guards active.
+**Claude Code without hooks.** The standard `ork` install keeps its command guards on update. Once `ork-lite` appears in the marketplace, get the same skills, agents and `/ork:` commands without hooks by running `claude plugin install ork-lite@orchestkit`. Keep only one enabled. With both on, Claude Code may leave out the ork guards. To switch, disable the current edition in `/plugin` first, install or enable the other edition, then restart Claude Code.
 
 Choose `ork` for command guards, the review posting gate and automatic session handoff.
 

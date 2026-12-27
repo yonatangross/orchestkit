@@ -316,14 +316,26 @@ function checkScopes() {
 
 const ORK = 'ork@orchestkit';
 function checkEditions() {
-  const editions = [ORK, 'ork-lite@orchestkit'].filter((id) => applicable.has(id));
-  if (editions.length === 2) {
-    warn('editions: both ork and ork-lite are installed here. Both use /ork: commands. Choose one in /plugin. Enabling lite does not disable ork guards.');
-  } else if (editions.length) {
-    const id = editions[0];
-    const enabled = enablement(id);
-    say(`INFO editions: ${id} is installed here (${id === ORK ? 'includes guards' : 'no built-in guards'}).`);
-    if (enabled.state === 'unknown') cannot(`editions: the ${enabled.level} settings could not be resolved.`);
+  const lite = 'ork-lite@orchestkit';
+  const editions = [ORK, 'ork-alpha@orchestkit', lite].filter((id) => applicable.has(id));
+  if (editions.length > 1) {
+    const names = editions.map(id => id.split('@')[0]).join(' and ');
+    warn(`editions: ${names} are installed here. They share /ork: commands. Choose one in /plugin. Keep only one enabled. With both on, Claude Code may leave out the ork guards.`);
+  }
+  if (editions.length) {
+    const disabled = setting(d => read(d, ['disableAllHooks'], isBool));
+    for (const id of editions) {
+      const enabled = enablement(id);
+      let status = 'no built-in guards';
+      if (id !== lite) {
+        if (disabled?.value || ['absent', 'off'].includes(enabled.state)) status = 'guards off';
+        else if (disabled?.unknown || enabled.state === 'unknown') status = 'guard settings unknown';
+        else status = 'includes guards';
+        if (disabled?.unknown) cannot(`editions: cannot resolve disableAllHooks at ${disabled.unknown}.`);
+      }
+      say(`INFO editions: ${id} is installed here (${status}).`);
+      if (enabled.state === 'unknown') cannot(`editions: the ${enabled.level} settings could not be resolved.`);
+    }
   } else if (recordsOk) {
     say('INFO editions: neither ork nor ork-lite is installed here.');
   }

@@ -19,6 +19,8 @@ metadata:
   tags: "onboarding, setup, wizard, configuration, stack-detection, mcp, personalization, telemetry, presets"
 ---
 
+> **ork-lite.** No hooks or guards are installed. Configure skills manually. The “lite” preset below configures full ork and cannot add hooks to ork-lite.
+
 # OrchestKit Setup Wizard
 
 Personalized onboarding that scans your codebase, detects your stack, recommends skills and MCPs, and generates an actionable improvement plan.

@@ -2,8 +2,7 @@
 
 Slash invoke: `/ork:review-pr`
 
-YAML `hooks:` / `command:` lines in this skill's frontmatter stay Claude-only.
-They use `${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs` and are ignored by pi.
+ork-lite has no posting hook. Follow the read-only rules yourself. Posting requires explicit consent in this turn.
 
 Session chain files live at `.claude/chain/` (state.json, decisions.json, capabilities.json).
 Other hosts should persist equivalent run state in their own session store.

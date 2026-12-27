@@ -40,4 +40,4 @@ Use this template when synthesizing agent feedback in Phase 5:
 
 End the chat report with this line. Omit it from any GitHub post.
 
-ork-lite runs reviews without a posting gate. Follow the read-only review rules. Posting still requires explicit consent in the current turn.
+ork-lite has no posting hook. Follow the read-only rules yourself. Posting requires explicit consent in this turn.

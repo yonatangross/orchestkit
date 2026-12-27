@@ -58,7 +58,7 @@ failures: list[str] = []
 ran = 0
 
 
-def run(fixture: dict, version: str, *, lite: bool = False) -> tuple[int, dict, str]:
+def run(fixture: dict, version: str, *, lite: bool = False, tagged: bool = True, broken: bool = False) -> tuple[int, dict, str]:
     global ran
     tmp = Path(tempfile.mkdtemp(prefix="bump-stable-pin-"))
     try:
@@ -68,10 +68,11 @@ def run(fixture: dict, version: str, *, lite: bool = False) -> tuple[int, dict, 
         git("init", "-q")
         path = tmp / "plugins/ork-lite/.claude-plugin/plugin.json"
         path.parent.mkdir(parents=True)
-        path.write_text('{"name":"ork"}')
+        path.write_text("{" if broken else '{"name":"ork","description":"Lite"}')
         if lite:
             git("add", "plugins")
-        git("update-ref", "refs/tags/v" + version, git("write-tree"))
+        if tagged:
+            git("update-ref", "refs/tags/v" + version, git("write-tree"))
         # Deliberately leave the checkout opposite to the tagged state.
         if lite:
             path.unlink()
@@ -79,7 +80,7 @@ def run(fixture: dict, version: str, *, lite: bool = False) -> tuple[int, dict, 
         mkt.write_text(json.dumps(fixture, indent=2) + "\n", encoding="utf-8")
         proc = subprocess.run(
             ["bash", str(SCRIPT), version, str(mkt)],
-            cwd=tmp,
+            cwd=tmp.parent,
             capture_output=True,
             text=True,
             timeout=60,
@@ -164,6 +165,10 @@ def case_lite_release() -> None:
     expect(rc == 3 and same == out, "lite rerun changed marketplace")
     rc, later, _ = run(out, "1.2.0", lite=True)
     expect(rc == 0 and by_name(later)["ork-lite"]["source"]["ref"] == "v1.2.0", "lite upgrade")
+    rc, unchanged, log = run(later, "1.3.0", tagged=False)
+    expect(rc == 1 and unchanged == later and "cannot read" in log, "missing tag changed pins")
+    rc, unchanged, log = run(later, "1.3.0", lite=True, broken=True)
+    expect(rc == 1 and unchanged == later and "invalid ork-lite" in log, "broken lite published")
     rc, old, _ = run(later, "1.0.0")
     expect(rc == 0 and old == BASE, "older tag must remove unavailable lite and pin ork")
 
