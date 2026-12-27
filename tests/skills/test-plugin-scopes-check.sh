@@ -266,7 +266,7 @@ fresh
 records ork@orchestkit user:12.5.0
 settings "$MANAGED" "" '"allowManagedHooksOnly":true'
 run
-expect "managed hooks only" 0 "+guard settings unknown" "-includes guards"
+expect "managed hooks only: could not check" 2 "+guard settings unknown" "+UNOBSERVABLE editions: the managed hook policy" "-includes guards"
 echo "fail closed and no secrets"
 
 fresh; marketplace true

@@ -64,7 +64,7 @@ test('lite reviews keep read-only rules without promising a hook', () => {
   for (const item of readdirSync(dir, { recursive: true, withFileTypes: true })) {
     if (!item.isFile()) continue;
     const path = join(item.parentPath, item.name);
-    assert.doesNotMatch(readFileSync(path, 'utf8'), /post[-\s]gate|review gate|gate\s+(denies|refuses|allows|blocks)|run-hook\.mjs/i, path);
+    assert.doesNotMatch(readFileSync(path, 'utf8'), /post[-\s]gate|\breview gate|gate\s+(denies|refuses|allows|blocks)|run-hook\.mjs/i, path);
   }
   const body = readFileSync(join(dir, 'SKILL.md'), 'utf8');
   assert.match(body, /If you do not know that this session was started with the clean launcher, ask the user before you start/);

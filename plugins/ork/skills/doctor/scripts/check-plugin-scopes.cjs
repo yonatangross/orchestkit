@@ -335,6 +335,9 @@ function checkEditions() {
         if (disabled?.value || ['absent', 'off'].includes(enabled.state)) status = 'guards off';
         else if (disabled?.unknown || managedOnly?.value || managedOnly?.unknown || enabled.state === 'unknown') status = 'guard settings unknown';
         else status = 'includes guards';
+        if (status === 'guard settings unknown' && (managedOnly?.value || managedOnly?.unknown)) {
+          cannot('editions: the managed hook policy may leave out the ork guards.');
+        }
         if (disabled?.unknown) cannot(`editions: cannot resolve disableAllHooks at ${disabled.unknown}.`);
       }
       say(`INFO editions: ${id} is installed here (${status}).`);

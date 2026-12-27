@@ -62,22 +62,26 @@ function edit(file, changes) {
   writeFileSync(path, body);
 }
 const warning = 'ork-lite has no posting hook. Follow the read-only rules yourself. Posting requires explicit consent in this turn.';
-const notice = /^The review gate is on until .*$/gm;
+const notice = checked(/^The review gate is on until .*$/gm,
+  'e12b4f84ac5cea893a8cdb47ca6664f16a3f94606bf9f561ef8aa673c0f871a6');
 const clean = 'If you do not know that this session was started with the clean launcher, ask the user before you start. If they cannot confirm it, stop and ask them to restart with the clean launcher.';
 edit('SKILL.md', [
   [block, ''],
   [' | --done"', '"'],
   ['slash routing, YAML hook loaders, and', 'slash routing and'],
   ['are outside the command allowlist', 'must not be used during a review'],
-  [/^\*\*Handle `--done` first\..*$/m, 'If the user types only `/ork:review-pr --done`, explain that there is no hook to release and stop before any tool call.'],
+  [checked(/^\*\*Handle `--done` first\..*$/m,
+    '2f6311fd6c4fdb0bd95974c5415f8171710bfd822dffd15abdcc9071216b7a00'), 'If the user types only `/ork:review-pr --done`, explain that there is no hook to release and stop before any tool call.'],
   [notice, warning, 2],
-  [/^A report or a refused start leaves the gate on\..*?Posting requires/m, 'Posting requires'],
+  [checked(/^A report or a refused start leaves the gate on\..*?Posting requires/m,
+    'fa9958a7a263415c743b2cd9b972d450bc19561b4669ba86d52fe7c9ed441008'), 'Posting requires'],
   [checked(/^\*\*Change for logged-in users\.\*\*.*$/m,
     'f94651e9c06e90f106b2523427d72e15c5b39bbfe8430fa787877128082b9a80'), clean],
   [/^A nonempty gh token variable .*?Supply/m, 'Supply'],
   ['the post gate allows only simple read-only commands, so', 'use only simple read-only commands, with'],
   ['the post gate denies `claude ultrareview` like every command off its read list, and ', ''],
-  [/ because Claude Code drops a forked skill's frontmatter hooks.*$/m, '.'],
+  [checked(/ because Claude Code drops a forked skill's frontmatter hooks.*$/m,
+    'c147873162c5f69ced24887130557a91dbf29fdf13369c40c5f30b8379ca96b9'), '.'],
   [/: the post gate refuses an Agent .*?one of the two\./, '. Never use team or message tools or any other workflow.'],
   [checked(/^\*\*What the post gate guards\.\*\*.*$/m,
     '2fda00343bae144d455c76612bdaebd9ac6f9b4bfdb3befc1827dbfdbf1d55a6'), '**Review rules for the model.** Use only the tools below. No hook enforces these instructions.'],
@@ -111,13 +115,16 @@ edit('references/claude-code.md', [
 edit('references/git-read-wrapper.md', [
   ["the skill's post gate denies every raw `git` call", 'never use raw `git`'],
   ['a key the gate does not list', 'an unlisted key'],
-  [/ The gate's repo config check .*$/m, ''],
+  [checked(/ The gate's repo config check .*$/m,
+    '66ba3685c2bdea19ebf5b53bf71a1ff5ec15dc987bf01e4f16bfa2300bbbceaa'), ''],
   [/The gate does not refuse .*?the wrapper overrides/, 'The wrapper overrides'],
-  [/ This is the gate's old git list .*$/m, ' Use only the per-verb flags in `VERBS`.'],
+  [checked(/ This is the gate's old git list .*$/m,
+    'ee3935103dfecc3a24a4ae83a66234e74ef1e990ef8c086ea8441d15d34a5b81'), ' Use only the per-verb flags in `VERBS`.'],
   [checked(/^## 3\. How the gate recognises it[^]*?^The review gate is on until .*$/m,
     '8a3776f6d7505dafcccc8edf8c4fa29f8e442cb46496bf23a1ba307ce0b525bd'),
     '## 3. How to call it\n\nUse only the installed git-read.mjs by its exact path in one plain command. Never chain commands, set variables, redirect, expand paths or use a renamed copy.'],
-  [/ The gate also refuses when .*$/m, ''],
+  [checked(/ The gate also refuses when .*$/m,
+    '30bfe3a5df115e6b2585b9de18bc3cc403812aa1693742380440ccb3ee6a94f7'), ''],
   ['The gate refuses writes into `PATH` dirs, but a fake', 'Never write to `PATH` directories. A fake'],
 ]);
 edit('references/gh-read-wrapper.md', [
