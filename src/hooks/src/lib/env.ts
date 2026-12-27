@@ -148,7 +148,7 @@ export function isGitWorktree(projectDir?: string): boolean {
 }
 
 /**
- * Get log level (debug|info|warn|error, default: warn)
+ * Get log level (debug|info|warn|error, default: info)
  *
  * Resolution order (first match wins):
  * 1. ORCHESTKIT_LOG_LEVEL env var (explicit override)

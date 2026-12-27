@@ -85,7 +85,7 @@ To see full readiness: /ork:setup --score-only
 
 | Env Var | Default | Values | Effect |
 |---------|---------|--------|--------|
-| `ORCHESTKIT_LOG_LEVEL` | `warn` | `debug` \| `info` \| `warn` \| `error` | Hook log verbosity |
+| `ORCHESTKIT_LOG_LEVEL` | `info` | `debug` \| `info` \| `warn` \| `error` | Hook log verbosity |
 | `ENABLE_TOOL_SEARCH` | `auto:5` | `auto:N` \| `off` | MCP tool discovery limit |
 | `CLAUDE_CODE_SCRIPT_CAPS` | (unset) | integer | Limit per-session script invocations (CC 2.1.98). Recommended for production. |
 | `CLAUDE_CODE_SUBPROCESS_ENV_SCRUB` | (unset) | `1` | Strip credentials from subprocess env vars (CC 2.1.98). Enables PID namespace isolation on Linux. |
