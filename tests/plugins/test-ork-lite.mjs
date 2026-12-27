@@ -29,7 +29,9 @@ test('lite has the full skill, agent and workflow inventory without hook registr
   for (const key of ['userConfig', 'hooks', 'dependencies']) assert.ok(!(key in lite));
   assert.ok(!existsSync('plugins/ork-lite/hooks'));
   for (const dir of ['skills', 'agents', 'workflows']) {
-    const files = root => readdirSync(join(root, dir), { recursive: true }).sort();
+    // Earlier tests can import Python helpers in just one of the packages.
+    const files = root => readdirSync(join(root, dir), { recursive: true })
+      .filter(file => !file.split(/[\\/]/).includes('__pycache__')).sort();
     assert.deepEqual(files('plugins/ork-lite'), files('plugins/ork'));
     for (const file of files('plugins/ork-lite')) {
       if (!(file.endsWith('SKILL.md') || (dir === 'agents' && file.endsWith('.md')))) continue;

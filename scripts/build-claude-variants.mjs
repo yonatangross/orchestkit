@@ -1,6 +1,6 @@
 // Derive the Claude packages after ork is assembled. Each git-subdir install
 // must stand alone, with no symlinks or references into a sibling package.
-import { cpSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const root = process.argv[2];
@@ -20,7 +20,8 @@ function packageDir(name, files) {
 const lite = packageDir('ork-lite', ['LICENSE', 'SECURITY.md', '.claude-plugin/icon.png', 'skills', 'agents', 'shared', 'workflows']);
 // Leave version to the tagged marketplace entry. A manifest version wins over it.
 const { userConfig, version, ...skills } = original;
-write(lite, manifest, { ...skills, description: 'OrchestKit skills and agents without hooks or command guards.' });
+const count = readdirSync(join(lite, 'skills'), { withFileTypes: true }).filter(item => item.isDirectory()).length;
+write(lite, manifest, { ...skills, description: `OrchestKit includes ${count} skills and the same agents as ork, without hooks or command guards.` });
 
 // review-pr registers its own hook in frontmatter, outside hooks/hooks.json.
 const review = join(lite, 'skills/review-pr/SKILL.md');

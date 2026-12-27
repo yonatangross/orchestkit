@@ -1,6 +1,6 @@
 {
   "name": "ork",
-  "description": "OrchestKit skills and agents without hooks or command guards.",
+  "description": "OrchestKit includes 35 skills and the same agents as ork, without hooks or command guards.",
   "author": {
     "name": "Yonatan Gross",
     "email": "yonaigross@gmail.com",
