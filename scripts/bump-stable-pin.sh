@@ -9,8 +9,8 @@
 #
 # WHY THIS EXISTS
 # ---------------
-# Since the channel split (#3340) `.claude-plugin/marketplace.json` carries two
-# entries: `ork` pinned to the last stable tag, and `ork-alpha` tracking main.
+# The stable editions and guard add-on share a tag. Keep ork-alpha at index 1
+# because release-please stamps its version by position.
 # Three things write that file today and NONE of them moves the pin:
 #
 #   .release-please-config.json  ->  $.plugins[1].version (alpha), by index
@@ -92,15 +92,15 @@ fi
 #
 # THE STABLE SET (#4936). The stable channel is the entries named below, pinned
 # to one tag in one write. It is a list so a second stable plugin joins by name
-# (passed as data with --argjson, never as program text). Today it is ork
-# alone: ork-extras was removed and its two skills moved into ork.
+# (passed as data with --argjson, never as program text). Keep both editions
+# and the optional guards on the same release.
 #
 # Refusals, each exit 1 with the file untouched:
 #   - a stable-set entry is missing from the marketplace (a half pin is skew);
 #   - no stable-set entry is pinned (this is not a stable channel layout);
 #   - an entry OUTSIDE the stable set is pinned (refusing to guess, as before);
 #   - the already-pinned stable entries disagree on their ref.
-STABLE_NAMES='["ork"]'
+STABLE_NAMES='["ork","ork-lite","ork-guards"]'
 
 STATE=$(jq -c --argjson names "$STABLE_NAMES" '
   def pinned: (.source.ref // "") | (. != "" and . != "main" and . != "HEAD");
@@ -158,4 +158,4 @@ jq --arg v "$VERSION" --argjson names "$STABLE_NAMES" '
 ' "$MARKETPLACE" > "$tmp"
 mv "$tmp" "$MARKETPLACE"
 
-echo "bump-stable-pin: stable set (ork) ${cur_ver} @ ${cur_ref} -> ${VERSION} @ v${VERSION}"
+echo "bump-stable-pin: stable set (ork, ork-lite, ork-guards) ${cur_ver} @ ${cur_ref} -> ${VERSION} @ v${VERSION}"
