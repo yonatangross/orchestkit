@@ -44,7 +44,7 @@ The ambient login is used by one script, `post-review.mjs`, and only with
 
 ## The clean launcher
 
-Start only in a clean session. If a gh token variable is set or the active gh configuration contains hosts.yml, stop before running commands or launching reviewers. Ask the user to restart with the clean launcher.
+If you do not know that this session was started with the clean launcher, ask the user before you start. If they cannot confirm it, stop and ask them to restart with the clean launcher.
 
 
 `scripts/review-clean.sh [claude arguments]` starts Claude Code for a review with

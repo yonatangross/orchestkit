@@ -237,6 +237,10 @@ records ork-lite@orchestkit user:12.5.0 and ork@orchestkit project:12.5.0:elsewh
 run
 expect "only lite applies here" 0 "+ork-lite@orchestkit is installed here (no built-in guards)" "-WARN"
 records ork-lite@orchestkit user:12.5.0 and ork@orchestkit project:12.5.0:proj
+settings "$CFG/settings.json" '"ork@orchestkit":false,"ork-lite@orchestkit":true'
+run
+expect "disabled the old edition" 0 "+INFO editions: ork@orchestkit is installed here (guards off)" "+INFO editions: ork-lite" "-WARN"
+settings "$CFG/settings.json" '"ork@orchestkit":true,"ork-lite@orchestkit":true'
 run
 expect "both editions" 1 "+WARN editions: ork and ork-lite are installed here" "+may leave out the ork guards"
 fresh
@@ -251,6 +255,18 @@ settings "$CFG/settings.json" '"ork-alpha@orchestkit":true,"ork-lite@orchestkit"
 records ork-alpha@orchestkit user:12.5.0 and ork-lite@orchestkit user:12.5.0
 run
 expect "alpha shares the name" 1 "+WARN editions: ork-alpha and ork-lite" "+ork-alpha@orchestkit is installed here (includes guards)" "+may leave out the ork guards"
+settings "$CFG/settings.json" '"ork-alpha@orchestkit":true,"ork@orchestkit":true'
+records ork-alpha@orchestkit user:12.5.0 and ork@orchestkit user:12.5.0
+run
+expect "two full editions" 1 "+WARN editions:" "-may leave out the ork guards"
+settings "$CFG/settings.json" '"ork@orchestkit":true,"ork-alpha@orchestkit":null'
+run
+expect "unresolved second edition" 1 "+WARN editions:" "+guard settings unknown"
+fresh
+records ork@orchestkit user:12.5.0
+settings "$MANAGED" "" '"allowManagedHooksOnly":true'
+run
+expect "managed hooks only" 0 "+guard settings unknown" "-includes guards"
 echo "fail closed and no secrets"
 
 fresh; marketplace true

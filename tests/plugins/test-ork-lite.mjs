@@ -67,6 +67,9 @@ test('lite reviews keep read-only rules without promising a hook', () => {
     assert.doesNotMatch(readFileSync(path, 'utf8'), /post[-\s]gate|review gate|gate\s+(denies|refuses|allows|blocks)|run-hook\.mjs/i, path);
   }
   const body = readFileSync(join(dir, 'SKILL.md'), 'utf8');
+  assert.match(body, /If you do not know that this session was started with the clean launcher, ask the user before you start/);
+  assert.doesNotMatch(body, /YAML hook loaders|outside the command allowlist|^argument-hint:.*--done/m);
+  assert.doesNotMatch(readFileSync('plugins/ork-lite/workflows/review-fanout.js', 'utf8'), /gated main thread/);
   for (const rule of ['Never run raw `git` or `gh`', 'do not run local tests, lint or builds',
     'Never use a login for reads', 'Posting requires explicit consent in this turn', '| Parent tools | Instructions |']) {
     assert.ok(body.includes(rule), rule);
@@ -88,6 +91,12 @@ test('lite build rejects stale rewrites and unexpected claims anywhere in review
   const baseline = build();
   assert.equal(baseline.status, 0, baseline.stderr);
   for (const [file, change, expected] of [
+    ['SKILL.md', s => s.replace('hook enforces this in code.', 'hook enforces this in code. New rule.'), /Changed review text/],
+    ['references/gh-read-wrapper.md', s => s.replace('## The gate', '## The gate\nNew rule.'), /Changed review text/],
+    ['references/gh-read-wrapper.md', s => s.replace('While the gate is on,', 'New rule. While the gate is on,'), /Changed review text/],
+    ...['The gate stops every raw git call', 'The gate will deny a raw gh call',
+      'A PreToolUse hook blocks any raw gh call', 'enforced in code; a raw gh call is denied',
+      'the gated scripts'].map(claim => ['SKILL.md', s => s + '\n' + claim, /Unexpected guard claim/]),
     ['SKILL.md', s => s.replace('the gate denies a', 'skip a'), /Stale lite edit/],
     ['references/git-read-wrapper.md', s => s + '\nThe gate allows a call.', /Unexpected guard claim/],
     ['scripts/post-review.mjs', s => s + '\n// The gate refuses a call.', /Unexpected guard claim/],

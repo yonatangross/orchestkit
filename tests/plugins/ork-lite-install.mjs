@@ -145,4 +145,5 @@ check(next, 'ork-lite');
 plugin('uninstall', 'ork-lite@orchestkit');
 plugin('install', 'ork@orchestkit');
 check(next, 'ork');
+// A missing denial in either order confirms the README warning about enabling both editions.
 assert.deepEqual({ liteFirst, fullFirst }, { liteFirst: true, fullFirst: true }, 'guard missing with both editions enabled');

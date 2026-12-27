@@ -12,6 +12,6 @@ Reviewers: every reviewer, refuter and checker is the read-only `ork:review-read
 Lines that still mention a Claude-only path in the body:
 
 ```
-Host-neutral workflow. Invoke by skill name (`review-pr`). Claude Code slash routing, YAML hook loaders, and `.claude/chain` live in `references/claude-code.md`.
+Host-neutral workflow. Invoke by skill name (`review-pr`). Claude Code slash routing and `.claude/chain` live in `references/claude-code.md`.
 Write(".claude/chain/capabilities.json", { memory, timestamp })
 ```

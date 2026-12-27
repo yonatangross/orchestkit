@@ -318,18 +318,22 @@ const ORK = 'ork@orchestkit';
 function checkEditions() {
   const lite = 'ork-lite@orchestkit';
   const editions = [ORK, 'ork-alpha@orchestkit', lite].filter((id) => applicable.has(id));
-  if (editions.length > 1) {
+  const candidates = editions.filter(id => ['on', 'unknown'].includes(enablement(id).state));
+  if (editions.length > 1 && (candidates.length > 1 || candidates.some(id => enablement(id).state === 'unknown'))) {
     const names = editions.map(id => id.split('@')[0]).join(' and ');
-    warn(`editions: ${names} are installed here. They share /ork: commands. Choose one in /plugin. Keep only one enabled. With both on, Claude Code may leave out the ork guards.`);
+    const risk = candidates.includes(lite) && candidates.length > 1
+      ? ' With both on, Claude Code may leave out the ork guards.' : '';
+    warn(`editions: ${names} are installed here. They share /ork: commands. Choose one in /plugin. Keep only one enabled.${risk}`);
   }
   if (editions.length) {
+    const managedOnly = setting(d => read(d, ['allowManagedHooksOnly'], isBool), ['managed']);
     const disabled = setting(d => read(d, ['disableAllHooks'], isBool));
     for (const id of editions) {
       const enabled = enablement(id);
       let status = 'no built-in guards';
       if (id !== lite) {
         if (disabled?.value || ['absent', 'off'].includes(enabled.state)) status = 'guards off';
-        else if (disabled?.unknown || enabled.state === 'unknown') status = 'guard settings unknown';
+        else if (disabled?.unknown || managedOnly?.value || managedOnly?.unknown || enabled.state === 'unknown') status = 'guard settings unknown';
         else status = 'includes guards';
         if (disabled?.unknown) cannot(`editions: cannot resolve disableAllHooks at ${disabled.unknown}.`);
       }
