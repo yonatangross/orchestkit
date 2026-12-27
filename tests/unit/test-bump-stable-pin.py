@@ -10,6 +10,8 @@ Cases:
 3. ork missing from the marketplace: exit 1, file unchanged.
 4. An entry outside the stable set is pinned: exit 1, file unchanged.
 5. Prerelease 1.2.0-alpha.1: exit 3, file unchanged.
+6. Add lite, rerun, upgrade and return to a tag before lite. Missing tags
+   and invalid lite manifests must leave the marketplace untouched.
 
 Case 1 is the positive control: a harness that refuses everything fails it.
 The run counter fails the gate if the script ran fewer times than planned.
@@ -187,7 +189,7 @@ def main() -> int:
     case_stable_missing()
     case_other_pinned()
     case_prerelease()
-    expect(ran == 9, f"harness: ran the script {ran} times, want 9")
+    expect(ran == 11, f"harness: ran the script {ran} times, want 11")
     if failures:
         print(f"FAIL test-bump-stable-pin: {len(failures)} problem(s)")
         for f in failures:
