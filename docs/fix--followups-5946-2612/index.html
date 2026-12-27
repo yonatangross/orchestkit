@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The start guide says what really happens</title>
+<meta name="description" content="The start guide says what really happens, before and after.">
+<style>
+:root{font:17px/1.55 system-ui,sans-serif;color:#172b32;background:#f8faf8}
+main{max-width:760px;margin:auto;padding:5vw 4vw}h1{font-size:clamp(1.8rem,5vw,2.6rem);line-height:1.1;letter-spacing:-.03em}
+button{font:inherit;padding:.5rem .8rem;margin:0 .4rem .5rem 0;border:1px solid #06694e;background:#fff;color:#172b32;border-radius:.3rem;cursor:pointer}
+button[aria-pressed=true]{background:#06694e;color:#fff}
+dl{margin:1rem 0}dt{font-weight:700;margin-top:1rem}dd{margin:.3rem 0 0;border:1px solid #b9cdc5;border-left:4px solid #06694e;background:#fff;padding:.7rem 1rem;border-radius:.3rem}
+</style>
+<main>
+<h1>The start guide says what really happens</h1>
+<p>Four guide pages promised more than Claude does. Agents do not start from a keyword: Claude decides from their description. The pages also named skills that were folded into others.</p>
+<div><button id="before">Before</button><button id="after">After</button></div>
+<dl id="list" aria-live="polite"></dl>
+</main>
+<script>
+const rows = [
+  {
+    "name": "Agents",
+    "before": "\"Say 'review PR' and security-auditor spawns.\"",
+    "after": "\"Claude may delegate a task based on an agent's description.\""
+  },
+  {
+    "name": "First prompt to try",
+    "before": "\"Review the code I just committed for security issues\"",
+    "after": "\"Why is this test failing? Trace the error to its source before suggesting a fix.\""
+  },
+  {
+    "name": "Frontend skills",
+    "before": "performance, ui-components, responsive-patterns, zustand-patterns",
+    "after": "/ork:component-search, /ork:design-to-code"
+  },
+  {
+    "name": "Skill measuring scripts",
+    "before": "A failed step could leave an old score behind, and that score was used.",
+    "after": "A failed step stops the run. Only a fresh score counts."
+  }
+];
+const list = document.getElementById("list");
+const buttons = { before: document.getElementById("before"), after: document.getElementById("after") };
+function show(state) {
+  list.replaceChildren(...rows.flatMap((row) => {
+    const name = document.createElement("dt");
+    const text = document.createElement("dd");
+    name.textContent = row.name;
+    text.textContent = row[state];
+    return [name, text];
+  }));
+  for (const [key, button] of Object.entries(buttons)) button.setAttribute("aria-pressed", key === state);
+}
+buttons.before.onclick = () => show("before");
+buttons.after.onclick = () => show("after");
+show("after");
+</script>
+</html>
