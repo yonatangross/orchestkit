@@ -88,7 +88,7 @@ probe() {
 report() {
     local expect="$1" fail_desc="$2" pass_desc="$3"
     if probe; then
-        if printf '%s' "$LAST_OUT" | grep -qF "$expect"; then
+        if [[ "$LAST_OUT" == *"$expect"* ]]; then
             echo "VERIFIED ${pass_desc}"
             return 0
         fi

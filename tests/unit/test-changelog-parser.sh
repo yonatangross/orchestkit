@@ -68,28 +68,28 @@ echo "════════════════════════�
 
 # ─── Test 1: release-please format parses ─────────────────────────
 out=$(node "$PARSER" 7.58.0 --landscape 2>&1 || echo "PARSE_FAIL")
-if echo "$out" | grep -q '"version": "7.58.0"'; then
+if echo "$out" | grep '"version": "7.58.0"' >/dev/null; then
   pass "release-please header '## [X.Y.Z](url) (YYYY-MM-DD)' parses"
 else
   fail "release-please header did not parse — got: $out"
 fi
 
 # Features section maps to "added" category
-if echo "$out" | grep -q '"category": "added"'; then
+if echo "$out" | grep '"category": "added"' >/dev/null; then
   pass "'### Features' maps to 'added' category"
 else
   fail "release-please 'Features' did not map to 'added'"
 fi
 
 # Bullet prefix '* ' is recognized
-if echo "$out" | grep -q '"title": "/ork:expect"'; then
+if echo "$out" | grep '"title": "/ork:expect"' >/dev/null; then
   pass "'* ' bullets parse (release-please style)"
 else
   fail "'* ' bullet prefix not recognized"
 fi
 
 # Trailing link artifacts stripped
-if ! echo "$out" | grep -q '\[#1183\]'; then
+if ! echo "$out" | grep '\[#1183\]' >/dev/null; then
   pass "trailing ([#N](url)) link artifacts stripped"
 else
   fail "trailing link artifacts leaked into title/description"
@@ -97,7 +97,7 @@ fi
 
 # Bug Fixes → fixed
 out_bug=$(node "$PARSER" 7.58.0 2>&1 || echo "PARSE_FAIL")
-if echo "$out_bug" | grep -q '"category": "fixed"'; then
+if echo "$out_bug" | grep '"category": "fixed"' >/dev/null; then
   pass "'### Bug Fixes' maps to 'fixed' category"
 else
   fail "release-please 'Bug Fixes' did not map to 'fixed'"
@@ -105,13 +105,13 @@ fi
 
 # ─── Test 2: bump-version.sh format still parses ──────────────────
 out2=$(node "$PARSER" 7.57.1 --landscape 2>&1 || echo "PARSE_FAIL")
-if echo "$out2" | grep -q '"version": "7.57.1"'; then
+if echo "$out2" | grep '"version": "7.57.1"' >/dev/null; then
   pass "Keep-a-Changelog header '## [X.Y.Z] - YYYY-MM-DD' still parses"
 else
   fail "Keep-a-Changelog header broken — got: $out2"
 fi
 
-if echo "$out2" | grep -q '"category": "fixed"'; then
+if echo "$out2" | grep '"category": "fixed"' >/dev/null; then
   pass "'### Fixed' still maps to 'fixed' category"
 else
   fail "Keep-a-Changelog 'Fixed' section broken"

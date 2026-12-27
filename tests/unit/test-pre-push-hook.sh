@@ -98,7 +98,7 @@ test_changelog_variable_capture() {
     local _VAR rc
     _VAR=$(echo -e "file1\nCHANGELOG.md\nfile2" || true)
     rc=0
-    echo "$_VAR" | grep -q "CHANGELOG.md" || rc=$?
+    echo "$_VAR" | grep "CHANGELOG.md" >/dev/null || rc=$?
     if [[ $rc -eq 0 ]]; then
         log_pass "Variable capture + grep finds CHANGELOG.md"
     else
@@ -108,7 +108,7 @@ test_changelog_variable_capture() {
     # Subtest: grep correctly fails when CHANGELOG.md is absent
     _VAR=$(echo -e "file1\nfile2" || true)
     rc=0
-    echo "$_VAR" | grep -q "CHANGELOG.md" || rc=$?
+    echo "$_VAR" | grep "CHANGELOG.md" >/dev/null || rc=$?
     if [[ $rc -eq 1 ]]; then
         log_pass "Variable capture + grep correctly returns 1 when CHANGELOG.md absent"
     else
