@@ -1,0 +1,10 @@
+{
+  "slug": "bun-lock-release-age",
+  "source": "docs/fix--bun-release-age-2812/index.html",
+  "title": "New package versions wait 14 days before they enter a lock file",
+  "description": "How a young package version is kept out of bun.lock, before and after.",
+  "tags": [
+    "docs"
+  ],
+  "date": "2026-12-28"
+}

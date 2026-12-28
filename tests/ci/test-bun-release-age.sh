@@ -13,6 +13,9 @@ MIN=1209600 # 14 days in seconds
 # real mods change. Take a folder out when it gets its bunfig.toml.
 WAITING="mods/lesson-cards mods/memory-lens mods/prompt-enhancer mods/secrets-veil"
 
+# Our own package on the private registry: the only name that may be excluded without a version.
+OWN="@yonatan-hq/analytics"
+
 # Prints the [install] minimumReleaseAge of a bunfig.toml, or nothing.
 age_of() {
   awk '
@@ -22,13 +25,30 @@ age_of() {
     }' "$1"
 }
 
+# Prints every name in minimumReleaseAgeExcludes, 1 per line, also from a list over several lines.
+# Prints "unreadable list" when the key is there and no list follows.
+excludes_of() {
+  awk '
+    { sub(/#.*/, ""); text = text " " $0 }
+    END {
+      if (!match(text, /minimumReleaseAgeExcludes/)) exit
+      text = substr(text, RSTART)
+      if (!match(text, /^minimumReleaseAgeExcludes["\047]?[[:space:]]*=[[:space:]]*\[[^]]*\]/)) {
+        print "unreadable list"; exit
+      }
+      n = split(substr(text, 1, RLENGTH), part, /["\047]/)
+      for (i = (part[1] ~ /=/ ? 2 : 3); i <= n; i += 2) print part[i]
+    }' "$1"
+}
+
 # check <root> <waiting folders>: lock folders come from stdin, 1 per line.
 check() {
-  local root="$1" waiting=" $2 " dir age n=0 bad=0
+  local root="$1" waiting=" $2 " dir age name n=0 bad=0 protected="" later=""
   while IFS= read -r dir; do
     n=$((n + 1))
     if [[ "$waiting" == *" $dir "* ]]; then
       waiting="${waiting/ $dir / }"
+      later="$later $dir"
       if [[ -f "$root/$dir/bunfig.toml" ]]; then
         echo "FAIL: $dir has a bunfig.toml, take it out of WAITING"
         bad=1
@@ -45,6 +65,14 @@ check() {
       echo "FAIL: $dir/bunfig.toml needs [install] minimumReleaseAge of at least $MIN, found '${age}'"
       bad=1
     fi
+    while IFS= read -r name; do
+      [[ -z "$name" || "$name" == "$OWN" ]] && continue
+      if [[ ! "$name" =~ ^@?[^@]+@[0-9]+\.[0-9]+\.[0-9]+[0-9A-Za-z.+-]*$ ]]; then
+        echo "FAIL: $dir/bunfig.toml excludes '$name': write name@1.2.3, a bare name lets in every later version"
+        bad=1
+      fi
+    done < <(excludes_of "$root/$dir/bunfig.toml")
+    protected="$protected $dir"
   done
   if [[ -n "${waiting// /}" ]]; then
     echo "FAIL: WAITING names a folder without a bun.lock:$waiting"
@@ -53,6 +81,10 @@ check() {
   if ((n == 0)); then
     echo "FAIL: no bun.lock found"
     bad=1
+  fi
+  if ((!bad)); then
+    echo "protected ($(wc -w <<< "$protected" | tr -d ' ')):${protected:- none}"
+    echo "waiting, NOT protected ($(wc -w <<< "$later" | tr -d ' ')):${later:- none}"
   fi
   return "$bad"
 }
@@ -86,11 +118,19 @@ expect 0 "a waiting folder passes" - "a" "$A"
 expect 1 "a waiting folder with a file is refused" '[install]\nminimumReleaseAge = 1209600\n' "a" "$A"
 expect 1 "a stale waiting folder is refused" '[install]\nminimumReleaseAge = 1209600\n' "gone" "$A"
 expect 1 "an empty list is refused" - "" ""
+expect 0 "an exclude with a version passes" '[install]\nminimumReleaseAge = 1209600\nminimumReleaseAgeExcludes = ["minimatch@11.0.28"]\n' "" "$A"
+expect 0 "our own package passes without a version" '[install]\nminimumReleaseAge = 1209600\nminimumReleaseAgeExcludes = ["@yonatan-hq/analytics"]\n' "" "$A"
+expect 0 "a commented exclude passes" '[install]\nminimumReleaseAge = 1209600\n# minimumReleaseAgeExcludes = ["minimatch"]\n' "" "$A"
+expect 1 "an exclude without a version is refused" '[install]\nminimumReleaseAge = 1209600\nminimumReleaseAgeExcludes = ["minimatch"]\n' "" "$A"
+expect 1 "a scoped exclude without a version is refused" '[install]\nminimumReleaseAge = 1209600\nminimumReleaseAgeExcludes = ["@isaacs/x"]\n' "" "$A"
+expect 1 "a range is refused" '[install]\nminimumReleaseAge = 1209600\nminimumReleaseAgeExcludes = ["minimatch@^11"]\n' "" "$A"
+expect 1 "a bare name on a later line is refused" '[install]\nminimumReleaseAge = 1209600\nminimumReleaseAgeExcludes = [\n  "a@1.2.3", # why\n  "minimatch",\n]\n' "" "$A"
+expect 1 "a quoted key with a bare name is refused" '[install]\nminimumReleaseAge = 1209600\n"minimumReleaseAgeExcludes" = ["minimatch"]\n' "" "$A"
 
 git -C "$ROOT" ls-files -- 'bun.lock' '*/bun.lock' > "$TMP/locks"
 sed -e 's|/bun\.lock$||' -e 's|^bun\.lock$|.|' "$TMP/locks" > "$TMP/dirs"
 if check "$ROOT" "$WAITING" < "$TMP/dirs"; then
-  echo "ok: $(wc -l < "$TMP/dirs" | tr -d ' ') lock folders checked"
+  echo "ok: $(wc -l < "$TMP/dirs" | tr -d ' ') folders with a bun.lock looked at"
 else
   fails=1
 fi
