@@ -100,11 +100,17 @@ git push --quiet origin main
 V1=$(git rev-parse HEAD)
 
 # run_guard <dir> <expected-rc> <label>: runs the lifted step in <dir> at its
-# current HEAD with the feature-PR env.
+# current HEAD with the feature-PR env. Every case gets a temp folder of its own,
+# which must be empty after a pass and after a refusal.
 run_guard() {
-    local dir="$1" want="$2" label="$3" rc=0
-    ( cd "$dir" && env HEAD_REF=feat-x BASE_REF="${GUARD_BASE:-main}" GH_TOKEN= bash -e "$WORK/step.sh" ) \
+    local dir="$1" want="$2" label="$3" rc=0 step_tmp left
+    step_tmp="$(mktemp -d "$WORK/step.XXXXXX")"
+    ( cd "$dir" && env TMPDIR="$step_tmp" HEAD_REF=feat-x BASE_REF="${GUARD_BASE:-main}" GH_TOKEN= bash -e "$WORK/step.sh" ) \
         > "$WORK/out.txt" 2>&1 || rc=$?
+    left="$(ls -A "$step_tmp")"
+    if [[ -n "$left" ]]; then
+        bad "$label: the step left $left in the temp folder"
+    fi
     if [[ "$rc" -eq "$want" ]]; then
         ok "$label (rc=$rc)"
     else
