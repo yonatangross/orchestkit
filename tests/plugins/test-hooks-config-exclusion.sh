@@ -59,7 +59,7 @@ SOURCE="src/hooks"
 # The seven files #4030 lists. `vitest.*.ts` plus the explicit `vitest.config.ts`
 # cover the four vitest configs; `tsconfig*.json` covers both tsconfigs.
 # bun.lock joined with the Bun move (step 4a): like package-lock.json it is an
-# install input of the source tree, never part of the shipped plugin.
+# install input of the source tree, never part of the shipped plugin. Same for bunfig.toml.
 FORBIDDEN=(
     vitest.config.ts
     vitest.bench.config.ts
@@ -69,6 +69,7 @@ FORBIDDEN=(
     tsconfig.test.json
     esbuild.config.mjs
     bun.lock
+    bunfig.toml
     bundles.json
 )
 
@@ -159,7 +160,7 @@ else
                     done
 
                     # Negative: no forbidden config survives the filter.
-                    FORBIDDEN_RE='(^|/)(vitest\.bench\.config\.ts|vitest\.config\.ts|vitest\.property\.config\.ts|vitest\.setup\.ts|tsconfig\.json|tsconfig\.test\.json|esbuild\.config\.mjs|bun\.lock|bundles\.json)$'
+                    FORBIDDEN_RE='(^|/)(vitest\.bench\.config\.ts|vitest\.config\.ts|vitest\.property\.config\.ts|vitest\.setup\.ts|tsconfig\.json|tsconfig\.test\.json|esbuild\.config\.mjs|bun\.lock|bunfig\.toml|bundles\.json)$'
                     if grep -E "$FORBIDDEN_RE" "$TMP/list" > "$TMP/hits"; then
                         while IFS= read -r hit; do
                             fail "dry-run rsync from src/hooks still emits $hit (remove the matching exclude, #4030 regressed)"

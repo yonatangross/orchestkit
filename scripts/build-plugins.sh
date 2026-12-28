@@ -411,6 +411,7 @@ for manifest in "$MANIFESTS_DIR"/*.json; do
             --exclude='.gitignore' \
             --exclude='package-lock.json' \
             --exclude='bun.lock' \
+            --exclude='bunfig.toml' \
             --exclude='bundles.json' \
             --exclude='vitest.config.ts' \
             --exclude='vitest.bench.config.ts' \
