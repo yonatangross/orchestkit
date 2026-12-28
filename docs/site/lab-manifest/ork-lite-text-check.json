@@ -1,0 +1,10 @@
+{
+  "slug": "ork-lite-text-check",
+  "source": "docs/fix--lite-followups-2812/index.html",
+  "title": "The ork-lite build names the line that changed",
+  "description": "How the text check of the ork-lite build reports a changed sentence, before and after.",
+  "tags": [
+    "plugin"
+  ],
+  "date": "2026-12-28"
+}

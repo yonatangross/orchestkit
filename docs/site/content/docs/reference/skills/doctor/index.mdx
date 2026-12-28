@@ -81,7 +81,7 @@ The `doctor` command performs comprehensive health checks on your OrchestKit ins
 11. **External Dependencies** - Checks optional tool availability (agent-browser), plus one line per peer skill installed from another marketplace: `typesafe@typesafe-ai` installed version against the marketplace's, via `scripts/check-peer-skill.py` (missing marketplace and missing plugin are separate verdicts, the vendor's update commands are the fix text; #4233)
 12. **MCP Status** - Active vs disabled vs misconfigured, API key presence for paid MCPs. CC 2.1.110: detects duplicate definitions across config scopes. Sub-check warns when HIGH-tier servers resolve to `@latest` in `.mcp.json` (closes #1462)
 13. **Plugin Validate** - Runs `claude plugin validate` for official CC frontmatter + hooks.json validation (CC >= 2.1.77)
-14. **Effort/Model Compatibility** - Warns only when `xhigh` effort is configured AND the active model is provably unable to run it. Silent otherwise, because the fallback itself is silent
+14. **Effort/Model Compatibility** - Warns when `xhigh` is requested on a model that is listed as lacking it, and names the setting that asked. Silent otherwise
 15. **Sandbox Posture** - CC Bash-sandbox on/off across all four settings scopes (incl. `~/.claude/settings.json`, where real configs usually live), with a `/sandbox` nudge; sub-check 15b queries the macOS unified log for recent sandbox deny events (fail-closed: a denied log query reports UNOBSERVABLE, never zero)
 16. **Operator Settings Posture** - Detects security controls that a plugin bundle **cannot** carry (credential-read deny rules, the `sandbox` block, `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS`) and are therefore missing unless the operator wrote them into their own settings
 
@@ -160,7 +160,7 @@ doctor --json    # Machine-readable for CI
 | **11. External Deps** | Optional tools (agent-browser, portless) | load `rules/diagnostic-checks.md` |
 | **12. MCP Status** | Enabled/disabled state, credential checks, **HIGH-tier `@latest` pinning warn** | load `rules/mcp-status-checks.md` + `references/mcp-pinning-check.md` |
 | **13. Plugin Validate** | Official CC frontmatter + hooks.json validation (CC >= 2.1.77) | load `rules/diagnostic-checks.md` |
-| **14. Effort/Model** | `xhigh` effort configured on a model that provably cannot run it (see below). Defaults to silence | inline |
+| **14. Effort/Model** | An explicit `xhigh` request on a model that is listed as lacking it. Defaults to silence | inline |
 | **15. Sandbox Posture** | CC Bash-sandbox on/off across all four settings scopes + `/sandbox` nudge (opt-in, Bash-only; info-level). **15b**: bounded read-only query of the macOS unified log for recent `Sandbox` deny events via `scripts/check-sandbox-violations.sh` (warn-level; fail-closed when the log query itself is denied; explicit skip off macOS) | load `references/sandbox-posture.md` |
 | **16. Operator Settings Posture** | Controls a plugin bundle **cannot** carry, so they exist only if the operator wrote them: credential-read `permissions.deny` rules, the `sandbox` block incl. `network.deniedDomains` (no ork hook guards uploads or plain GETs), and `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS` (ork's own `agent-teams.ts` gates on it). Since CC 2.1.257 it also reports `permissions.blockReadsOutsideWorkingDirectories` and warns when it is true without `~/.claude` in `additionalDirectories` (the reads ork skills make outside the project would be refused, not prompted). Since #3877 it also names a project-scope `sandbox.enabled: false` that overrides a user-scope `true` (`sandbox_override`, project file:line and user file:line; the project file wins and Bash runs unsandboxed). Since CC 2.1.299 to 2.1.305 it also reports unattended-lane posture under `unattended`: an `idleCompaction: false` scope (warned) and, with `CLAUDE_CODE_RETRY_WATCHDOG` on, each missing watchdog cap (offered). Since #3835 the audit is a script: `bash ${CLAUDE_SKILL_DIR}/scripts/check-operator-permissions.sh <project_dir> --json` (exit 0 all payload rules enforced, 1 missing with the remedy, 2 could-not-observe); the remedy is setup phase 3.6, consent-gated. Warn-level; prints the JSON to paste | load `references/settings-posture.md` |
 
@@ -174,7 +174,7 @@ doctor --json    # Machine-readable for CI
 
 ### Category 14: Effort/Model Compatibility (CC 2.1.111+)
 
-CC 2.1.111 added the `xhigh` effort tier. **The only reason this category exists is the silence**: a model that does not implement `xhigh` degrades the request to `high` with no error, no warning, and no log line, so the extra deepening pass the affected skills document is lost without any visible signal. If CC ever surfaces the downgrade itself, delete this category.
+CC 2.1.111 added the `xhigh` effort tier. A model without it runs a lower level instead, so the request alone does not show what ran.
 
 The check is **capability-shaped, not model-name-shaped**. Never hardcode "the current frontier model" here: that guarantees a false failure the day the next one ships, and it prescribes a downgrade to a superseded model.
 
@@ -182,13 +182,13 @@ The check is **capability-shaped, not model-name-shaped**. Never hardcode "the c
 
 **Detection (warn only on positive proof):**
 
-1. Resolve the configured effort, in order: `.claude/settings.json` → `effort`, then `$CLAUDE_EFFORT` (Claude Code sets it for Bash commands since 2.1.133), then any `.claude/chain/*.json` entry that explicitly set `effort: xhigh`. No `xhigh` anywhere means pass, no output.
-2. Resolve the active model id.
-3. Warn **only** when that model id matches a prefix in doctor's local `XHIGH_UNSUPPORTED_PREFIXES` table below. Every other outcome (model absent from the table, model id unresolvable, settings file missing) is a pass. A check that cannot prove a problem stays quiet.
+1. Identify the requested level for the run in question. Check the current chain entry (`.claude/chain/*.json`, `effort`) and the applicable `effortLevel` in project, local, user or managed settings. Include per-model `modelSettings` saved by `/effort` and any `CLAUDE_CODE_EFFORT_LEVEL` override. Name the source. If the request is unclear or is not explicitly `xhigh`, stay quiet.
+2. Do not compare the request with `$CLAUDE_EFFORT`. Doctor runs with `effort: low`, so inside this check the variable holds doctor's own level. To see the level that ran, the user can ask Claude Code to run `echo $CLAUDE_EFFORT` in a new message.
+3. Warn only if the active model id for this request matches a prefix in `XHIGH_UNSUPPORTED_PREFIXES`. Stay quiet for an unknown or unlisted model.
 
 ```python
 # Doctor-local capability table. Deliberately a DENY-list, not an allow-list:
-# a model absent from this table is assumed to support xhigh and emits nothing.
+# An unlisted model gives no evidence for a warning.
 # Add an entry only from an OBSERVED silent degrade, citing the CC version it was
 # seen on. Never add one by inferring from a model being new, old, or cheap.
 XHIGH_UNSUPPORTED_PREFIXES = [
@@ -197,16 +197,10 @@ XHIGH_UNSUPPORTED_PREFIXES = [
 ]
 ```
 
-An empty or short table is the correct resting state. Silence here means "doctor has no proof of a problem", which is a true statement, whereas a name-matched failure against an unrecognized model is a false one.
+**Warning format:**
 
-**Warning format** (no model name is hardcoded, both sides are read at runtime):
 ```
-WARNING: effort is set to `xhigh`, but <model-id> matches XHIGH_UNSUPPORTED_PREFIXES.
-  Configured effort: xhigh (source: <settings.json | $CLAUDE_EFFORT | chain>)
-  Impact: the run degrades to `high` with no error and no log line, so the extra
-          deepening pass is lost with nothing to notice it by.
-  Fix: run this on a model that implements `xhigh`, or set effort to `high` so the
-       config matches what actually executes.
+WARNING: <source> requested xhigh. <model-id> is listed as lacking xhigh support.
 ```
 
 **Exit code**: Non-zero in `--json` mode only when the warning actually fires; soft warning in interactive mode. A silent pass is exit 0.
