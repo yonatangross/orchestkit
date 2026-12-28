@@ -28,12 +28,12 @@ AskUserQuestion(questions=[{
   "header": "Log level",
   "options": [
     {
-      "label": "warn — quiet (Recommended)",
-      "description": "Only warnings and errors. Minimal noise."
+      "label": "info (Recommended)",
+      "description": "Log routine hook events, warnings and errors. This is the default."
     },
     {
-      "label": "info — moderate",
-      "description": "Key events logged. Good for onboarding."
+      "label": "warn (quiet)",
+      "description": "Log only warnings and errors."
     },
     {
       "label": "debug — verbose",
@@ -73,7 +73,7 @@ After writing, present a confirmation table (use `config_target` in the header):
 ```
 OrchestKit Configuration Written → .claude/settings.json
 ──────────────────────────────────────────────────────────
-  Log level             warn
+  Log level             info
 
 Settings are in effect immediately for this project.
 Other projects using ork are unaffected.
