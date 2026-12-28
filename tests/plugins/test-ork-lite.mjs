@@ -93,6 +93,9 @@ test('lite describes manual setup, handoff and hook diagnostics', () => {
   assert.doesNotMatch(read('security-patterns/SKILL.md'), /security guards are plugin hooks/);
   assert.doesNotMatch(read('implement/SKILL.md'), /budgeting hook detects/);
   assert.doesNotMatch(read('../shared/handoff.mjs'), /written by a hook/);
+  const operator = read('setup/references/configure/references/operator-scope-settings.md');
+  assert.doesNotMatch(operator, /network-egress-guard|still live/);
+  assert.match(operator, /ork-lite has no guard for running fetched content/);
   assert.match(read('doctor/references/hook-validation.md'), /not applicable/);
   assert.doesNotMatch(read('doctor/references/settings-posture.md'), /IS hook-covered|masks known formats/);
 });
@@ -127,6 +130,13 @@ test('lite build rejects stale, ambiguous or unsafe rewrites', t => {
     ['../commit/SKILL.md', s => s + '\nThe PreToolUse hook blocks force pushes.', /Unexpected hook claim.*commit/],
     ['../commit/SKILL.md', s => s + '\nWith no token the hook blocks the call.', /Unexpected hook claim.*commit/],
     ['../memory/SKILL.md', s => s + '\nThe `PreCompact` hook auto-saves your work.', /Unexpected hook claim.*memory/],
+    ...['The PreToolUse hook always blocks force pushes.', 'The hook silently blocks force pushes.',
+      'With no token our hook blocks the call.', 'The PreToolUse hook\nblocks force pushes.',
+      'Force pushes are blocked by the hook.', 'Secrets are masked automatically.',
+      '`src/hooks/src/pretool/network-egress-guard.ts` is still live.'
+    ].map(claim => ['../commit/SKILL.md', s => s + '\n' + claim, /Unexpected hook claim.*commit/]),
+    ['../../SECURITY.md', s => s + '\nThe hook masks credentials.', /Unexpected hook claim.*SECURITY/],
+    ['../setup/references/configure/references/operator-scope-settings.md', s => s.replace('It is still live', 'It is always live'), /Changed review text/],
     ['scripts/post-review.mjs', s => s + '\n// The gate refuses a call.', /Unexpected guard claim/],
   ]) {
     const path = join(root, 'ork/skills/review-pr', file);

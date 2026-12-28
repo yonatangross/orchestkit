@@ -335,10 +335,7 @@ to `deny`.
 
 ## Related, and the retirement this feeds
 
-`src/hooks/src/pretool/bash/network-egress-guard.ts` is the regex-shaped predecessor
-of `deniedDomains`. It is still live: it denies running fetched content, which no
-network list can judge, and `nc -e`. Its ASK tier for uploads is gone (#3835),
-so for where data goes the settings above are the only control.
+ork-lite has no guard for running fetched content, `nc -e` or uploads. The settings above are the only control.
 
 Doctor's own account of the gap, including the measured hook-coverage probes, is in
 `${CLAUDE_PLUGIN_ROOT}/skills/doctor/references/settings-posture.md`.

@@ -24,7 +24,7 @@ const fullOnly = ['.cursor-plugin', 'README.md', 'REMOVED.md', 'hooks', 'plugin.
 const unsorted = readdirSync(source).filter(name => name !== '.DS_Store' && ![...shipped, ...fullOnly].includes(name));
 if (unsorted.length) throw new Error(`Decide if ork-lite ships ${unsorted.join(', ')}, then list it in build-claude-variants.mjs.`);
 
-const lite = packageDir('ork-lite', ['LICENSE', 'SECURITY.md', '.claude-plugin/icon.png', 'skills', 'agents', 'shared', 'workflows']);
+const lite = packageDir('ork-lite', shipped.map(name => name === '.claude-plugin' ? '.claude-plugin/icon.png' : name));
 // Leave version to the tagged marketplace entry. A manifest version wins over it.
 const { userConfig, version, ...skills } = original;
 const count = readdirSync(join(lite, 'skills'), { withFileTypes: true }).filter(item => item.isDirectory()).length;
@@ -239,6 +239,10 @@ edit('../setup/references/configure/guide.md', [
   [checked(/^  "hooks": .*\n/m,
     'd9d9fc9033072c5276b3b8c337b5675e4376f7cd558be90924ae6c0df3fd59e3'), ""],
 ]);
+edit('../setup/references/configure/references/operator-scope-settings.md', [
+  [checked(/^`src\/hooks\/src\/pretool\/bash\/network-egress-guard\.ts`[^]*?only control\.$/m,
+    '07276020bb2eb2489138a2cca1512427a0f276705ca68797c27a0368240fb2da'), "ork-lite has no guard for running fetched content, `nc -e` or uploads. The settings above are the only control."],
+]);
 edit('../setup/references/configure-wizard.md', [
   [checked(/^This phase asks[^]*?(?=^\| `ENABLE_TOOL_SEARCH`)/m,
     '83d015e9e048e2aebb9f6008998e00fe2c3876e6e8b56a6fa56bef921bbd82a0'), "Skip hook logging in ork-lite. No log setting is needed. For other configuration, use `references/configure/guide.md`.\n\n## Operator environment settings\n\n| Env Var | Default | Values | Effect |\n|---------|---------|--------|--------|\n"],
@@ -318,33 +322,45 @@ edit('../../shared/handoff.mjs', [
   [' * Automatic session handoff (operator pick 2026-12-09).', ' * Session handoff helper. ork-lite registers no event: only the memory skill calls it.'],
 ]);
 
-// No text in ork-lite may say that a hook does something for the user. "No
-// hook blocks this" is fine. Release history describes Claude Code and ork.
+// No text in ork-lite may say that a hook or guard does something for the user.
+// "No hook blocks this" is fine. This is a net for ordinary wording, not proof.
+// Release history describes Claude Code and ork.
 const history = 'skills/doctor/references/version-compatibility.md';
 const harmless = {
-  'skills/brainstorm/references/claude-code.md': 'Hooks can emit desktop notifications',
-  'skills/glyph/rules/visual-style.md': 'security violations, hook denies, must-fix',
-  'skills/analytics/references/telemetry-inspect/references/telemetry-inventory.md': 'every file that OrchestKit hooks write to',
+  'skills/brainstorm/references/claude-code.md': ['**Lighter alternative (CC 2.1.141+):** Hooks can emit desktop notifications'],
+  'skills/glyph/rules/visual-style.md': ['| security violations, hook denies, must-fix |'],
+  'skills/analytics/references/telemetry-inspect/references/telemetry-inventory.md': ['Single source of truth listing every file that OrchestKit hooks write to.'],
+  'skills/analytics/references/jq-queries.md': ['populated by the skill-tracker hook from 2026-07-10 until that hook was removed in 11.0'],
+  'skills/verify/SKILL.md': ['the call was denied by a hook or permission'],
+  'skills/verify/references/verification-manifest.md': ['the Bash call was denied by a hook or permission'],
 };
-const action = /\bhooks?\b[`*)]*(?:\s+\([^)]*\))?\s+(?:(?:already|will|also|automatically|now|can|then)\s+)*(?:auto-?\w+|re-?injects?|injects?|blocks?|denies|deny|stops?|refuses?|rejects?|redacts?|masks?|emits?|saves?|restores?|detects?|handles?|enforces?|protects?|prevents?|warns?|writes?|catch(?:es)?|guards?|checks?|validates?|scans?|captures?|nudges?)\b/gi;
-const negated = /\bno\s+(?:(?!the\b|an?\b|this\b)[\w-]+\s+){0,3}$/i;
-for (const top of ['skills', 'agents', 'shared', 'workflows']) {
-  for (const item of readdirSync(join(lite, top), { recursive: true, withFileTypes: true })) {
-    if (!item.isFile() || !/\.(?:md|mdx|json|js|mjs|cjs|ts|py|sh|txt|ya?ml)$/.test(item.name)) continue;
-    const path = join(item.parentPath, item.name);
-    const file = relative(lite, path).split(sep).join('/');
-    if (file === history) continue;
-    let body = readFileSync(path, 'utf8');
-    if (harmless[file]) {
-      if (body.split(harmless[file]).length !== 2) throw new Error(`Stale harmless text for ${file} in build-claude-variants.mjs`);
-      body = body.replace(harmless[file], '');
-    }
-    for (const line of body.split('\n')) {
-      for (const match of line.matchAll(action)) {
-        if (negated.test(line.slice(0, match.index))) continue;
-        throw new Error(`Unexpected hook claim in ork-lite ${file}: "${line.slice(Math.max(0, match.index - 40), match.index + 60).trim()}". ` +
-          'Correct the source, or add a lite edit in build-claude-variants.mjs.');
-      }
+const adverb = String.raw`(?:(?:\w+ly|already|will|also|always|still|even|both|never|now|can|then|that|which)\s+)*`;
+const claims = [
+  new RegExp(String.raw`\bhooks?\b[\x60*)]*(?:\s+\([^)]*\))?\s+${adverb}(?:auto-?\w+|re-?injects?|injects?|blocks?|denies|deny|stops?|refuses?|rejects?|redacts?|masks?|emits?|saves?|restores?|detects?|handles?|enforces?|protects?|prevents?|warns?|writes?|catch(?:es)?|guards?|checks?|validates?|scans?|captures?|nudges?|issues?|prompts?)\b`, 'gi'),
+  /\b(?:blocked|denied|stopped|refused|rejected|redacted|masked|saved|restored|detected|handled|enforced|protected|prevented|caught|guarded|checked|validated|scanned|captured|populated|injected|issued)\s+(?:\w+ly\s+)?(?:by|via|through)\s+(?:[\w`'’/.-]+\s+){0,4}hooks?\b/gi,
+  /\b(?:secrets?|credentials?|tokens?)\s+(?:is|are|gets?)\s+(?:\w+ly\s+)?(?:masked|redacted|hidden)\b/gi,
+  /(?<![\w-])(?!example-)[\w-]+-(?:guard|gate|consent|advisor)\.[cm]?[jt]s\b/gi,
+];
+const negated = /\bno\s+(?:(?!the\b|an?\b|this\b|that\b|our\b|your\b|its\b)[\w-]+\s+){0,3}$/i;
+for (const item of readdirSync(lite, { recursive: true, withFileTypes: true })) {
+  if (!item.isFile()) continue;
+  const path = join(item.parentPath, item.name);
+  const file = relative(lite, path).split(sep).join('/');
+  if (file === history) continue;
+  const bytes = readFileSync(path);
+  if (bytes.includes(0)) continue; // binary
+  let body = bytes.toString('utf8');
+  // Join a sentence that wraps onto the next line, also inside comments.
+  body = body.replace(/[ \t]*\r?\n[ \t]*(?:(?:\/\/|\*|#|>)[ \t]*)?(?=[a-z`(])/g, ' ');
+  for (const known of harmless[file] ?? []) {
+    if (body.split(known).length !== 2) throw new Error(`Stale harmless text for ${file} in build-claude-variants.mjs`);
+    body = body.replace(known, '');
+  }
+  for (const line of body.split('\n')) {
+    for (const match of claims.flatMap(claim => [...line.matchAll(claim)])) {
+      if (negated.test(line.slice(0, match.index))) continue;
+      throw new Error(`Unexpected hook claim in ork-lite ${file}: "${line.slice(Math.max(0, match.index - 40), match.index + 60).trim()}". ` +
+        'Correct the source, or add a lite edit in build-claude-variants.mjs.');
     }
   }
 }

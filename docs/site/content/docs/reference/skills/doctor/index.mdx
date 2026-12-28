@@ -182,7 +182,7 @@ The check is **capability-shaped, not model-name-shaped**. Never hardcode "the c
 
 **Detection (warn only on positive proof):**
 
-1. Resolve the configured effort, in order: `.claude/settings.json` → `effort`, then `$ORCHESTKIT_EFFORT` (populated by the effort-detector hook), then any `.claude/chain/*.json` entry that explicitly set `effort: xhigh`. No `xhigh` anywhere means pass, no output.
+1. Resolve the configured effort, in order: `.claude/settings.json` → `effort`, then `$CLAUDE_EFFORT` (Claude Code sets it for Bash commands since 2.1.133), then any `.claude/chain/*.json` entry that explicitly set `effort: xhigh`. No `xhigh` anywhere means pass, no output.
 2. Resolve the active model id.
 3. Warn **only** when that model id matches a prefix in doctor's local `XHIGH_UNSUPPORTED_PREFIXES` table below. Every other outcome (model absent from the table, model id unresolvable, settings file missing) is a pass. A check that cannot prove a problem stays quiet.
 
@@ -202,7 +202,7 @@ An empty or short table is the correct resting state. Silence here means "doctor
 **Warning format** (no model name is hardcoded, both sides are read at runtime):
 ```
 WARNING: effort is set to `xhigh`, but <model-id> matches XHIGH_UNSUPPORTED_PREFIXES.
-  Configured effort: xhigh (source: <settings.json | $ORCHESTKIT_EFFORT | chain>)
+  Configured effort: xhigh (source: <settings.json | $CLAUDE_EFFORT | chain>)
   Impact: the run degrades to `high` with no error and no log line, so the extra
           deepening pass is lost with nothing to notice it by.
   Fix: run this on a model that implements `xhigh`, or set effort to `high` so the
