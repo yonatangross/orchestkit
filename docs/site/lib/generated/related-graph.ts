@@ -646,7 +646,7 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "inbound": 1
     },
     "/docs/reference/skills/doctor/references/plugin-scopes": {
-      "title": "Doctor: Plugin scopes and unattended updates (Check 0)",
+      "title": "Doctor: Plugin scopes and editions (Check 0)",
       "inbound": 1
     },
     "/docs/reference/skills/doctor/references/remediation-guide": {

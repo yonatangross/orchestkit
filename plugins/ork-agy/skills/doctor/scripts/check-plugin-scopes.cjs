@@ -147,8 +147,6 @@ try {
 } catch (e) { if (e.code !== 'ENOENT') mark('managed'); }
 
 const ALL = ['user', 'project', 'local', 'managed'];
-// What a session in some other folder sees.
-const EVERYWHERE = ['user', 'managed'];
 const INVALID = Symbol('invalid');
 
 // The value that wins by settings precedence, as {value, level}; null when no
@@ -228,7 +226,7 @@ const applicable = new Map();
 // Version 2 is the only record layout this check knows.
 let recordsOk = installed.state === 'ok' && installed.data.version === 2 && isObject(installed.data.plugins);
 if (!recordsOk) {
-  cannot(`plugin records are ${installed.state === 'missing' ? 'missing' : 'not readable'}: ${installedFile}. Neither plugin scopes nor the guard move was checked.`);
+  cannot(`plugin records are ${installed.state === 'missing' ? 'missing' : 'not readable'}: ${installedFile}. Could not check plugin scopes or editions.`);
 } else {
   let odd = 0;
   let unclear = 0;
@@ -317,160 +315,68 @@ function checkScopes() {
 }
 
 const ORK = 'ork@orchestkit';
-const GUARDS = 'ork-guards@orchestkit';
-
-// The environment switches: {state: 'off'|'on'|'unknown', why}. A settings
-// `env` value overwrites the shell's, by settings precedence.
-// https://code.claude.com/docs/en/settings-reference#env
-// For other folders, a value that only this process has proves nothing: it may
-// come from this project's settings or from this one terminal.
-function envSwitch(levels) {
-  let why = 'the auto-update environment variables could not be resolved';
-  const get = (key) => {
-    const hit = setting((d) => read(d, ['env', key], (v) => typeof v === 'string'), levels);
-    if (hit) return hit.unknown ? null : hit.value;
-    if (levels === ALL || !env[key]) return env[key] ?? '';
-    why = `${key} is set in this session only, not in user or managed settings`;
-    return null;
-  };
-  const [updates, updater, traffic, force] = ['DISABLE_UPDATES', 'DISABLE_AUTOUPDATER',
-    'CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC', 'FORCE_AUTOUPDATE_PLUGINS'].map(get);
-  const unknown = () => ({ state: 'unknown', why });
-  if ([updates, updater, traffic, force].includes(null)) return unknown();
-  if (force === '1') return { state: 'on' };
-  const off = updates === '1' || updater === '1' || traffic === '1';
-  // The docs disagree on whether any value or only 1 counts for this one.
-  if (!off) return traffic === '' ? { state: 'on' } : unknown();
-  return ['', '0', 'false'].includes(force) ? { state: 'off' } : unknown();
+function hookDisablement() {
+  const winner = setting(d => read(d, ['disableAllHooks'], isBool));
+  // A winning true is sufficient. A false cannot establish that hooks
+  // run if a lower layer is unreadable, invalid or explicitly disables them.
+  if (winner?.value || winner?.unknown) return winner;
+  const conflict = layers.find(layer => {
+    if (layer.state !== 'ok') return layer.state === 'broken';
+    const value = read(layer.data, ['disableAllHooks'], isBool);
+    return value === true || value === INVALID;
+  });
+  return conflict ? { unknown: conflict.level } : winner;
 }
 
-// autoUpdate for the orchestkit marketplace: a settings declaration wins, then
-// known_marketplaces.json, and a third-party marketplace defaults to off.
-// https://code.claude.com/docs/en/plugins/loading#when-auto-update-runs
-function declaredAutoUpdate(levels) {
-  const hit = setting((d) => {
-    if (d.extraKnownMarketplaces === undefined) return undefined;
-    return read(d, ['extraKnownMarketplaces', 'orchestkit', 'autoUpdate'], isBool);
-  }, levels);
-  if (hit) {
-    return hit.unknown
-      ? { value: null, why: `the ${hit.unknown} settings could not be resolved` }
-      // Whether a higher entry without the key hides this one is not documented.
-      : !hit.value && layers.some((l) => l.state === 'ok' && levels.includes(l.level)
-        && isObject(l.data.extraKnownMarketplaces?.orchestkit) && !Object.hasOwn(l.data.extraKnownMarketplaces.orchestkit, 'autoUpdate'))
-        ? { value: null, why: 'one settings level declares orchestkit without autoUpdate' }
-        : { value: hit.value, source: `extraKnownMarketplaces in ${hit.level} settings`, level: hit.level };
-  }
-  const known = readJson(path.join(pluginsDir, 'known_marketplaces.json'));
-  const entry = known.state === 'ok' ? known.data.orchestkit : undefined;
-  if (!isObject(entry)) return { value: null, why: 'known_marketplaces.json is missing, broken or has no orchestkit entry' };
-  if (Object.hasOwn(entry, 'autoUpdate') && !isBool(entry.autoUpdate)) {
-    return { value: null, why: 'autoUpdate in known_marketplaces.json is not true or false' };
-  }
-  return { value: entry.autoUpdate === true, source: 'known_marketplaces.json' };
+function cachedCopy(record) {
+  return folder(record.installPath) === 'dir' &&
+    readJson(path.join(record.installPath, '.claude-plugin', 'plugin.json')).state === 'ok';
 }
 
-// {on: true|false|null} for sessions that see these settings levels.
-function autoUpdate(levels) {
-  const declared = declaredAutoUpdate(levels);
-  if (declared.value === false) return { on: false, ...declared };
-  const switches = envSwitch(levels);
-  if (switches.state === 'off') return { on: false, source: 'an environment variable' };
-  if (declared.value === null) return { on: null, why: declared.why };
-  if (switches.state === 'unknown') return { on: null, why: switches.why };
-  return { on: true, ...declared };
-}
-
-// Why the guard hooks may not run, as {warn} or {cannot}; null when nothing
-// read here stops them.
-// https://code.claude.com/docs/en/settings-reference#disableallhooks
-// https://code.claude.com/docs/en/settings-reference#allowmanagedhooksonly
-function hooksBlock() {
-  const forced = setting((d) => read(d, ['enabledPlugins', GUARDS], isBool), ['managed'])?.value === true;
-  const all = setting((d) => read(d, ['disableAllHooks'], isBool));
-  const only = setting((d) => read(d, ['allowManagedHooksOnly'], isBool), ['managed']);
-  if (all?.unknown || only?.unknown) {
-    return { cannot: `the ${all?.unknown || only.unknown} settings could not tell whether hooks are turned off` };
+function checkEditions() {
+  const lite = 'ork-lite@orchestkit';
+  const editions = [ORK, 'ork-alpha@orchestkit', lite].filter((id) => applicable.has(id));
+  const candidates = editions.filter(id => ['on', 'unknown'].includes(enablement(id).state));
+  if (editions.length > 1 && (candidates.length > 1 || candidates.some(id => enablement(id).state === 'unknown'))) {
+    const names = editions.map(id => id.split('@')[0]).join(' and ');
+    const risk = candidates.includes(lite) && candidates.length > 1
+      ? ' With both on, Claude Code may leave out the ork guards.' : '';
+    warn(`editions: ${names} are installed here. They share /ork: commands. Choose one in /plugin. Keep only one enabled.${risk}`);
   }
-  const key = all?.value ? `disableAllHooks in ${all.level} settings` : only?.value ? 'allowManagedHooksOnly in managed settings' : null;
-  if (key) {
-    return forced ? { cannot: `${key} is set, and whether the plugin is exempt as force-enabled was not measured` }
-      : { warn: `hooks are turned off by ${key}` };
+  if (editions.length) {
+    const managedOnly = setting(d => read(d, ['allowManagedHooksOnly'], isBool), ['managed']);
+    const disabled = hookDisablement();
+    for (const id of editions) {
+      const enabled = enablement(id);
+      let status = 'no built-in guards';
+      if (id !== lite) {
+        if (disabled?.value || ['absent', 'off'].includes(enabled.state)) status = 'guards off';
+        else if (disabled?.unknown || managedOnly?.value || managedOnly?.unknown || enabled.state === 'unknown') status = 'guard settings unknown';
+        else {
+          const records = applicable.get(id);
+          const copies = records.some(r => r.scope === 'managed') ? records : records.slice(0, 1);
+          if (copies.every(cachedCopy)) status = 'full edition, guards not verified';
+          else {
+            status = 'copy could not be checked';
+            cannot(`editions: ${id} cache folder or plugin manifest is missing or unreadable.`);
+          }
+        }
+        if (status === 'guard settings unknown' && (managedOnly?.value || managedOnly?.unknown)) {
+          cannot('editions: the managed hook policy may leave out the ork guards.');
+        }
+        if (disabled?.unknown) cannot(`editions: cannot resolve disableAllHooks at ${disabled.unknown}.`);
+      }
+      say(`INFO editions: ${id} is installed here (${status}).`);
+      if (status === 'full edition, guards not verified') {
+        say('  Not checked: hook files, marketplace policy, folder trust, load errors and launch flags.');
+      }
+      if (enabled.state === 'unknown') cannot(`editions: the ${enabled.level} settings could not be resolved.`);
+    }
+  } else if (recordsOk) {
+    say('INFO editions: neither ork nor ork-lite is installed here.');
   }
-  const elsewhere = layers.some((l) => l.state === 'ok' && l.data.disableAllHooks !== undefined && l.data.disableAllHooks !== false);
-  return elsewhere ? { cannot: 'a lower settings level sets disableAllHooks, and a higher one undoes it' } : null;
-}
-
-// OK only when every condition read here is proven.
-function checkGuards(guards) {
-  const enabled = enablement(GUARDS);
-  const needed = guards.some((r) => r.scope === 'managed') ? guards : guards.slice(0, 1);
-  const folders = needed.map((r) => folder(r.installPath));
-  const hooks = hooksBlock();
-  const policy = layers.some((l) => l.level === 'managed' && l.state === 'ok'
-    && (l.data.strictKnownMarketplaces !== undefined || l.data.blockedMarketplaces !== undefined));
-  const manifest = (r) => readJson(path.join(r.installPath, '.claude-plugin', 'plugin.json')).state === 'ok';
-  if (enabled.state === 'unknown') {
-    cannot(`guard-move: ork-guards is installed, but the ${enabled.level} settings could not be resolved, so it may be off.`);
-  } else if (enabled.state !== 'on') {
-    const why = enabled.state === 'off' ? `disabled by ${enabled.level} settings` : 'no settings level enables it';
-    warn(`guard-move: ork-guards is installed but not on here (${why}). 13.0.0 moves the command guards to it; turn it on in /plugin.`);
-  } else if (folders.includes('missing')) {
-    warn('guard-move: ork-guards is enabled, but its folder is missing from the plugin cache, so its guards cannot run.');
-  } else if (hooks?.warn) {
-    warn(`guard-move: ork-guards is enabled, but ${hooks.warn}, so its guards do not run.`);
-  } else if (folders.includes('unknown') || !needed.every(manifest)) {
-    cannot('guard-move: ork-guards is enabled, but its cache path is not a readable plugin folder.');
-  } else if (hooks) {
-    cannot(`guard-move: ork-guards is installed and enabled, but ${hooks.cannot}.`);
-  } else if (policy) {
-    cannot('guard-move: ork-guards is installed and enabled, but managed settings restrict marketplaces and this check does not evaluate that.');
-  } else {
-    say('OK guard-move: ork-guards is installed and enabled for this folder, and no settings file read here turns hooks off. Folder trust, load errors and launch flags were not checked.');
-  }
-}
-
-function checkGuardMove() {
-  if (installed.state !== 'ok' || installed.data.version !== 2 || !isObject(installed.data.plugins)) return;
-  const ork = applicable.get(ORK) || [];
-  if (!ork.length) {
-    if (recordsOk) say('OK guard-move: no install record of ork@orchestkit applies to this folder.');
-    return;
-  }
-  const parsed = ork.map((r) => semver(r.version));
-  if (!parsed.some((v) => v && v.core[0] < 13)) {
-    // A 13.0.0 prerelease may or may not carry the guards.
-    if (parsed.every((v) => v && (v.core[0] > 13 || !v.pre.length))) {
-      say('INFO guard-move: ork is already 13 or newer. This check covers only the coming move and says nothing about ork-guards.');
-    } else cannot('guard-move: the installed ork version does not say whether it still has the guards.');
-    return;
-  }
-
-  const guards = applicable.get(GUARDS);
-  if (guards) {
-    checkGuards(guards);
-    return;
-  }
-
-  const here = autoUpdate(ALL);
-  const elsewhere = autoUpdate(EVERYWHERE);
-  const on = here.on === true ? here : elsewhere.on === true ? elsewhere : null;
-  if (!on) {
-    const unclear = [here, elsewhere].find((v) => v.on === null);
-    if (unclear) cannot(`guard-move: ${unclear.why}, so auto-update was not determined.`);
-    else say(`OK guard-move: auto-update is off for the orchestkit marketplace (${here.source}). Other projects' settings were not read.`);
-    return;
-  }
-
-  const where = here.on === true ? ''
-    : ` for sessions in other folders${here.on === null ? ' (not determined for this one)' : ' (off for this one)'}`;
-  warn(`guard-move: auto-update is on for the orchestkit marketplace${where} (${on.source}), ork is below 13.0.0 and ork-guards is not installed.`);
-  say('  13.0.0 moves the built-in command guards to a separate plugin, ork-guards. Auto-update can bring 13.0.0 in without asking, and the guards go with it.');
-  say('  When this ork version shipped, ork-guards was not released, so there is no install command here. Either:');
-  say(`  - turn auto-update off: /plugin, Marketplaces, orchestkit${on.level ? `, and set autoUpdate to false in the ${on.level} settings declaration` : ''}. You then update ork by hand.`);
-  say('  - or keep it on and plan to install ork-guards as soon as it is released, on every machine that runs unattended.');
 }
 
 checkScopes();
-checkGuardMove();
+checkEditions();
 process.exit(warned ? 1 : unobserved ? 2 : 0);

@@ -590,7 +590,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "cover",
     "description": "Writes missing unit, integration and E2E tests. Use when code lacks tests or coverage. Not for grading existing tests (use verify) or running a suite.",
     "version": "1.3.0",
-    "sha256": "6c533fd535dc1c1fa990f6d2443dd513c891332e33f6d95b72ebc6b79760e9e1",
+    "sha256": "36bb776524e1c9a6baec911e9672ee08a4bb700be7ffdd0f4272b6af302c4d26",
     "author": "OrchestKit",
     "tags": [
       "testing",
@@ -935,7 +935,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "doctor",
     "description": "Health check of OrchestKit and the project: hooks, skills, MCP, permissions. Use for doctor checks or pre-release health. Not CC's built-in /doctor.",
     "version": "3.4.0",
-    "sha256": "2674361cf67233b952959d78b12c58c5ec27c7f9ccecc1791b8359ee323423bf",
+    "sha256": "c377444054716de688316186fcc3bfc2113e32ffa38eb19b0fbfa61d1d465b0e",
     "author": "OrchestKit",
     "tags": [
       "health-check",
@@ -1227,7 +1227,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "implement",
     "description": "Builds a new feature with parallel agents, then verifies. Use to build, add or scaffold a feature, endpoint or component. Not for fixing, reviewing or testing existing code.",
     "version": "2.8.0",
-    "sha256": "7298b101a353f8362eed92a0ee86fa6ffcc7cabc8fcd3caf8598b8efbbf3f611",
+    "sha256": "296bf818327cc6dbad764e01942499d138904db9b07da50c1240703076268e27",
     "author": "OrchestKit",
     "tags": [
       "implementation",
@@ -1612,7 +1612,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "setup",
     "description": "Onboarding wizard: recommends skills and MCP servers. Use when setting up OrchestKit in a project or rescanning after big changes.",
     "version": "2.1.0",
-    "sha256": "20c5f97665c00320692d16f1e629b564ae71e029216479929d8d10a9425debcc",
+    "sha256": "6f08d12a8743ebd89eca118deaff4525cf0f661e49011f910289937d0501c4e4",
     "author": "OrchestKit",
     "tags": [
       "onboarding",

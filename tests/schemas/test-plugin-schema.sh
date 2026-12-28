@@ -3,7 +3,7 @@
 # Ensures all plugin.json files conform to Claude Code's expected schema
 #
 # Based on official CC plugin format:
-# - Required fields: name, version, description
+# - Required fields: name, description, version (marketplace supplies it for lite)
 # - Optional fields: author, homepage, repository, license, hooks, lspServers, keywords
 # - Invalid fields: engine (not a recognized CC field anywhere — `claude plugin
 #   validate --strict` flags it as unknown on marketplace.json root too, #3349;
@@ -61,6 +61,13 @@ validate_plugin() {
 
     # 2. Check required fields
     for field in name version description; do
+        if [[ "$field" == version && "$plugin_name" == ork-lite ]]; then
+            if jq -e 'has("version")' "$plugin_file" >/dev/null; then
+                log_error "[$plugin_name] Version must come from the marketplace"
+                ((errors++)) || true
+            fi
+            continue
+        fi
         value=$(jq -r ".$field // empty" "$plugin_file")
         if [[ -z "$value" ]]; then
             log_error "[$plugin_name] Missing required field: $field"

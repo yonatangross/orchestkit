@@ -797,7 +797,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   },
   {
     "url": "/docs/reference/skills/doctor/references/plugin-scopes",
-    "title": "Doctor: Plugin scopes and unattended updates (Check 0)",
+    "title": "Doctor: Plugin scopes and editions (Check 0)",
     "description": "Script: scripts/check-plugin-scopes.cjs."
   },
   {

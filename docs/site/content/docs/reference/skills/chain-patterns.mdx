@@ -721,7 +721,7 @@ Write(".claude/chain/state.json", {
 - After every numbered phase completes
 - Before every AskUserQuestion gate
 - Before spawning long-running parallel agents
-- The `PreCompact` hook auto-saves if context is about to compact
+- Before a long step that may trigger compaction. Nothing saves `state.json` for you
 
 ## Edge Cases
 
@@ -736,7 +736,7 @@ When resuming a long chain after an idle period, CC 2.1.108 provides automatic s
 - **`/recap`**: Restores conversational context (what was discussed, decided, attempted)
 - **`state.json`**: Restores pipeline progress (which phases completed, what data was produced)
 
-Both should be consulted on resume. The PostCompact hook already re-injects branch and task state, `/recap` adds the conversational layer on top.
+Both should be consulted on resume. `state.json` has the pipeline state and `/recap` adds the conversational layer. No ork hook restores either one.
 
 Session recap is enabled by default since CC 2.1.110 (even with telemetry disabled). Opt out via `/config` or `CLAUDE_CODE_ENABLE_AWAY_SUMMARY=0`.
 
@@ -1637,7 +1637,7 @@ while True:
     time.sleep(5)
 ```
 
-The `sleep` is blocked by OrchestKit's sleep-guard hook, and the pattern wastes cache on identical reads. Use `Monitor` instead.
+This loop holds the turn and wastes cache on identical reads. Use `Monitor` instead.
 
 ### `TaskOutput`: removed in CC 2.1.277
 

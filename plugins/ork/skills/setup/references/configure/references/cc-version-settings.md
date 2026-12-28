@@ -884,7 +884,7 @@ Settings introduced since the 2.1.152 entries above, current to the adoption hea
 { "availableModels": ["claude-opus-5-6", "claude-sonnet-5-6", "claude-haiku-5-5"] }
 ```
 
-**Action for OrchestKit**: ork's `model-cost-advisor` hook is allowlist-aware (PR #2420) — when an agent's pinned tier is excluded it emits a **visible warning** instead of letting CC silently substitute a weaker model (a correctness trap for capability-pinned agents like `security-auditor`). ork agents use bare aliases, so they survive the picker fix; no frontmatter change needed.
+**Action for OrchestKit**: ork gives no warning when the allowlist excludes an agent's pinned tier, because the `model-cost-advisor` hook was removed. CC can then substitute a weaker model without a word, so check capability-pinned agents like `security-auditor` yourself. ork agents use bare aliases, so they survive the picker fix; no frontmatter change needed.
 
 ### `enforceAvailableModels` Managed Setting (2.1.175)
 
@@ -894,7 +894,7 @@ A **managed** setting (managed-settings.json only): when enabled, the `available
 { "enforceAvailableModels": true }
 ```
 
-**Action for OrchestKit**: handled by the same `model-cost-advisor` hardening (PR #2420) — the advisor detects `enforceAvailableModels` and notes Default is constrained too. No plugin-side change required; relevant to orgs that centrally restrict tiers.
+**Action for OrchestKit**: nothing in ork reads this setting. It matters to orgs that centrally restrict tiers: Default is constrained too.
 
 ### `wheelScrollAccelerationEnabled` (2.1.174)
 
@@ -934,7 +934,7 @@ Permission rules now match a tool's **input parameters** (not just its name), wi
 { "permissions": { "deny": ["Agent(model:opus)", "Agent(model:fable)"] } }
 ```
 
-**Action for OrchestKit**: ork stays **docs-only** here — it does NOT add param-deny rules to the committed `src/settings/ork.settings.json` (a publicly distributed plugin must not silently constrain a user's model choice). Critically, this native syntax does **not** replace ork's model hooks: `Tool(param:value)` is a *static* allow/deny gate, whereas `subagent-start/model-cost-advisor.ts` reads agent frontmatter at runtime + warns when a pinned tier is excluded by `availableModels`, and `pretool/task/fable-spend-consent.ts` issues an interactive consent prompt with an `ORK_FABLE_OK` bypass. The 2.1.178 subtraction pass (`shared/rules/cc-native-first.md`) confirmed both as **KEEP** — orthogonal, not redundant. Users wanting a hard block (no prompt) can add `Agent(model:…)` deny rules in their own settings.
+**Action for OrchestKit**: ork stays **docs-only** here — it does NOT add param-deny rules to the committed `src/settings/ork.settings.json` (a publicly distributed plugin must not silently constrain a user's model choice). ork's own model hooks were removed, so it neither warns about an excluded tier nor asks before an expensive model runs. Users who want a hard block add `Agent(model:…)` deny rules in their own settings.
 
 ### MCP `disallowedTools` Enforced in Subagents (2.1.178)
 
