@@ -124,6 +124,9 @@ test('lite build rejects stale, ambiguous or unsafe rewrites', t => {
       'gated scripts'].map(claim => ['SKILL.md', s => s + '\n' + claim, /Unexpected guard claim/]),
     ['SKILL.md', s => s.replace('the gate denies a', 'skip a'), /Stale lite edit/],
     ['references/git-read-wrapper.md', s => s + '\nThe gate allows a call.', /Unexpected guard claim/],
+    ['../commit/SKILL.md', s => s + '\nThe PreToolUse hook blocks force pushes.', /Unexpected hook claim.*commit/],
+    ['../commit/SKILL.md', s => s + '\nWith no token the hook blocks the call.', /Unexpected hook claim.*commit/],
+    ['../memory/SKILL.md', s => s + '\nThe `PreCompact` hook auto-saves your work.', /Unexpected hook claim.*memory/],
     ['scripts/post-review.mjs', s => s + '\n// The gate refuses a call.', /Unexpected guard claim/],
   ]) {
     const path = join(root, 'ork/skills/review-pr', file);
@@ -134,4 +137,8 @@ test('lite build rejects stale, ambiguous or unsafe rewrites', t => {
     assert.notEqual(result.status, 0, file);
     assert.match(result.stderr, expected);
   }
+  writeFileSync(join(root, 'ork/new-folder'), '');
+  const added = build();
+  assert.notEqual(added.status, 0);
+  assert.match(added.stderr, /Decide if ork-lite ships new-folder/);
 });

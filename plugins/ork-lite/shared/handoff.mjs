@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Automatic session handoff (operator pick 2026-12-09).
+ * Session handoff helper. ork-lite registers no event: only the memory skill calls it.
  *
  * One standalone script, no dependencies, no model call, no network. It is not
  * a dist bundle handler: dist is release-owned and this file runs as it is.

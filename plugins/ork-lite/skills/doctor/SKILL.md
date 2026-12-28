@@ -77,7 +77,7 @@ The `doctor` command performs comprehensive health checks on your OrchestKit ins
 1. **Installed Plugins** - Detects ork plugin
 2. **Skills Validation** - Frontmatter, references, token budget (dynamic count)
 3. **Agents Validation** - Frontmatter, tool refs, skill refs (dynamic count)
-4. **Hook Health** - Registration, bundles, async patterns
+4. **Hook Health** - Not applicable, ork-lite ships no hooks
 5. **Permission Rules** - Detects unreachable rules
 6. **Schema Compliance** - Validates JSON files against schemas
 7. **Coordination System** - Checks lock health and registry integrity

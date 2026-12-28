@@ -2,7 +2,7 @@
 // must stand alone, with no symlinks or references into a sibling package.
 import { createHash } from 'node:crypto';
 import { cpSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, relative, sep } from 'node:path';
 
 const root = process.argv[2];
 const source = join(root, 'ork');
@@ -17,6 +17,12 @@ function packageDir(name, files) {
   for (const file of files) cpSync(join(source, file), join(dir, file), { recursive: true });
   return dir;
 }
+
+// A new top-level entry in ork must be sorted into one of the two lists.
+const shipped = ['LICENSE', 'SECURITY.md', '.claude-plugin', 'skills', 'agents', 'shared', 'workflows'];
+const fullOnly = ['.cursor-plugin', 'README.md', 'REMOVED.md', 'hooks', 'plugin.json'];
+const unsorted = readdirSync(source).filter(name => name !== '.DS_Store' && ![...shipped, ...fullOnly].includes(name));
+if (unsorted.length) throw new Error(`Decide if ork-lite ships ${unsorted.join(', ')}, then list it in build-claude-variants.mjs.`);
 
 const lite = packageDir('ork-lite', ['LICENSE', 'SECURITY.md', '.claude-plugin/icon.png', 'skills', 'agents', 'shared', 'workflows']);
 // Leave version to the tagged marketplace entry. A manifest version wins over it.
@@ -53,7 +59,7 @@ function edit(file, changes) {
       if (rule.digest) {
         const hash = createHash('sha256').update(matched).digest('hex');
         if (hash !== rule.digest) {
-          const origin = join('src/skills/review-pr', file);
+          const origin = file === '../../shared/handoff.mjs' ? 'src/hooks/bin/handoff.mjs' : join('src/skills/review-pr', file);
           throw new Error(`Changed review text in ${origin} at "${matched.split('\n')[0].slice(0, 64)}". ` +
             `Read the changed section and preserve new rules in lite, then replace ${rule.digest} with ${hash} in build-claude-variants.mjs.`);
         }
@@ -276,6 +282,7 @@ edit('../doctor/test-cases.json', [
   ['Checks that hook bundles exist as compiled files and are properly registered in hooks.json', 'Skips hook bundle checks for ork-lite'],
 ]);
 edit('../doctor/SKILL.md', [
+  ['4. **Hook Health** - Registration, bundles, async patterns', '4. **Hook Health** - Not applicable, ork-lite ships no hooks'],
   [checked(/^\| \*\*3\. Hooks\*\* .*$/m,
     '88686306789886f78dbcb0dd662663b7333f57ee5a4f5febdd0c568cdf2e7ef9'), '| **3. Hooks** | No bundled hooks in ork-lite. Skip these checks. | See `references/hook-validation.md` |'],
   [checked(/^> \*\*Analytics writer liveness[^]*?(?=^> \*\(Category numbering)/m,
@@ -303,12 +310,41 @@ edit('../doctor/rules/diagnostic-checks.md', [
 edit('../security-patterns/SKILL.md', [
   ["OrchestKit's security guards are plugin hooks, so disabling the plugin turns them off.", 'ork-lite ships no security guards.'],
 ]);
-edit('../implement/SKILL.md', [
-  ['The effort-aware context budgeting hook detects effort level automatically — adapt the phase plan accordingly:', 'Adapt the phase plan accordingly:'],
-]);
 edit('../commit/rules/_sections.md', [
   ['soft enforcement via hook', 'soft rule, no hook'],
 ]);
 edit('../../shared/handoff.mjs', [
   ['(automatic, written by a hook, no model call)', '(written by the manual note command)'],
+  [' * Automatic session handoff (operator pick 2026-12-09).', ' * Session handoff helper. ork-lite registers no event: only the memory skill calls it.'],
 ]);
+
+// No text in ork-lite may say that a hook does something for the user. "No
+// hook blocks this" is fine. Release history describes Claude Code and ork.
+const history = 'skills/doctor/references/version-compatibility.md';
+const harmless = {
+  'skills/brainstorm/references/claude-code.md': 'Hooks can emit desktop notifications',
+  'skills/glyph/rules/visual-style.md': 'security violations, hook denies, must-fix',
+  'skills/analytics/references/telemetry-inspect/references/telemetry-inventory.md': 'every file that OrchestKit hooks write to',
+};
+const action = /\bhooks?\b[`*)]*(?:\s+\([^)]*\))?\s+(?:(?:already|will|also|automatically|now|can|then)\s+)*(?:auto-?\w+|re-?injects?|injects?|blocks?|denies|deny|stops?|refuses?|rejects?|redacts?|masks?|emits?|saves?|restores?|detects?|handles?|enforces?|protects?|prevents?|warns?|writes?|catch(?:es)?|guards?|checks?|validates?|scans?|captures?|nudges?)\b/gi;
+const negated = /\bno\s+(?:(?!the\b|an?\b|this\b)[\w-]+\s+){0,3}$/i;
+for (const top of ['skills', 'agents', 'shared', 'workflows']) {
+  for (const item of readdirSync(join(lite, top), { recursive: true, withFileTypes: true })) {
+    if (!item.isFile() || !/\.(?:md|mdx|json|js|mjs|cjs|ts|py|sh|txt|ya?ml)$/.test(item.name)) continue;
+    const path = join(item.parentPath, item.name);
+    const file = relative(lite, path).split(sep).join('/');
+    if (file === history) continue;
+    let body = readFileSync(path, 'utf8');
+    if (harmless[file]) {
+      if (body.split(harmless[file]).length !== 2) throw new Error(`Stale harmless text for ${file} in build-claude-variants.mjs`);
+      body = body.replace(harmless[file], '');
+    }
+    for (const line of body.split('\n')) {
+      for (const match of line.matchAll(action)) {
+        if (negated.test(line.slice(0, match.index))) continue;
+        throw new Error(`Unexpected hook claim in ork-lite ${file}: "${line.slice(Math.max(0, match.index - 40), match.index + 60).trim()}". ` +
+          'Correct the source, or add a lite edit in build-claude-variants.mjs.');
+      }
+    }
+  }
+}

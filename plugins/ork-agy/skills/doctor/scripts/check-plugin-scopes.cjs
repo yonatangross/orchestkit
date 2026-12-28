@@ -355,7 +355,7 @@ function checkEditions() {
         else {
           const records = applicable.get(id);
           const copies = records.some(r => r.scope === 'managed') ? records : records.slice(0, 1);
-          if (copies.every(cachedCopy)) status = 'includes guards';
+          if (copies.every(cachedCopy)) status = 'full edition, guards not verified';
           else {
             status = 'copy could not be checked';
             cannot(`editions: ${id} cache folder or plugin manifest is missing or unreadable.`);
@@ -367,6 +367,9 @@ function checkEditions() {
         if (disabled?.unknown) cannot(`editions: cannot resolve disableAllHooks at ${disabled.unknown}.`);
       }
       say(`INFO editions: ${id} is installed here (${status}).`);
+      if (status === 'full edition, guards not verified') {
+        say('  Not checked: hook files, marketplace policy, folder trust, load errors and launch flags.');
+      }
       if (enabled.state === 'unknown') cannot(`editions: the ${enabled.level} settings could not be resolved.`);
     }
   } else if (recordsOk) {

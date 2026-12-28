@@ -242,7 +242,7 @@ echo "editions (#5956)"
 fresh; marketplace true
 records ork@orchestkit user:12.5.0
 run
-expect "ork keeps guards through updates" 0 "+ork@orchestkit is installed here (includes guards)" "-auto-update" "-13.0.0"
+expect "ork keeps guards through updates" 0 "+ork@orchestkit is installed here (full edition, guards not verified)" "+Not checked: hook files" "-includes guards" "-auto-update" "-13.0.0"
 records ork-lite@orchestkit user:12.5.0 and ork@orchestkit project:12.5.0:elsewhere
 run
 expect "only lite applies here" 0 "+ork-lite@orchestkit is installed here (no built-in guards)" "-WARN"
@@ -264,7 +264,7 @@ expect "hooks disabled" 0 "+guards off" "-includes guards"
 settings "$CFG/settings.json" '"ork-alpha@orchestkit":true,"ork-lite@orchestkit":true'
 records ork-alpha@orchestkit user:12.5.0 and ork-lite@orchestkit user:12.5.0
 run
-expect "alpha shares the name" 1 "+WARN editions: ork-alpha and ork-lite" "+ork-alpha@orchestkit is installed here (includes guards)" "+may leave out the ork guards"
+expect "alpha shares the name" 1 "+WARN editions: ork-alpha and ork-lite" "+ork-alpha@orchestkit is installed here (full edition, guards not verified)" "+may leave out the ork guards"
 settings "$CFG/settings.json" '"ork-alpha@orchestkit":true,"ork@orchestkit":true'
 records ork-alpha@orchestkit user:12.5.0 and ork@orchestkit user:12.5.0
 run
@@ -320,6 +320,19 @@ mv "$cache" "$cache.saved"
 printf x > "$cache"
 run
 expect "selected copy path is a file" 1 "+could not check (the project copy" "-selects" "-includes guards"
+# A readable manifest proves the copy, never that a guard can run.
+fresh
+records ork@orchestkit user:12.5.0
+printf '{"name":"ork","version":"12.5.0"}' > "$CFG/plugins/cache/ork-orchestkit/12.5.0/.claude-plugin/plugin.json"
+run
+expect "full manifest without hooks makes no guard claim" 0 "+guards not verified" "+Not checked: hook files" "-includes guards"
+for policy in '"strictKnownMarketplaces":[]' '"blockedMarketplaces":[{"source":"github","repo":"yonatangross/orchestkit"}]'; do
+  fresh
+  records ork@orchestkit user:12.5.0
+  settings "$MANAGED" "" "$policy"
+  run
+  expect "marketplace policy ${policy%%:*} makes no guard claim" 0 "+guards not verified" "+marketplace policy" "-includes guards"
+done
 echo "fail closed and no secrets"
 
 fresh; marketplace true
