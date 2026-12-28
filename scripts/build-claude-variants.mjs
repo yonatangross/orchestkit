@@ -326,18 +326,35 @@ edit('../../shared/handoff.mjs', [
 // "No hook blocks this" is fine. This is a net for ordinary wording, not proof.
 // Release history describes Claude Code and ork.
 const history = 'skills/doctor/references/version-compatibility.md';
-const harmless = {
-  'skills/brainstorm/references/claude-code.md': ['**Lighter alternative (CC 2.1.141+):** Hooks can emit desktop notifications'],
-  'skills/glyph/rules/visual-style.md': ['| security violations, hook denies, must-fix |'],
-  'skills/analytics/references/telemetry-inspect/references/telemetry-inventory.md': ['Single source of truth listing every file that OrchestKit hooks write to.'],
-  'skills/analytics/references/jq-queries.md': ['populated by the skill-tracker hook from 2026-07-10 until that hook was removed in 11.0'],
-  'skills/verify/SKILL.md': ['the call was denied by a hook or permission'],
-  'skills/verify/references/verification-manifest.md': ['the Bash call was denied by a hook or permission'],
-};
+// Pin the entire normalized line. A changed ending must be reviewed too.
+// Each file can have several pins. Prefixes locate edits for diagnostics only.
+const harmless = [
+  // Claude Code notification support
+  ['skills/brainstorm/references/claude-code.md', '> **Lighter alternative',
+    '9d15dfdf895df9aaab28d691c49d932802b5def98a0b8b70e7aceba7e1b5fcb9'],
+  // Glyph legend
+  ['skills/glyph/rules/visual-style.md', '| 🚨 | hard block |',
+    'c881540003339f543ac1387c33d0eb53677024b2afa4ba06a9295c1878ccebff'],
+  // Telemetry inventory
+  ['skills/analytics/references/telemetry-inspect/references/telemetry-inventory.md', 'Single source of truth listing every file',
+    'a200778a34a210abb340d84692a160495950434c008b59e9aa2fc330e2868d71'],
+  // Retired skill tracker
+  ['skills/analytics/references/jq-queries.md', 'The coordination DB (',
+    'df00855f8cfff1e61ff82bab265fb036ffaf6a5b0e72ebbdf5faa3b2a4cfbaf1'],
+  // Refused verification command
+  ['skills/verify/SKILL.md', 'Bash(command=f"bash',
+    '1701a5002a001849f373bcedb1fbb9c9e6f45b1e2dba1c1267108aa962f70d8a'],
+  // Verification evidence table
+  ['skills/verify/references/verification-manifest.md', '| 🔴 **COULD-NOT-OBSERVE** |',
+    'ac0fbb51b0c914212bb7119d1e313513c807ea4600275e9d21bc92e65c44dc0d'],
+  // Documentation compile check
+  ['skills/CONTRIBUTING-SKILLS.md', 'The mdx-compile guard',
+    '7ce713c5a19230f8c2dec5578e2fe79e50ae1fec7b7f373eccf4b6ab0d6c6977'],
+];
 const adverb = String.raw`(?:(?:\w+ly|already|will|also|always|still|even|both|never|now|can|then|that|which)\s+)*`;
 const claims = [
-  new RegExp(String.raw`\bhooks?\b[\x60*)]*(?:\s+\([^)]*\))?\s+${adverb}(?:auto-?\w+|re-?injects?|injects?|blocks?|denies|deny|stops?|refuses?|rejects?|redacts?|masks?|emits?|saves?|restores?|detects?|handles?|enforces?|protects?|prevents?|warns?|writes?|catch(?:es)?|guards?|checks?|validates?|scans?|captures?|nudges?|issues?|prompts?)\b`, 'gi'),
-  /\b(?:blocked|denied|stopped|refused|rejected|redacted|masked|saved|restored|detected|handled|enforced|protected|prevented|caught|guarded|checked|validated|scanned|captured|populated|injected|issued)\s+(?:\w+ly\s+)?(?:by|via|through)\s+(?:[\w`'’/.-]+\s+){0,4}hooks?\b/gi,
+  new RegExp(String.raw`\b(?:hooks?|guards?)\b[\x60*)]*(?:\s+\([^)]*\))?\s+${adverb}(?:auto-?\w+|re-?injects?|injects?|blocks?|denies|deny|stops?|refuses?|rejects?|redacts?|masks?|emits?|saves?|restores?|detects?|handles?|enforces?|protects?|prevents?|warns?|writes?|catch(?:es)?|guards?(?!\s*=)|checks?|validates?|scans?|captures?|nudges?|issues?|prompts?)\b`, 'gi'),
+  /\b(?:blocked|denied|stopped|refused|rejected|redacted|masked|saved|restored|detected|handled|enforced|protected|prevented|caught|guarded|checked|validated|scanned|captured|populated|injected|issued)\s+(?:\w+ly\s+)?(?:by|via|through)\s+(?:[\w`'’/.-]+\s+){0,4}(?:hooks?|guards?)\b/gi,
   /\b(?:secrets?|credentials?|tokens?)\s+(?:is|are|gets?)\s+(?:\w+ly\s+)?(?:masked|redacted|hidden)\b/gi,
   /(?<![\w-])(?!example-)[\w-]+-(?:guard|gate|consent|advisor)\.[cm]?[jt]s\b/gi,
 ];
@@ -352,11 +369,30 @@ for (const item of readdirSync(lite, { recursive: true, withFileTypes: true })) 
   let body = bytes.toString('utf8');
   // Join a sentence that wraps onto the next line, also inside comments.
   body = body.replace(/[ \t]*\r?\n[ \t]*(?:(?:\/\/|\*|#|>)[ \t]*)?(?=[a-z`(])/g, ' ');
-  for (const known of harmless[file] ?? []) {
-    if (body.split(known).length !== 2) throw new Error(`Stale harmless text for ${file} in build-claude-variants.mjs`);
-    body = body.replace(known, '');
+  const lines = body.split('\n');
+  const pins = harmless.filter(([path]) => path === file);
+  if (pins.length) {
+    const hashes = lines.map(line => createHash('sha256').update(line).digest('hex'));
+    for (const [, prefix, digest] of pins) {
+      const index = hashes.indexOf(digest);
+      if (index !== -1 && index === hashes.lastIndexOf(digest)) {
+        hashes.splice(index, 1);
+        lines.splice(index, 1);
+        continue;
+      }
+      const candidates = lines.flatMap((line, i) =>
+        line.startsWith(prefix) || hashes[i] === digest ? [`${line}\nSHA256: ${hashes[i]}`] : []);
+      const problem = `Stale harmless text for ${file} in build-claude-variants.mjs (pin ${digest}, prefix "${prefix}").`;
+      if (!candidates.length) {
+        throw new Error(`${problem} No matching line. Check whether the text moved or was deleted before updating the pin.`);
+      }
+      if (candidates.length > 1) {
+        throw new Error(`${problem} Found ${candidates.length} matching lines. Check each for lite promises and resolve duplicates before updating the pin.\n${candidates.join('\n')}`);
+      }
+      throw new Error(`${problem} Read this line. If it still promises no hook or guard behavior in lite, replace ${digest} with the SHA256 below. Otherwise correct the lite text.\n${candidates[0]}`);
+    }
   }
-  for (const line of body.split('\n')) {
+  for (const line of lines) {
     for (const match of claims.flatMap(claim => [...line.matchAll(claim)])) {
       if (negated.test(line.slice(0, match.index))) continue;
       throw new Error(`Unexpected hook claim in ork-lite ${file}: "${line.slice(Math.max(0, match.index - 40), match.index + 60).trim()}". ` +

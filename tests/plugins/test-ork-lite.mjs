@@ -1,4 +1,5 @@
 import { execFileSync, spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import assert from 'node:assert/strict';
 import { tmpdir } from 'node:os';
 import { cpSync, mkdtempSync, readFileSync, existsSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
@@ -104,12 +105,37 @@ test('lite build rejects stale, ambiguous or unsafe rewrites', t => {
   const root = mkdtempSync(join(tmpdir(), 'ork-lite-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   for (const file of ['LICENSE', 'SECURITY.md', '.claude-plugin', 'skills/review-pr', 'skills/memory',
+    'skills/brainstorm/references/claude-code.md', 'skills/glyph/rules/visual-style.md',
+    'skills/analytics/references', 'skills/verify', 'skills/CONTRIBUTING-SKILLS.md',
+    'skills/python-backend/references/distributed-systems/scripts/token-budget.py',
     'skills/doctor', 'skills/setup', 'skills/security-patterns', 'skills/implement', 'skills/commit', 'shared', 'agents', 'workflows', 'hooks/bin/handoff.mjs']) {
     cpSync(join('plugins/ork', file), join(root, 'ork', file), { recursive: true });
   }
   const build = () => spawnSync(process.execPath, ['scripts/build-claude-variants.mjs', root], { encoding: 'utf8' });
   const baseline = build();
   assert.equal(baseline.status, 0, baseline.stderr);
+
+  const brainstorm = join(root, 'ork/skills/brainstorm/references/claude-code.md');
+  const originalText = readFileSync(brainstorm, 'utf8');
+  const line = originalText.split('\n').find(row => row.startsWith('> **Lighter alternative'));
+  assert.ok(line);
+  const changed = line.replace(/Hooks can emit desktop notifications.*/, 'Hooks can emit desktop notifications automatically in ork-lite by default.');
+  const sha = text => createHash('sha256').update(text).digest('hex');
+  const stalePin = replacement => {
+    writeFileSync(brainstorm, originalText.replace(line, () => replacement));
+    const result = build();
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /Stale harmless text.*brainstorm/);
+    return result.stderr;
+  };
+  const one = stalePin(changed);
+  assert.ok(one.includes(changed + '\nSHA256: ' + sha(changed)));
+  assert.ok(one.includes('replace ' + sha(line)));
+  assert.match(one, /promises no hook or guard behavior in lite/);
+  assert.match(stalePin(''), /No matching line.*moved or was deleted/);
+  assert.match(stalePin(line + '\n' + line), /Found 2 matching lines.*resolve duplicates/);
+  writeFileSync(brainstorm, originalText);
+
   for (const [file, change, expected] of [
     ['SKILL.md', s => s.replace('Supply a repository-scoped', 'Stop if the token scope is unknown. Supply a repository-scoped'), /Changed review text/],
     ['SKILL.md', s => s.replace('an Agent or Task', 'an Agent under policy or Task'), /Changed review text/],
@@ -128,6 +154,8 @@ test('lite build rejects stale, ambiguous or unsafe rewrites', t => {
     ['SKILL.md', s => s.replace('the gate denies a', 'skip a'), /Stale lite edit/],
     ['references/git-read-wrapper.md', s => s + '\nThe gate allows a call.', /Unexpected guard claim/],
     ['../commit/SKILL.md', s => s + '\nThe PreToolUse hook blocks force pushes.', /Unexpected hook claim.*commit/],
+    ['../commit/SKILL.md', s => s + '\nThe network guard blocks uploads.', /Unexpected hook claim.*commit/],
+    ['../commit/SKILL.md', s => s + '\nUploads are blocked by the network guard.', /Unexpected hook claim.*commit/],
     ['../commit/SKILL.md', s => s + '\nWith no token the hook blocks the call.', /Unexpected hook claim.*commit/],
     ['../memory/SKILL.md', s => s + '\nThe `PreCompact` hook auto-saves your work.', /Unexpected hook claim.*memory/],
     ...['The PreToolUse hook always blocks force pushes.', 'The hook silently blocks force pushes.',

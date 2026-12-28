@@ -934,7 +934,7 @@ Permission rules now match a tool's **input parameters** (not just its name), wi
 { "permissions": { "deny": ["Agent(model:opus)", "Agent(model:fable)"] } }
 ```
 
-**Action for OrchestKit**: ork stays **docs-only** here — it does NOT add param-deny rules to the committed `src/settings/ork.settings.json` (a publicly distributed plugin must not silently constrain a user's model choice). ork's own model hooks were removed, so it neither warns about an excluded tier nor asks before an expensive model runs. Users who want a hard block add `Agent(model:…)` deny rules in their own settings.
+**Action for OrchestKit**: ork supplies no model parameter deny rules. Its model hooks were removed, so it neither warns about an excluded tier nor asks before an expensive model runs. Users who want a hard block can add `Agent(model:…)` deny rules in their own settings.
 
 ### MCP `disallowedTools` Enforced in Subagents (2.1.178)
 
@@ -974,7 +974,7 @@ Works in **interactive**, **`-p`** (headless), and **Remote Control**.
 
 **One-off vs. durable — the distinction OrchestKit must preserve:** `/config key=value` writes a single setting value. It is the fast path for an **ad-hoc, one-off** change. It does **not** create automation. A durable "whenever X happens, do Y" behavior still requires a **hook in `settings.json`** — the harness executes hooks, the model does not, so a setting value can't stand in for one. When a user asks to flip one setting now, reach for `/config key=value`; when they ask for a recurring on-event behavior, route to the hook flow in the `configure` (update-config) skill.
 
-**Action for OrchestKit**: docs-only. No change to the committed `src/settings/ork.settings.json` — this is a user-facing convenience, not a plugin surface. Mention it in `update-config` as the quick path for single ad-hoc settings, while keeping hook-based automation as the answer for "from now on / each time / whenever" requests.
+**Action for OrchestKit**: docs-only, nothing changes in the plugin. Mention `/config key=value` in `update-config` for one-off changes. For recurring behavior, help the operator configure a hook in their own settings.
 
 ## CC 2.1.200 Settings
 
