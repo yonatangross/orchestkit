@@ -91,7 +91,8 @@ while IFS= read -r agent_file; do
     body=$(awk '/^---$/{n++; next} n>=2' "$agent_file" || true)
     first_line=$(echo "$body" | grep -v '^$' | head -1 || true)
 
-    if [[ $first_line == '${'* || $first_line == '$'[A-Z]* || $first_line == '{{'* ]]; then
+    # Bash 3.2 can include lowercase letters in [A-Z] under UTF-8 collation.
+    if [[ $first_line == '${'* || $first_line == '$'[ABCDEFGHIJKLMNOPQRSTUVWXYZ]* || $first_line == '{{'* ]]; then
         warn "$agent_name: first content line starts with variable (may bust cache)"
         UNSTABLE_AGENTS=1
     fi
