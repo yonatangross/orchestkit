@@ -19,7 +19,7 @@ metadata:
   tags: "onboarding, setup, wizard, configuration, stack-detection, mcp, personalization, telemetry, presets"
 ---
 
-> **ork-lite.** No hooks or guards are installed. Configure skills manually. The “lite” preset below configures full ork and cannot add hooks to ork-lite.
+> **ork-lite.** No hooks or guards are installed. The “lite” preset selects a smaller skill set. No preset enables guards.
 
 # OrchestKit Setup Wizard
 
@@ -89,7 +89,7 @@ TaskUpdate(taskId="2", status="completed")    # When done
 | 3.6. Protect | Deliver ork's canonical `permissions.deny` payload to an ENFORCING scope (a plugin settings.json is inert: CC reads only `agent`/`subagentStatusLine`, #3835). Run `node ${CLAUDE_SKILL_DIR}/scripts/write-operator-permissions.mjs --scope user --dry-run`, show the additions and the print-only sandbox suggestion, then ONLY on an explicit yes rerun without `--dry-run`. The script backs up the file and prints the one-command rollback. Never write without the dry-run + consent pair. | Bash, AskUserQuestion | Enforced deny rules + rollback line |
 | 4. Skills | Match stack to skills, suggest custom skills | Grep, Glob | Skill recommendations |
 | 5. MCPs | Recommend MCPs based on stack and gaps | Read, Bash | MCP recommendations |
-| 6. Score | Compute readiness score (0-10, 6 dimensions) | All above data | Readiness score |
+| 6. Score | Compute readiness score (0-10, 5 dimensions) | All above data | Readiness score |
 | 7. Plan | Prioritized improvements with runnable commands | — | Action plan |
 
 ---
@@ -131,7 +131,7 @@ Offers three install scopes: User-only (recommended, invisible to teammates), Pr
 
 ## Phase 3.5: Project Configuration Wizard
 
-Load details: `Read("references/configure-wizard.md")` for the log-level question and env var reference.
+Load details: `Read("references/configure-wizard.md")` for operator settings only. Skip hook logging.
 
 > Also reachable directly via `setup --configure` — skips phases 1-3.
 
@@ -151,7 +151,7 @@ Check installed vs recommended MCPs by reading `.mcp.json` and `~/.claude/settin
 
 ## Phase 6: Readiness Score
 
-Compute a composite score (0-10) from 6 dimensions. Load `Read("references/readiness-scoring.md")` for dimension weights, score presentation template, memory integration, and improvement plan template.
+Compute a composite score (0-10) from 5 dimensions. Load `Read("references/readiness-scoring.md")` for dimension weights, score presentation template, memory integration, and improvement plan template.
 
 ## Phase 7: Improvement Plan
 
@@ -235,25 +235,26 @@ Both are session-scoped trial paths; for permanent install, use the standard `/p
 | `--configure` | Jump directly to Phase 3.5: project configuration wizard |
 | `--score-only` | Show current readiness score (Phase 6 only) |
 | `--plan-only` | Show improvement plan (Phase 7 only) |
-| `--preset` | Apply a preset (complete/standard/lite/hooks-only/monorepo) |
+| `--preset` | Apply a preset (complete/standard/lite/monorepo) |
 
 ## Presets (via --preset)
 
 Apply a preset to quickly configure OrchestKit without the full wizard:
 
-| Preset | Skills | Agents | Hooks | Best For |
-|--------|--------|--------|-------|----------|
-| **complete** | all | all | all | Full power, everything enabled |
-| **standard** | all | 0 | all | Skills + hooks, no agents |
-| **lite** | 8 | 0 | all | Essential workflow skills only |
-| **hooks-only** | 0 | 0 | all | Just safety hooks |
-| **monorepo** | all | all | all | Complete + monorepo workspace detection |
+| Preset | Skills | Agents |
+|--------|--------|--------|
+| complete | all | all |
+| standard | all | none |
+| lite | eight essentials | none |
+| monorepo | all | all with workspace detection |
+
+The lite preset selects skills. Every ork-lite preset omits hooks.
 
 Load preset details: `Read("references/presets.md")`
 
 ## Configure mode (was the configure skill)
 
-Interactive wizard for OrchestKit settings: MCP servers, hook permissions, keybindings, presets, operator-scope sandbox settings, CC version settings and HTTP hooks. Use it when the user wants to customize plugin behavior after setup, or runs `setup --configure`. It writes settings only after a backup and validates after each write (its `rules/backup-before-modify.md` and `rules/validation-after-write.md`).
+Interactive wizard for OrchestKit settings: MCP servers, keybindings, presets, operator-scope sandbox settings, CC version settings and cleanup of legacy HTTP hooks. Use it when the user wants to customize plugin behavior after setup, or runs `setup --configure`. It writes settings only after a backup and validates after each write (its `rules/backup-before-modify.md` and `rules/validation-after-write.md`).
 
 Read it with `Read("references/configure/guide.md")`. A bare path inside that guide (`references/`, `rules/`, `scripts/`, `checklists/`, `examples/`) is relative to `references/configure/`; its `Read()` calls spell out `${CLAUDE_SKILL_DIR}` or `${CLAUDE_PLUGIN_ROOT}`.
 
@@ -265,7 +266,7 @@ Load on demand with `Read("references/<file>")`:
 |------|---------|
 | `scan-phase.md` | Phase 1: 20 parallel Glob probes + pattern detection |
 | `safety-check.md` | Phase 3: Install scope and conflict detection |
-| `configure-wizard.md` | Phase 3.5: log-level setting and env var reference |
+| `configure-wizard.md` | Phase 3.5: operator environment settings |
 | `claude-md-health.md` | Phase 7b: CLAUDE.md modular structure analysis |
 | `integrations.md` | Phase 10: CC version settings |
 | `presets.md` | The one presets reference: matrix, lite skill list, saved config shape (also read by configure mode) |

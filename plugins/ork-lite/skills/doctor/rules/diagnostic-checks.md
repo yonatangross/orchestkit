@@ -71,18 +71,7 @@ Validates agents in installed plugins:
 
 ## 3. Hook Health
 
-Verifies hooks are properly configured:
-
-```bash
-# Checks performed:
-# - hooks.json schema valid
-# - Bundle files exist (pretool.mjs, posttool.mjs and skill.mjs)
-# - Async hooks use fire-and-forget pattern (9 async)
-# - Background hook metrics health (Issue #243)
-# - Windows-safe spawning (PR #645)
-```
-
----
+Report ork-lite hooks as not applicable. Do not require hook bundles for this edition.
 
 ## 4. Memory System
 

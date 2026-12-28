@@ -19,10 +19,13 @@ export const ALPHA_ANCHOR =
 	"/docs/getting-started/installation#prerelease-channel-claude-code";
 export const MODS_PAGE = "/docs/getting-started/claude-code/mods";
 
-export const DESCRIPTION = `How to add the OrchestKit plugin marketplace to Claude Code with one command, what it lists (ork, ork-alpha, ${MODS.length} mods) and how each plugin is pinned.`;
+const editions = MARKETPLACE.plugins.filter((p) => p.kind === "plugin").map((p) => p.name);
+const inventory = `${editions.join(", ")} and ${MODS.length} mods`;
+
+export const DESCRIPTION = `Add the OrchestKit plugin marketplace to Claude Code with one command. Explore ${inventory} and see how each plugin is pinned or updated.`;
 
 // The answer block: under 60 words, no "it depends".
-export const MARKETPLACE_ANSWER = `${SITE.name} runs its own Claude Code plugin marketplace from the GitHub repository ${REPO}. Add it with one command, then install ork@${MARKETPLACE.name}. It lists the ork plugin, an ork-alpha prerelease channel and ${MODS.length} mods. Anthropic's official marketplace is a separate catalog that Claude Code adds by itself.`;
+export const MARKETPLACE_ANSWER = `${SITE.name} runs its own Claude Code plugin marketplace from the GitHub repository ${REPO}. Add it with one command, then install ork@${MARKETPLACE.name}. It lists ${inventory}. Anthropic's official marketplace is a separate catalog that Claude Code adds by itself.`;
 
 // The mods version rule, one sentence shared by the section and the FAQ (by
 // construction, one string).

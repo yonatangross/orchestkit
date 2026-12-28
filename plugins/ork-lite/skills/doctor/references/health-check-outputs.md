@@ -31,7 +31,7 @@ Channel: alpha (v7.0.0-alpha.1)
 
 ```
 Installed Plugins: 1
-- ork: <skills> skills, <agents> agents, <hooks> hook entries
+- ork-lite: <skills> skills, <agents> agents, no bundled hooks
 ```
 
 ## Skills Validation
@@ -52,12 +52,7 @@ Agents: <agents>/<agents> valid
 
 ## Hook Health
 
-```
-Hooks: <hooks>/<hooks> entries valid
-- Global: <global>, Agent-scoped: <agent>, Skill-scoped: <skill>
-- Async hooks: <async>
-- Error Rate: 0.3%
-```
+Not applicable to ork-lite. No bundled hooks run.
 
 ## Memory System
 

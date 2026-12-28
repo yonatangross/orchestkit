@@ -54,6 +54,10 @@ describe("/claude-code-plugins-marketplace copy", () => {
 		expect(n).toBeLessThanOrEqual(60);
 		expect(MARKETPLACE_ANSWER).not.toMatch(/it depends/i);
 		expect(MARKETPLACE_ANSWER).toContain(`ork@${MARKETPLACE.name}`);
+		for (const entry of MARKETPLACE.plugins.filter((p) => p.kind === "plugin")) {
+			expect(DESCRIPTION).toContain(entry.name);
+			expect(MARKETPLACE_ANSWER).toContain(entry.name);
+		}
 	});
 
 	it("keeps the title, description and copy in range and dash free", () => {

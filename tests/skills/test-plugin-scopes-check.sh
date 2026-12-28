@@ -201,6 +201,16 @@ settings "$PROJ/.claude/settings.local.json" '"ork@orchestkit":false'
 settings "$TMP/wt/.claude/settings.local.json" "$ORK_ON"
 run "$TMP/wt"
 expect "worktree: the main checkout's local settings win" 1 "+disabled by local settings"
+settings "$TMP/wt/.claude/settings.local.json" '"ork@orchestkit":false'
+settings "$PROJ/.claude/settings.local.json" '"hq@mk":true'
+run "$TMP/wt"
+expect "worktree value survives unrelated main keys" 1 "+disabled by local settings"
+rm "$PROJ/.claude/settings.local.json"
+run "$TMP/wt"
+expect "worktree file alone counts" 1 "+disabled by local settings"
+settings "$PROJ/.claude/settings.local.json" "$ORK_ON"
+run "$TMP/wt"
+expect "main overrides the worktree per key" 1 "+selects 12.2.1 (project)"
 
 fresh; marketplace false
 records ork@orchestkit user:12.3.0 local:12.2.1:proj
@@ -267,6 +277,49 @@ records ork@orchestkit user:12.5.0
 settings "$MANAGED" "" '"allowManagedHooksOnly":true'
 run
 expect "managed hooks only: could not check" 2 "+guard settings unknown" "+UNOBSERVABLE editions: the managed hook policy" "-includes guards"
+for f in "$MANAGED" "$CFG/settings.json" "$PROJ/.claude/settings.json" "$PROJ/.claude/settings.local.json"; do
+  fresh
+  records ork@orchestkit user:12.5.0
+  settings "$f" "$ORK_ON" '"disableAllHooks":true'
+  run
+  expect "winning disableAllHooks in $f" 0 "+guards off" "-includes guards"
+done
+for lower in true '"yes"' broken; do
+  fresh
+  records ork@orchestkit user:12.5.0
+  settings "$CFG/settings.json" "$ORK_ON" "\"disableAllHooks\":$lower"
+  if [[ "$lower" == broken ]]; then printf '{' > "$CFG/settings.json"; fi
+  settings "$PROJ/.claude/settings.json" "$ORK_ON" '"disableAllHooks":false'
+  run
+  expect "lower $lower below false" 2 "+guard settings unknown" "+UNOBSERVABLE editions:" "-includes guards"
+  settings "$MANAGED" "" '"disableAllHooks":true'
+  run
+  expect "winning true above $lower" 0 "+guards off" "-includes guards"
+done
+fresh
+records ork@orchestkit user:12.5.0
+settings "$MANAGED" "" '"disableAllHooks":"yes"'
+run
+expect "invalid managed disableAllHooks" 2 "+guard settings unknown" "+UNOBSERVABLE editions:"
+fresh
+records ork@orchestkit user:12.5.0
+cache="$CFG/plugins/cache/ork-orchestkit/12.5.0"
+rm "$cache/.claude-plugin/plugin.json"
+run
+expect "no manifest" 2 "+copy could not be checked" "-includes guards"
+rmdir "$cache/.claude-plugin" "$cache"
+run
+expect "single cache missing" 2 "+copy could not be checked" "-includes guards"
+printf x > "$cache"
+run
+expect "single cache is a file" 2 "+copy could not be checked" "-includes guards"
+fresh
+records ork@orchestkit project:12.2.1:proj user:12.3.0
+cache="$CFG/plugins/cache/ork-orchestkit/12.2.1"
+mv "$cache" "$cache.saved"
+printf x > "$cache"
+run
+expect "selected copy path is a file" 1 "+could not check (the project copy" "-selects" "-includes guards"
 echo "fail closed and no secrets"
 
 fresh; marketplace true

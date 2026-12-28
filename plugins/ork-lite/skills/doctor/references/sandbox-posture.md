@@ -97,9 +97,7 @@ The starter config above is unaffected: 4 plain hostnames, no IPv6 literal, no p
 Keep it that way, and keep the `denyRead` entries free of a trailing slash (a trailing
 slash silently voided the deny rule before CC 2.1.224).
 
-This pairs with the runtime network-egress guard (#2533): the guard denies running
-fetched content and `nc -e`, and does not guard uploads; the sandbox is the OS boundary
-for where data goes and what can be read. See milestone #160.
+ork-lite provides no network guard. Check the operator’s sandbox settings for filesystem and network limits.
 
 ## Sub-check 15b: recent sandbox violations (macOS unified log)
 

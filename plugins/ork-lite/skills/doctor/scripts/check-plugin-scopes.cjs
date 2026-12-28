@@ -315,6 +315,24 @@ function checkScopes() {
 }
 
 const ORK = 'ork@orchestkit';
+function hookDisablement() {
+  const winner = setting(d => read(d, ['disableAllHooks'], isBool));
+  // A winning true is sufficient. A false cannot establish that hooks
+  // run if a lower layer is unreadable, invalid or explicitly disables them.
+  if (winner?.value || winner?.unknown) return winner;
+  const conflict = layers.find(layer => {
+    if (layer.state !== 'ok') return layer.state === 'broken';
+    const value = read(layer.data, ['disableAllHooks'], isBool);
+    return value === true || value === INVALID;
+  });
+  return conflict ? { unknown: conflict.level } : winner;
+}
+
+function cachedCopy(record) {
+  return folder(record.installPath) === 'dir' &&
+    readJson(path.join(record.installPath, '.claude-plugin', 'plugin.json')).state === 'ok';
+}
+
 function checkEditions() {
   const lite = 'ork-lite@orchestkit';
   const editions = [ORK, 'ork-alpha@orchestkit', lite].filter((id) => applicable.has(id));
@@ -327,14 +345,22 @@ function checkEditions() {
   }
   if (editions.length) {
     const managedOnly = setting(d => read(d, ['allowManagedHooksOnly'], isBool), ['managed']);
-    const disabled = setting(d => read(d, ['disableAllHooks'], isBool));
+    const disabled = hookDisablement();
     for (const id of editions) {
       const enabled = enablement(id);
       let status = 'no built-in guards';
       if (id !== lite) {
         if (disabled?.value || ['absent', 'off'].includes(enabled.state)) status = 'guards off';
         else if (disabled?.unknown || managedOnly?.value || managedOnly?.unknown || enabled.state === 'unknown') status = 'guard settings unknown';
-        else status = 'includes guards';
+        else {
+          const records = applicable.get(id);
+          const copies = records.some(r => r.scope === 'managed') ? records : records.slice(0, 1);
+          if (copies.every(cachedCopy)) status = 'includes guards';
+          else {
+            status = 'copy could not be checked';
+            cannot(`editions: ${id} cache folder or plugin manifest is missing or unreadable.`);
+          }
+        }
         if (status === 'guard settings unknown' && (managedOnly?.value || managedOnly?.unknown)) {
           cannot('editions: the managed hook policy may leave out the ork guards.');
         }

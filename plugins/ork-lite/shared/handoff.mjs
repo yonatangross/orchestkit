@@ -100,7 +100,7 @@ export function readTasks(sessionId, env = process.env) {
 
 export function render(snap, meta) {
   const L = [
-    '# ork session handoff (automatic, written by a hook, no model call)',
+    '# ork session handoff (written by the manual note command)',
     `written_ms: ${meta.ts}`,
     `written: ${new Date(meta.ts).toISOString()}`,
     `event: ${meta.event}`,

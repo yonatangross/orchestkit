@@ -3,10 +3,9 @@
  * /ork:memory resume and /ork:memory handoff <note>.
  *
  *   node handoff.mjs resume [dir]   read the handoff file, re-check every claim, print LIVE / STALE / GONE
- *   node handoff.mjs note <text>    add a human note to the handoff file (kept across automatic rewrites)
+ *   node handoff.mjs note <text>    add a human note to the handoff file
  *
- * The file is <git-dir>/ork-handoff.md, written by hooks/bin/handoff.mjs (SessionEnd,
- * PreCompact, Stop). This script trusts nothing in it: each claim is checked against live
+ * The file is <git-dir>/ork-handoff.md, written manually by the note command. This script trusts nothing in it: each claim is checked against live
  * state (git, gh, the file system) and marked.
  *
  *   LIVE  the claim still holds
@@ -86,7 +85,7 @@ export function checkClaims(h, live) {
     out.push(live.exists(p) ? L('LIVE', `file ${p}`) : L('GONE', `file ${p}`));
   }
 
-  // open PR for the branch (the hook never calls gh; resume does)
+  // open PR for the branch (the helper never calls gh; resume does)
   if (branch && branch !== 'HEAD') {
     const raw = live.gh(['pr', 'list', '--head', branch, '--state', 'open', '--json', 'number,headRefOid', '--limit', '1']);
     if (raw === null) out.push(L('STALE', `open PR for ${branch}: not checked (gh missing, offline or not signed in)`));
@@ -191,7 +190,7 @@ export function setNote(text, note) {
 async function main() {
   const [cmd, ...rest] = process.argv.slice(2);
   const hook = await import(new URL(HOOK, import.meta.url).href).catch(() => null);
-  if (!hook) { console.log('The handoff hook script is missing from this install; nothing to read.'); return; }
+  if (!hook) { console.log('The handoff helper is missing from this install; nothing to read.'); return; }
   const cwd = process.cwd();
   const gitDir = (run('git', ['rev-parse', '--absolute-git-dir'], cwd) || '').trim();
   if (!gitDir) { console.log('Not inside a git repository, so there is no handoff file.'); return; }

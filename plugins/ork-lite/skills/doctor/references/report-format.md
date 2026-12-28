@@ -46,7 +46,7 @@
   "checks": {
     "skills": {"passed": true, "count": 67, "perPlugin": {"ork": 67}},
     "agents": {"passed": true, "count": 37, "perPlugin": {"ork": 37}},
-    "hooks": {"passed": true, "entries": 87, "bundles": 12, "source": "ork"},
+    "hooks": {"applicable": false, "source": "ork-lite"},
     "memory": {"passed": true, "available": ["graph"]},
     "mcp": {"passed": true, "servers": {"context7": "enabled", "memory": "enabled", "sequential-thinking": "disabled", "tavily": "disabled"}},
     "permissions": {"passed": true, "count": 12},

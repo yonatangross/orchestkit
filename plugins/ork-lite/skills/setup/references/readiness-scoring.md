@@ -1,13 +1,12 @@
 # Readiness Scoring
 
-Computes a composite readiness score (0-10) from 6 dimensions.
+Computes a composite readiness score (0-10) from 5 dimensions. Divide the weighted sum by 0.8 to normalize the remaining weights. Hook protection is unavailable in ork-lite.
 
 ## Dimensions
 
 | Dimension | Weight | Calculation |
 |-----------|--------|-------------|
 | **Stack Coverage** | 25% | matched_skills / relevant_skills_for_detected_stack |
-| **Hook Protection** | 20% | hooks_active / total_hooks (from /ork:doctor logic) |
 | **MCP Enhancement** | 15% | installed_mcps / recommended_mcps |
 | **Memory Depth** | 15% | memory file count from `/ork:memory status` (target: 20+) |
 | **Custom Skills** | 15% | custom_skills_created / suggested_customs |
@@ -15,18 +14,7 @@ Computes a composite readiness score (0-10) from 6 dimensions.
 
 ## Score Presentation
 
-```
-OrchestKit Readiness Score: 7.2 / 10  (stable channel, v7.0.0)
-
-  Stack Coverage  ████████░░  9/10  Python + React fully covered
-  Hook Protection ████████░░  8/10  10 hooks active
-  MCP Enhancement ██████░░░░  6/10  2/3 recommended MCPs active
-  Memory Depth    ████░░░░░░  4/10  8 files (target: 20+)
-  Custom Skills   ██░░░░░░░░  2/10  0/3 suggested skills created
-  Agent Utilization ████████░░  8/10  30 agents available
-
-  Top improvement: Add /ork:memory remember patterns → +1.5 points
-```
+Show the five measured scores, the normalized total and the top improvement. Do not count or report active hooks.
 
 ## Memory Integration
 

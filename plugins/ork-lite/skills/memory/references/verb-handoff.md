@@ -1,21 +1,6 @@
 # Verbs: handoff and resume
 
-A small session handoff. Hooks write it, one line points at it, and `resume` checks it before you trust it.
-
-## What writes it (automatic, no model call)
-
-`hooks/bin/handoff.mjs` runs on SessionEnd, PreCompact and Stop and writes `<git-dir>/ork-handoff.md`. The file sits in the git dir, so it never shows in `git status`, is never committed, and each worktree has its own. Outside a git repo nothing is written.
-
-It records only names and ids: branch, head sha, dirty file names, the last 5 commit subjects, the open task titles when Claude Code persisted a task list for the session, the session id and the transcript path. Never an env value, never file content, no network, no `gh`.
-
-- SessionEnd and PreCompact always write. Stop (end of each turn) writes only when the branch, the sha or the dirty list changed, so a killed session still leaves a file.
-- Each write is atomic (temp file and rename) and carries the time the hook started. A write older than the file is skipped, so a late PreCompact never replaces a newer SessionEnd.
-- A write that cannot finish its reads in about 200 ms is skipped. A hook never blocks a session.
-- Opt out with `ORK_HANDOFF=0`.
-
-## What reads it
-
-SessionStart prints one line, and only when the file is for this branch and under 24 hours old: `Handoff from 3 h ago on feat/x: run /ork:memory resume`. Nothing else is injected and nothing is injected per prompt.
+Use `/ork:memory handoff <note>` to write a note in `<git-dir>/ork-handoff.md` for this worktree. Run `/ork:memory resume` in the next session to check it. ork-lite does not save automatically or remind you at startup.
 
 ## Verb: resume
 
@@ -43,11 +28,11 @@ When the note names a conductor `STATE.md` (a path ending in `STATE.md`) or `ORK
 node ${CLAUDE_SKILL_DIR}/scripts/handoff.mjs note "what the next session must know, in a sentence or two"
 ```
 
-Adds a human note to the file. The note survives the automatic rewrites. Keep it to pointers (paths, PR numbers), not dumps.
+Adds a human note to the file. Updating a note can retain an earlier snapshot. Recheck it with `resume`. Keep it to pointers (paths, PR numbers), not dumps.
 
 ## What already covers the rest
 
 The handoff is the small piece Claude Code does not give you: where the work stood. The rest is covered:
 
-- `claude --resume` (also `-r`, `--continue`) brings the whole conversation back. The file carries the session id and a ready `resume:` line. See the [CLI reference](https://code.claude.com/docs/en/cli-reference).
+- `claude --resume` (also `-r`, `--continue`) brings the whole conversation back. Use Claude Code’s own session list to find the conversation. See the [CLI reference](https://code.claude.com/docs/en/cli-reference).
 - Auto memory and `CLAUDE.md` carry facts and conventions between sessions. See [Claude Code memory](https://code.claude.com/docs/en/memory).

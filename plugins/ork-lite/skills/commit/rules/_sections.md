@@ -27,4 +27,4 @@ Message format rules that enable automated changelog generation and semantic ver
 
 When on an issue branch, commit messages must reference the issue number for GitHub auto-linking.
 
-- `issue-reference-required.md` — When to include #N, branch-based detection, soft enforcement via hook
+- `issue-reference-required.md` — When to include #N, branch-based detection, soft rule, no hook

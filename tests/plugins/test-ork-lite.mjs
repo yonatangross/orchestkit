@@ -80,23 +80,48 @@ test('lite reviews keep read-only rules without promising a hook', () => {
   }
 });
 
-test('lite build rejects stale rewrites and unexpected claims anywhere in review-pr', t => {
+test('lite describes manual setup, handoff and hook diagnostics', () => {
+  const read = file => readFileSync(join('plugins/ork-lite/skills', file), 'utf8');
+  for (const file of ['setup/SKILL.md', 'setup/references/presets.md', 'setup/references/configure/guide.md']) {
+    assert.doesNotMatch(read(file), /hooks-only|Safety \(Always On\)|with safety hooks|\| Hooks \||"hooks":/i);
+    assert.match(read(file), /Every ork-lite preset omits hooks/);
+  }
+  assert.match(read('setup/references/configure/guide.md'), /Review operator permissions/);
+  assert.doesNotMatch(read('setup/references/readiness-scoring.md'), /hooks_active|10 hooks active/);
+  assert.match(read('memory/references/verb-handoff.md'), /does not save automatically/);
+  assert.doesNotMatch(read('memory/references/verb-handoff.md'), /SessionStart prints|Hooks write it/);
+  assert.doesNotMatch(read('security-patterns/SKILL.md'), /security guards are plugin hooks/);
+  assert.doesNotMatch(read('implement/SKILL.md'), /budgeting hook detects/);
+  assert.doesNotMatch(read('../shared/handoff.mjs'), /written by a hook/);
+  assert.match(read('doctor/references/hook-validation.md'), /not applicable/);
+  assert.doesNotMatch(read('doctor/references/settings-posture.md'), /IS hook-covered|masks known formats/);
+});
+
+test('lite build rejects stale, ambiguous or unsafe rewrites', t => {
   const root = mkdtempSync(join(tmpdir(), 'ork-lite-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   for (const file of ['LICENSE', 'SECURITY.md', '.claude-plugin', 'skills/review-pr', 'skills/memory',
-    'skills/doctor', 'skills/setup', 'shared', 'agents', 'workflows', 'hooks/bin/handoff.mjs']) {
+    'skills/doctor', 'skills/setup', 'skills/security-patterns', 'skills/implement', 'skills/commit', 'shared', 'agents', 'workflows', 'hooks/bin/handoff.mjs']) {
     cpSync(join('plugins/ork', file), join(root, 'ork', file), { recursive: true });
   }
   const build = () => spawnSync(process.execPath, ['scripts/build-claude-variants.mjs', root], { encoding: 'utf8' });
   const baseline = build();
   assert.equal(baseline.status, 0, baseline.stderr);
   for (const [file, change, expected] of [
+    ['SKILL.md', s => s.replace('Supply a repository-scoped', 'Stop if the token scope is unknown. Supply a repository-scoped'), /Changed review text/],
+    ['SKILL.md', s => s.replace('an Agent or Task', 'an Agent under policy or Task'), /Changed review text/],
+    ['SKILL.md', s => s + '\nA nonempty gh token variable or a hosts.yml file in the active gh configuration blocks review commands and launches. Supply', /Stale lite edit/],
+    ['SKILL.md', s => s + '\nthe gated scripts', /Stale lite edit/],
+    ['../memory/scripts/handoff.mjs', s => s + '\n// ../../../hooks/bin/handoff.mjs', /Stale lite edit/],
+    ['../memory/scripts/handoff.mjs', s => s.replace('../../../hooks/bin/handoff.mjs', './missing.mjs'), /Stale lite edit/],
+    ['../setup/references/configure/guide.md', s => s.replace('Safety (Always On)', 'Safety (new rule)'), /Changed review text/],
+    ['../memory/references/verb-handoff.md', s => s.replace('Hooks write it', 'Other hooks write it'), /Changed review text/],
     ['SKILL.md', s => s.replace('hook enforces this in code.', 'hook enforces this in code. New rule.'), /Changed review text/],
     ['references/gh-read-wrapper.md', s => s.replace('## The gate', '## The gate\nNew rule.'), /Changed review text/],
     ['references/gh-read-wrapper.md', s => s.replace('While the gate is on,', 'New rule. While the gate is on,'), /Changed review text/],
     ...['The gate stops every raw git call', 'The gate will deny a raw gh call',
       'A PreToolUse hook blocks any raw gh call', 'enforced in code; a raw gh call is denied',
-      'the gated scripts'].map(claim => ['SKILL.md', s => s + '\n' + claim, /Unexpected guard claim/]),
+      'gated scripts'].map(claim => ['SKILL.md', s => s + '\n' + claim, /Unexpected guard claim/]),
     ['SKILL.md', s => s.replace('the gate denies a', 'skip a'), /Stale lite edit/],
     ['references/git-read-wrapper.md', s => s + '\nThe gate allows a call.', /Unexpected guard claim/],
     ['scripts/post-review.mjs', s => s + '\n// The gate refuses a call.', /Unexpected guard claim/],

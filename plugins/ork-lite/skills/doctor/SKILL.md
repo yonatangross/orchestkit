@@ -18,7 +18,7 @@ metadata:
   tags: "health-check, diagnostics, validation, permissions, hooks, skills, agents, memory"
 ---
 
-> **ork-lite.** No guard or redaction hooks run here. Run the checks manually. Hook diagnostics below describe full ork.
+> **ork-lite.** No guard or redaction hooks run here. Report bundled hooks and hook analytics as not applicable. Examples for full ork do not describe this installation.
 
 # OrchestKit Health Diagnostics
 
@@ -130,7 +130,7 @@ doctor --json    # Machine-readable for CI
 | **0. Installed Plugins** | Run `scripts/check-peer-skill.py --retired` and show each warning verbatim. Never uninstall. Run `scripts/check-plugin-scopes.cjs` (below). Count installed skills and agents | load `rules/diagnostic-checks.md` |
 | **1. Skills** | Frontmatter, context field, token budget, links, **activation-channel reachability** (no orphaned user-invocable skills) | load `references/skills-validation.md` |
 | **2. Agents** | Frontmatter, model, skill refs, tool refs | load `references/agents-validation.md` |
-| **3. Hooks** | hooks.json schema, bundles, async patterns — across all three hook scopes: **global**, **agent-scoped**, and **skill-scoped**. Detects the common hook problems: missing files (registered but not on disk), syntax errors in hooks.json or bundles, permission issues (non-executable scripts), and stale references (entries pointing at renamed/removed handlers) | load `references/hook-validation.md` |
+| **3. Hooks** | No bundled hooks in ork-lite. Skip these checks. | See `references/hook-validation.md` |
 
 > **Plugin scopes and editions (category 0, #5955, #5956):** from the session's project directory run `node "${CLAUDE_SKILL_DIR}/scripts/check-plugin-scopes.cjs"` and show each line, with the commands under it, as printed. It reads only and runs no plugin command. It warns when a plugin has copies with different versions that apply to this folder (same version at two scopes is one info line), names the record Claude Code selects (measured, not proof that it loaded) and prints `claude plugin update` commands. It names the installed edition and warns if more than one edition is enabled, or if it cannot tell. Exit 0 clean, 1 warning, 2 could not check: report `UNOBSERVABLE` as unknown, never as pass. Load `references/plugin-scopes.md` to explain a result.
 
@@ -143,9 +143,7 @@ doctor --json    # Machine-readable for CI
 | **4. Memory** | native memory status (index and files drift); auto-memory MEMORY.md index budget; per-agent `.claude/agent-memory/NAME/MEMORY.md` (orphans, staleness, 150-line warn, secret/PII) | load `references/memory-health.md` and `references/agent-memory-dir.md` |
 | **5. Build** | plugins/ sync with src/, manifest counts, orphans | load `rules/diagnostic-checks.md` |
 
-> **Analytics writer liveness (System Health):** the local analytics pipeline has several independent JSONL writers under `~/.claude/analytics/` (skill-usage, agent-usage, hook-timing). A writer can die silently while its siblings stay hot — observed once for four months (skill-usage.jsonl, 2026-03 to 2026-07). The check is a peer comparison: flag any watched file whose last write is ≥48h old while a sibling wrote within 24h (`stat -f '%m %N' ~/.claude/analytics/*.jsonl`). Nothing runs it for you: the SessionStart hook that did was removed because its warning went to async stderr, which no one sees.
->
-> A flagged writer means the write path was dropped from dispatch, so check **both** surfaces — `src/hooks/hooks.json` AND the entries map (`src/hooks/src/entries/*.ts`). A hook present in one but not the other is registered-looking and silently dead: the #959 failure class. the analytics telemetry check (`skills/analytics/references/telemetry-inspect/guide.md`) gives the per-file deep dive, covering the field-level defects this structural check cannot see: constant fields and phantom rows, the two classes fixed in #3034 and #3035 (both closed 2026-07-20). Cite them as prior art, not as open work.
+> Hook analytics do not apply to ork-lite. Do not flag missing hook events as a failure.
 >
 > *(Category numbering in this file is inconsistent between the Overview list above and these tables — the Overview numbers 4 as Hook Health, the tables number 4 as Memory. This check belongs to System Health regardless of which numbering a reader follows.)*
 
