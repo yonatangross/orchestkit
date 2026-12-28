@@ -244,7 +244,11 @@ fi
 #     so does `|| CC_FLOOR=2.1.251` after the read: nothing but spaces may
 #     follow the closing parenthesis.
 scan_cc_pins() {
-    local yml="$1"
+    local yml="$1" expected
+    expected=$(cat <<'JQ'
+jq -er '.supported_floor | strings | select(test("^[0-9]+\\.[0-9]+\\.[0-9]+$"))' shared/cc-support.json
+JQ
+)
     local pin_lines pin_rc=0 pin_total ref pin_var pin_no feed feed_code bad=0
     pin_lines=""
     if ! pin_lines=$(grep -nE '@anthropic-ai/claude-code@' "$yml"); then pin_rc=$?; fi
@@ -281,8 +285,8 @@ scan_cc_pins() {
             # jq text sits in a trailing comment can no longer satisfy the
             # anchored match.
             feed_code="${feed%%#*}"
-            if ! [[ "$feed_code" =~ ^[[:space:]]*$pin_var=\$\(jq\ -e?r\ \'\.supported_floor\'\ shared/cc-support\.json\)[[:space:]]*$ ]]; then
-                echo "line $pin_no installs \$$pin_var, but its last in-step assignment is '${feed_code#"${feed_code%%[![:space:]]*}"}', want $pin_var=\$(jq -er '.supported_floor' shared/cc-support.json) inside the pin's own step"
+            if ! [[ "$feed_code" =~ ^[[:space:]]*"$pin_var=\$($expected)"[[:space:]]*$ ]]; then
+                echo "line $pin_no installs \$$pin_var, its last in-step assignment is '${feed_code#"${feed_code%%[![:space:]]*}"}', want $pin_var=\$($expected) inside the pin's own step"
                 bad=$((bad + 1))
             fi
         else

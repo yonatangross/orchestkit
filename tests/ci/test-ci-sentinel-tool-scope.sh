@@ -101,7 +101,7 @@ else
     lowest="$(printf '%s\n%s\n' "$min" "2.1.295" | sort -V | head -n 1)"
     [ "$lowest" = "2.1.295" ] || bad "SENTINEL_CC_MIN $min is below 2.1.295"
   fi
-  [[ "$install" == *'claude-code@${CC_PIN}'* ]] || bad "install does not use the pinned CC_PIN"
+  [[ "$install" == *'claude-code@${CC_PIN:?}'* ]] || bad "install does not use the pinned CC_PIN"
   [[ "$install" == *'sort -V | tail -n 1'* ]] || bad "CC_PIN is not the higher of the floor and SENTINEL_CC_MIN"
   # Behaviour: the pin rule picks the higher version both ways round.
   pick() { printf '%s\n%s\n' "$1" "$2" | sort -V | tail -n 1; }

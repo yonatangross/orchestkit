@@ -340,8 +340,8 @@ jobs:
           # CC 2.1.129 and emit a hard error during plugin validate.
           # Scorecard pinned-deps (npmCommand): accepted risk — npm has no SHA-pin; --ignore-scripts
           # mitigates the postinstall. Dropped from code-scanning by the SARIF filter in scorecard.yml.
-          CC_FLOOR=$(jq -er '.supported_floor' shared/cc-support.json)
-          npm install -g "@anthropic-ai/claude-code@${CC_FLOOR}" --ignore-scripts
+          CC_FLOOR=$(jq -er '.supported_floor | strings | select(test("^[0-9]+\\.[0-9]+\\.[0-9]+$"))' shared/cc-support.json)
+          npm install -g "@anthropic-ai/claude-code@${CC_FLOOR:?}" --ignore-scripts
           # `--ignore-scripts` skips the package's own postinstall which
           # fetches the native `claude` binary. Without this explicit
           # invocation, the wrapper installs but `command -v claude` finds
@@ -410,8 +410,8 @@ jobs:
           # (supported_floor in shared/cc-support.json, #4686), --ignore-scripts,
           # then install.cjs to fetch the native binary the skipped postinstall
           # would have.
-          CC_FLOOR=$(jq -er '.supported_floor' shared/cc-support.json)
-          npm install -g "@anthropic-ai/claude-code@${CC_FLOOR}" --ignore-scripts
+          CC_FLOOR=$(jq -er '.supported_floor | strings | select(test("^[0-9]+\\.[0-9]+\\.[0-9]+$"))' shared/cc-support.json)
+          npm install -g "@anthropic-ai/claude-code@${CC_FLOOR:?}" --ignore-scripts
           INSTALL_CJS="$(npm root -g)/@anthropic-ai/claude-code/install.cjs"
           [ -f "$INSTALL_CJS" ] && node "$INSTALL_CJS"
           claude --version
