@@ -1,0 +1,10 @@
+{
+  "slug": "tests-read-the-whole-input",
+  "source": "docs/fix--quiet-grep-faults-2812/index.html",
+  "title": "Test checks read the whole input",
+  "description": "Test checks that failed without a reason, and one that passed after a read error, before and after.",
+  "tags": [
+    "docs"
+  ],
+  "date": "2026-12-28"
+}
