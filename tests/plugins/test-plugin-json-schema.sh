@@ -58,7 +58,16 @@ validate_plugin_schema() {
     echo "Test 1: Required Fields"
     echo "────────────────────────────────────────"
 
+    # https://code.claude.com/docs/en/plugins/loading#how-claude-code-computes-the-version
+    # Lite uses the marketplace version. A manifest version would override it.
     for field in name version; do
+        if [[ "$PLUGIN_NAME" == ork-lite && "$field" == version ]]; then
+            if jq -e 'has("version")' "$PLUGIN_JSON" >/dev/null; then
+                echo "FAIL: ork-lite must inherit its marketplace version"
+                FAILED=$((FAILED + 1))
+            fi
+            continue
+        fi
         value=$(jq -r ".$field // empty" "$PLUGIN_JSON" 2>/dev/null)
         if [[ -z "$value" ]]; then
             echo -e "  ${RED}FAIL${NC}: Missing required field '$field'"

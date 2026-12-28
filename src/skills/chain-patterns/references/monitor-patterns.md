@@ -82,7 +82,7 @@ while True:
     time.sleep(5)
 ```
 
-The `sleep` is blocked by OrchestKit's sleep-guard hook, and the pattern wastes cache on identical reads. Use `Monitor` instead.
+This loop holds the turn and wastes cache on identical reads. Use `Monitor` instead.
 
 ### `TaskOutput`: removed in CC 2.1.277
 

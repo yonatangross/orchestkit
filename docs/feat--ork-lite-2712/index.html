@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ork-lite: the same skills and agents, no hooks</title>
+<meta name="description" content="Two editions of OrchestKit side by side, before and after.">
+<style>
+:root{font:17px/1.55 system-ui,sans-serif;color:#172b32;background:#f8faf8}
+main{max-width:760px;margin:auto;padding:5vw 4vw}h1{font-size:clamp(1.8rem,5vw,2.6rem);line-height:1.1;letter-spacing:-.03em}
+button{font:inherit;padding:.5rem .8rem;margin:0 .4rem .5rem 0;border:1px solid #06694e;background:#fff;color:#172b32;border-radius:.3rem;cursor:pointer}
+button[aria-pressed=true]{background:#06694e;color:#fff}
+dl{margin:1rem 0}dt{font-weight:700;margin-top:1rem}dd{margin:.3rem 0 0;border:1px solid #b9cdc5;border-left:4px solid #06694e;background:#fff;padding:.7rem 1rem;border-radius:.3rem}
+</style>
+<main>
+<h1>ork-lite: the same skills and agents, no hooks</h1>
+<p>Some people want the skills and agents without any hooks. ork-lite is a second edition for them. The standard ork plugin keeps its command guards. Enable only one of the two.</p>
+<div><button id="before">Before</button><button id="after">After</button></div>
+<dl id="list" aria-live="polite"></dl>
+</main>
+<script>
+const rows = [
+  {
+    "name": "Editions",
+    "before": "ork",
+    "after": "ork and ork-lite, built from the same skills, agents and /ork: commands"
+  },
+  {
+    "name": "Command guards in ork",
+    "before": "On",
+    "after": "On. They stay in ork."
+  },
+  {
+    "name": "What ork-lite does not have",
+    "before": "There is no ork-lite.",
+    "after": "No hooks: no command guards, no secret masking, no posting gate for /ork:review-pr and no automatic handoff."
+  },
+  {
+    "name": "Both enabled at once",
+    "before": "There was only one edition.",
+    "after": "/ork:doctor warns, because Claude Code may then leave out the guards of ork."
+  },
+  {
+    "name": "Where to get ork-lite",
+    "before": "Not available.",
+    "after": "Not in the marketplace yet. It comes with the first stable release that contains it."
+  }
+];
+const list = document.getElementById("list");
+const buttons = { before: document.getElementById("before"), after: document.getElementById("after") };
+function show(state) {
+  list.replaceChildren(...rows.flatMap((row) => {
+    const name = document.createElement("dt");
+    const text = document.createElement("dd");
+    name.textContent = row.name;
+    text.textContent = row[state];
+    return [name, text];
+  }));
+  for (const [key, button] of Object.entries(buttons)) button.setAttribute("aria-pressed", key === state);
+}
+buttons.before.onclick = () => show("before");
+buttons.after.onclick = () => show("after");
+show("after");
+</script>
+</html>

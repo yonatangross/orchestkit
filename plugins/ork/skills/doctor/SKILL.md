@@ -130,7 +130,7 @@ doctor --json    # Machine-readable for CI
 | **2. Agents** | Frontmatter, model, skill refs, tool refs | load `references/agents-validation.md` |
 | **3. Hooks** | hooks.json schema, bundles, async patterns — across all three hook scopes: **global**, **agent-scoped**, and **skill-scoped**. Detects the common hook problems: missing files (registered but not on disk), syntax errors in hooks.json or bundles, permission issues (non-executable scripts), and stale references (entries pointing at renamed/removed handlers) | load `references/hook-validation.md` |
 
-> **Plugin scopes and unattended updates (category 0, #5955, #5956):** from the session's project directory run `node "${CLAUDE_SKILL_DIR}/scripts/check-plugin-scopes.cjs"` and show each line, with the commands under it, as printed. It reads only and runs no plugin command. It warns when a plugin has copies with different versions that apply to this folder (same version at two scopes is one info line), names the record Claude Code selects (measured, not proof that it loaded) and prints `claude plugin update` commands. It also warns when marketplace auto-update is on for orchestkit, ork is below 13.0.0 and ork-guards is missing, off or without its folder. Exit 0 clean, 1 warning, 2 could not check: report `UNOBSERVABLE` as unknown, never as pass. Load `references/plugin-scopes.md` to explain a result.
+> **Plugin scopes and editions (category 0, #5955, #5956):** from the session's project directory run `node "${CLAUDE_SKILL_DIR}/scripts/check-plugin-scopes.cjs"` and show each line, with the commands under it, as printed. It reads only and runs no plugin command. It warns when a plugin has copies with different versions that apply to this folder (same version at two scopes is one info line), names the record Claude Code selects (measured, not proof that it loaded) and prints `claude plugin update` commands. It names the installed edition and warns if more than one edition is enabled, or if it cannot tell. Exit 0 clean, 1 warning, 2 could not check: report `UNOBSERVABLE` as unknown, never as pass. Load `references/plugin-scopes.md` to explain a result.
 
 > **Activation-channel orphans (repo / pre-release):** a user-invocable skill should be reachable by more than a human typing it — via a chain (another skill references `/ork:<skill>`), a subagent grant (`skills:` in `src/agents/*.md`), or a background trigger. A skill with none is an "island" that silently rots. In a repo checkout, run `npm run test:manifests:channels` (gated in CI via `test:manifests`). Fix an island by wiring any one channel, or add it to `STANDALONE_ALLOWLIST` with a justification.
 
@@ -186,7 +186,7 @@ The check is **capability-shaped, not model-name-shaped**. Never hardcode "the c
 
 **Detection (warn only on positive proof):**
 
-1. Resolve the configured effort, in order: `.claude/settings.json` → `effort`, then `$ORCHESTKIT_EFFORT` (populated by the effort-detector hook), then any `.claude/chain/*.json` entry that explicitly set `effort: xhigh`. No `xhigh` anywhere means pass, no output.
+1. Resolve the configured effort, in order: `.claude/settings.json` → `effort`, then `$CLAUDE_EFFORT` (Claude Code sets it for Bash commands since 2.1.133), then any `.claude/chain/*.json` entry that explicitly set `effort: xhigh`. No `xhigh` anywhere means pass, no output.
 2. Resolve the active model id.
 3. Warn **only** when that model id matches a prefix in doctor's local `XHIGH_UNSUPPORTED_PREFIXES` table below. Every other outcome (model absent from the table, model id unresolvable, settings file missing) is a pass. A check that cannot prove a problem stays quiet.
 
@@ -206,7 +206,7 @@ An empty or short table is the correct resting state. Silence here means "doctor
 **Warning format** (no model name is hardcoded, both sides are read at runtime):
 ```
 WARNING: effort is set to `xhigh`, but <model-id> matches XHIGH_UNSUPPORTED_PREFIXES.
-  Configured effort: xhigh (source: <settings.json | $ORCHESTKIT_EFFORT | chain>)
+  Configured effort: xhigh (source: <settings.json | $CLAUDE_EFFORT | chain>)
   Impact: the run degrades to `high` with no error and no log line, so the extra
           deepening pass is lost with nothing to notice it by.
   Fix: run this on a model that implements `xhigh`, or set effort to `high` so the
@@ -262,7 +262,7 @@ Load on demand with `Read("references/<file>")` or `Read("rules/<file>")`:
 |------|---------|
 | `rules/diagnostic-checks.md` | Bash commands and validation logic per category |
 | `rules/mcp-status-checks.md` | Credential validation and misconfiguration detection |
-| `references/plugin-scopes.md` | Which install record is selected when a plugin is installed more than once, and how marketplace auto-update is set (Check 0) |
+| `references/plugin-scopes.md` | Which install record is selected when a plugin is installed more than once, and which edition is installed (Check 0) |
 | `scripts/check-agent-browser-version.sh` | Check 11: WARN when agent-browser on PATH is below `MIN_VERSION` (the one place the minimum lives), with the upgrade command (#5289) |
 | `references/remediation-guide.md` | Results interpretation and troubleshooting steps |
 | `references/health-check-outputs.md` | Sample output per category |

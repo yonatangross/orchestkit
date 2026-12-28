@@ -1,0 +1,239 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://orchestkit.dev/schemas/assess-decision/spec.schema.json",
+  "title": "Decision spec v1",
+  "description": "Schema for the assess decision mode spec.json. Validates structural shape; cross-reference checks (recommended ∈ options[].id, scores key validity, </script injection) live in scripts/validate.py.",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "slug",
+    "topic",
+    "category",
+    "options",
+    "dimensions",
+    "scores",
+    "recommended"
+  ],
+  "additionalProperties": true,
+  "properties": {
+    "schemaVersion": {
+      "description": "Spec format version. v1 is locked at 1; future v2 bumps to 2 with migration script.",
+      "const": 1
+    },
+    "slug": {
+      "description": "kebab-case folder name; 3-40 chars; alphanumeric edges.",
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$"
+    },
+    "topic": {
+      "description": "One-line summary of the decision.",
+      "type": "string",
+      "minLength": 1
+    },
+    "category": {
+      "description": "Selects the folder under docs/playgrounds/.",
+      "type": "string",
+      "enum": [
+        "infra",
+        "dev",
+        "product",
+        "ops"
+      ]
+    },
+    "createdAt": {
+      "description": "ISO-8601 date (YYYY-MM-DD).",
+      "type": "string",
+      "format": "date"
+    },
+    "status": {
+      "description": "Lifecycle state.",
+      "type": "string",
+      "enum": [
+        "open",
+        "decided",
+        "superseded"
+      ]
+    },
+    "owner": {
+      "type": "string",
+      "minLength": 1
+    },
+    "milestone": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "issues": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 1
+      }
+    },
+    "options": {
+      "description": "At least 2 candidate options to compare.",
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "additionalProperties": true,
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "summary": {
+            "type": "string"
+          },
+          "pros": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "cons": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "dimensions": {
+      "description": "At least 2 scoring dimensions.",
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "additionalProperties": true,
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "weight": {
+            "type": "number",
+            "minimum": 0
+          }
+        }
+      }
+    },
+    "scores": {
+      "description": "scores[optId][dimId] -> 0-10 numeric. Cross-reference check in validator.",
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10
+        }
+      }
+    },
+    "composite": {
+      "description": "Optional precomputed composite scores. If absent, validator computes unweighted mean.",
+      "type": "object",
+      "additionalProperties": {
+        "type": "number"
+      }
+    },
+    "recommended": {
+      "description": "Must reference one of options[].id (cross-ref check in validator).",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40
+    },
+    "rationale": {
+      "type": "string"
+    },
+    "devilsAdvocate": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "concern"
+        ],
+        "properties": {
+          "concern": {
+            "type": "string",
+            "minLength": 1
+          },
+          "mitigation": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "filingPlan": {
+      "type": "object",
+      "properties": {
+        "milestone": {
+          "type": "string"
+        },
+        "totalHours": {
+          "type": "number",
+          "minimum": 0
+        },
+        "issues": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "title"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1
+              },
+              "hours": {
+                "type": "number",
+                "minimum": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    "skillSurface": {
+      "type": "object"
+    },
+    "summary": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "supersedes": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  }
+}

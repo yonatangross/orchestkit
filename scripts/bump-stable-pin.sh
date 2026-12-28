@@ -9,8 +9,8 @@
 #
 # WHY THIS EXISTS
 # ---------------
-# Since the channel split (#3340) `.claude-plugin/marketplace.json` carries two
-# entries: `ork` pinned to the last stable tag, and `ork-alpha` tracking main.
+# Publish lite only when the stable tag contains its manifest. Keep ork-alpha at index 1
+# because release-please stamps its version by position.
 # Three things write that file today and NONE of them moves the pin:
 #
 #   .release-please-config.json  ->  $.plugins[1].version (alpha), by index
@@ -90,22 +90,29 @@ fi
 # PINNED_JSON keeps the filter defined in exactly one place without putting a
 # shell variable inside the program text.
 #
-# THE STABLE SET (#4936). The stable channel is the entries named below, pinned
-# to one tag in one write. It is a list so a second stable plugin joins by name
-# (passed as data with --argjson, never as program text). Today it is ork
-# alone: ork-extras was removed and its two skills moved into ork.
-#
-# Refusals, each exit 1 with the file untouched:
-#   - a stable-set entry is missing from the marketplace (a half pin is skew);
-#   - no stable-set entry is pinned (this is not a stable channel layout);
-#   - an entry OUTSIDE the stable set is pinned (refusing to guess, as before);
-#   - the already-pinned stable entries disagree on their ref.
-STABLE_NAMES='["ork"]'
+# The release job checks out main with full history. Inspect the target
+# tag, never the working tree. An older tag still gets the normal ork pin.
+repo=$(dirname "$MARKETPLACE")
+tag="refs/tags/v$VERSION"
+if ! git -C "$repo" rev-parse --verify --quiet "$tag^{tree}" >/dev/null; then
+    echo "bump-stable-pin: cannot read $tag, marketplace unchanged" >&2
+    exit 1
+fi
+has_lite=false
+if git -C "$repo" cat-file -e "$tag:plugins/ork-lite" 2>/dev/null; then
+    if ! git -C "$repo" show "$tag:plugins/ork-lite/.claude-plugin/plugin.json" |
+        jq -es 'length == 1 and (.[0] | .name == "ork" and (.description | strings | length > 0) and (has("version") | not))' >/dev/null; then
+        echo "bump-stable-pin: invalid ork-lite manifest in $tag, marketplace unchanged" >&2
+        exit 1
+    fi
+    has_lite=true
+fi
+STABLE_NAMES='["ork","ork-lite"]'
 
 STATE=$(jq -c --argjson names "$STABLE_NAMES" '
   def pinned: (.source.ref // "") | (. != "" and . != "main" and . != "HEAD");
   {
-    missing: [$names[] as $n | select([.plugins[] | select(.name == $n)] | length != 1) | $n],
+    missing: [$names[] as $n | select([.plugins[] | select(.name == $n)] | length | . > 1 or (. == 0 and $n == "ork")) | $n],
     pinned_stable: [.plugins[] | select((.name as $n | $names | index($n)) and pinned)],
     pinned_other: [.plugins[] | select((.name as $n | $names | index($n) | not) and pinned) | .name],
     stable: [.plugins[] | select(.name as $n | $names | index($n))]
@@ -137,25 +144,22 @@ fi
 cur_ref=$(printf '%s' "$STATE" | jq -r '.pinned_stable[0].source.ref')
 cur_ver=$(printf '%s' "$STATE" | jq -r '.pinned_stable[0].version // ""')
 
-at_target=$(printf '%s' "$STATE" | jq --arg v "$VERSION" \
-    '[.stable[] | select(.version == $v and .source.ref == "v" + $v)] | length')
-stable_count=$(printf '%s' "$STATE" | jq '.stable | length')
-if [[ "$at_target" == "$stable_count" ]]; then
+# Write both pins atomically. Append lite to keep the alpha stamp at index 1.
+tmp="${MARKETPLACE}.tmp"
+jq --arg v "$VERSION" --argjson lite "$has_lite" '
+  .plugins |= map(select(.name != "ork-lite"))
+  | (.plugins[] | select(.name == "ork")) |= (.version = $v | .source.ref = "v" + $v)
+  | if $lite then
+      .plugins += [.plugins[] | select(.name == "ork")
+        | .name = "ork-lite"
+        | .description = "OrchestKit skills and agents without hooks or command guards."
+        | .source.path = "plugins/ork-lite"]
+    else . end
+' "$MARKETPLACE" > "$tmp"
+if jq -e -s '.[0] == .[1]' "$MARKETPLACE" "$tmp" >/dev/null; then
+    rm -f "$tmp"
     echo "bump-stable-pin: stable set is already at v$VERSION, nothing to do."
     exit 3
 fi
-
-# Every stable-set entry, both fields, in ONE jq program. Two sequential
-# writes is how they end up disagreeing when the second one fails.
-#
-# --arg / --argjson, never interpolation into the program text: a version
-# and a name list are data. The same rule is enforced on the test side
-# (tests/schemas/test-alpha-channel.sh:77).
-tmp="${MARKETPLACE}.tmp"
-jq --arg v "$VERSION" --argjson names "$STABLE_NAMES" '
-  (.plugins[] | select(.name as $n | $names | index($n)))
-  |= (.version = $v | .source.ref = "v" + $v)
-' "$MARKETPLACE" > "$tmp"
 mv "$tmp" "$MARKETPLACE"
-
-echo "bump-stable-pin: stable set (ork) ${cur_ver} @ ${cur_ref} -> ${VERSION} @ v${VERSION}"
+echo "bump-stable-pin: ork ${cur_ver} @ ${cur_ref} -> ${VERSION} @ v${VERSION} (lite: $has_lite)"

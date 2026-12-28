@@ -1,0 +1,10 @@
+{
+  "slug": "ork-lite-edition",
+  "source": "docs/feat--ork-lite-2712/index.html",
+  "title": "ork-lite: the same skills and agents, no hooks",
+  "description": "Two editions of OrchestKit side by side, before and after.",
+  "tags": [
+    "plugin"
+  ],
+  "date": "2026-12-28"
+}
