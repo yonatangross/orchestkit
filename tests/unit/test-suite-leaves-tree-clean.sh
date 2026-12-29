@@ -118,27 +118,34 @@ INSTALLER="docs/site/scripts/install-deps.sh"
 if [[ ! -f "$MDX" || ! -f "$INSTALLER" ]]; then
   fail "$MDX or $INSTALLER not found"
 else
-  code() { grep -v '^[[:space:]]*#' "$1"; }
-  if code "$MDX" | grep -q 'scripts/install-deps.sh'; then
+  code_matches() {
+    local file=$1
+    shift
+    awk '!/^[[:space:]]*#/' "$file" > "$code_file" || exit 1
+    grep "$@" "$code_file"
+  }
+  code_file=$(mktemp "${TMPDIR:-/tmp}/ork-code.XXXXXX") || exit 1
+  trap 'rm -f "$code_file"' EXIT
+  if code_matches "$MDX" -q 'scripts/install-deps.sh'; then
     pass "$MDX installs docs/site through $INSTALLER"
   else
     fail "$MDX does not install through $INSTALLER; a private install path would need its own restore"
   fi
-  if code "$MDX" | grep -qE 'pkg set|package-lock\.json|bun\.lock'; then
+  if code_matches "$MDX" -qE 'pkg set|package-lock\.json|bun\.lock'; then
     fail "$MDX touches the manifest or lock itself; only $INSTALLER may swap the stub"
   else
     pass "$MDX never swaps the stub or touches the lock on its own"
   fi
-  if code "$INSTALLER" | grep -q 'cp package.json bun.lock "$backup/"' \
-     && code "$INSTALLER" | grep -q 'cp "$backup/package.json" package.json' \
-     && code "$INSTALLER" | grep -q 'cp "$backup/bun.lock" bun.lock'; then
+  if code_matches "$INSTALLER" -q 'cp package.json bun.lock "$backup/"' \
+     && code_matches "$INSTALLER" -q 'cp "$backup/package.json" package.json' \
+     && code_matches "$INSTALLER" -q 'cp "$backup/bun.lock" bun.lock'; then
     pass "$INSTALLER backs up and restores package.json and bun.lock"
   else
     fail "$INSTALLER no longer backs up and restores package.json and bun.lock"
   fi
   # Defining it is not enough. It has to be wired to EXIT, or it never runs on
   # the failure paths, which are exactly the paths that leave the swap behind.
-  if code "$INSTALLER" | grep -qE '^trap cleanup EXIT$'; then
+  if code_matches "$INSTALLER" -qE '^trap cleanup EXIT$'; then
     pass "$INSTALLER wires the restore to an EXIT trap"
   else
     fail "$INSTALLER defines a restore but never traps it; failure paths would leak the swap"

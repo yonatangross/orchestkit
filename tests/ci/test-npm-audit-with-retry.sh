@@ -180,7 +180,10 @@ if [[ "$(cat "$tmpdir/out")" == "$NETWORK_REPORT" ]]; then
 else
   bad "the last network-error report did not reach stdout alone: $(head -c 200 "$tmpdir/out")"
 fi
-if grep -F 'after 3 attempt(s)' "$tmpdir/err" | grep -Fq 'socket disconnected before secure TLS connection was established'; then
+if awk '
+  index($0, "after 3 attempt(s)") && index($0, "socket disconnected before secure TLS connection was established") { found=1 }
+  END { exit !found }
+' "$tmpdir/err"; then
   ok "names the network reason when it gives up"
 else
   bad "the give-up line does not name the network reason: $(tr '\n' ' ' < "$tmpdir/err")"

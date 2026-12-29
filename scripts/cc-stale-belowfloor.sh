@@ -76,9 +76,14 @@ ensure_label() {
     echo "[cc-stale] ERROR: 'gh label list' failed (transient gh/network/403?) — aborting so the run retries." >&2
     return 1
   fi
-  if printf '%s\n' "$existing" | grep -qx "$STALE_LABEL"; then
+  local labels
+  labels=$(mktemp "${TMPDIR:-/tmp}/ork-labels.XXXXXX") || return 1
+  printf '%s\n' "$existing" > "$labels" || { rm -f "$labels"; return 1; }
+  if grep -qx "$STALE_LABEL" "$labels"; then
+    rm -f "$labels"
     return 0
   fi
+  rm -f "$labels"
   local out
   if out=$(gh label create "$STALE_LABEL" -R "$GH_REPO" --color BFBFBF \
         --description "CC-adoption item below the support floor — moot, candidate for close" 2>&1); then
@@ -87,7 +92,7 @@ ensure_label() {
   fi
   # gh's duplicate-label error is GraphQL "Name has already been taken"; REST/other
   # paths say "already exists". Match both so the race is tolerated either way.
-  if printf '%s' "$out" | grep -qiE 'already (exists|been taken)'; then
+  if (shopt -s nocasematch && [[ $out =~ already\ (exists|been\ taken) ]]); then
     note "label ${STALE_LABEL} already exists (race) — continuing"
     return 0
   fi

@@ -91,7 +91,8 @@ while IFS= read -r agent_file; do
     body=$(awk '/^---$/{n++; next} n>=2' "$agent_file" || true)
     first_line=$(echo "$body" | grep -v '^$' | head -1 || true)
 
-    if echo "$first_line" | grep -qE '^\$\{|^\$[A-Z]|^\{\{' 2>/dev/null; then
+    # Bash 3.2 can include lowercase letters in [A-Z] under UTF-8 collation.
+    if [[ $first_line == '${'* || $first_line == '$'[ABCDEFGHIJKLMNOPQRSTUVWXYZ]* || $first_line == '{{'* ]]; then
         warn "$agent_name: first content line starts with variable (may bust cache)"
         UNSTABLE_AGENTS=1
     fi
@@ -142,7 +143,7 @@ while IFS= read -r skill_dir; do
     if echo "$body" | grep -iE '(add|install|configure|connect).*(mcp.?server|MCP server)' >/dev/null 2>/dev/null; then
         # Exclude documentation/reference patterns
         match=$(echo "$body" | grep -iE '(add|install|configure|connect).*(mcp.?server|MCP server)' | head -1 || true)
-        if ! echo "$match" | grep -qiE '(see|refer|documented|frontmatter|example|affects|unaffected|sourced|profile|persist)' 2>/dev/null; then
+        if ! (shopt -s nocasematch && [[ $match =~ see|refer|documented|frontmatter|example|affects|unaffected|sourced|profile|persist ]]); then
             fail "$skill_name: body instructs adding MCP servers (should be frontmatter)"
             MCP_BODY_FOUND=1
         fi

@@ -49,6 +49,24 @@ fi
 # LLM call. These are the shapes that actually consume quota.
 LLM_SIGNATURE='claude -p|eval:skill|run-quality-eval|CLAUDE_CODE_OAUTH_TOKEN|ANTHROPIC_API_KEY|anthropics/claude-code-action'
 
+scan_dir=$(mktemp -d "${TMPDIR:-/tmp}/ork-llm-scan.XXXXXX")
+trap 'rm -rf "$scan_dir"' EXIT
+
+has_llm_call() {
+    # Finish reading before matching. A partial scan must never count as a miss.
+    if ! awk '!/^[[:space:]]*#/' "$1" > "$scan_dir/code"; then
+        echo "Failed to read workflow $1" >&2
+        exit 3
+    fi
+    local rc=0
+    grep -E "$LLM_SIGNATURE" "$scan_dir/code" >/dev/null || rc=$?
+    if [[ $rc -gt 1 ]]; then
+        echo "Failed to scan workflow $1" >&2
+        exit 3
+    fi
+    return "$rc"
+}
+
 violations=0
 scanned=0
 llm_workflows=0
@@ -67,7 +85,7 @@ for wf in "$WF_DIR"/*.yml "$WF_DIR"/*.yaml; do
     # restricted smoke lane, whose comment names the command its script runs
     # against a loopback stub.) Positive control below proves the strip does
     # not blind the gate to a real invocation.
-    grep -vE '^[[:space:]]*#' "$wf" | grep -qE "$LLM_SIGNATURE" || continue
+    has_llm_call "$wf" || continue
     llm_workflows=$((llm_workflows + 1))
 
     # Parse the `on:` block with python so we read YAML semantics, not regex
@@ -105,11 +123,13 @@ PY
 done
 
 # Positive control for the comment strip: an uncommented invocation must match.
-if ! printf '  # claude -p in a comment\n  run: claude -p "x"\n' | grep -vE '^[[:space:]]*#' | grep -qE "$LLM_SIGNATURE"; then
+printf '  # claude -p in a comment\n  run: claude -p "x"\n' > "$scan_dir/control"
+if ! has_llm_call "$scan_dir/control"; then
     echo "${RED}FAIL:${NC} comment-strip positive control: an uncommented 'claude -p' no longer matches the signature"
     exit 3
 fi
-if printf '  # claude -p only in a comment\n  run: echo ok\n' | grep -vE '^[[:space:]]*#' | grep -qE "$LLM_SIGNATURE"; then
+printf '  # claude -p only in a comment\n  run: echo ok\n' > "$scan_dir/control"
+if has_llm_call "$scan_dir/control"; then
     echo "${RED}FAIL:${NC} comment-strip negative control: a comment-only mention still matches"
     exit 3
 fi

@@ -101,7 +101,7 @@ for agent_md in "$SRC_AGENTS"/*.md; do
     fi
 
     # Check if category is in valid list
-    if ! echo "$VALID_CATEGORIES" | grep -qw "$category"; then
+    if ! grep -qw "$category" <<< "$VALID_CATEGORIES"; then
         fail "Agent '$agent_name' has invalid category: '$category'"
         INVALID_CATEGORIES=$((INVALID_CATEGORIES + 1))
     fi

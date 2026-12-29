@@ -754,12 +754,12 @@ AskUserQuestion(questions=[{
   "header": "Log level",
   "options": [
     {
-      "label": "warn — quiet (Recommended)",
-      "description": "Only warnings and errors. Minimal noise."
+      "label": "info (Recommended)",
+      "description": "Log routine hook events, warnings and errors. This is the default."
     },
     {
-      "label": "info — moderate",
-      "description": "Key events logged. Good for onboarding."
+      "label": "warn (quiet)",
+      "description": "Log only warnings and errors."
     },
     {
       "label": "debug — verbose",
@@ -799,7 +799,7 @@ After writing, present a confirmation table (use `config_target` in the header):
 ```
 OrchestKit Configuration Written → .claude/settings.json
 ──────────────────────────────────────────────────────────
-  Log level             warn
+  Log level             info
 
 Settings are in effect immediately for this project.
 Other projects using ork are unaffected.
@@ -811,7 +811,7 @@ To see full readiness: /ork:setup --score-only
 
 | Env Var | Default | Values | Effect |
 |---------|---------|--------|--------|
-| `ORCHESTKIT_LOG_LEVEL` | `warn` | `debug` \| `info` \| `warn` \| `error` | Hook log verbosity |
+| `ORCHESTKIT_LOG_LEVEL` | `info` | `debug` \| `info` \| `warn` \| `error` | Hook log verbosity |
 | `ENABLE_TOOL_SEARCH` | `auto:5` | `auto:N` \| `off` | MCP tool discovery limit |
 | `CLAUDE_CODE_SCRIPT_CAPS` | (unset) | integer | Limit per-session script invocations (CC 2.1.98). Recommended for production. |
 | `CLAUDE_CODE_SUBPROCESS_ENV_SCRUB` | (unset) | `1` | Strip credentials from subprocess env vars (CC 2.1.98). Enables PID namespace isolation on Linux. |

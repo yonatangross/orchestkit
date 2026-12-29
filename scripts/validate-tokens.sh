@@ -43,7 +43,7 @@ token_chars=$(jq -r '
 missing=0
 while IFS= read -r ch; do
   [ -z "$ch" ] && continue
-  if ! printf '%s\n' "$prim_chars" | grep -qxF -- "$ch"; then
+  if [[ $'\n'$prim_chars$'\n' != *$'\n'"$ch"$'\n'* ]]; then
     err "tokens.json uses glyph not in primitives.json: '$ch'"
     missing=$((missing + 1))
   fi

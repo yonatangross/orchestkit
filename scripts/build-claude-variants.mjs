@@ -245,7 +245,7 @@ edit('../setup/references/configure/references/operator-scope-settings.md', [
 ]);
 edit('../setup/references/configure-wizard.md', [
   [checked(/^This phase asks[^]*?(?=^\| `ENABLE_TOOL_SEARCH`)/m,
-    '83d015e9e048e2aebb9f6008998e00fe2c3876e6e8b56a6fa56bef921bbd82a0'), "Skip hook logging in ork-lite. No log setting is needed. For other configuration, use `references/configure/guide.md`.\n\n## Operator environment settings\n\n| Env Var | Default | Values | Effect |\n|---------|---------|--------|--------|\n"],
+    'd849a9414c0e09628d19ee30783ef276d74796804918d684c1e17b0131bc994c'), "Skip hook logging in ork-lite. No log setting is needed. For other configuration, use `references/configure/guide.md`.\n\n## Operator environment settings\n\n| Env Var | Default | Values | Effect |\n|---------|---------|--------|--------|\n"],
 ]);
 edit('../setup/references/readiness-scoring.md', [
   ["from 6 dimensions.", "from 5 dimensions. Divide the weighted sum by 0.8 to normalize the remaining weights. Hook protection is unavailable in ork-lite."],

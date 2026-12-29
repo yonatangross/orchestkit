@@ -53,9 +53,14 @@ elif [[ -n "${HEAVY_SCOPE_FILES:-}" ]]; then
   tr '\n' '\0' < "$HEAVY_SCOPE_FILES" > "$list"
 else
   [[ -n "${BASE_SHA:-}" && -n "${HEAD_SHA:-}" ]] || all "no base or head commit id in the event"
+  # A depth limit would truncate history in a full clone and its linked worktrees.
+  fetch_args=(--no-tags)
+  if [[ $(git rev-parse --is-shallow-repository) == true ]]; then
+    fetch_args+=(--depth=1)
+  fi
   # --no-renames lists both sides of a rename, so a rename OUT of a watched
   # path still counts as touching it.
-  git fetch --no-tags --depth=1 -q origin "$BASE_SHA" "$HEAD_SHA" \
+  git fetch "${fetch_args[@]}" -q origin "$BASE_SHA" "$HEAD_SHA" \
     || all "the base or head commit could not be fetched"
   git rev-parse --verify --quiet "${BASE_SHA}^{commit}" > /dev/null \
     || all "the base commit does not resolve"
