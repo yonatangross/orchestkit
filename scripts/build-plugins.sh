@@ -43,6 +43,24 @@ echo -e "${CYAN}        OrchestKit Plugin Build System v2.4.0${NC}"
 echo -e "${CYAN}============================================================${NC}"
 echo ""
 
+# Missing optional keys produce empty output. A failed read must stop the build.
+skill_field() {
+    printf '%s\n' "$1" | sed -n "s/^$2: *//p" || {
+        echo "Failed to extract $2 from $3" >&2
+        return 1
+    }
+}
+
+skill_matches() {
+    local rc=0
+    grep "$1" "$2" >/dev/null || rc=$?
+    if [[ $rc -gt 1 ]]; then
+        echo "Failed to check $2 for $1" >&2
+        exit 1
+    fi
+    return "$rc"
+}
+
 # ============================================================================
 # Function: Generate command file from user-invocable skill
 # ============================================================================
@@ -77,19 +95,19 @@ generate_command_from_skill() {
     local skill_name="$3"
 
     # Extract frontmatter (lines between first --- and second ---)
-    local frontmatter=$(sed -n '2,/^---$/p' "$skill_md" | sed '$d')
-
-    # Extract description from frontmatter
-    local description=$(echo "$frontmatter" | grep -E "^description:" | sed 's/^description: *//')
-
-    # Extract allowed tools from frontmatter
-    local allowed_tools=$(echo "$frontmatter" | grep -E "^allowed-tools:" | sed 's/^allowed-tools: *//')
+    local frontmatter description allowed_tools argument_hint
+    if ! frontmatter=$(sed -n '2,/^---$/p' "$skill_md" | sed '$d'); then
+        echo "Failed to read frontmatter from $skill_md" >&2
+        exit 1
+    fi
+    description=$(skill_field "$frontmatter" description "$skill_md") || exit 1
+    allowed_tools=$(skill_field "$frontmatter" allowed-tools "$skill_md") || exit 1
 
     # Extract argument-hint. CC renders this as the ghost placeholder after the command name
     # ("/ork:visualize-plan [plan-or-issue]"). It is read from the COMMAND file, not the SKILL,
     # so dropping it here silently disables the hint for every command even though all 34
     # user-invocable skills declare one in source. Optional: emitted only when present.
-    local argument_hint=$(echo "$frontmatter" | grep -E "^argument-hint:" | sed 's/^argument-hint: *//')
+    argument_hint=$(skill_field "$frontmatter" argument-hint "$skill_md") || exit 1
 
     # Every OTHER field CC reads from the command file. Custom commands were merged into
     # skills upstream, so both sides share one frontmatter schema:
@@ -118,15 +136,9 @@ generate_command_from_skill() {
         echo "---"
         echo "description: $description"
         [[ -n "$argument_hint" ]] && echo "argument-hint: $argument_hint"
-        # The `|| true` is load-bearing under `set -e`: a bare `val=$(... | grep ...)`
-        # propagates grep's exit 1 when the key is absent and kills the build silently.
-        # grep finding nothing here means "this skill did not declare that optional key",
-        # which is the normal case, not an error. The `local x=$(...)` declarations above
-        # survive the same hazard only by accident — `local` returns its own status.
         local key val
         for key in "${PASSTHROUGH_KEYS[@]}"; do
-            # silent: known-noise
-            val=$(echo "$frontmatter" | grep -E "^${key}:" | sed "s/^${key}: *//" || true)
+            val=$(skill_field "$frontmatter" "$key" "$skill_md") || exit 1
             if [[ -n "$val" ]]; then
                 echo "${key}: ${val}"
             fi
@@ -306,7 +318,7 @@ for manifest in "$MANIFESTS_DIR"/*.json; do
     if [[ -d "$PLUGIN_DIR/skills" ]]; then
         for skill_md in "$PLUGIN_DIR/skills"/*/SKILL.md; do
             [[ -f "$skill_md" ]] || continue
-            grep -q '^triggers:' "$skill_md" || continue
+            skill_matches '^triggers:' "$skill_md" || continue
             if ! awk -f "$PROJECT_ROOT/scripts/lib/strip-skill-triggers.awk" \
                 "$skill_md" > "$skill_md.tmp"; then
                 rm -f "$skill_md.tmp"
@@ -330,7 +342,7 @@ for manifest in "$MANIFESTS_DIR"/*.json; do
     if [[ -d "$PLUGIN_DIR/skills" ]]; then
         for skill_md in "$PLUGIN_DIR/skills"/*/SKILL.md; do
             [[ ! -f "$skill_md" ]] && continue
-            if grep -q "^user-invocable: *true" "$skill_md"; then
+            if skill_matches '^user-invocable: *true' "$skill_md"; then
                 skill_name=$(dirname "$skill_md" | xargs basename)
                 mkdir -p "$PLUGIN_DIR/.cursor-plugin/commands"
                 generate_command_from_skill "$skill_md" "$PLUGIN_DIR/.cursor-plugin/commands/$skill_name.md" "$skill_name"

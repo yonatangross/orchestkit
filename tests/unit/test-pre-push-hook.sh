@@ -918,8 +918,9 @@ _run_pre_push_for_exit_status() {
 # (New untracked files must be committed or staged to be visible to the clone.)
 _clone_checkout() {
     git clone --quiet --single-branch --depth 1 "file://$PROJECT_ROOT" "$1"
-    if ! git -C "$PROJECT_ROOT" diff --quiet HEAD; then
-        git -C "$PROJECT_ROOT" diff HEAD | git -C "$1" apply -q
+    if ! git -C "$PROJECT_ROOT" diff --binary HEAD | git -C "$1" apply --allow-empty; then
+        echo "FAIL: could not copy tracked changes into the pre-push fixture at $1" >&2
+        return 1
     fi
 }
 

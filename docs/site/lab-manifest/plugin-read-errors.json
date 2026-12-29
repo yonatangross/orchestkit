@@ -1,0 +1,10 @@
+{
+  "slug": "plugin-read-errors",
+  "source": "docs/fix--small-leftovers-2812/index.html",
+  "title": "When the plugin build cannot read a file",
+  "description": "Compare a missing field with a failed read during packaging.",
+  "tags": [
+    "plugin"
+  ],
+  "date": "2026-12-29"
+}

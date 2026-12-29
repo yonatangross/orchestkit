@@ -62,7 +62,12 @@ validate_plugin() {
     # 2. Check required fields
     for field in name version description; do
         if [[ "$field" == version && "$plugin_name" == ork-lite ]]; then
-            if jq -e 'has("version")' "$plugin_file" >/dev/null; then
+            local rc=0
+            jq -e 'has("version") | not' "$plugin_file" >/dev/null || rc=$?
+            if [[ $rc -gt 1 ]]; then
+                log_error "[$plugin_name] Cannot read $plugin_file (jq exit $rc)"
+                exit 1
+            elif [[ $rc -eq 1 ]]; then
                 log_error "[$plugin_name] Version must come from the marketplace"
                 ((errors++)) || true
             fi
