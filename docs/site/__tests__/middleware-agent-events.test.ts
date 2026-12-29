@@ -78,7 +78,7 @@ describe("middleware agent telemetry volume gates", () => {
 		for (const path of [
 			"/llms.txt",
 			"/openapi.json",
-			"/.well-known/agent-card.json",
+			"/.well-known/api-catalog",
 		]) {
 			reportServerEvent.mockClear();
 			middleware(browserXhr(path));

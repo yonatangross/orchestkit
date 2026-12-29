@@ -1,3 +1,4 @@
+import { API_ACCESS, API_ERRORS } from "@/lib/api-contract-copy";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ContentPage } from "@/components/content-page";
@@ -69,8 +70,8 @@ export default function DevelopersPage() {
 			</ul>
 			<h2>For AI agents</h2>
 			<p>
-				Agents should start at the RFC 9727 API catalog or llms.txt above. The
-				docs API needs no credentials; errors use RFC 9457 Problem Details; rate
+				Agents should start at the RFC 9727 API catalog or llms.txt above.{" "}
+				{API_ACCESS} {API_ERRORS} Rate
 				limits are communicated via standard RateLimit response headers on every
 				API response. Any documentation page is reachable as raw Markdown by
 				appending .md to its URL or sending Accept: text/markdown; this page has

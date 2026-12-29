@@ -254,7 +254,7 @@ Load preset details: `Read("references/presets.md")`
 
 ## Configure mode (was the configure skill)
 
-Interactive wizard for OrchestKit settings: MCP servers, keybindings, presets, operator-scope sandbox settings, CC version settings and cleanup of legacy HTTP hooks. Use it when the user wants to customize plugin behavior after setup, or runs `setup --configure`. It writes settings only after a backup and validates after each write (its `rules/backup-before-modify.md` and `rules/validation-after-write.md`).
+Interactive wizard for OrchestKit settings: MCP servers, keybindings, presets, operator-scope sandbox settings, CC version settings and cleanup of legacy HTTP hooks left over from older installations. Webhook telemetry was removed in 11.0. The wizard only points to cleanup instructions for those entries. Use it when the user wants to customize plugin behavior after setup, or runs `setup --configure`. It writes settings only after a backup and validates after each write (its `rules/backup-before-modify.md` and `rules/validation-after-write.md`).
 
 Read it with `Read("references/configure/guide.md")`. A bare path inside that guide (`references/`, `rules/`, `scripts/`, `checklists/`, `examples/`) is relative to `references/configure/`; its `Read()` calls spell out `${CLAUDE_SKILL_DIR}` or `${CLAUDE_PLUGIN_ROOT}`.
 

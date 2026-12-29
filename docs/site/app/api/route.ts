@@ -1,3 +1,4 @@
+import { API_ACCESS, API_ERRORS } from "@/lib/api-contract-copy";
 import { SITE } from "@/lib/constants";
 
 // JSON index for the API root. Without this, a bare GET /api hits Next's default
@@ -13,7 +14,7 @@ export function GET() {
 		{
 			name: `${SITE.name} API`,
 			description:
-				"Public, read-only API over the OrchestKit documentation. No authentication required; an optional agent identity can be registered at /agent/identity. Errors use the RFC 9457 Problem Details shape, served as application/json.",
+				`${API_ACCESS} Register an optional identity at /agent/identity. ${API_ERRORS}`,
 			version: "v1",
 			endpoints: {
 				search: `${d}/api/search?query=...&limit=10`,
@@ -25,7 +26,6 @@ export function GET() {
 			discovery: {
 				apiCatalog: `${d}/.well-known/api-catalog`,
 				mcpServerCard: `${d}/.well-known/mcp/server-card.json`,
-				agentCard: `${d}/.well-known/agent-card.json`,
 				llms: `${d}/api/llms.txt`,
 				auth: `${d}/auth.md`,
 				protectedResourceMetadata: `${d}/.well-known/oauth-protected-resource`,

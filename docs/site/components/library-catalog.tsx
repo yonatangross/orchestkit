@@ -258,7 +258,9 @@ export function LibraryCatalog({
             Close
           </button>
         </div>
-        <h3 id="lib-drawer-title" className="lib-drawer-title" data-lib-drawer-title />
+        <h3 id="lib-drawer-title" className="lib-drawer-title" data-lib-drawer-title>
+          Library details
+        </h3>
         <p className="lib-drawer-desc" data-lib-drawer-desc />
         <p className="lib-drawer-station" data-lib-drawer-station />
         <div className="lib-drawer-call" data-lib-drawer-call hidden>

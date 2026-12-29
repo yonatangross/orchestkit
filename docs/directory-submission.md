@@ -69,9 +69,13 @@ With `ORK_HEADROOM_REVERSIBLE=1` (off by default), truncated results are also ke
 
 The privacy page (https://orchestkit.dev/privacy) says the same in outline. It does not mention the user name in `events.jsonl`, the permission log or retention periods.
 
-## Reviewer note (paste into the portal)
+## Current hook layout for a new submission
 
-This note describes `orchestkit-plugin` at v11.0.1.
+Check the release tag before reusing the historical answers. In the full plugin, `hooks/hooks.json` starts `hooks/bin/run-hook.mjs` for command checks, elicitation and output handling. The runner selects `pretool.mjs`, `posttool.mjs` or `skill.mjs` from `hooks/dist/`. The review posting gate is registered in `skills/review-pr/SKILL.md`. The separate `hooks/bin/handoff.mjs` uses `ork-handoff.md` in the Git directory.
+
+MCP output redaction is off by default. Saving a full truncated result containing a detected credential requires both `mcp_output_redaction` and `mcp_keep_secret_results`. The old bundle list, registration counts and storage defaults below describe only the tagged release.
+
+## Historical reviewer note for v11.0.1
 
 OrchestKit (`ork`) is an MIT-licensed plugin of skills, agents and hooks. The repository you are reading is generated from https://github.com/yonatangross/orchestkit (folder `plugins/ork`) on every stable release; source paths below are in that repository. Five points follow about what may hold this plugin for review.
 

@@ -139,7 +139,7 @@ function gate(
 	//
 	// This has to happen in middleware, not in the handlers: the agent surfaces a
 	// scanner actually probes first, /openapi.json, /llms.txt, /api/health, the
-	// eight /.well-known/* cards, are `revalidate = false` handlers that execute
+	// /.well-known/* cards, are `revalidate = false` handlers that execute
 	// at BUILD time and are then served from the CDN, so a header computed inside
 	// them would be frozen at one build-time value or absent entirely. That is why
 	// the audit found the limits "documented in the OpenAPI spec, but not observed
@@ -329,7 +329,7 @@ function routeRequest(
 		);
 	}
 
-	// 3) Agent-surface reach. This is the ONLY place the eight prerendered
+	// 3) Agent-surface reach. This is the ONLY place the prerendered
 	// /.well-known/* handlers, /openapi.json and /llms.txt are observable at all:
 	// they are `revalidate = false` + zero-arg GET(), so they execute at build
 	// time and are served from the CDN, and any capture() inside them would run
