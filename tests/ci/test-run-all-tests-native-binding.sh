@@ -68,11 +68,14 @@ if run_fixture 0; then
 fi
 check has 'FAIL: Hook bundler probe exited'
 check has 'native binding unavailable'
+check has "Hook bundler failed to load ($(node -p 'process.platform + "/" + process.arch'))"
+check has "In src/hooks, unlink node_modules if it is a symlink, then run 'bun install --frozen-lockfile'."
 check not_invoked
 
 rm -rf "$FIXTURE/src/hooks/node_modules/rolldown" "$FIXTURE/src/hooks/node_modules/rollup"
 run_fixture 0
-check has 'SKIP: Hook bundler missing'
+check has 'SKIP:'
+check has 'Hook bundler missing'
 check has "($(node -p 'process.platform + "/" + process.arch'))"
 check not_invoked
 

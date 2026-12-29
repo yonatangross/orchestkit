@@ -430,7 +430,12 @@ if [[ "$RUN_UNIT" == "true" ]]; then
                 console.error("Hook bundler missing (" + process.platform + "/" + process.arch + ")");
                 process.exit(42);
             }
-            await import(pathToFileURL(bundler).href);
+            try {
+                await import(pathToFileURL(bundler).href);
+            } catch (error) {
+                console.error("Hook bundler failed to load (" + process.platform + "/" + process.arch + ")");
+                throw error;
+            }
         ' 2>&1) || VITEST_PROBE_RC=$?
         if [[ "$VITEST_PROBE_RC" == 42 && "$VITEST_PROBE" == *"Hook bundler missing ("* ]]; then
             echo -e "${YELLOW}SKIP: $VITEST_PROBE${NC}"
@@ -440,6 +445,9 @@ if [[ "$RUN_UNIT" == "true" ]]; then
             echo "TypeScript Hook Tests (vitest):FAIL" >> "$RESULTS_FILE"
             echo -e "${RED}FAIL: Hook bundler probe exited $VITEST_PROBE_RC${NC}"
             echo "$VITEST_PROBE"
+            if [[ "$VITEST_PROBE" == *"Hook bundler failed to load ("* ]]; then
+                echo "In src/hooks, unlink node_modules if it is a symlink, then run 'bun install --frozen-lockfile'."
+            fi
         else
             VITEST_EXIT=0
             VITEST_OUTPUT=$(cd "$PROJECT_ROOT/src/hooks" && node ../../scripts/ci/in-own-temp.mjs npx vitest run --reporter=verbose 2>&1) || VITEST_EXIT=$?
