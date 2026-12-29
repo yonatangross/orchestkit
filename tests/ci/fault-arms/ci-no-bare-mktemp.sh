@@ -31,7 +31,7 @@ fault2_rc=$?
 mkdir -p "$FIX/f2/bin"
 touch "$FIX/f2/bin"/padding{1..50}
 probe="$FIX/f2/bin/probe.sh"
-printf '%s\n' 'dir=$(mktemp -d "${TMPDIR:-/tmp}/ork.XXXXXX")' 'dir=$(cd "$dir" && pwd -P)' > "$probe"
+printf '%s\n' 'dir=$(mktemp -d "${TMPDIR:-/tmp}/ork.XXXXXX") || exit 1' 'dir=$(cd "$dir" && pwd -P)' > "$probe"
 git -C "$FIX/f2" add bin
 gate() { bash "$FIX/f2/tests/ci/test-no-bare-mktemp.sh" >&2; }
 # The original src offender is now in scope.
@@ -39,13 +39,13 @@ gate
 fault3_rc=$?
 : > "$FIX/f2/src/offender.sh"
 gate
+split_rc=$?
+printf '%s\n' 'dir=$(mktemp -d "${TMPDIR:-/tmp}/ork.XXXXXX")' 'dir=$(cd "$dir" && pwd -P)' > "$probe"
+gate
 if [[ $? != 1 ]]; then
     echo "Expected an unguarded allocation before cd to fail" >&2
     exit 1
 fi
-printf '%s\n' 'dir=$(mktemp -d "${TMPDIR:-/tmp}/ork.XXXXXX") || exit 1' 'dir=$(cd "$dir" && pwd -P)' > "$probe"
-gate
-split_rc=$?
 printf '%s\n' 'dir="$(cd "$(mkte''mp -d "${TMPDIR:-/tmp}/ork.XXXXXX")" && pwd -P)"' > "$probe"
 gate
 fault4_rc=$?
