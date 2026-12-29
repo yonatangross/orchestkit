@@ -118,6 +118,17 @@ if (e.PYTHONUSERBASE !== ${JSON.stringify(path.join(box, 'python-user'))}) proce
   assert.equal(r.status, 0, r.stderr);
   assert.deepEqual(left(), []);
 });
+await check('wrapper: Python lookup failure warns and still runs the command', ({ box, env, left }) => {
+  const python = file(path.join(box, 'python3'), '#!/bin/sh\nexit 9\n');
+  chmodSync(python, 0o755);
+  const r = run(process.execPath, [wrapper, process.execPath, '-e', 'console.log("child ran")'], {
+    env: { ...env, PATH: `${box}:${env.PATH}` },
+  });
+  assert.equal(r.status, 0);
+  assert.match(r.stderr, /in-own-temp: python3 gave no user package folder/);
+  assert.equal(r.stdout, 'child ran\n');
+  assert.deepEqual(left(), []);
+});
 await check('wrapper: status, arguments, working folder and stdin are the command\'s own', ({ box, env, left, script }) => {
   const s = script('touch "$TMPDIR/x"; cat; printf "|%s" "$PWD" "$@"; exit 7\n');
   const r = run('node', [wrapper, 'bash', s, 'a b', '', '*'], { cwd: box, env, input: 'in' });

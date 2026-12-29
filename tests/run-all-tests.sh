@@ -413,21 +413,33 @@ if [[ "$RUN_UNIT" == "true" ]]; then
         echo -e "  ${CYAN}Vitest runs in dedicated CI job (hook-typescript-tests) — skipping here${NC}"
     elif [[ -d "$PROJECT_ROOT/src/hooks/node_modules" ]]; then
         echo -e "${BOLD}${CYAN}TYPESCRIPT HOOK TESTS (vitest)${NC}"
-        # silent: best-effort; the load probe below reports a missing node as a failure.
-        VITEST_NODE_PLATFORM=$(node "$PROJECT_ROOT/scripts/ci/in-own-temp.mjs" node -p 'process.platform + "/" + process.arch' 2>/dev/null || echo "unknown")
-        if ! VITEST_PROBE=$(cd "$PROJECT_ROOT/src/hooks" && node ../../scripts/ci/in-own-temp.mjs node --input-type=module -e '
+        # Only a probe that explicitly reports both packages absent can skip.
+        VITEST_PROBE_RC=0
+        VITEST_PROBE=$(cd "$PROJECT_ROOT/src/hooks" && node ../../scripts/ci/in-own-temp.mjs node --input-type=module -e '
             import { createRequire } from "node:module";
             import { pathToFileURL } from "node:url";
             const require = createRequire(import.meta.url);
             let bundler;
-            try { bundler = require.resolve("rolldown"); }
-            catch { bundler = require.resolve("rollup"); }
+            for (const name of ["rolldown", "rollup"]) {
+                try { bundler = require.resolve(name); break; }
+                catch (error) {
+                    if (error.code !== "MODULE_NOT_FOUND" || error.path) throw error;
+                }
+            }
+            if (!bundler) {
+                console.error("Hook bundler missing (" + process.platform + "/" + process.arch + ")");
+                process.exit(42);
+            }
             await import(pathToFileURL(bundler).href);
-        ' 2>&1); then
-            echo -e "${YELLOW}SKIP: Hook bundler failed to load ($VITEST_NODE_PLATFORM)${NC}"
-            echo "$VITEST_PROBE"
-            echo -e "${YELLOW}      In src/hooks, unlink node_modules if it is a symlink, then run 'bun install --frozen-lockfile'.${NC}"
+        ' 2>&1) || VITEST_PROBE_RC=$?
+        if [[ "$VITEST_PROBE_RC" == 42 && "$VITEST_PROBE" == *"Hook bundler missing ("* ]]; then
+            echo -e "${YELLOW}SKIP: $VITEST_PROBE${NC}"
             echo "TypeScript Hook Tests (vitest):SKIP" >> "$RESULTS_FILE"
+        elif [[ "$VITEST_PROBE_RC" != 0 ]]; then
+            TOTAL_FAILED=$((TOTAL_FAILED + 1))
+            echo "TypeScript Hook Tests (vitest):FAIL" >> "$RESULTS_FILE"
+            echo -e "${RED}FAIL: Hook bundler probe exited $VITEST_PROBE_RC${NC}"
+            echo "$VITEST_PROBE"
         else
             VITEST_EXIT=0
             VITEST_OUTPUT=$(cd "$PROJECT_ROOT/src/hooks" && node ../../scripts/ci/in-own-temp.mjs npx vitest run --reporter=verbose 2>&1) || VITEST_EXIT=$?

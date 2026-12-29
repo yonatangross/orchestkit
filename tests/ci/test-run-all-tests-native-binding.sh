@@ -6,18 +6,21 @@ REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 FIXTURE="$(mktemp -d "${TMPDIR:-/tmp}/ork-native-binding.XXXXXX")"
 trap 'rm -rf "$FIXTURE"' EXIT
 
-mkdir -p "$FIXTURE/tests" "$FIXTURE/bin" "$FIXTURE/src/hooks/node_modules"
+mkdir -p "$FIXTURE/scripts/ci" "$FIXTURE/tests" "$FIXTURE/bin" "$FIXTURE/src/hooks/node_modules"
+cp "$REPO_ROOT"/scripts/ci/{in-own-temp,own-temp-folder,own-temp-leader}.mjs "$FIXTURE/scripts/ci/"
 cp "$REPO_ROOT/tests/run-all-tests.sh" "$FIXTURE/tests/run-all-tests.sh"
 cat > "$FIXTURE/bin/npx" <<'NPX'
 #!/usr/bin/env bash
 touch "$(dirname "$0")/invoked"
 echo 'Tests  3 passed'
-exit "${FAKE_VITEST_EXIT:-0}"
+exit "$(cat "$(dirname "$0")/status")"
 NPX
 chmod +x "$FIXTURE/bin/npx"
 
 run_fixture() {
     local rc=0
+    echo "$1" > "$FIXTURE/bin/status"
+    shift
     rm -f "$FIXTURE/bin/invoked"
     (
         cd "$FIXTURE"
@@ -49,39 +52,53 @@ install_bundler() {
 }
 
 install_bundler rolldown 'module.exports = {};'
-run_fixture
+run_fixture 0
 check invoked
 check has 'TypeScript Hook Tests (vitest)          PASS'
 
 rm -rf "$FIXTURE/src/hooks/node_modules/rolldown"
 install_bundler rollup 'module.exports = {};'
-run_fixture
+run_fixture 0
 check invoked
 
 install_bundler rolldown 'throw new Error("native binding unavailable");'
-run_fixture
-check has 'SKIP: Hook bundler failed to load'
-check has "($(node -p 'process.platform + "/" + process.arch'))"
+if run_fixture 0; then
+    echo 'FAIL: an installed bundler that throws must fail the runner'
+    exit 1
+fi
+check has 'FAIL: Hook bundler probe exited'
 check has 'native binding unavailable'
 check not_invoked
 
 rm -rf "$FIXTURE/src/hooks/node_modules/rolldown" "$FIXTURE/src/hooks/node_modules/rollup"
-run_fixture
-check has 'SKIP: Hook bundler failed to load'
+run_fixture 0
+check has 'SKIP: Hook bundler missing'
+check has "($(node -p 'process.platform + "/" + process.arch'))"
 check not_invoked
 
 install_bundler rolldown 'module.exports = {};'
-if run_fixture FAKE_VITEST_EXIT=1; then
+mv "$FIXTURE/scripts/ci/in-own-temp.mjs" "$FIXTURE/wrapper"
+if run_fixture 0; then
+    echo 'FAIL: missing wrapper must fail the runner'
+    exit 1
+fi
+check has 'FAIL: Hook bundler probe exited'
+check has 'in-own-temp.mjs'
+check not_invoked
+mv "$FIXTURE/wrapper" "$FIXTURE/scripts/ci/in-own-temp.mjs"
+
+if run_fixture 1; then
     echo 'FAIL: vitest failure must fail the runner'
     exit 1
 fi
+check invoked
 check has 'TypeScript Hook Tests (vitest)          FAIL'
 
-run_fixture CI=true
+run_fixture 0 CI=true
 check has 'Vitest runs in dedicated CI job'
 check not_invoked
 
 rm -rf "$FIXTURE/src/hooks/node_modules"
-run_fixture
+run_fixture 0
 check not_invoked
 echo 'Native binding runner regression tests passed'

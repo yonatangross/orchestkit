@@ -147,19 +147,36 @@ for candidate in \
     fi
 done
 
+check_memory() {
+    # Only the first 200 lines contribute to the session.
+    memory_md_bytes=$(head -200 "$1" | wc -c | tr -d ' ') || return 2
+    check_budget_with_warn "MEMORY.md (first 200 lines)" "$memory_md_bytes" "$MEMORY_MD_MAX_BYTES"
+}
+
+memory_summary="not measured (excluded from total)"
 if [[ -n "$memory_md" ]]; then
-    # CC only loads first 200 lines — measure that
-    memory_md_bytes=$(head -200 "$memory_md" | wc -c | tr -d ' ')
-    memory_md_tokens=$(estimate_tokens "$memory_md_bytes")
-    if [[ "$memory_md_bytes" -le "$MEMORY_MD_MAX_BYTES" ]]; then
-        pass "MEMORY.md (first 200 lines): ${memory_md_bytes} bytes (~${memory_md_tokens}t) ≤ ${MEMORY_MD_MAX_BYTES}"
+    memory_rc=0
+    check_memory "$memory_md" || memory_rc=$?
+    if [[ "$memory_rc" == 2 ]]; then
+        fail "Could not measure MEMORY.md"
     else
-        fail "MEMORY.md (first 200 lines): ${memory_md_bytes} bytes (~${memory_md_tokens}t) exceeds ${MEMORY_MD_MAX_BYTES} limit"
-        info "Trim stale debug notes, old pitfalls, and resolved issues"
+        memory_summary="~$(estimate_tokens "$memory_md_bytes")t"
     fi
 else
-    info "MEMORY.md not found (ok for CI — only exists locally)"
-    pass "MEMORY.md: skipped (not found)"
+    info "Local MEMORY.md not measured: no file in the test home or repository"
+fi
+
+# Exercise the same rejection path even in an empty test home. The subshell
+# keeps the expected failure and synthetic byte count out of the real totals.
+memory_fixture=$(mktemp "${TMPDIR:-/tmp}/ork-memory.XXXXXX")
+printf '%*s' "$((MEMORY_MD_MAX_BYTES + 1))" x > "$memory_fixture"
+control_rc=0
+control_output=$(check_memory "$memory_fixture") || control_rc=$?
+rm -f "$memory_fixture"
+if [[ "$control_rc" == 1 && "$control_output" == *"exceeds $MEMORY_MD_MAX_BYTES limit"* ]]; then
+    pass "Control: oversized MEMORY.md rejected"
+else
+    fail "Control: oversized MEMORY.md did not trigger the size limit"
 fi
 echo ""
 
@@ -552,7 +569,7 @@ total_session_t=$((claude_md_t + memory_md_t + agent_desc_t + skill_index_t))
 
 echo "  Breakdown:"
 echo "  ├─ CLAUDE.md:           ~${claude_md_t}t"
-echo "  ├─ MEMORY.md:           ~${memory_md_t}t"
+echo "  ├─ MEMORY.md:           ${memory_summary}"
 echo "  ├─ Agent descriptions:  ~${agent_desc_t}t"
 echo "  ├─ Skill index (core):  ~${skill_index_t}t (${mf_count} model-facing core skills, ${index_bytes} measured bytes)"
 echo "  └─ Total:               ~${total_session_t}t"
