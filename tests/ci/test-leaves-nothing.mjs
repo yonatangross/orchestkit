@@ -108,9 +108,11 @@ if (e.GIT_CONFIG_GLOBAL !== '/dev/null' || e.GIT_CONFIG_NOSYSTEM !== '1' ||
     e.GIT_CONFIG_COUNT !== '1' || e.GIT_CONFIG_KEY_0 !== 'credential.helper' ||
     e.GIT_CONFIG_VALUE_0 !== '' || e.GIT_TERMINAL_PROMPT !== '0' || e.GIT_ASKPASS !== '/usr/bin/false') process.exit(3);
 if (e.ORK_AUDIT_MODE !== 'change' || e.ORK_AUDIT_BASE !== 'fixture') process.exit(4);
+if (e.PYTHONUSERBASE !== ${JSON.stringify(path.join(box, 'python-user'))}) process.exit(5);
 `);
   const r = run('node', [wrapper, 'node', child, ...keys], { env: {
     ...env, HOME: parent, ...Object.fromEntries(keys.map(key => [key, 'synthetic'])),
+    PYTHONUSERBASE: path.join(box, 'python-user'),
     GIT_CONFIG_COUNT: '2', GIT_ASKPASS: 'synthetic', ORK_AUDIT_MODE: 'change', ORK_AUDIT_BASE: 'fixture',
   } });
   assert.equal(r.status, 0, r.stderr);

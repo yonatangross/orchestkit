@@ -69,6 +69,10 @@ function testEnvironment({ shown }) {
   });
   const base = python.stdout?.trim();
   if (python.status === 0 && base && isAbsolute(base)) env.PYTHONUSERBASE = base;
+  else if (python.error?.code !== 'ENOENT') {
+    // Checks that need PyYAML fail or fall back without this folder, so say why.
+    console.error('in-own-temp: python3 gave no user package folder; Python checks may miss installed modules');
+  }
   return env;
 }
 
