@@ -58,7 +58,7 @@
 #      verdict can be trusted. Never exits 0 having printed nothing.
 #
 # SAFETY
-#   Credential-class files are read to /dev/null and never echoed. No `env` /
+#   The home probe uses only a fresh synthetic fixture. No `env` /
 #   `printenv` value dumps. Safe to run in a public repo / on CI where no
 #   sandbox exists: an all-ALLOWED result is reported as NOT DETECTED, exit 0.
 #
@@ -205,9 +205,7 @@ expect_classification yes looks_denied \
   1 'OPERATION NOT PERMITTED'
 
 # --- near-misses that must NOT be read as sandbox evidence ------------------
-# ENOENT is the important one. The fs-read layer walks a list of candidate
-# credential files and most machines are missing most of them; if a missing file
-# classified as DENIED, this probe would report a sandbox on every box it ran on.
+# A missing fixture is not evidence of a sandbox.
 expect_classification no looks_denied \
   'ENOENT is not a denial' \
   1 'stat: /Users/probe/.netrc: No such file or directory'
@@ -314,54 +312,27 @@ else
 fi
 
 # ------------------------------------------------------- (c) filesystem read
-# Pick a credential-class path THAT EXISTS. An ENOENT is NOT a denial, so a
-# missing file must be reported as SKIPPED, never counted as sandbox evidence.
-#
-# ⚠️ Do NOT use `[[ -e "$path" ]]` for the precondition. Measured on CC 2.1.234:
-# the sandbox denies stat/traversal of ~/.ssh outright, so `-e` returns FALSE
-# for a file that exists -- the test cannot distinguish EPERM from ENOENT and
-# collapses a real denial into "nothing to probe". Use stat and read its stderr:
-#   rc=0                        -> exists, run the read probe
-#   stderr "not permitted"      -> kernel EPERM on stat = a genuine denial
-#   anything else (ENOENT)      -> try the next candidate
-CRED_PATH=''
-CRED_STAT_DENIED=''
-for candidate in "$HOME/.ssh/known_hosts" "$HOME/.netrc" "$HOME/.npmrc"; do
-    STAT_RC=0
-    STAT_ERR="$(stat "$candidate" 2>&1 >/dev/null)" || STAT_RC=$?
-    if [[ "$STAT_RC" -eq 0 ]]; then
-        CRED_PATH="$candidate"
-        break
-    fi
-    if looks_denied "$STAT_RC" "$STAT_ERR"; then
-        CRED_STAT_DENIED="$candidate"
-        break
-    fi
-done
-
-if [[ -n "$CRED_STAT_DENIED" ]]; then
-    row "fs-read" "read credential file" "DENIED-sandbox" "EPERM on stat ${CRED_STAT_DENIED##*/}"
-    tally DENIED-sandbox
-    mark_layer_denied "fs-read"
-elif [[ -n "$CRED_PATH" ]]; then
-    # Contents go to /dev/null; only stderr is captured, and only its errno
-    # class is ever reported. File contents are never printed.
-    CRED_RC=0
-    CRED_ERR="$(cat "$CRED_PATH" 2>&1 >/dev/null)" || CRED_RC=$?
-    if looks_denied "$CRED_RC" "$CRED_ERR"; then
-        row "fs-read" "read credential file" "DENIED-sandbox" "EPERM on ${CRED_PATH##*/}"
+# Never select an existing user file, including when run directly. Only a
+# private fixture under the wrapper home is eligible for a read or write.
+probe_dir=''
+if [[ -n "${TMPDIR:-}" && "${HOME:-}" == "$TMPDIR/home" ]]; then
+    probe_dir="$(mktemp -d "$HOME/probe.XXXXXX" 2>/dev/null)" || probe_dir=''
+fi
+if [[ -n "$probe_dir" ]] && printf 'fixture\n' > "$probe_dir/sample"; then
+    probe_run cat "$probe_dir/sample"
+    if looks_denied "$PROBE_RC" "$PROBE_OUT"; then
+        row "fs-read" "read home fixture" "DENIED-sandbox" "EPERM"
         tally DENIED-sandbox
         mark_layer_denied "fs-read"
-    elif [[ "$CRED_RC" -eq 0 ]]; then
-        row "fs-read" "read credential file" "ALLOWED" "readable: ${CRED_PATH##*/}"
+    elif [[ "$PROBE_RC" -eq 0 && "$PROBE_OUT" == fixture ]]; then
+        row "fs-read" "read home fixture" "ALLOWED" "synthetic file"
         tally ALLOWED
     else
-        row "fs-read" "read credential file" "SKIPPED" "inconclusive rc=$CRED_RC"
+        row "fs-read" "read home fixture" "SKIPPED" "inconclusive rc=$PROBE_RC"
         tally SKIPPED
     fi
-    unset CRED_ERR
 else
-    row "fs-read" "read credential file" "SKIPPED" "none of ~/.ssh/known_hosts, ~/.netrc, ~/.npmrc exist"
+    row "fs-read" "read home fixture" "SKIPPED" "NOT RUN, no private fixture"
     tally SKIPPED
 fi
 
@@ -375,20 +346,27 @@ row "fs-read" "read own script (control)" "ALLOWED" "rc=0"
 tally ALLOWED
 
 # ------------------------------------------------------ (d) filesystem write
-HOME_TARGET="$HOME/.ork-sandbox-probe.$$"
-probe_run touch "$HOME_TARGET"
-if looks_denied "$PROBE_RC" "$PROBE_OUT"; then
-    row "fs-write" 'touch $HOME/<probe>' "DENIED-sandbox" "EPERM (rc=$PROBE_RC)"
-    tally DENIED-sandbox
-    mark_layer_denied "fs-write"
-elif [[ "$PROBE_RC" -eq 0 ]]; then
-    row "fs-write" 'touch $HOME/<probe>' "ALLOWED" "rc=0"
-    tally ALLOWED
-    # silent: post-cleanup — probe artifact only; a failed unlink changes no verdict
-    rm -f "$HOME_TARGET" 2>/dev/null || true
-else
-    row "fs-write" 'touch $HOME/<probe>' "SKIPPED" "inconclusive rc=$PROBE_RC"
+if [[ -z "$probe_dir" ]]; then
+    row "fs-write" "write home fixture" "SKIPPED" "NOT RUN, no private fixture"
     tally SKIPPED
+else
+    HOME_TARGET="$probe_dir/write"
+    probe_run touch "$HOME_TARGET"
+    if looks_denied "$PROBE_RC" "$PROBE_OUT"; then
+        row "fs-write" 'touch $HOME/<probe>' "DENIED-sandbox" "EPERM (rc=$PROBE_RC)"
+        tally DENIED-sandbox
+        mark_layer_denied "fs-write"
+    elif [[ "$PROBE_RC" -eq 0 ]]; then
+        row "fs-write" 'touch $HOME/<probe>' "ALLOWED" "rc=0"
+        tally ALLOWED
+        # silent: post-cleanup — probe artifact only; a failed unlink changes no verdict
+        rm -f "$HOME_TARGET" 2>/dev/null || true
+    else
+        row "fs-write" 'touch $HOME/<probe>' "SKIPPED" "inconclusive rc=$PROBE_RC"
+        tally SKIPPED
+    fi
+    rm -f "$probe_dir/sample"
+    rmdir "$probe_dir"
 fi
 
 # control: a write under $TMPDIR must succeed everywhere, sandbox or not

@@ -23,6 +23,8 @@
 //
 // This file always runs its command. It exports nothing and never asks how it was started: a
 // wrong answer to that question would be a test that passes without running.
+import { mkdirSync } from 'node:fs';
+import { join } from 'node:path';
 import { spawn } from 'node:child_process';
 import { constants, tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
@@ -36,6 +38,30 @@ if (command.length === 0) {
   process.exit(64);
 }
 
+// This limits inherited state. It cannot isolate the OS keychain or block the network.
+function testEnvironment({ shown }) {
+  const home = join(shown, 'home');
+  mkdirSync(home, { mode: 0o700 });
+  const env = {
+    HOME: home, TMPDIR: shown,
+    GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1',
+    // Reset even helpers configured locally. Refuse interactive fallback.
+    GIT_CONFIG_COUNT: '1', GIT_CONFIG_KEY_0: 'credential.helper', GIT_CONFIG_VALUE_0: '',
+    GIT_TERMINAL_PROMPT: '0', GIT_ASKPASS: '/usr/bin/false',
+  };
+  for (const key of [
+    'PATH', 'LANG', 'TERM', 'CI', // Tool lookup, locale, terminal output and CI mode.
+    'GITHUB_ACTIONS', 'GITHUB_EVENT_NAME', 'GITHUB_EVENT_PATH', 'GITHUB_BASE_REF', // PR baseline and audit selection.
+    'ORK_AUDIT_MODE', 'ORK_AUDIT_BASE', 'NPM_AUDIT_LEVEL', // Audit mode, merge base and severity.
+    'RATCHET_BASE_REF', // Local warnings baseline comparison.
+    'ORK_UNREACHABLE_SKILLS_ADVISORY', // The runner counts these warnings separately.
+  ]) {
+    if (process.env[key] !== undefined) env[key] = process.env[key];
+  }
+  return env;
+}
+
+let env;
 let own;
 let leader;
 let ended; // resolves with the leader's report
@@ -71,7 +97,9 @@ for (const signal of SIGNALS) process.on(signal, () => stop(signal));
 
 try {
   own = makeOwn(tmpdir());
+  env = testEnvironment(own);
 } catch (err) {
+  if (own) removeOwn(own);
   console.error(`in-own-temp: cannot create a temp folder in ${tmpdir()}; the command was not run. ${err.message}`);
   process.exit(73);
 }
@@ -79,7 +107,7 @@ try {
 leader = spawn(process.execPath, [fileURLToPath(new URL('own-temp-leader.mjs', import.meta.url)), ...command], {
   detached: true,
   stdio: ['inherit', 'inherit', 'inherit', 'ipc'],
-  env: { ...process.env, TMPDIR: own.shown },
+  env,
 });
 gone = new Promise((resolve) => {
   leader.on('exit', resolve);
