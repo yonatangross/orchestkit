@@ -10,9 +10,10 @@
 // scratch repo, so the script's "API tree id must equal the local one" check
 // is exercised against git itself, not against a value the test made up.
 import assert from 'node:assert/strict';
-import { execFileSync, spawn } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
+import { timedChild } from '../fixtures/timed-child.mjs';
 import { createHash } from 'node:crypto';
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -197,15 +198,9 @@ async function fakeGitHub({ exists = true, empty = false, verified = true, patch
 }
 
 function runScript(cwd, apiUrl, args, extraEnv = {}) {
-  return new Promise((resolve) => {
-    const child = spawn(process.execPath, [script, '--repo', 'o/dist', ...args], {
-      cwd,
-      env: { ...env, GH_TOKEN: 'test-token', GITHUB_API_URL: apiUrl, DIST_SYNC_RETRY_DELAY_MS: '0', ...extraEnv },
-    });
-    let out = '';
-    child.stdout.on('data', (d) => (out += d));
-    child.stderr.on('data', (d) => (out += d));
-    child.on('close', (status) => resolve({ status, out }));
+  return timedChild(process.execPath, [script, '--repo', 'o/dist', ...args], {
+    cwd,
+    env: { ...env, GH_TOKEN: 'test-token', GITHUB_API_URL: apiUrl, DIST_SYNC_RETRY_DELAY_MS: '0', ...extraEnv },
   });
 }
 
@@ -227,6 +222,16 @@ function listFiles(dir, prefix = '') {
 }
 
 // ---------------------------------------------------------------- behaviour
+
+await check('timed CLI runs through a linked checkout and preserves failure', async () => {
+  const link = join(tmp('ork-linked-'), 'checkout');
+  symlinkSync(root, link, 'junction');
+  const cli = join(link, 'tests/fixtures/run-timed.mjs');
+  const result = await timedChild(process.execPath, [cli, '10', 'linked checkout', process.execPath, '-e',
+    "console.log('ran through link'); process.exitCode = 17"], {});
+  assert.equal(result.status, 17, result.out);
+  assert.match(result.out, /ran through link/);
+});
 
 await check('first sync: plugins/ork at the root, signed commit, main fast-forwarded, tag on it', async () => {
   const src = makeSource();

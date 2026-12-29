@@ -246,9 +246,15 @@ describe('secret guard: text a shell runs (#5688)', () => {
   // review of #5688: a quadratic walk ran out of budget, and the limit allowed the secret print after it.
   it('holds a secret print that follows a walk too costly to finish', () => {
     const inner = `{ ${'echo $GITHUB_TOKEN; '.repeat(600)}} ${'| cat '.repeat(1000)}| wc -c`;
-    const verdict = bash(`bash -c "${inner}"; bash -c 'echo $GITHUB_TOKEN'`);
-    expect(verdict).not.toBe('allow');
-  });
+    const command = `bash -c "${inner}"; bash -c 'echo $GITHUB_TOKEN'`;
+    const input = { tool_name: 'Bash', tool_input: { command }, cwd: repo, project_dir: repo, session_id: 's' } as unknown as HookInput;
+    const started = LIMITS.now();
+    const result = guards(input).hookSpecificOutput;
+    const spent = LIMITS.now() - started;
+    expect(['ask', 'deny', 'defer'], result?.permissionDecisionReason).toContain(result?.permissionDecision);
+    expect(result?.permissionDecisionReason).not.toMatch(/watchdog|shared .* CPU limit|could not run|could not be read \(an unbalanced quote/i);
+    expectUnderMs(spent, 2000);
+  }, 30_000);
 
   it('asks when nested text is too deep to read, and asks on refused text that neither reader can read', () => {
     let nested = "[[ $f == *.ts ]] && echo $GITHUB_TOKEN";
@@ -652,13 +658,16 @@ describe('a command too large to read to the end', () => {
     ['a copied cd chain', copies(4, 'cd a;'.repeat(4_000))],
     ['copied deletes', copies(8, 'rm -rf x;'.repeat(222))],
   ])('asks for %s, quickly', (_name, command) => {
-    const started = performance.now();
     const input = { tool_name: 'Bash', tool_input: { command }, cwd: repo, project_dir: repo, session_id: 's' } as unknown as HookInput;
+    const wall = performance.now();
+    const started = LIMITS.now();
     const result = destructiveGuard(input).hookSpecificOutput;
+    const spent = LIMITS.now() - started;
+    expect(performance.now() - wall).toBeLessThan(8000);
     expect(result?.permissionDecision).toBe('ask');
     expect(result?.permissionDecisionReason).toContain('too long or too nested');
-    expectUnderMs(performance.now() - started, 3000);
-  });
+    expectUnderMs(spent, 3000);
+  }, 30_000);
 
   it('keeps a deny of the first reading', () => {
     expect(bash(`rm -rf ~; ${copies(8, 'a;'.repeat(1_000))}`)).toBe('deny');

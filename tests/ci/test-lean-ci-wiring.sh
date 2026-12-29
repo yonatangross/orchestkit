@@ -298,12 +298,18 @@ mutate "null strategy" "$QL" "    strategy:
         $LANGS" '    strategy: null' 'FAIL: CodeQL Analysis: strategy must be a mapping'
 mutate "null matrix" "$QL" "matrix:
         $LANGS" 'matrix: null' 'FAIL: CodeQL Analysis: matrix must be a nonempty mapping'
+mutate "matrix exclusion ignores case" "$QL" "$LANGS" "$LANGS
+        exclude: [{language: JavaScript-TypeScript}]" "FAIL: every required check has a job that reports it (missing ['CodeQL Analysis (javascript-typescript)']"
 mutate "null exclude" "$QL" "$LANGS" "$LANGS
         exclude: null" 'FAIL: CodeQL Analysis: matrix.exclude must be a list'
 mutate "unrelated include does not affect required checks" .github/workflows/memory-sdk-compat.yml '        end: [floor, newest]' '        end: [floor, newest]
         include: [{end: preview}]' 'PASS: every required check has a job'
 mutate "unsupported include" "$QL" "$LANGS" "$LANGS
         include: [{language: ruby}]" 'FAIL: CodeQL Analysis: matrix.include is unsupported'
+mutate "numeric exclusion removes a text node version" "$CIY" "        node-version: ['22']" "        node-version: ['22']
+        exclude: [{node-version: 22, shard: '4/4'}]" "FAIL: every required check has a job that reports it (missing ['TypeScript Tests (node 22, shard 4/4)']"
+bracket="Unit Tests (node \${{ matrix['node-version'] }})"
+mutate "bracket syntax gets a diagnostic" "$CIY" 'Unit Tests (node ${{ matrix.node-version }})' "$bracket" "FAIL: $bracket: matrix bracket syntax is unsupported"
 mutate "TypeScript loses a shard" "$CIY" "shard: ['1/4', '2/4', '3/4', '4/4']" "shard: ['1/4', '2/4', '3/4']" "FAIL: every required check has a job that reports it (missing ['TypeScript Tests (node 22, shard 4/4)']"
 
 mutate "Unit Tests lose node 22 on PRs" "$CIY" "fromJSON('[\"22\"]')" "fromJSON('[\"20\"]')" "FAIL: every required check has a job that reports it (missing ['Unit Tests (node 22)']"
@@ -341,7 +347,7 @@ mutate "the Agents ratchet wrapper is dropped" "$CIY" 'ratchet-run.sh Agents bas
 mutate "Agents & Skills is disabled" "$CIY" '    name: Agents & Skills' '    name: Agents & Skills
     if: false'
 mutate "a job re-runs the full suite" "$CIY" 'ratchet-run.sh Subagents bash scripts/ci/run-tests.sh tests/subagents --verbose' 'ratchet-run.sh Subagents bash scripts/ci/run-tests.sh tests/subagents --verbose
-          bash tests/run-all-tests.sh'
+          bash tests/run-all-tests.sh' 'FAIL: no job re-runs the full suite'
 mutate "the summary expands an output into the script" "$CIY" 'if [[ "$RP_GATE" != "success" ]]; then' 'if [[ "${{ needs.rp-gate.result }}" != "success" ]]; then'
 mutate "a push heals the release branch again" "$RP" "if: \${{ !cancelled() && github.event_name != 'push' }}" 'if: ${{ !cancelled() }}'
 mutate "audit job gets a false conjunct" .github/workflows/ci.yml \

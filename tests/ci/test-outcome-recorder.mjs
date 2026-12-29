@@ -9,6 +9,7 @@
 import assert from "node:assert/strict";
 import { withLock } from "../../src/skills/analytics/scripts/outcomes.mjs";
 import { spawnSync } from "node:child_process";
+import { PTY_DRIVER, runOutcomeChild } from "./fixtures/outcome-child.mjs";
 import { createHash } from "node:crypto";
 import fs, { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, rmSync, statSync, utimesSync, writeFileSync } from "node:fs";
 import { syncBuiltinESMExports } from "node:module";
@@ -68,7 +69,7 @@ function scratch(label) {
 function run(args, { analytics = scratch("analytics"), env = {}, nodeArgs = [], noStart = false } = {}) {
   // Every grade needs the start of the run as evidence; a test says so by default, and can leave it out.
   const withStart = args[0] === "record" && !noStart && !args.includes("--started-ms") ? [...args, "--started-ms", String(Date.now() - 120000)] : args;
-  const result = spawnSync(process.execPath, [...nodeArgs, SCRIPT, ...withStart], {
+  const result = runOutcomeChild(process.execPath, [...nodeArgs, SCRIPT, ...withStart], {
     encoding: "utf8",
     env: { ...process.env, ORK_ANALYTICS_DIR: analytics, ...env },
   });
@@ -106,33 +107,8 @@ function repoWithCommit(message, file = "a.txt", content = "hello\n") {
 
 // Consent needs a person at a terminal. The recorder checks isTTY on stdin and stdout, so the grant is driven
 // through a real pseudo terminal (python3 pty), typing the answer when the prompt appears.
-const PTY_DRIVER = [
-  "import os, pty, select, sys",
-  "argv = sys.argv[1:]",
-  "answer = os.environ.get('TTY_ANSWER', 'YES').encode() + b'\\n'",
-  "seat = os.environ.get('TTY_SEAT', 'abc').encode() + b'\\n'",
-  "seat_sent = False",
-  "pid, fd = pty.fork()",
-  "if pid == 0:",
-  "    os.execv(argv[0], argv)",
-  "buf = b''; sent = False",
-  "while True:",
-  "    ready, _, _ = select.select([fd], [], [], 10)",
-  "    if not ready: break",
-  "    try: chunk = os.read(fd, 4096)",
-  "    except OSError: break",
-  "    if not chunk: break",
-  "    buf += chunk",
-  "    if not sent and b'Type YES' in buf:",
-  "        os.write(fd, answer); sent = True",
-  "    if sent and not seat_sent and b'Seat label' in buf:",
-  "        os.write(fd, seat); seat_sent = True",
-  "_, status = os.waitpid(pid, 0)",
-  "sys.stdout.write(buf.decode(errors='replace'))",
-  "sys.exit(os.waitstatus_to_exitcode(status))",
-].join("\n");
 function runTty(args, { analytics = scratch("analytics"), answer = "YES", seat = "abc" } = {}) {
-  const result = spawnSync("python3", ["-c", PTY_DRIVER, process.execPath, SCRIPT, ...args], {
+  const result = runOutcomeChild("python3", ["-c", PTY_DRIVER, process.execPath, SCRIPT, ...args], {
     encoding: "utf8", env: { ...process.env, ORK_ANALYTICS_DIR: analytics, TTY_ANSWER: answer, TTY_SEAT: seat },
   });
   return { status: result.status, stdout: result.stdout, stderr: result.stderr, analytics };
@@ -925,7 +901,7 @@ check("a row is stored only with a receipt that matches the install id and the c
 
 // M3: the consent check, the append and the withdrawal share one lock.
 const raceFixture = join(here, "fixtures/outcome-recorder-lock-race.mjs");
-const race = (analytics, args) => JSON.parse(spawnSync(process.execPath, [raceFixture, analytics, SCRIPT, ...args], { encoding: "utf8" }).stdout);
+const race = (analytics, args) => JSON.parse(runOutcomeChild(process.execPath, [raceFixture, analytics, SCRIPT, ...args], { encoding: "utf8" }).stdout);
 
 check("a record waits for the lock and then stores its row", () => {
   const analytics = scratch("analytics");
@@ -1192,7 +1168,7 @@ check("the lock re-read is pinned: a setting switched off while a record waits m
   grant(analytics);
   run(commitArgs(repo), { analytics });
   assert.equal(rowsIn(analytics).length, 1);
-  const raced = JSON.parse(spawnSync(process.execPath, [raceFixture, analytics, SCRIPT, ...commitArgs(repo), "--started-ms", String(Date.now() - 120000)], {
+  const raced = JSON.parse(runOutcomeChild(process.execPath, [raceFixture, analytics, SCRIPT, ...commitArgs(repo), "--started-ms", String(Date.now() - 120000)], {
     encoding: "utf8", env: { ...process.env, ORK_TEST_RACE_ACTION: "setting-off-no-receipt" },
   }).stdout);
   assert.equal(raced.code, 0);
@@ -1252,7 +1228,7 @@ check("running the script through a symlinked path still runs it (the main guard
   const dir = scratch("link");
   const link = join(dir, "outcomes-link.mjs");
   spawnSync("ln", ["-s", SCRIPT, link]);
-  const result = spawnSync(process.execPath, [link, "setting", "get"], { encoding: "utf8", env: { ...process.env, ORK_ANALYTICS_DIR: scratch("analytics") } });
+  const result = runOutcomeChild(process.execPath, [link, "setting", "get"], { encoding: "utf8", env: { ...process.env, ORK_ANALYTICS_DIR: scratch("analytics") } });
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, /"share":"off"/);
 });
@@ -1519,7 +1495,7 @@ check("create-pr: a pull ref at another commit, or under another repository's re
 // The fixture counts how many waiters were inside the lock at once from the order of the enter and exit lines.
 function lockRace(scenario) {
   const dir = scratch("analytics");
-  const result = spawnSync(process.execPath, [join(here, "fixtures/outcome-recorder-stale-break.mjs"), "drive", dir, scenario], {
+  const result = runOutcomeChild(process.execPath, [join(here, "fixtures/outcome-recorder-stale-break.mjs"), "drive", dir, scenario], {
     encoding: "utf8", env: { ...process.env, OUTCOMES_SCRIPT: SCRIPT },
   });
   assert.equal(result.status, 0, result.stderr);

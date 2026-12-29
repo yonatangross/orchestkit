@@ -45,7 +45,11 @@ PORT="$(cat "$SCRATCH/port")"
 #    fresh HOME makes the hook enumeration exact (no other session can write here),
 #    and --restricted ignores user settings anyway. Auth is the stub key.
 FAKE_HOME="$SCRATCH/home"; mkdir -p "$FAKE_HOME"
-echo "claude: $("$CLAUDE_BIN" --version 2>/dev/null || echo unknown)"
+version=$(node "$HERE/../../fixtures/run-timed.mjs" 30 "restricted smoke version" "$CLAUDE_BIN" --version) || {
+  echo "FAIL: restricted smoke version: $version" >&2
+  exit 2
+}
+echo "claude: $version"
 echo "plugin: $PLUGIN_DIR"
 echo "stub:   http://127.0.0.1:$PORT"
 
@@ -53,11 +57,15 @@ set +e
 env -u CLAUDECODE -u CLAUDE_CODE_OAUTH_TOKEN -u CLAUDE_CONFIG_DIR \
   HOME="$FAKE_HOME" ANTHROPIC_BASE_URL="http://127.0.0.1:$PORT" ANTHROPIC_API_KEY="restricted-smoke-stub" \
   DISABLE_TELEMETRY=1 DISABLE_ERROR_REPORTING=1 CLAUDE_PROJECT_DIR="$REPO_ROOT" \
-  "$CLAUDE_BIN" -p "reply ok" --restricted --plugin-dir "$PLUGIN_DIR" \
+  node "$HERE/../../fixtures/run-timed.mjs" 90 "restricted smoke" "$CLAUDE_BIN" -p "reply ok" --restricted --plugin-dir "$PLUGIN_DIR" \
     --output-format json --max-turns 3 \
     > "$SCRATCH/result.json" 2> "$SCRATCH/stderr.txt" < /dev/null
 RC=$?
 set -e
+if [[ "$RC" == 124 || "$RC" == 127 ]]; then
+  cat "$SCRATCH/stderr.txt" "$SCRATCH/result.json" >&2
+  exit 2
+fi
 # Stop/SessionEnd hooks flush asynchronously after the process exits.
 sleep 3
 

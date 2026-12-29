@@ -19,7 +19,11 @@ if [[ -z "$scanner" || "${GITHUB_ACTIONS:-}" == true ]]; then
     *) echo 'Install gitleaks to run the secret scan' >&2; exit 2 ;;
   esac
   archive="gitleaks_${version}_${platform}.tar.gz"
-  curl -fsSL --retry 3 "https://github.com/gitleaks/gitleaks/releases/download/v$version/$archive" -o "$tmp/$archive"
+  curl -fsSL --connect-timeout 15 --max-time 120 --retry 3 --retry-max-time 180 \
+    "https://github.com/gitleaks/gitleaks/releases/download/v$version/$archive" -o "$tmp/$archive" || {
+    echo "FAIL: gitleaks download ($archive)" >&2
+    exit 2
+  }
   (cd "$tmp" && printf '%s  %s\n' "$digest" "$archive" | sha256sum -c - && tar xzf "$archive" gitleaks)
   scanner="$tmp/gitleaks"
 fi

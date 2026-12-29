@@ -83,6 +83,7 @@ open_files() {
 
 LOCK9="$TMP/slot9.lock"
 LOCK7="$TMP/slot7.lock"
+OUTPUT="$(cd "$TMP" && pwd -P)/serve-output"
 : > "$LOCK9"
 : > "$LOCK7"
 
@@ -90,8 +91,10 @@ echo "Behavioural: the daemon must not hold the caller's fds"
 RC=0
 OUT="$(
     exec 9>"$LOCK9" 7>"$LOCK7"
-    bash "$SERVE" "$TMP/root" --name ork-ps-fds-test --no-screenshot 2>&1
+    PAGE_SERVE_TEST_OUTPUT="$OUTPUT" python3 -I "$REPO_ROOT/tests/fixtures/page-serve-limit.py" "page serve inherited descriptors" \
+        bash "$SERVE" "$TMP/root" --name ork-ps-fds-test --no-screenshot 2>&1
 )" || RC=$?
+case "$RC" in 124|129|130|143) echo "$OUT" >&2; exit "$RC" ;; esac
 
 if [[ "$RC" -eq 0 && "$OUT" == *"url=https://ork-ps-fds-test.localhost/"* ]]; then
     ok "serve.sh served the page (rc 0)"
@@ -123,6 +126,7 @@ else
         # String match, not `printf | grep -q`: grep -q under pipefail SIGPIPEs the producer (#603).
         if [[ "$HELD" == *"$LOCK9"* ]]; then bad "daemon holds the caller's fd 9 lock file"; else ok "daemon does not hold the fd 9 lock file"; fi
         if [[ "$HELD" == *"$LOCK7"* ]]; then bad "daemon holds the caller's fd 7 lock file"; else ok "daemon does not hold the fd 7 lock file"; fi
+        if [[ "$HELD" == *"$OUTPUT"* ]]; then bad "daemon holds the caller's output"; else ok "daemon released the caller's output"; fi
     else
         bad "could not list the daemon's open files (no /proc, no lsof, or empty list)"
     fi

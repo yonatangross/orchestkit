@@ -77,8 +77,9 @@ mktemp -d "\${TMPDIR:-/tmp}/forgotten.XXXXXX" >/dev/null
 `;
 const beat = (name) => `while :; do echo x >> "$BOX/${name}"; sleep 0.05; done`;
 // The background loop ignores INT: a shell starts every background job of a script that way.
+// Both loops have written once before ready: a signal right after it must still find both files.
 const halfway = `${ownTrap}( ${beat('background')} ) &
-( while [ ! -s "$BOX/background" ]; do sleep 0.02; done; touch "$BOX/ready"; ${beat('foreground')} )
+( while [ ! -s "$BOX/background" ]; do sleep 0.02; done; echo x >> "$BOX/foreground"; touch "$BOX/ready"; ${beat('foreground')} )
 `;
 
 console.log('=== a wrapped test runs, and leaves nothing behind ===');
