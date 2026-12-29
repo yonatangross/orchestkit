@@ -256,10 +256,15 @@ CENSUS_PROJ=$(mktemp -d "${TMPDIR:-/tmp}/ork.XXXXXX")
 census_probe() {  # census_probe <payload> [env args...]
   local payload="$1"; shift
   run_hook "pretool/guards" "$payload" "$@" "CLAUDE_PROJECT_DIR=$CENSUS_PROJ"
-  sleep 1  # fire-and-forget append (#920): stdout returns before the write lands
 }
 session_recorded() {  # session_recorded <session_id>
-  [[ -s "$CENSUS_PROJ/.claude/memory/sessions/$1/events.jsonl" ]]
+  # The asynchronous append can arrive after stdout on a busy runner (#920).
+  local i
+  for ((i=0; i<100; i++)); do
+    if [[ -s "$CENSUS_PROJ/.claude/memory/sessions/$1/events.jsonl" ]]; then return 0; fi
+    sleep 0.05
+  done
+  return 1
 }
 census_payload() {  # census_payload [session_id]
   jq -nc --arg s "${1:-}" --arg d "$CENSUS_PROJ" \
@@ -283,6 +288,7 @@ else
 fi
 
 census_probe "$(census_payload)" "CLAUDE_SESSION_ID="
+sleep 1  # Keep the observation window for the negative control.
 if [[ ! -d "$CENSUS_PROJ/.claude/memory/sessions/undefined" && ! -d "$CENSUS_PROJ/.claude/memory/sessions/null" ]]; then
   pass "no session_id anywhere still skips tracking (no junk session dirs)"
 else

@@ -436,8 +436,8 @@ EOF
 }
 
 # The curl fallback against real HTTP answers. $2 of each case is the expected
-# exit code. A failing case must stop within one second of its 2 second limit,
-# also when the server only answers late on a retry.
+# exit code. Check elapsed time for single stalls. For a retry, check the
+# remaining budget passed to real curl and its actual timeout result.
 test_wait_with_curl_http() {
   local dir="${TMP_BASE}/http" port case path want limit rc start took bad=""
   mkdir -p "$dir"
@@ -463,6 +463,39 @@ open(sys.argv[1], "w").write(str(server.server_port))
 server.serve_forever()
 EOF
   sed -n '/^wait_with_curl()/,/^}/p' "$BOOT_SH" > "$dir/wait.sh"
+  # A 503 near a whole-second boundary can leave no retry at all. In a
+  # separate Bash, unset SECONDS to make it an ordinary variable. Advance
+  # one tick per poll sleep. Both HTTP requests still use the real server.
+  cat > "$dir/retry.sh" <<'EOF'
+set -euo pipefail
+source "$1"
+trace=$3
+unset SECONDS
+SECONDS=0
+sleep() {
+  [[ "$*" == 1 && "$SECONDS" -lt 2 ]] || exit 2
+  SECONDS=$((SECONDS + 1))
+}
+curl() {
+  local limit=missing status=0 code arg previous=""
+  # Without the poll sleep the fixture clock never advances. Stop the
+  # retry script itself, since curl runs inside a command substitution.
+  local calls
+  if ! calls=$(wc -l < "$trace") || [[ "$calls" -ge 2 ]]; then
+    kill -TERM "$$"
+    return 2
+  fi
+  for arg in "$@"; do
+    if [[ "$previous" == --max-time ]]; then limit=$arg; fi
+    previous=$arg
+  done
+  code=$(command curl "$@") || status=$?
+  printf '%s %s %s\n' "$limit" "$status" "$code" >> "$trace" || { kill -TERM "$$"; return 2; }
+  printf '%s' "$code"
+  return "$status"
+}
+wait_with_curl "$2" 2000
+EOF
   python3 "$dir/server.py" "$dir/port" >/dev/null 2>&1 &
   local server=$!
   for _ in $(seq 50); do [[ -s "$dir/port" ]] && break; sleep 0.1; done
@@ -470,6 +503,14 @@ EOF
   for case in /ok:0 /moved:0 /bare302:1 /unchanged:1 /missing:1 /broken:1 /late:1 /retry:1 /loop:1 refused:1; do
     path="${case%:*}" want="${case#*:}" rc=0 start=$SECONDS
     if [[ "$path" == refused ]]; then path="http://127.0.0.1:1/"; else path="http://127.0.0.1:${port}${path}"; fi
+    if [[ "$case" == /retry:1 ]]; then
+      : > "$dir/retry.log"
+      /bin/bash "$dir/retry.sh" "$dir/wait.sh" "$path" "$dir/retry.log" 2>/dev/null || rc=$?
+      local trace
+      trace=$(cat "$dir/retry.log")
+      [[ "$rc" == "$want" && "$trace" == $'2 0 503\n1 28 000' ]] || bad+=" ${case}(rc=$rc, limits/status/http=$trace)"
+      continue
+    fi
     /bin/bash -c 'set -euo pipefail; source "$1"; wait_with_curl "$2" 2000' _ "$dir/wait.sh" "$path" 2>/dev/null || rc=$?
     took=$((SECONDS - start))
     [[ "$rc" == "$want" && "$took" -le 3 ]] || bad+=" ${case}(rc=${rc},${took}s)"

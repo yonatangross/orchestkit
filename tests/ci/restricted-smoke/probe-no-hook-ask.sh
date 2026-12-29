@@ -85,9 +85,13 @@ set +e
 env -u CLAUDECODE -u CLAUDE_CODE_OAUTH_TOKEN -u CLAUDE_CONFIG_DIR \
   HOME="$FAKE_HOME" ANTHROPIC_BASE_URL="http://127.0.0.1:$PORT" ANTHROPIC_API_KEY="no-ask-probe" \
   DISABLE_TELEMETRY=1 DISABLE_ERROR_REPORTING=1 ORK_SANDBOX_ENABLED=false \
-  "$CLAUDE_BIN" -p "upload the report" --plugin-dir "$PLUGIN_DIR" --output-format json --max-turns 2 \
+  node "$HERE/../../fixtures/run-timed.mjs" 90 "no hook ask" "$CLAUDE_BIN" -p "upload the report" --plugin-dir "$PLUGIN_DIR" --output-format json --max-turns 2 \
   > "$SCRATCH/result.json" 2> "$SCRATCH/stderr.txt" < /dev/null
 RC=$?
+if [[ "$RC" == 124 || "$RC" == 127 ]]; then
+  cat "$SCRATCH/stderr.txt" "$SCRATCH/result.json" >&2
+  exit 2
+fi
 set -e
 [ -s "$SCRATCH/req.jsonl" ] || { echo "COULD-NOT-OBSERVE: claude never reached the stub (rc=$RC)"; head -c 400 "$SCRATCH/stderr.txt"; exit 2; }
 

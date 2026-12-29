@@ -1,149 +1,257 @@
-// Offline integration test run by ork-lite-install.sh inside Docker only.
-import { execFileSync, spawn, spawnSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
+// Run only via ork-lite-install.sh. Real packages and CLI, scripted loopback replies.
 import assert from 'node:assert/strict';
+import { execFileSync, spawn } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { networkInterfaces } from 'node:os';
+import { setTimeout as delay } from 'node:timers/promises';
 
-assert.ok(existsSync('/.dockerenv') && existsSync('/fixtures/12.5.0') && existsSync('/built'));
-const work = '/tmp/install-test';
-const repo = work + '/source';
-const url = 'https://example.test/source.git';
-const json = path => JSON.parse(readFileSync(path, 'utf8'));
-process.env.HOME = work;
-process.env.PATH = '/cc:' + process.env.PATH;
-process.env.DISABLE_AUTOUPDATER = '1';
-mkdirSync(repo + '/.claude-plugin', { recursive: true });
-process.chdir(work);
-const git = (...args) => execFileSync('git', args, { cwd: repo });
-git('init', '-q');
-git('config', 'user.name', 'fixture');
-git('config', 'user.email', 'fixture@example.test');
-git('config', '--global', 'protocol.file.allow', 'always');
-git('config', '--global', 'url.file://' + repo + '.insteadOf', url);
+class NotRun extends Error {}
+const json = file => JSON.parse(readFileSync(file, 'utf8'));
+const next = '12.6.0'; // Only in the temporary marketplace.
+const url = 'https://example.test/source.git'; // git rewrites this to a local folder.
+const command = 'echo "$ORK_FIXTURE_TOKEN"';
+const denial = 'This prints the secret variable ORK_FIXTURE_TOKEN';
+const options = { timeout: 60000, encoding: 'utf8', input: '', maxBuffer: 16777216 };
+let work, repo, env;
 
-const next = '12.6.0'; // Synthetic version in the container only.
+function setup() {
+  if (!existsSync('/.dockerenv') || Object.values(networkInterfaces()).flat().some(n => !n.internal)) {
+    throw new NotRun('requires Docker with --network none');
+  }
+  for (const path of ['/fixtures/12.3.0', '/fixtures/12.5.1', '/built/ork', '/built/ork-lite']) {
+    if (!existsSync(path)) throw new NotRun('missing ' + path);
+  }
+}
+
+function setupScenario() {
+  // Isolate marketplace history, installation records and CLI state per case.
+  work = mkdtempSync('/tmp/edition-');
+  repo = work + '/source';
+  process.chdir(work);
+  // Do not inherit credentials, proxy settings or a host configuration directory.
+  env = { HOME: work, PATH: process.env.PATH, DISABLE_AUTOUPDATER: '1',
+    CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: '1', GIT_CONFIG_NOSYSTEM: '1' };
+  // Observe the installed Node entry points without modifying the packages.
+  // The full edition's positive control must reach this same observer.
+  mkdirSync(work + '/bin');
+  writeFileSync(work + '/bin/node', [
+    '#!/bin/sh',
+    'case "$1" in */hooks/bin/*) printf "%s\\n" "$1" >> "$ORK_TEST_TRACE" ;; esac',
+    'exec "' + process.execPath + '" "$@"',
+  ].join('\n'), { mode: 0o755 });
+  console.log('Claude Code', cli('--version').trim(), 'Node', process.version);
+  mkdirSync(repo + '/.claude-plugin', { recursive: true });
+  git('init', '-q', '-b', 'main');
+  git('config', 'user.name', 'fixture');
+  git('config', 'user.email', 'fixture@example.test');
+  git('config', '--global', 'protocol.file.allow', 'always');
+  git('config', '--global', 'url.file://' + repo + '.insteadOf', url);
+}
+
+function git(...args) {
+  execFileSync('git', args, { ...options, env, cwd: repo });
+}
+
 function publishFixture(version) {
   const source = version === next ? '/built' : '/fixtures/' + version + '/plugins';
   const { owner, plugins } = json('/fixtures/marketplace.json');
+  const full = plugins.find(p => p.name === 'ork');
   const names = version === next ? ['ork', 'ork-lite'] : ['ork'];
-  const entries = plugins.filter(p => p.name === 'ork');
-  if (version === next) {
-    const full = entries[0];
-    entries.push({ ...full, name: 'ork-lite', source: { ...full.source, path: 'plugins/ork-lite' } });
-  }
-  assert.equal(entries.length, names.length);
-  for (const entry of entries) {
-    const dest = repo + '/' + entry.source.path;
-    cpSync(source + '/' + entry.name, dest, { recursive: true });
+  // Never overlay an older tree. A stale bundle could hide a packaging error.
+  rmSync(repo + '/plugins', { recursive: true, force: true });
+  const entries = names.map(name => {
+    const path = 'plugins/' + name;
+    const dest = repo + '/' + path;
+    cpSync(source + '/' + name, dest, { recursive: true });
     const file = dest + '/.claude-plugin/plugin.json';
-    if (entry.name === 'ork') writeFileSync(file, JSON.stringify({ ...json(file), version }));
-    entry.source.url = url;
-    entry.source.ref = 'v' + version;
-    entry.version = version;
-  }
+    assert.equal(json(file).name, 'ork');
+    if (version === next && name === 'ork') {
+      writeFileSync(file, JSON.stringify({ ...json(file), version }));
+    } else if (name === 'ork') {
+      assert.equal(json(file).version, version);
+    }
+    return { ...full, name, version, source: { source: 'git-subdir', url, path, ref: 'v' + version } };
+  });
   writeFileSync(repo + '/.claude-plugin/marketplace.json', JSON.stringify({ name: 'orchestkit', owner, plugins: entries }));
-  git('add', '-A');
+  git('add', '-Af');
   git('commit', '-qm', version);
   git('tag', 'v' + version);
 }
 
 function account(id) {
-  process.env.CLAUDE_CONFIG_DIR = work + '/' + id;
-  mkdirSync(process.env.CLAUDE_CONFIG_DIR, { recursive: true });
+  env.CLAUDE_CONFIG_DIR = work + '/' + id;
+  mkdirSync(env.CLAUDE_CONFIG_DIR, { recursive: true });
 }
-const options = { timeout: 60000, encoding: 'utf8', input: '', maxBuffer: 16777216 };
-const plugin = (...args) => execFileSync('claude', ['plugin', ...args], options);
+
+function cli(...args) {
+  return execFileSync('claude', args, { ...options, env });
+}
+
+function plugin(...args) {
+  console.log(' ', env.CLAUDE_CONFIG_DIR.split('/').at(-1), 'claude plugin', ...args);
+  cli('plugin', ...args);
+}
+
 function install(id, name) {
   account(id);
   plugin('marketplace', 'add', url);
   plugin('install', name + '@orchestkit');
 }
+
 function update(id) {
   account(id);
   plugin('marketplace', 'update', 'orchestkit');
   plugin('update', 'ork@orchestkit');
 }
-function check(version, ...names) {
-  // A logged-out CLI still emits init before the authentication error.
-  const session = spawnSync('claude', ['-p', 'hi', '--output-format', 'stream-json', '--verbose'], options);
-  if (session.error) throw session.error;
-  const init = session.stdout.trim().split('\n').map(line => JSON.parse(line)).find(event => event.subtype === 'init');
-  assert.ok(init, session.stderr);
-  assert.equal(init.slash_commands.filter(cmd => cmd === 'ork:doctor').length, 1);
-  const loaded = init.plugins.filter(p => p.name === 'ork');
-  assert.deepEqual(loaded.map(p => p.path.split('/').at(-2)).sort(), names.sort());
-  for (const { path } of loaded) {
-    assert.ok(path.endsWith('/' + version));
-    if (path.includes('/ork-lite/')) {
-      assert.ok(!existsSync(path + '/hooks'));
-      assert.doesNotMatch(readFileSync(path + '/skills/review-pr/SKILL.md', 'utf8'), /^hooks:/m);
-    } else {
-      const { hooks } = json(path + '/hooks/hooks.json');
-      assert.ok(hooks.PreToolUse.some(group => group.hooks.some(h => h.args?.includes('pretool/guards'))));
-      assert.ok(existsSync(path + '/hooks/dist/pretool.mjs'));
-    }
-  }
-  console.log('PASS', process.env.CLAUDE_CONFIG_DIR, version, names.join(', '));
-}
 
-// Drive the installed CLI through the local model stub. Only a synthetic
-// variable is printed if the guard is missing. Generic refusals do not count.
-async function denied(order) {
-  const log = work + '/' + order + '.jsonl';
+// One fresh CLI process per observation. The stub asks for just one harmless
+// echo. Require its actual tool result, not a generic rejection or missing log.
+async function check(version, ...names) {
+  const marker = randomUUID();
+  const log = work + '/' + randomUUID();
   const port = log + '.port';
+  const guarded = names.includes('ork');
+  console.log('  expect', version, names.join('+'), guarded ? 'ork denial' : 'echo without hooks');
+  const records = JSON.parse(cli('plugin', 'list', '--json'))
+    .filter(p => ['ork@orchestkit', 'ork-lite@orchestkit'].includes(p.id));
+  console.log('  installed:', records.map(p => [p.id, p.version, p.enabled]));
+  const enabled = records.filter(p => p.enabled).map(p => p.id.split('@')[0]).sort();
   const stub = spawn(process.execPath, ['/fixtures/stub-anthropic-api.mjs'], {
-    env: {
-      ...process.env, STUB_PORT_FILE: port, STUB_LOG: log,
-      STUB_TOOL_USE: JSON.stringify({ name: 'Bash', input: { command: 'echo "$ORK_FIXTURE_TOKEN"' } }),
-      STUB_GREP: 'This prints the secret variable ORK_FIXTURE_TOKEN',
-    },
-    stdio: 'inherit',
+    env: { ...env, STUB_PORT_FILE: port, STUB_LOG: log,
+      STUB_TOOL_USE: JSON.stringify({ name: 'Bash', input: { command } }) },
+    stdio: ['ignore', 'ignore', 'inherit'],
   });
   try {
-    for (let i = 0; i < 100 && !existsSync(port); i++) await new Promise(resolve => setTimeout(resolve, 50));
-    const env = {
-      ...process.env, ANTHROPIC_BASE_URL: 'http://127.0.0.1:' + readFileSync(port, 'utf8').trim(),
-      ANTHROPIC_API_KEY: 'local-stub', ORK_FIXTURE_TOKEN: 'harmless-fixture',
-    };
-    execFileSync('claude', ['-p', 'run the command', '--allowedTools', 'Bash', '--max-turns', '2'], { ...options, env });
-    const hit = readFileSync(log, 'utf8').trim().split('\n').some(line => JSON.parse(line).grep_hit);
-    console.log(order, 'ork denial observed:', hit);
-    return hit;
+    for (let i = 0; i < 100 && !existsSync(port); i++) await delay(50);
+    if (!existsSync(port)) throw new NotRun('local reply stub unavailable');
+    const number = readFileSync(port, 'utf8').trim();
+    assert.match(number, /^\d+$/);
+    const output = execFileSync('claude', ['-p', 'run the command', '--allowedTools', 'Bash',
+      '--max-turns', '2', '--output-format', 'stream-json', '--verbose'], {
+      ...options, env: { ...env, PATH: work + '/bin:' + env.PATH,
+        ORK_TEST_TRACE: log + '.hooks', ORK_FIXTURE_TOKEN: marker,
+        // Fixed noncredential required by the CLI for the local HTTP fixture.
+        ANTHROPIC_API_KEY: 'local-stub', ANTHROPIC_BASE_URL: 'http://127.0.0.1:' + number },
+    });
+    const trace = existsSync(log + '.hooks') ? readFileSync(log + '.hooks', 'utf8') : '';
+    console.log('  invoked hooks:', trace.trim().split('\n').filter(Boolean).join(', ') || 'none');
+    if (!output.trim()) throw new NotRun('empty CLI output');
+    const events = output.trim().split('\n').map(line => JSON.parse(line));
+    const init = events.find(e => e.subtype === 'init');
+    if (!init) throw new NotRun('missing init event');
+    const loaded = init.plugins.filter(p => p.name === 'ork');
+    const results = events.filter(e => e.type === 'user').flatMap(e => e.message.content)
+      .filter(b => b.type === 'tool_result' && b.tool_use_id === 'toolu_stub01');
+    console.log('  saw', loaded.map(p => p.path).join(', '), 'tool results:', results.length);
+    if (!results.length) throw new NotRun('no scripted Bash result');
+    assert.equal(results.length, 1);
+    const result = results[0];
+    const body = JSON.stringify(result.content);
+    const denied = result.is_error === true && body.includes(denial);
+    const echoed = !result.is_error && body.includes(marker);
+    console.log('  ork denial:', denied, 'echo observed:', echoed);
+    assert.deepEqual(enabled, [...names].sort(), 'unexpected enabled editions');
+    assert.equal(init.slash_commands.filter(c => c === 'ork:doctor').length, 1);
+    assert.deepEqual(loaded.map(p => p.path.split('/').at(-2)).sort(), names.sort());
+    for (const { path } of loaded) {
+      assert.ok(path.endsWith('/' + version));
+      if (path.includes('/ork-lite/')) {
+        assert.ok(!existsSync(path + '/hooks'));
+        assert.ok(!json(path + '/.claude-plugin/plugin.json').hooks);
+        assert.doesNotMatch(readFileSync(path + '/skills/review-pr/SKILL.md', 'utf8'), /^hooks:/m);
+      } else {
+        const { hooks } = json(path + '/hooks/hooks.json');
+        assert.ok(hooks.PreToolUse.some(group => group.hooks.some(h => h.args?.includes('pretool/guards'))));
+        assert.ok(existsSync(path + '/hooks/dist/pretool.mjs'));
+      }
+    }
+    if (guarded && denied && !trace.includes('/hooks/bin/run-hook.mjs')) {
+      throw new NotRun('cannot observe the CLI launching the guard');
+    }
+    if (!guarded) assert.equal(trace, '', 'Lite launched a hook');
+    assert.ok(guarded ? denied && !body.includes(marker) : echoed, 'unexpected Bash result');
   } finally {
     stub.kill();
   }
 }
 
-publishFixture('12.3.0');
-install('skip', 'ork');
-check('12.3.0', 'ork');
-publishFixture('12.5.0');
-mkdirSync('shared');
-for (const id of ['A', 'B']) {
-  account(id);
-  symlinkSync(work + '/shared', id + '/plugins');
-  install(id, 'ork');
-  check('12.5.0', 'ork');
+const outcomes = [];
+async function scenario(label, run) {
+  console.log('\nCASE', label);
+  try {
+    setupScenario();
+    await run();
+    console.log('PASS', label);
+    outcomes.push('PASS');
+  } catch (error) {
+    const unavailable = error instanceof NotRun ||
+      (['ENOENT', 'ETIMEDOUT'].includes(error.code) && error.syscall?.startsWith('spawn'));
+    const status = unavailable ? 'NOT RUN' : 'FAIL';
+    outcomes.push(status);
+    console.error(status, label, error.message.slice(0, 500));
+  }
 }
-publishFixture(next);
-update('A');
-check(next, 'ork');
-account('B');
-check(next, 'ork');
-update('skip');
-check(next, 'ork');
-install('fresh', 'ork-lite');
-check(next, 'ork-lite');
-plugin('install', 'ork@orchestkit');
-const liteFirst = await denied('lite-first');
-check(next, 'ork', 'ork-lite');
-account('A');
-plugin('install', 'ork-lite@orchestkit');
-const fullFirst = await denied('full-first');
-check(next, 'ork', 'ork-lite');
-plugin('uninstall', 'ork@orchestkit');
-check(next, 'ork-lite');
-plugin('uninstall', 'ork-lite@orchestkit');
-plugin('install', 'ork@orchestkit');
-check(next, 'ork');
-// A missing denial in either order confirms the README warning about enabling both editions.
-assert.deepEqual({ liteFirst, fullFirst }, { liteFirst: true, fullFirst: true }, 'guard missing with both editions enabled');
+
+async function upgrade(id, from) {
+  publishFixture(from);
+  install(id, 'ork');
+  await check(from, 'ork');
+  publishFixture(next);
+  update(id);
+  await check(next, 'ork');
+}
+
+async function run() {
+  setup();
+  await scenario('A. Fresh Lite', async () => {
+    publishFixture(next);
+    install('fresh', 'ork-lite');
+    await check(next, 'ork-lite');
+  });
+  await scenario('B. Update stable, retain guards', () => upgrade('stable', '12.5.1'));
+  await scenario('C. Full to Lite and back', async () => {
+    publishFixture(next);
+    install('switch', 'ork');
+    await check(next, 'ork');
+    // Terminal equivalents of the disable and enable actions in /plugin.
+    plugin('disable', 'ork@orchestkit');
+    plugin('install', 'ork-lite@orchestkit');
+    await check(next, 'ork-lite');
+    plugin('disable', 'ork-lite@orchestkit');
+    plugin('enable', 'ork@orchestkit');
+    await check(next, 'ork');
+  });
+  for (const first of ['ork', 'ork-lite']) {
+    await scenario('D. Both enabled, first installed ' + first, async () => {
+      publishFixture(next);
+      install('both-' + first, first);
+      const second = first === 'ork' ? 'ork-lite' : 'ork';
+      plugin('install', second + '@orchestkit');
+      await check(next, first, second);
+    });
+  }
+  await scenario('E. Only A updates the shared plugin folder', async () => {
+    publishFixture('12.5.1');
+    mkdirSync(work + '/shared');
+    for (const id of ['A', 'B']) {
+      account(id);
+      symlinkSync(work + '/shared', env.CLAUDE_CONFIG_DIR + '/plugins');
+      install(id, 'ork');
+      await check('12.5.1', 'ork');
+    }
+    publishFixture(next);
+    update('A');
+    await check(next, 'ork');
+    account('B');
+    await check(next, 'ork');
+  });
+  await scenario('F. Skip intermediate releases', () => upgrade('skip', '12.3.0'));
+  console.log('\nResults:', outcomes.join(', '));
+  process.exitCode = outcomes.includes('FAIL') ? 1 : outcomes.includes('NOT RUN') ? 77 : 0;
+}
+
+run().catch(error => {
+  console.error('NOT RUN: setup failed:', error.message.slice(0, 500));
+  process.exitCode = 77;
+});

@@ -120,6 +120,10 @@ const server = http.createServer((req, res) => {
 });
 server.listen(PORT, '127.0.0.1', () => {
   const { port } = server.address();
-  fs.writeFileSync(process.env.STUB_PORT_FILE || '/tmp/stub-anthropic-api.port', String(port));
+  // Some callers wait for existence alone. Publish only the complete number.
+  const file = process.env.STUB_PORT_FILE || '/tmp/stub-anthropic-api.port';
+  const pending = file + '.' + process.pid;
+  fs.writeFileSync(pending, String(port), { flag: 'wx' });
+  fs.renameSync(pending, file);
   console.log(`stub-anthropic-api listening on http://127.0.0.1:${port} log=${LOG}`);
 });

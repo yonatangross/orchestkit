@@ -4,7 +4,8 @@
 // on the runner (unsigned). Drives scripts/ci/api-commit.mjs against a fake
 // GitHub API and checks the workflow no longer pushes from the runner.
 import assert from 'node:assert/strict';
-import { execFileSync, spawn } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
+import { timedChild } from '../fixtures/timed-child.mjs';
 import { createHash } from 'node:crypto';
 import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -109,15 +110,9 @@ async function fakeGitHub({ treeSha, verified = true, headSha = '', refOverride 
 function runScript(cwd, apiUrl, branch = 'feat/x', flags = []) {
   const msg = join(mkdtempSync(join(work, 'msg-')), 'message');
   writeFileSync(msg, 'chore(build): regenerate skill artifacts [skill-autoheal]\n');
-  return new Promise((resolve) => {
-    const child = spawn(process.execPath, [script, ...flags, '--branch', branch, '--message-file', msg, '--', ...GATED], {
-      cwd,
-      env: { ...env, GH_TOKEN: 'test-token', GITHUB_REPOSITORY: 'o/r', GITHUB_API_URL: apiUrl },
-    });
-    let out = '';
-    child.stdout.on('data', (d) => (out += d));
-    child.stderr.on('data', (d) => (out += d));
-    child.on('close', (status) => resolve({ status, out }));
+  return timedChild(process.execPath, [script, ...flags, '--branch', branch, '--message-file', msg, '--', ...GATED], {
+    cwd,
+    env: { ...env, GH_TOKEN: 'test-token', GITHUB_REPOSITORY: 'o/r', GITHUB_API_URL: apiUrl },
   });
 }
 

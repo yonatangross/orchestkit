@@ -22,12 +22,15 @@ const share = () => {
 
 writeFileSync(lock, "held by the test\n");
 const child = spawn(process.execPath, [script, ...args], {
+  timeout: 30000, killSignal: "SIGKILL",
   env: { ...process.env, ORK_ANALYTICS_DIR: analytics },
   stdio: ["ignore", "pipe", "pipe"],
 });
 let stdout = "";
 child.stdout.on("data", (chunk) => { stdout += chunk; });
-const done = new Promise((resolve) => child.on("exit", resolve));
+child.stderr.pipe(process.stderr);
+// Exit can precede the last stdout chunk.
+const done = new Promise((resolve) => child.on("close", resolve));
 await new Promise((resolve) => setTimeout(resolve, 700));
 // Optional action while the lock is held: switch the setting off WITHOUT adding a withdrawn receipt, the state a
 // withdrawal leaves when its receipt write failed. A recorder that read the setting before taking the lock would
@@ -38,4 +41,5 @@ if (process.env.ORK_TEST_RACE_ACTION === "setting-off-no-receipt") {
 const held = { rowsWhileHeld: rows(), settingWhileHeld: share(), exitedWhileHeld: child.exitCode !== null };
 unlinkSync(lock);
 const code = await done;
+if (code === null) throw new Error(`Lock command stopped by ${child.signalCode} (30s limit)\n${stdout}`);
 console.log(JSON.stringify({ ...held, code, rowsAfter: rows(), settingAfter: share(), lockLeft: existsSync(lock), stdout }));

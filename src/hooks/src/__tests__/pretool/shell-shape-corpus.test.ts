@@ -138,6 +138,17 @@ describe('one budget for the guard chain (#5898)', () => {
     }
   });
 
+  it('denies even a harmless command at the default elapsed deadline', () => {
+    const wall = vi.spyOn(performance, 'now').mockReturnValueOnce(0).mockReturnValue(8000);
+    try {
+      const result = guards(input('git status')).hookSpecificOutput;
+      expect(result?.permissionDecision).toBe('deny');
+      expect(result?.permissionDecisionReason).toContain('watchdog');
+    } finally {
+      wall.mockRestore();
+    }
+  });
+
   const padded = guardBudgetCases().find(c => c.name === 'padded segments')!.command;
   const withWrite = padded.replace(/terraform apply$/, 'echo x > .env.prod');
 
@@ -173,10 +184,14 @@ describe('one budget for the guard chain (#5898)', () => {
     vi.stubEnv('CLAUDE_CODE_ENTRYPOINT', 'sdk-cli');
     const payload = input(command);
     expect(Buffer.byteLength(JSON.stringify(payload))).toBeLessThan(512 * 1024);
-    let decision: string | undefined;
-    const spent = cpuMs(() => (decision = guards(payload).hookSpecificOutput?.permissionDecision));
+    // Freeze only the CPU budget. A blocking wait must still fail at the real wall cap.
+    let result: ReturnType<typeof guards>['hookSpecificOutput'];
+    const wall = performance.now();
+    const spent = cpuMs(() => { result = guards(payload).hookSpecificOutput; });
+    const elapsed = performance.now() - wall;
     expectUnderMs(spent, 2000);
-    expect(decision).toBe('defer');
+    expect(result?.permissionDecision, result?.permissionDecisionReason).toBe('defer');
+    expect(elapsed).toBeLessThan(8000);
   }, 120_000);
 });
 

@@ -576,6 +576,9 @@ def reported_names(job: dict, template: str) -> list[str]:
     elif not any(name == template or name.startswith(f"{template} (") for name in REQUIRED):
         return []
 
+    if re.search(r"\$\{\{\s*matrix\s*\[", template):
+        check(False, f"{template}: matrix bracket syntax is unsupported, use matrix.axis")
+        return []
     strategy = job.get("strategy", {})
     if not isinstance(strategy, dict):
         check(False, f"{template}: strategy must be a mapping")
@@ -619,7 +622,10 @@ def reported_names(job: dict, template: str) -> list[str]:
     names = []
     for values in product(*axes.values()):
         row = dict(zip(axes, values, strict=True))
-        if any(all(row.get(k) == v for k, v in rule.items()) for rule in excluded):
+        if any(
+            all(k in row and str(row[k]).casefold() == str(v).casefold() for k, v in rule.items())
+            for rule in excluded
+        ):
             continue
         if "${{" in template:
             name = re.sub(
