@@ -29,7 +29,7 @@
 |# Testing & Quality
 |code-quality-reviewer:{code-quality-reviewer.md}|Code
 |debug-investigator:{debug-investigator.md}|bugs,crashes and flaky tests
-|emulate-engineer:{emulate-engineer.md}|API,Google,Slack,Stateful,Stripe,Use,Vercel
+|emulate-engineer:{emulate-engineer.md}|GitHub,Google,Slack,Apple,Entra,AWS,MongoDB Atlas,Okta,Resend,Stripe,Clerk and Linear
 |eval-runner:{eval-runner.md}|LLM,Langfuse,RAGAS
 |expect-agent:{expect-agent.md}|Browser
 |review-reader:{review-reader.md}|CI,Use

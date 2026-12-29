@@ -62,7 +62,12 @@ validate_plugin_schema() {
     # Lite uses the marketplace version. A manifest version would override it.
     for field in name version; do
         if [[ "$PLUGIN_NAME" == ork-lite && "$field" == version ]]; then
-            if jq -e 'has("version")' "$PLUGIN_JSON" >/dev/null; then
+            rc=0
+            jq -e 'has("version") | not' "$PLUGIN_JSON" >/dev/null || rc=$?
+            if [[ $rc -gt 1 ]]; then
+                echo "FAIL: cannot read $PLUGIN_JSON (jq exit $rc)" >&2
+                exit 1
+            elif [[ $rc -eq 1 ]]; then
                 echo "FAIL: ork-lite must inherit its marketplace version"
                 FAILED=$((FAILED + 1))
             fi

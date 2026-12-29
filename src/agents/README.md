@@ -58,7 +58,7 @@ Unsure OR mixed concerns?      → workflow-architect
 | `security-auditor` | security | opus | high | Security audit: OWASP, secrets, dependencies. Use for a whole codebase; for pending changes use the built-i… |
 | `code-quality-reviewer` | testing | opus | high | Code quality reviewer: bugs, security vulnerabilities, performance, linting, type checks, test coverage. |
 | `debug-investigator` | testing | sonnet | medium | Debug specialist: root cause from logs and stack traces; changes no code. Use for bugs, crashes and flaky t… |
-| `emulate-engineer` | testing | haiku | medium | Stateful API emulation with Vercel emulate (GitHub, Google, Slack, Stripe, AWS). Use to replace flaky API m… |
+| `emulate-engineer` | testing | haiku | medium | Replaces flaky API mocks with stateful emulation using Vercel emulate. Use for GitHub, Google, Slack, Apple… |
 | `eval-runner` | testing | haiku | low | LLM evaluation: runs eval datasets with DeepEval or RAGAS, tracks regressions, reports to Langfuse. |
 | `expect-agent` | testing | sonnet | high | Browser test execution: runs diff-aware test plans with agent-browser and classifies each failure. |
 | `review-reader` | testing | inherit | high | Read-only reviewer of the staged diff and CI evidence; runs nothing. Use only through the /ork:review-pr wo… |

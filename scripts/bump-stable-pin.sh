@@ -99,7 +99,11 @@ if ! git -C "$repo" rev-parse --verify --quiet "$tag^{tree}" >/dev/null; then
     exit 1
 fi
 has_lite=false
-if git -C "$repo" cat-file -e "$tag:plugins/ork-lite" 2>/dev/null; then
+if ! lite_path=$(git -C "$repo" ls-tree --full-tree --name-only "$tag" -- plugins/ork-lite); then
+    echo "bump-stable-pin: cannot inspect plugins/ork-lite in $tag, marketplace unchanged" >&2
+    exit 1
+fi
+if [[ -n "$lite_path" ]]; then
     if ! git -C "$repo" show "$tag:plugins/ork-lite/.claude-plugin/plugin.json" |
         jq -es 'length == 1 and (.[0] | .name == "ork" and (.description | strings | length > 0) and (has("version") | not))' >/dev/null; then
         echo "bump-stable-pin: invalid ork-lite manifest in $tag, marketplace unchanged" >&2
@@ -156,7 +160,12 @@ jq --arg v "$VERSION" --argjson lite "$has_lite" '
         | .source.path = "plugins/ork-lite"]
     else . end
 ' "$MARKETPLACE" > "$tmp"
-if jq -e -s '.[0] == .[1]' "$MARKETPLACE" "$tmp" >/dev/null; then
+if ! same=$(jq -s 'if length == 2 then .[0] == .[1] else error("expected two manifests") end' "$MARKETPLACE" "$tmp"); then
+    rm -f "$tmp"
+    echo "bump-stable-pin: cannot compare marketplace files, marketplace unchanged" >&2
+    exit 1
+fi
+if [[ "$same" == true ]]; then
     rm -f "$tmp"
     echo "bump-stable-pin: stable set is already at v$VERSION, nothing to do."
     exit 3

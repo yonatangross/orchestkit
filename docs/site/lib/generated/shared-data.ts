@@ -99,7 +99,7 @@ export const AGENTS: AgentSummary[] = [
   },
   {
     "name": "emulate-engineer",
-    "description": "Stateful API emulation with Vercel emulate (GitHub, Google, Slack, Stripe, AWS). Use to replace flaky API mocks.",
+    "description": "Replaces flaky API mocks with stateful emulation using Vercel emulate. Use for GitHub, Google, Slack, Apple, Entra, AWS, MongoDB Atlas, Okta, Resend, Stripe, Clerk and Linear.",
     "plugins": [
       "ork"
     ],
