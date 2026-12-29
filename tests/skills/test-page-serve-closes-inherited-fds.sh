@@ -31,7 +31,7 @@ if [[ ! -f "$SERVE" ]]; then
     exit 1
 fi
 
-TMP="$(mktemp -d "${TMPDIR:-/tmp}/ork.pageserve.fds.XXXXXX")"
+TMP="$(mktemp -d "${TMPDIR:-/tmp}/ork.pageserve.fds.XXXXXX")" || exit 1
 SERVER_PID=""
 cleanup() {
     if [[ -n "$SERVER_PID" ]]; then

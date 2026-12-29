@@ -9,7 +9,7 @@ ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 CHECK="${CHECK_PLUGIN_SCOPES:-$ROOT/src/skills/doctor/scripts/check-plugin-scopes.cjs}"
 [[ -f "$CHECK" ]] || { echo "FAIL: $CHECK missing"; exit 1; }
 
-TMP="$(mktemp -d "${TMPDIR:-/tmp}/ork-scopes.XXXXXX")"
+TMP="$(mktemp -d "${TMPDIR:-/tmp}/ork-scopes.XXXXXX")" || exit 1
 TMP="$(cd "$TMP" && pwd -P)"
 trap 'rm -rf "$TMP"' EXIT
 

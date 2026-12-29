@@ -39,6 +39,12 @@ gate
 fault3_rc=$?
 : > "$FIX/f2/src/offender.sh"
 gate
+if [[ $? != 1 ]]; then
+    echo "Expected an unguarded allocation before cd to fail" >&2
+    exit 1
+fi
+printf '%s\n' 'dir=$(mktemp -d "${TMPDIR:-/tmp}/ork.XXXXXX") || exit 1' 'dir=$(cd "$dir" && pwd -P)' > "$probe"
+gate
 split_rc=$?
 printf '%s\n' 'dir="$(cd "$(mkte''mp -d "${TMPDIR:-/tmp}/ork.XXXXXX")" && pwd -P)"' > "$probe"
 gate

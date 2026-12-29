@@ -2,7 +2,7 @@
 set -euo pipefail
 unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_PREFIX GIT_COMMON_DIR GIT_OBJECT_DIRECTORY
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-fixture_dir=$(mktemp -d "${TMPDIR:-/tmp}/ork-install-hooks.XXXXXX")
+fixture_dir=$(mktemp -d "${TMPDIR:-/tmp}/ork-install-hooks.XXXXXX") || exit 1
 trap 'rm -rf "$fixture_dir"' EXIT
 fixture=$(cd "$fixture_dir" && pwd -P)
 export HOME="$fixture" GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
