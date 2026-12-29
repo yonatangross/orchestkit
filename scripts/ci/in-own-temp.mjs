@@ -24,8 +24,8 @@
 // This file always runs its command. It exports nothing and never asks how it was started: a
 // wrong answer to that question would be a test that passes without running.
 import { mkdirSync } from 'node:fs';
-import { join } from 'node:path';
-import { spawn } from 'node:child_process';
+import { isAbsolute, join } from 'node:path';
+import { spawn, spawnSync } from 'node:child_process';
 import { constants, tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { makeOwn, removeOwn } from './own-temp-folder.mjs';
@@ -43,7 +43,8 @@ function testEnvironment({ shown }) {
   const home = join(shown, 'home');
   mkdirSync(home, { mode: 0o700 });
   const env = {
-    HOME: home, TMPDIR: shown,
+    HOME: home, TMPDIR: shown, ORK_TEST_PRIVATE_HOME: '1',
+    npm_config_update_notifier: 'false',
     GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1',
     // Reset even helpers configured locally. Refuse interactive fallback.
     GIT_CONFIG_COUNT: '1', GIT_CONFIG_KEY_0: 'credential.helper', GIT_CONFIG_VALUE_0: '',
@@ -58,6 +59,16 @@ function testEnvironment({ shown }) {
   ]) {
     if (process.env[key] !== undefined) env[key] = process.env[key];
   }
+  // Keep user-installed Python modules available without forwarding PYTHONPATH
+  // or running site startup code during discovery. Python is optional.
+  // Ask the same API as python3 -m site --user-base. The CLI returns nonzero
+  // when user site loading is disabled by the isolation flags.
+  const python = spawnSync('python3', ['-I', '-S', '-c', 'import site; print(site.getuserbase())'], {
+    env: { PATH: env.PATH, HOME: process.env.HOME, PYTHONUSERBASE: process.env.PYTHONUSERBASE },
+    encoding: 'utf8', timeout: 5000,
+  });
+  const base = python.stdout?.trim();
+  if (python.status === 0 && base && isAbsolute(base)) env.PYTHONUSERBASE = base;
   return env;
 }
 

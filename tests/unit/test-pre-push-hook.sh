@@ -504,16 +504,16 @@ test_vitest_git_environment_scrub() {
     git init -q "$caller"
     printf '%s\n' \
         '#!/bin/bash' \
+        'FAKE_NPX_RESULT="$(dirname "$0")/../fake-npx-result"' \
         'for name in GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_PREFIX GIT_COMMON_DIR GIT_OBJECT_DIRECTORY; do' \
         '  if printenv "$name" >/dev/null; then echo "still set: $name" >"$FAKE_NPX_RESULT"; exit 1; fi' \
         'done' \
-        'if [[ "$*" != "vitest run --reporter=dot --maxWorkers=$MAX_JOBS" ]]; then echo "args: $*" >"$FAKE_NPX_RESULT"; exit 1; fi' \
+        'if [[ "$*" != "vitest run --reporter=dot --maxWorkers=4" ]]; then echo "args: $*" >"$FAKE_NPX_RESULT"; exit 1; fi' \
         'echo ok >"$FAKE_NPX_RESULT"' > "$fake_bin/npx"
     chmod +x "$fake_bin/npx"
 
     if output=$(cd "$PROJECT_ROOT/src/hooks" && env \
         PATH="$fake_bin:$PATH" \
-        FAKE_NPX_RESULT="$result" \
         HOOK_LOG="$hook_log" \
         MAX_JOBS=4 \
         GIT_DIR="$caller/.git" \
@@ -775,7 +775,8 @@ test_shared_load_backoff_fixture() {
     # src/hooks install used to fail this test on every push, because the vitest
     # stage skipped and never reached the npx stub.
     root="$tmp/root"
-    mkdir -p "$root/tests/security" "$root/src/hooks/node_modules/.bin"
+    mkdir -p "$root/tests/security" "$root/src/hooks/node_modules/.bin" "$root/scripts/ci"
+    cp "$PROJECT_ROOT"/scripts/ci/{in-own-temp,own-temp-folder,own-temp-leader}.mjs "$root/scripts/ci/"
 
     fns=$(sed -n '/^load5_from_uptime_tail()/,/^}/p' "$hook")
     fns+=$'\n'"$(sed -n '/^resolve_pre_push_jobs()/,/^}/p' "$hook")"
@@ -805,7 +806,7 @@ test_shared_load_backoff_fixture() {
         'exit 0' > "$root/tests/security/run-security-tests.sh"
     printf '%s\n' \
         '#!/bin/bash' \
-        'printf "NPX %s\n" "$*" >> "$STUB_LOG"' \
+        'printf "NPX %s\n" "$*" >> "$(dirname "$0")/../stub.log"' \
         'exit 0' > "$bin/npx"
     # Only has to exist and be executable: the stage calls npx, which is stubbed.
     printf '%s\n' \
@@ -939,14 +940,14 @@ test_captured_stage_exit_status() {
 
     for kind in regular-file relative-symlink; do
         if [[ "$kind" == regular-file ]]; then
-            printf '%s\n' '#!/bin/bash' 'echo "fake tsc ran"' 'ls -lid "$REAL_TSC" > "$SEEN" 2>&1' 'exit 7' > "$bin/tsc"
+            printf '#!/bin/bash\necho "fake tsc ran"\nls -lid %q > %q 2>&1\nexit 7\n' "$real" "$tmp/seen" > "$bin/tsc"
             chmod +x "$bin/tsc"
         else
             mv "$bin/tsc" "$bin/tsc-real"
             ln -s ./tsc-real "$bin/tsc"
         fi
         rc=0
-        out=$(REAL_TSC="$real" SEEN="$tmp/seen" TMPDIR="$tmp" _run_pre_push_for_exit_status "$repo") || rc=$?
+        out=$(TMPDIR="$tmp" _run_pre_push_for_exit_status "$repo") || rc=$?
         if [[ "$rc" -eq 7 && "$out" == *"fake tsc ran"* ]]; then
             log_pass "$kind tsc: its exit 7 is the hook exit status"
         else
@@ -1006,7 +1007,7 @@ _prepush_stubbed_run() {
     # tsc is invoked directly, vitest only needs to exist for the -x gate
     # because the stage still invokes npx, which the PATH stub logs.
     mkdir -p "$repo/src/hooks/node_modules/.bin"
-    printf '%s\n' '#!/bin/bash' 'printf "TOOL=tsc %s\n" "$*" >> "$STUB_LOG"' \
+    printf '%s\n' '#!/bin/bash' 'printf "TOOL=tsc %s\n" "$*" >> ../stub.log' \
         'exit 0' > "$repo/src/hooks/node_modules/.bin/tsc"
     printf '%s\n' '#!/bin/bash' 'exit 0' > "$repo/src/hooks/node_modules/.bin/vitest"
     chmod +x "$repo/src/hooks/node_modules/.bin/tsc" "$repo/src/hooks/node_modules/.bin/vitest"
@@ -1026,7 +1027,7 @@ _prepush_stubbed_run() {
 
     printf '%s\n' \
         '#!/bin/bash' \
-        'printf "BASH %s\n" "$*" >> "$STUB_LOG"' \
+        'printf "BASH %s\n" "$*" >> "$(dirname "$0")/../stub.log"' \
         'if [[ "$1" == "-c" ]]; then' \
         "  exec \"${real_bash}\" \"\$@\"" \
         'fi' \
@@ -1037,11 +1038,11 @@ _prepush_stubbed_run() {
     # REAL_WRAPPER=1 the real wrapper does.
     printf '%s\n' \
         '#!/bin/bash' \
-        'if [[ "$1" == scripts/ci/in-own-temp.mjs ]]; then' \
+        'if [[ "$1" == scripts/ci/in-own-temp.mjs || "$1" == ../../scripts/ci/in-own-temp.mjs ]]; then' \
         "  if [[ \"\${REAL_WRAPPER:-0}\" == 1 ]]; then exec \"${real_node}\" \"\$@\"; fi" \
         '  shift; exec "$@"' \
         'fi' \
-        'printf "TOOL=node %s\n" "$*" >> "$STUB_LOG"' \
+        'printf "TOOL=node %s\n" "$*" >> "$(dirname "$0")/../stub.log"' \
         'exit 0' > "$bin/node"
     chmod +x "$bin/node"
 
@@ -1049,6 +1050,7 @@ _prepush_stubbed_run() {
     for tool in npx npm; do
         printf '%s\n' \
             '#!/bin/bash' \
+            'STUB_LOG="$(dirname "$0")/../stub.log"' \
             "printf 'TOOL=${tool} %s\n' \"\$*\" >> \"\$STUB_LOG\"" \
             'exit 0' > "$bin/$tool"
         chmod +x "$bin/$tool"

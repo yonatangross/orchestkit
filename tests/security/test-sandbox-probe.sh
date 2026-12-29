@@ -50,17 +50,14 @@
 # already-running shell. It cannot be confused with the other two layers.
 #
 # EXIT CODES
-#   0  classifier self-test passed AND a verdict was printed (SANDBOX IN FORCE
-#      *or* NOT DETECTED - both are valid environment outcomes)
+#   0  classifier self-test passed. A private home gives NOT MEASURED.
 #   1  a classifier self-test assertion failed. The detection logic is wrong, so
 #      no verdict it produces can be trusted.
 #   2  INSTRUMENT-INVALID: a control that must always pass did not, so no
 #      verdict can be trusted. Never exits 0 having printed nothing.
 #
 # SAFETY
-#   The home probe uses only a fresh synthetic fixture. No `env` /
-#   `printenv` value dumps. Safe to run in a public repo / on CI where no
-#   sandbox exists: an all-ALLOWED result is reported as NOT DETECTED, exit 0.
+#   Never read existing home files. A wrapped run skips the home and CLI probes.
 #
 # Usage: bash tests/security/test-sandbox-probe.sh
 #        (no arguments; run it inside the shell you want to characterise)
@@ -312,29 +309,10 @@ else
 fi
 
 # ------------------------------------------------------- (c) filesystem read
-# Never select an existing user file, including when run directly. Only a
-# private fixture under the wrapper home is eligible for a read or write.
-probe_dir=''
-if [[ -n "${TMPDIR:-}" && "${HOME:-}" == "$TMPDIR/home" ]]; then
-    probe_dir="$(mktemp -d "$HOME/probe.XXXXXX" 2>/dev/null)" || probe_dir=''
-fi
-if [[ -n "$probe_dir" ]] && printf 'fixture\n' > "$probe_dir/sample"; then
-    probe_run cat "$probe_dir/sample"
-    if looks_denied "$PROBE_RC" "$PROBE_OUT"; then
-        row "fs-read" "read home fixture" "DENIED-sandbox" "EPERM"
-        tally DENIED-sandbox
-        mark_layer_denied "fs-read"
-    elif [[ "$PROBE_RC" -eq 0 && "$PROBE_OUT" == fixture ]]; then
-        row "fs-read" "read home fixture" "ALLOWED" "synthetic file"
-        tally ALLOWED
-    else
-        row "fs-read" "read home fixture" "SKIPPED" "inconclusive rc=$PROBE_RC"
-        tally SKIPPED
-    fi
-else
-    row "fs-read" "read home fixture" "SKIPPED" "NOT RUN, no private fixture"
-    tally SKIPPED
-fi
+# A home inside TMPDIR cannot distinguish a sandbox denial from an allowed
+# temp operation. Never fall back to reading an actual user file.
+row "fs-read" "read home file" "SKIPPED" "NOT RUN, no user home access"
+tally SKIPPED
 
 # control: this script itself is readable in every environment
 SELF="${BASH_SOURCE[0]}"
@@ -346,28 +324,8 @@ row "fs-read" "read own script (control)" "ALLOWED" "rc=0"
 tally ALLOWED
 
 # ------------------------------------------------------ (d) filesystem write
-if [[ -z "$probe_dir" ]]; then
-    row "fs-write" "write home fixture" "SKIPPED" "NOT RUN, no private fixture"
-    tally SKIPPED
-else
-    HOME_TARGET="$probe_dir/write"
-    probe_run touch "$HOME_TARGET"
-    if looks_denied "$PROBE_RC" "$PROBE_OUT"; then
-        row "fs-write" 'touch $HOME/<probe>' "DENIED-sandbox" "EPERM (rc=$PROBE_RC)"
-        tally DENIED-sandbox
-        mark_layer_denied "fs-write"
-    elif [[ "$PROBE_RC" -eq 0 ]]; then
-        row "fs-write" 'touch $HOME/<probe>' "ALLOWED" "rc=0"
-        tally ALLOWED
-        # silent: post-cleanup — probe artifact only; a failed unlink changes no verdict
-        rm -f "$HOME_TARGET" 2>/dev/null || true
-    else
-        row "fs-write" 'touch $HOME/<probe>' "SKIPPED" "inconclusive rc=$PROBE_RC"
-        tally SKIPPED
-    fi
-    rm -f "$probe_dir/sample"
-    rmdir "$probe_dir"
-fi
+row "fs-write" "write home file" "SKIPPED" "NOT RUN, no user home access"
+tally SKIPPED
 
 # control: a write under $TMPDIR must succeed everywhere, sandbox or not
 TMP_ROOT="${TMPDIR:-/tmp}"
@@ -389,6 +347,11 @@ CARVE_DENIED=0
 carve_probe() { # carve_probe <label> <cmd> [args...]
     local label="$1"
     shift
+    if [[ "${ORK_TEST_PRIVATE_HOME:-}" == 1 ]]; then
+        row "carve-out" "$label" "SKIPPED" "NOT RUN, private home"
+        tally SKIPPED
+        return 0
+    fi
     if ! command -v "$1" >/dev/null 2>&1; then
         row "carve-out" "$label" "SKIPPED" "not installed"
         tally SKIPPED
@@ -427,7 +390,9 @@ echo "  SKIPPED        : $SKIPPED_COUNT"
 echo "  layers denied  : ${DENIED_LAYERS}${LAYER_LIST}"
 echo ""
 
-if [[ "$DENIED_LAYERS" -ge 2 ]]; then
+if [[ "${ORK_TEST_PRIVATE_HOME:-}" == 1 ]]; then
+    echo "${BOLD}VERDICT: NOT MEASURED${NC} (private home, home and CLI probes not run)"
+elif [[ "$DENIED_LAYERS" -ge 2 ]]; then
     echo "${BOLD}${RED}VERDICT: SANDBOX IN FORCE${NC} - ${DENIED_LAYERS} independent layers denied while their controls passed."
 else
     echo "${BOLD}${GREEN}VERDICT: SANDBOX NOT DETECTED${NC} (or carve-outs cover these paths) - fewer than 2 independent layers denied."

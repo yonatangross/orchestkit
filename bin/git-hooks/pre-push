@@ -623,7 +623,7 @@ run_hooks_vitest_stage() {
     return 0
   fi
   if ! (cd src/hooks && env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE -u GIT_PREFIX \
-      -u GIT_COMMON_DIR -u GIT_OBJECT_DIRECTORY npx vitest run --reporter=dot --maxWorkers="$MAX_JOBS" >"$HOOK_LOG" 2>&1); then
+      -u GIT_COMMON_DIR -u GIT_OBJECT_DIRECTORY node ../../scripts/ci/in-own-temp.mjs npx vitest run --reporter=dot --maxWorkers="$MAX_JOBS" >"$HOOK_LOG" 2>&1); then
     LOG_KEEP_DIR=".cache/pre-push"
     mkdir -p "$LOG_KEEP_DIR"
     LOG_KEEP="$LOG_KEEP_DIR/hooks-vitest.log"
@@ -708,7 +708,7 @@ elif [[ -f "src/hooks/tsconfig.json" ]]; then
   else
     # Run the checked local binary under src/hooks (npx from repo root can
     # miss a checkout that only installed typescript there) (#4220 HR-7 / IC-4).
-    run_captured run_with_timeout 120 src/hooks/node_modules/.bin/tsc --noEmit -p src/hooks/tsconfig.json; stage_rc=$?
+    run_captured run_with_timeout 120 node scripts/ci/in-own-temp.mjs src/hooks/node_modules/.bin/tsc --noEmit -p src/hooks/tsconfig.json; stage_rc=$?
     if [[ "$stage_rc" -ne 0 ]]; then
       echo "FAILED"
       echo ""
@@ -732,7 +732,7 @@ echo -n "  Verifying build... "
 if [[ "$PRE_PUSH_RUN_SRC_STAGES" -eq 0 ]]; then
   echo "SKIP (targeted mode, no src/ or manifests/ changes; deferred to CI)"
 else
-  run_captured run_with_timeout 300 npm run build; stage_rc=$?
+  run_captured run_with_timeout 300 node scripts/ci/in-own-temp.mjs npm run build; stage_rc=$?
   if [[ "$stage_rc" -ne 0 ]]; then
     echo "FAILED"
     echo ""
@@ -751,7 +751,7 @@ fi
 echo -n "  Verifying imports... "
 
 if [[ -f "scripts/verify-imports.js" ]]; then
-  run_captured run_with_timeout 60 node scripts/verify-imports.js; stage_rc=$?
+  run_captured run_with_timeout 60 node scripts/ci/in-own-temp.mjs node scripts/verify-imports.js; stage_rc=$?
   if [[ "$stage_rc" -ne 0 ]]; then
     echo "FAILED"
     echo ""
@@ -942,7 +942,7 @@ fi
 echo -n "  Running mdx-compile guard... "
 
 if [[ -x "tests/unit/test-mdx-compile.sh" ]]; then
-  run_captured run_with_timeout 120 ./tests/unit/test-mdx-compile.sh; stage_rc=$?
+  run_captured run_with_timeout 120 node scripts/ci/in-own-temp.mjs ./tests/unit/test-mdx-compile.sh; stage_rc=$?
   if [[ "$stage_rc" -ne 0 ]]; then
     echo "FAILED"
     echo ""
@@ -963,7 +963,7 @@ fi
 # ===== Agent frontmatter validation =====
 echo -n "  Validating agent frontmatter... "
 
-run_captured run_with_timeout 60 bash tests/agents/test-agent-frontmatter.sh; stage_rc=$?
+run_captured run_with_timeout 60 node scripts/ci/in-own-temp.mjs bash tests/agents/test-agent-frontmatter.sh; stage_rc=$?
 if [[ "$stage_rc" -ne 0 ]]; then
   echo "FAILED"
   echo ""
@@ -980,7 +980,7 @@ echo "OK"
 # ===== Skill structure validation =====
 echo -n "  Validating skill structure... "
 
-run_captured run_with_timeout 180 bash tests/skills/structure/test-skill-md.sh; stage_rc=$?
+run_captured run_with_timeout 180 node scripts/ci/in-own-temp.mjs bash tests/skills/structure/test-skill-md.sh; stage_rc=$?
 if [[ "$stage_rc" -ne 0 ]]; then
   echo "FAILED"
   echo ""
@@ -1003,7 +1003,7 @@ for check in tests/manifests/test-skill-uniqueness.sh \
              tests/manifests/test-manifest-dependencies.sh \
              tests/manifests/test-plugin-orphan-skills.sh; do
   if [[ -f "$check" ]]; then
-    run_captured run_with_timeout 30 bash "$check"; stage_rc=$?
+    run_captured run_with_timeout 30 node scripts/ci/in-own-temp.mjs bash "$check"; stage_rc=$?
     if [[ "$stage_rc" -ne 0 ]]; then
       MANIFEST_FAILED=1
       break
@@ -1031,7 +1031,7 @@ TOKEN_LOG=$(mktemp "${TMPDIR:-/tmp}/ork.XXXXXX") || exit 1
 # HQ_CI_ONLY=1 skips the unit tier, so its folder may be unset here (set -u).
 trap 'rm -rf "${_PREPUSH_FAIL_DIR:-}"; rm -f "$TOKEN_LOG"; declare -f release_test_slot >/dev/null && release_test_slot' EXIT
 
-if ! run_with_timeout 30 bash tests/performance/test-token-overhead.sh >"$TOKEN_LOG" 2>&1; then
+if ! run_with_timeout 30 node scripts/ci/in-own-temp.mjs bash tests/performance/test-token-overhead.sh >"$TOKEN_LOG" 2>&1; then
   echo "FAILED"
   echo ""
   echo "╔════════════════════════════════════════════════════════════╗"

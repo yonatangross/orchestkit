@@ -414,8 +414,8 @@ if [[ "$RUN_UNIT" == "true" ]]; then
     elif [[ -d "$PROJECT_ROOT/src/hooks/node_modules" ]]; then
         echo -e "${BOLD}${CYAN}TYPESCRIPT HOOK TESTS (vitest)${NC}"
         # silent: best-effort; the load probe below reports a missing node as a failure.
-        VITEST_NODE_PLATFORM=$(node -p 'process.platform + "/" + process.arch' 2>/dev/null || echo "unknown")
-        if ! VITEST_PROBE=$(cd "$PROJECT_ROOT/src/hooks" && node --input-type=module -e '
+        VITEST_NODE_PLATFORM=$(node "$PROJECT_ROOT/scripts/ci/in-own-temp.mjs" node -p 'process.platform + "/" + process.arch' 2>/dev/null || echo "unknown")
+        if ! VITEST_PROBE=$(cd "$PROJECT_ROOT/src/hooks" && node ../../scripts/ci/in-own-temp.mjs node --input-type=module -e '
             import { createRequire } from "node:module";
             import { pathToFileURL } from "node:url";
             const require = createRequire(import.meta.url);
@@ -430,7 +430,7 @@ if [[ "$RUN_UNIT" == "true" ]]; then
             echo "TypeScript Hook Tests (vitest):SKIP" >> "$RESULTS_FILE"
         else
             VITEST_EXIT=0
-            VITEST_OUTPUT=$(cd "$PROJECT_ROOT/src/hooks" && npx vitest run --reporter=verbose 2>&1) || VITEST_EXIT=$?
+            VITEST_OUTPUT=$(cd "$PROJECT_ROOT/src/hooks" && node ../../scripts/ci/in-own-temp.mjs npx vitest run --reporter=verbose 2>&1) || VITEST_EXIT=$?
             VITEST_PASSED=$(echo "$VITEST_OUTPUT" | grep -oE '[0-9]+ passed' | grep -oE '[0-9]+' | head -1 || echo "0")
             VITEST_FAILED=$(echo "$VITEST_OUTPUT" | grep -oE '[0-9]+ failed' | grep -oE '[0-9]+' | head -1 || echo "0")
             if [[ $VITEST_EXIT -eq 0 ]]; then

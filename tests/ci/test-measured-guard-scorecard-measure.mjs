@@ -477,7 +477,7 @@ check("S4 a global core.hooksPath and init.templateDir from the caller's home ca
     }
   }
   writeFileSync(join(home, ".gitconfig"), `[core]\n\thooksPath = ${hooks}\n[init]\n\ttemplateDir = ${template}\n`);
-  const ran = run(dir, [], { env: { HOME: home } });
+  const ran = run(dir, [], { env: { HOME: home, GIT_CONFIG_GLOBAL: join(home, ".gitconfig") } });
   assert.equal(ran.status, 0, ran.stderr);
   assert.equal(existsSync(marker), false, "a hook from the caller's global git configuration ran in the scratch checkout");
 });
@@ -488,7 +488,7 @@ check("S4 an empty git template is handled: no stack trace, the run works", () =
   const emptyTemplate = join(home, "empty-template");
   mkdirSync(emptyTemplate, { recursive: true });
   writeFileSync(join(home, ".gitconfig"), `[init]\n\ttemplateDir = ${emptyTemplate}\n`);
-  const ran = run(dir, [], { env: { HOME: home } });
+  const ran = run(dir, [], { env: { HOME: home, GIT_CONFIG_GLOBAL: join(home, ".gitconfig") } });
   assert.equal(ran.status, 0, ran.stderr);
   assert.doesNotMatch(ran.stderr, /\n\s+at /);
 });
