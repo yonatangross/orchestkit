@@ -38,11 +38,12 @@ mkdir -p "$FIX/bin/git-hooks" "$FIX/scripts/ci" "$FIX/scripts/lib" \
          "$FIX/tests/performance" "$FIX/tests/security"
 
 cp "$HOOK" "$FIX/bin/git-hooks/pre-push"
+cp "$ROOT"/scripts/ci/{in-own-temp,own-temp-folder,own-temp-leader}.mjs "$FIX/scripts/ci/"
 
 printf 'VERSION_SKIP_PATTERN=%s\n' "'^release-please'" > "$FIX/scripts/ci/version-skip-pattern.sh"
 printf 'touch agents-ran\nexit 0\n' > "$FIX/tests/agents/test-agent-frontmatter.sh"
 printf 'touch skills-ran\nexit 0\n' > "$FIX/tests/skills/structure/test-skill-md.sh"
-printf 'touch budget-ran\n[ "${FIX_LEAVE:-0}" != 1 ] || touch sh-thd-42\nexit 0\n' > "$FIX/tests/performance/test-token-overhead.sh"
+printf 'touch budget-ran\n[ ! -f leave-request ] || touch sh-thd-42\nexit 0\n' > "$FIX/tests/performance/test-token-overhead.sh"
 printf '#!/bin/sh\ntouch unit-tier-ran\nexit 0\n' > "$FIX/tests/unit/test-canary.sh"
 printf '#!/bin/sh\ntouch security-ran\nexit 0\n' > "$FIX/tests/security/run-security-tests.sh"
 chmod +x "$FIX/tests/security/run-security-tests.sh"
@@ -68,6 +69,11 @@ git -C "$FIX" add -A
 git -C "$FIX" commit -qm two
 
 run_hook() {
+  rm -f "$FIX/budget-ran" "$FIX/leave-request"
+  if [[ "$1" == leave ]]; then
+    touch "$FIX/leave-request"
+    shift
+  fi
   ( cd "$FIX" && env -u CI -u GITHUB_ACTIONS "$@" \
       bash bin/git-hooks/pre-push origin https://example.invalid/x.git </dev/null >"$OUT" 2>&1 )
 }
@@ -94,8 +100,8 @@ fi
 # A file made during the run is caught by the check at the end.
 rm -f "$FIX/sh-thd-5009" "$FIX/sh-thd-link"
 rc=0
-run_hook FIX_LEAVE=1 HQ_CI_ONLY=1 ORK_PRE_PUSH_MODE=targeted ORK_TEST_SLOT_NOLOCK=1 || rc=$?
-if [[ "$rc" -eq 0 || ! -e "$FIX/budget-ran" ]] || ! grep -q '/sh-thd-42$' "$OUT"; then
+run_hook leave HQ_CI_ONLY=1 ORK_PRE_PUSH_MODE=targeted ORK_TEST_SLOT_NOLOCK=1 || rc=$?
+if [[ "$rc" -eq 0 || ! -e "$FIX/budget-ran" ]] || ! grep -q "FAILED: found sh-thd" "$OUT" || ! grep -q '/sh-thd-42$' "$OUT"; then
   fail "a leftover made during the run was not reported (rc=$rc)"
 else
   ok "a leftover made during the run is reported at the end"
@@ -114,6 +120,8 @@ done
 if [[ "$rc" -ne 0 ]]; then
   fail "hook exited $rc with TMPDIR=fixture root (out follows)"
   tail -20 "$OUT"
+elif [[ ! -f "$FIX/budget-ran" ]]; then
+  fail "clean control never reached the token check"
 elif [[ -n "$left" ]]; then
   fail "new sh-thd leftovers with TMPDIR=fixture root:$left"
 else

@@ -11,7 +11,7 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
-import { homedir, tmpdir } from "node:os";
+import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { publishDecision, validateRecord } from "../../scripts/lib/measured-record.mjs";
@@ -114,8 +114,9 @@ function lockText(esbuild = "1.0.0", extra = {}) {
   return `{\n  "lockfileVersion": 2,\n  "packages": {\n${body}\n  },\n}\n`;
 }
 
-// The scratch checkouts must not sit in the OS temp dir, so the caches of these runs live under the home directory.
-const CACHE_ROOT = join(homedir(), ".cache", `ork-measure-tests-${process.pid}`);
+// The scratch checkouts must not sit in the OS temp dir. The test runner puts HOME there, so the caches of
+// these runs live in the ignored .cache folder of this repository.
+const CACHE_ROOT = join(dirname(fileURLToPath(import.meta.url)), "../..", ".cache", `ork-measure-tests-${process.pid}`);
 mkdirSync(CACHE_ROOT, { recursive: true });
 process.on("exit", () => rmSync(CACHE_ROOT, { recursive: true, force: true }));
 
@@ -348,7 +349,7 @@ function insidePath(path, root) {
 check("M1 the scratch checkout is not in a place the destructive guard treats as disposable (the fake producer refuses to run there)", () => {
   const { dir } = fixture();
   const ok = run(dir);
-  assert.equal(ok.status, 0, `a run with the cache under the home directory failed: ${ok.stderr}`);
+  assert.equal(ok.status, 0, `a run with the cache outside the temp dirs failed: ${ok.stderr}`);
   assert.equal(insidePath(realpathSync(CACHE_ROOT), realpathSync(tmpdir())), false, "presence claim failed: the test cache itself is under the temp dir, so this proves nothing");
 });
 
@@ -477,7 +478,7 @@ check("S4 a global core.hooksPath and init.templateDir from the caller's home ca
     }
   }
   writeFileSync(join(home, ".gitconfig"), `[core]\n\thooksPath = ${hooks}\n[init]\n\ttemplateDir = ${template}\n`);
-  const ran = run(dir, [], { env: { HOME: home } });
+  const ran = run(dir, [], { env: { HOME: home, GIT_CONFIG_GLOBAL: join(home, ".gitconfig") } });
   assert.equal(ran.status, 0, ran.stderr);
   assert.equal(existsSync(marker), false, "a hook from the caller's global git configuration ran in the scratch checkout");
 });
@@ -488,7 +489,7 @@ check("S4 an empty git template is handled: no stack trace, the run works", () =
   const emptyTemplate = join(home, "empty-template");
   mkdirSync(emptyTemplate, { recursive: true });
   writeFileSync(join(home, ".gitconfig"), `[init]\n\ttemplateDir = ${emptyTemplate}\n`);
-  const ran = run(dir, [], { env: { HOME: home } });
+  const ran = run(dir, [], { env: { HOME: home, GIT_CONFIG_GLOBAL: join(home, ".gitconfig") } });
   assert.equal(ran.status, 0, ran.stderr);
   assert.doesNotMatch(ran.stderr, /\n\s+at /);
 });

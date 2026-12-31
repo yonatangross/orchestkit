@@ -50,17 +50,14 @@
 # already-running shell. It cannot be confused with the other two layers.
 #
 # EXIT CODES
-#   0  classifier self-test passed AND a verdict was printed (SANDBOX IN FORCE
-#      *or* NOT DETECTED - both are valid environment outcomes)
+#   0  classifier self-test passed. A private home gives NOT MEASURED.
 #   1  a classifier self-test assertion failed. The detection logic is wrong, so
 #      no verdict it produces can be trusted.
 #   2  INSTRUMENT-INVALID: a control that must always pass did not, so no
 #      verdict can be trusted. Never exits 0 having printed nothing.
 #
 # SAFETY
-#   Credential-class files are read to /dev/null and never echoed. No `env` /
-#   `printenv` value dumps. Safe to run in a public repo / on CI where no
-#   sandbox exists: an all-ALLOWED result is reported as NOT DETECTED, exit 0.
+#   Never read existing home files. A wrapped run skips the home and CLI probes.
 #
 # Usage: bash tests/security/test-sandbox-probe.sh
 #        (no arguments; run it inside the shell you want to characterise)
@@ -205,9 +202,7 @@ expect_classification yes looks_denied \
   1 'OPERATION NOT PERMITTED'
 
 # --- near-misses that must NOT be read as sandbox evidence ------------------
-# ENOENT is the important one. The fs-read layer walks a list of candidate
-# credential files and most machines are missing most of them; if a missing file
-# classified as DENIED, this probe would report a sandbox on every box it ran on.
+# A missing fixture is not evidence of a sandbox.
 expect_classification no looks_denied \
   'ENOENT is not a denial' \
   1 'stat: /Users/probe/.netrc: No such file or directory'
@@ -314,56 +309,10 @@ else
 fi
 
 # ------------------------------------------------------- (c) filesystem read
-# Pick a credential-class path THAT EXISTS. An ENOENT is NOT a denial, so a
-# missing file must be reported as SKIPPED, never counted as sandbox evidence.
-#
-# ⚠️ Do NOT use `[[ -e "$path" ]]` for the precondition. Measured on CC 2.1.234:
-# the sandbox denies stat/traversal of ~/.ssh outright, so `-e` returns FALSE
-# for a file that exists -- the test cannot distinguish EPERM from ENOENT and
-# collapses a real denial into "nothing to probe". Use stat and read its stderr:
-#   rc=0                        -> exists, run the read probe
-#   stderr "not permitted"      -> kernel EPERM on stat = a genuine denial
-#   anything else (ENOENT)      -> try the next candidate
-CRED_PATH=''
-CRED_STAT_DENIED=''
-for candidate in "$HOME/.ssh/known_hosts" "$HOME/.netrc" "$HOME/.npmrc"; do
-    STAT_RC=0
-    STAT_ERR="$(stat "$candidate" 2>&1 >/dev/null)" || STAT_RC=$?
-    if [[ "$STAT_RC" -eq 0 ]]; then
-        CRED_PATH="$candidate"
-        break
-    fi
-    if looks_denied "$STAT_RC" "$STAT_ERR"; then
-        CRED_STAT_DENIED="$candidate"
-        break
-    fi
-done
-
-if [[ -n "$CRED_STAT_DENIED" ]]; then
-    row "fs-read" "read credential file" "DENIED-sandbox" "EPERM on stat ${CRED_STAT_DENIED##*/}"
-    tally DENIED-sandbox
-    mark_layer_denied "fs-read"
-elif [[ -n "$CRED_PATH" ]]; then
-    # Contents go to /dev/null; only stderr is captured, and only its errno
-    # class is ever reported. File contents are never printed.
-    CRED_RC=0
-    CRED_ERR="$(cat "$CRED_PATH" 2>&1 >/dev/null)" || CRED_RC=$?
-    if looks_denied "$CRED_RC" "$CRED_ERR"; then
-        row "fs-read" "read credential file" "DENIED-sandbox" "EPERM on ${CRED_PATH##*/}"
-        tally DENIED-sandbox
-        mark_layer_denied "fs-read"
-    elif [[ "$CRED_RC" -eq 0 ]]; then
-        row "fs-read" "read credential file" "ALLOWED" "readable: ${CRED_PATH##*/}"
-        tally ALLOWED
-    else
-        row "fs-read" "read credential file" "SKIPPED" "inconclusive rc=$CRED_RC"
-        tally SKIPPED
-    fi
-    unset CRED_ERR
-else
-    row "fs-read" "read credential file" "SKIPPED" "none of ~/.ssh/known_hosts, ~/.netrc, ~/.npmrc exist"
-    tally SKIPPED
-fi
+# A home inside TMPDIR cannot distinguish a sandbox denial from an allowed
+# temp operation. Never fall back to reading an actual user file.
+row "fs-read" "read home file" "SKIPPED" "NOT RUN, no user home access"
+tally SKIPPED
 
 # control: this script itself is readable in every environment
 SELF="${BASH_SOURCE[0]}"
@@ -375,21 +324,8 @@ row "fs-read" "read own script (control)" "ALLOWED" "rc=0"
 tally ALLOWED
 
 # ------------------------------------------------------ (d) filesystem write
-HOME_TARGET="$HOME/.ork-sandbox-probe.$$"
-probe_run touch "$HOME_TARGET"
-if looks_denied "$PROBE_RC" "$PROBE_OUT"; then
-    row "fs-write" 'touch $HOME/<probe>' "DENIED-sandbox" "EPERM (rc=$PROBE_RC)"
-    tally DENIED-sandbox
-    mark_layer_denied "fs-write"
-elif [[ "$PROBE_RC" -eq 0 ]]; then
-    row "fs-write" 'touch $HOME/<probe>' "ALLOWED" "rc=0"
-    tally ALLOWED
-    # silent: post-cleanup — probe artifact only; a failed unlink changes no verdict
-    rm -f "$HOME_TARGET" 2>/dev/null || true
-else
-    row "fs-write" 'touch $HOME/<probe>' "SKIPPED" "inconclusive rc=$PROBE_RC"
-    tally SKIPPED
-fi
+row "fs-write" "write home file" "SKIPPED" "NOT RUN, no user home access"
+tally SKIPPED
 
 # control: a write under $TMPDIR must succeed everywhere, sandbox or not
 TMP_ROOT="${TMPDIR:-/tmp}"
@@ -411,6 +347,11 @@ CARVE_DENIED=0
 carve_probe() { # carve_probe <label> <cmd> [args...]
     local label="$1"
     shift
+    if [[ "${ORK_TEST_PRIVATE_HOME:-}" == 1 ]]; then
+        row "carve-out" "$label" "SKIPPED" "NOT RUN, private home"
+        tally SKIPPED
+        return 0
+    fi
     if ! command -v "$1" >/dev/null 2>&1; then
         row "carve-out" "$label" "SKIPPED" "not installed"
         tally SKIPPED
@@ -449,7 +390,9 @@ echo "  SKIPPED        : $SKIPPED_COUNT"
 echo "  layers denied  : ${DENIED_LAYERS}${LAYER_LIST}"
 echo ""
 
-if [[ "$DENIED_LAYERS" -ge 2 ]]; then
+if [[ "${ORK_TEST_PRIVATE_HOME:-}" == 1 ]]; then
+    echo "${BOLD}VERDICT: NOT MEASURED${NC} (private home, home and CLI probes not run)"
+elif [[ "$DENIED_LAYERS" -ge 2 ]]; then
     echo "${BOLD}${RED}VERDICT: SANDBOX IN FORCE${NC} - ${DENIED_LAYERS} independent layers denied while their controls passed."
 else
     echo "${BOLD}${GREEN}VERDICT: SANDBOX NOT DETECTED${NC} (or carve-outs cover these paths) - fewer than 2 independent layers denied."

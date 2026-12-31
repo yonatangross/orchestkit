@@ -21,6 +21,8 @@
 # ============================================================================
 
 set -euo pipefail
+# Direct runs must also start without either ambient fallback.
+unset GH_TOKEN GITHUB_TOKEN
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="${CLAUDE_PROJECT_DIR:-$(cd "$SCRIPT_DIR/../.." && pwd)}"
@@ -75,75 +77,81 @@ echo "gh-api.mjs token precedence and import safety"
 
 # --- 1. GH_TOKEN wins, without shelling out -------------------------------
 # `gh` is stubbed to fail, so a value coming back proves the env branch ran.
+rc=0
 out="$(GH_TOKEN='tok_from_gh_token' GITHUB_TOKEN='tok_from_github_token' \
     run_node stdout "
       const { token } = await import('file://$GH_API');
       process.stdout.write(token());
-    ")"; rc=$?
+    ")" || rc=$?
 if [[ "$rc" -eq 0 && "$out" == "tok_from_gh_token" ]]; then
     ok "GH_TOKEN takes precedence and does not shell out to gh"
 else
-    bad "GH_TOKEN precedence: rc=$rc out='$out' (wanted tok_from_gh_token)"
+    bad "GH_TOKEN precedence: result did not match (rc=$rc)"
 fi
 
 # --- 2. GITHUB_TOKEN is the second choice ---------------------------------
+rc=0
 out="$(GITHUB_TOKEN='tok_from_github_token' run_node stdout "
       const { token } = await import('file://$GH_API');
       process.stdout.write(token());
-    ")"; rc=$?
+    ")" || rc=$?
 if [[ "$rc" -eq 0 && "$out" == "tok_from_github_token" ]]; then
     ok "GITHUB_TOKEN is used when GH_TOKEN is absent"
 else
-    bad "GITHUB_TOKEN fallback: rc=$rc out='$out' (wanted tok_from_github_token)"
+    bad "GITHUB_TOKEN fallback: result did not match (rc=$rc)"
 fi
 
 # --- 3. An empty/whitespace env var must NOT be accepted ------------------
 # Otherwise an exported-but-empty GH_TOKEN yields a Bearer of "" and a 401 that
 # reads as a permissions problem rather than a missing credential.
+rc=0
 out="$(GH_TOKEN='   ' GITHUB_TOKEN='tok_real' run_node stdout "
       const { token } = await import('file://$GH_API');
       process.stdout.write(token());
-    ")"; rc=$?
+    ")" || rc=$?
 if [[ "$rc" -eq 0 && "$out" == "tok_real" ]]; then
     ok "a whitespace-only GH_TOKEN is skipped, not sent as an empty Bearer"
 else
-    bad "empty-token guard: rc=$rc out='$out' (wanted tok_real)"
+    bad "empty-token guard: result did not match (rc=$rc)"
 fi
 
 # --- 4. With no env token, the error NAMES the fix ------------------------
 # `env -u` cannot invoke a shell function, so unset inside a subshell instead.
+rc=0
 err="$(unset GH_TOKEN GITHUB_TOKEN; run_node stderr "
       const { token } = await import('file://$GH_API');
       try { token(); } catch (e) { process.stderr.write(e.message); }
-    ")"; rc=$?
+    ")" || rc=$?
 if [[ "$rc" -eq 0 && "$err" == *"GH_TOKEN"* && "$err" == *"GITHUB_TOKEN"* ]]; then
     ok "the no-token error names both env vars"
 else
-    bad "no-token error: rc=$rc should name both vars, got: ${err:0:120}"
+    bad "no-token error: result did not match (rc=$rc)"
 fi
 
 # --- 5. Importing must not exit the importing process ---------------------
 # This is the defect that made the script un-wireable: BOTH the proxy re-exec
 # and main() called process.exit() at import time.
+rc=0
 out="$(GH_TOKEN='tok' run_node stdout "
       await import('file://$GH_API');
       process.stdout.write('importer-survived');
-    ")"; rc=$?
+    ")" || rc=$?
 if [[ "$rc" -eq 0 && "$out" == "importer-survived" ]]; then
     ok "importing the module does not exit the importing process"
 else
-    bad "import safety: rc=$rc out='$out' (wanted importer-survived)"
+    bad "import safety: result did not match (rc=$rc)"
 fi
 
 # --- 6. The module exports the pieces a caller needs ----------------------
+rc=0
 out="$(run_node stdout "
       const m = await import('file://$GH_API');
       process.stdout.write(['token','request','GhApiError'].filter(k => typeof m[k] !== 'undefined').join(','));
-    ")"; rc=$?
+    ")" || rc=$?
 if [[ "$rc" -eq 0 && "$out" == "token,request,GhApiError" ]]; then
     ok "exports token, request and GhApiError"
 else
-    bad "exports: rc=$rc out='$out' (wanted token,request,GhApiError)"
+    bad "exports: result did not match (rc=$rc)"
 fi
 
 # --- 7. The header must not repeat the false keychain-free claim ----------
