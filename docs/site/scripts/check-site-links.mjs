@@ -30,14 +30,14 @@ export function loadPostEndpoints(file = DEFAULT_ALLOWLIST) {
 	return JSON.parse(readFileSync(file, "utf8")).endpoints;
 }
 
-const HREF_RE = /\shref\s*=\s*(?:"([^"]*)"|'([^']*)')/gi;
 // Script text is code, not markup: a template such as href="${url}" in it is no link (#5986).
-const SCRIPT_RE = /<script\b[^>]*>[\s\S]*?<\/script\b[^>]*>/gi;
+// The first alternative steps over a whole script element, so no href inside it matches.
+const HREF_RE = /<script\b[^>]*>[\s\S]*?<\/script\b[^>]*>|\shref\s*=\s*(?:"([^"]*)"|'([^']*)')/gi;
 
 /** Same-origin absolute URLs (hash dropped) for every href in the HTML. */
 export function extractLinks(html, pageUrl, origin) {
 	const out = new Set();
-	for (const m of html.replace(SCRIPT_RE, "").matchAll(HREF_RE)) {
+	for (const m of html.matchAll(HREF_RE)) {
 		const raw = (m[1] ?? m[2] ?? "").replace(/&amp;/g, "&").trim();
 		if (!raw || raw.startsWith("#") || /^(mailto|tel|javascript|data):/i.test(raw)) continue;
 		let u;
