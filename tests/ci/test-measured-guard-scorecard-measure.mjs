@@ -11,7 +11,7 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
-import { homedir, tmpdir } from "node:os";
+import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { publishDecision, validateRecord } from "../../scripts/lib/measured-record.mjs";
@@ -114,8 +114,9 @@ function lockText(esbuild = "1.0.0", extra = {}) {
   return `{\n  "lockfileVersion": 2,\n  "packages": {\n${body}\n  },\n}\n`;
 }
 
-// The scratch checkouts must not sit in the OS temp dir, so the caches of these runs live under the home directory.
-const CACHE_ROOT = join(homedir(), ".cache", `ork-measure-tests-${process.pid}`);
+// The scratch checkouts must not sit in the OS temp dir. The test runner puts HOME there, so the caches of
+// these runs live in the ignored .cache folder of this repository.
+const CACHE_ROOT = join(dirname(fileURLToPath(import.meta.url)), "../..", ".cache", `ork-measure-tests-${process.pid}`);
 mkdirSync(CACHE_ROOT, { recursive: true });
 process.on("exit", () => rmSync(CACHE_ROOT, { recursive: true, force: true }));
 
@@ -348,7 +349,7 @@ function insidePath(path, root) {
 check("M1 the scratch checkout is not in a place the destructive guard treats as disposable (the fake producer refuses to run there)", () => {
   const { dir } = fixture();
   const ok = run(dir);
-  assert.equal(ok.status, 0, `a run with the cache under the home directory failed: ${ok.stderr}`);
+  assert.equal(ok.status, 0, `a run with the cache outside the temp dirs failed: ${ok.stderr}`);
   assert.equal(insidePath(realpathSync(CACHE_ROOT), realpathSync(tmpdir())), false, "presence claim failed: the test cache itself is under the temp dir, so this proves nothing");
 });
 
