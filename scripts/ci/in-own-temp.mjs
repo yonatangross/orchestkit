@@ -44,6 +44,8 @@ function testEnvironment({ shown }) {
   mkdirSync(home, { mode: 0o700 });
   const env = {
     HOME: home, TMPDIR: shown, ORK_TEST_PRIVATE_HOME: '1',
+    // The delete guard allows the temp folder, so its tests need a `~` outside of it. Only the path is read.
+    ORK_VITEST_REAL_HOME: '/nonexistent/ork-test-home',
     npm_config_update_notifier: 'false',
     GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1',
     // Reset even helpers configured locally. Refuse interactive fallback.
