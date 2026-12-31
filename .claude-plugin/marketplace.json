@@ -1,7 +1,7 @@
 {
   "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
   "name": "orchestkit",
-  "version": "12.6.0",
+  "version": "13.0.0",
   "description": "OrchestKit tools for development, review, testing and memory.",
   "owner": {
     "name": "Yonatan Gross",
@@ -33,7 +33,7 @@
     },
     {
       "name": "ork-alpha",
-      "version": "12.6.0",
+      "version": "13.0.0",
       "description": "Prerelease channel for OrchestKit. Tracks main, so it carries alpha and beta builds ahead of the stable ork plugin. Install only if you want unreleased changes.",
       "author": {
         "name": "Yonatan Gross",

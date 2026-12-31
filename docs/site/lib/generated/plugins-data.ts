@@ -9,7 +9,7 @@ export const PLUGINS: Plugin[] = [
     "description": "35 skills and 30 agents for Claude Code. Review code, run tests and save handoffs on demand. No hooks.",
     "fullDescription": "Skills and agents for Claude Code. No hooks.",
     "category": "development",
-    "version": "12.6.0", // x-release-please-version
+    "version": "13.0.0", // x-release-please-version
     "skillCount": 35,
     "agentCount": 30,
     "commandCount": 28,
