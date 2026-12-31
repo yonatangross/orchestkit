@@ -1,6 +1,6 @@
 ---
 name: business-case
-compatibility: "Claude Code 2.1.350+"
+compatibility: "Claude Code 2.1.351+"
 description: "ROI, NPV, IRR, payback and TCO. Use to justify an investment, cost-benefit or build-vs-buy."
 user-invocable: false
 disable-model-invocation: false

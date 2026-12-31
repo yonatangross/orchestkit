@@ -12,7 +12,7 @@ export const TOTALS: Totals = {
 };
 
 // Extracted from scripts/lib/cc-version-matrix.ts
-export const MIN_CC_VERSION = "2.1.350";
+export const MIN_CC_VERSION = "2.1.351";
 
 export const AGENTS: AgentSummary[] = [
   {

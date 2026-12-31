@@ -1,7 +1,7 @@
 ---
 name: ci-debug
 license: MIT
-compatibility: "Claude Code 2.1.350+ — uses `gh` CLI for GitHub Actions log inspection. Works in interactive sessions and headless `claude -p` invocations."
+compatibility: "Claude Code 2.1.351+ — uses `gh` CLI for GitHub Actions log inspection. Works in interactive sessions and headless `claude -p` invocations."
 description: "Diagnoses a failing CI run or PR check and proposes the fix, never applying it unasked. Use when a GitHub Actions job failed or PRs are red. Not for app test failures."
 argument-hint: "<PR-number | run-URL | job-URL> | sweep [install|status|enable|disable]"
 context: fork

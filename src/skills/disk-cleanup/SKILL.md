@@ -1,6 +1,6 @@
 ---
 name: disk-cleanup
-compatibility: "Claude Code 2.1.350+. macOS or Linux, Python 3.9+, git. Optional: gh, docker, lsof."
+compatibility: "Claude Code 2.1.351+. macOS or Linux, Python 3.9+, git. Optional: gh, docker, lsof."
 description: "Frees disk space: agent caches, merged worktrees, Docker build cache, old logs; dry run first. Use when the disk is nearly full. Never deletes branches."
 license: MIT
 argument-hint: "[--apply] [--only ID] [--tier safe|regenerable] [--root DIR] [--json]"

@@ -2,7 +2,7 @@
 name: design-to-code
 disable-model-invocation: true
 license: MIT
-compatibility: "Claude Code 2.1.350+. Import and ship modes compose cover, expect, create-pr. Optional: stitch (official Google Stitch), 21st-dev-magic, storybook-mcp (@storybook/addon-mcp, Storybook 10.3+, Vite only) MCP servers."
+compatibility: "Claude Code 2.1.351+. Import and ship modes compose cover, expect, create-pr. Optional: stitch (official Google Stitch), 21st-dev-magic, storybook-mcp (@storybook/addon-mcp, Storybook 10.3+, Vite only) MCP servers."
 description: "Turns a Claude Design export, mockup or screenshot into React components. Use to build from a design, or for Storybook MCP."
 argument-hint: "[import|ship|mockup|storybook|extract] <export.zip | export.html | folder | screenshot | description | url>"
 context: fork

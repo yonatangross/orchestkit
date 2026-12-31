@@ -2,7 +2,7 @@
 name: memory
 disable-model-invocation: true
 license: MIT
-compatibility: "Claude Code 2.1.350+. Every verb uses native memory files and needs no MCP server."
+compatibility: "Claude Code 2.1.351+. Every verb uses native memory files and needs no MCP server."
 description: "Remember, search, dream, handoff and resume. Use to store, recall or clean up memory and decisions."
 argument-hint: "[remember|search|dream|handoff|resume] [text, query or flags]"
 context: inherit

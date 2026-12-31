@@ -1,7 +1,7 @@
 ---
 name: cover
 license: MIT
-compatibility: "Claude Code 2.1.350+. Requires network access."
+compatibility: "Claude Code 2.1.351+. Requires network access."
 description: "Writes missing unit, integration and E2E tests. Use when code lacks tests or coverage. Not for grading existing tests (use verify) or running a suite."
 argument-hint: "[scope-or-feature]"
 user-invocable: true

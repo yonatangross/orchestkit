@@ -1,7 +1,7 @@
 ---
 name: python-backend
 license: MIT
-compatibility: "Claude Code 2.1.350+."
+compatibility: "Claude Code 2.1.351+."
 description: "Async Python: asyncio, FastAPI, SQLAlchemy 2.0. Use for backend code. Not for the API contract (use api-design)."
 user-invocable: true
 argument-hint: "[topic or question]"

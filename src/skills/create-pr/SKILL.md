@@ -1,7 +1,7 @@
 ---
 name: create-pr
 license: MIT
-compatibility: "Claude Code 2.1.350+. Requires gh CLI."
+compatibility: "Claude Code 2.1.351+. Requires gh CLI."
 description: "Opens a pull request (PR) after test, lint, type and security checks, with title and body. Use only when asked for this skill; an everyday gh pr create stays plain tooling."
 argument-hint: "[title]"
 context: fork

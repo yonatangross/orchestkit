@@ -1,7 +1,7 @@
 ---
 name: devops-deployment
 license: MIT
-compatibility: "Claude Code 2.1.350+."
+compatibility: "Claude Code 2.1.351+."
 description: "GitHub Actions, Docker, Kubernetes, Helm, Terraform. Use to set up CI/CD pipelines or deployments."
 user-invocable: true
 argument-hint: "[topic or question]"

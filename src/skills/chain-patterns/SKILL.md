@@ -1,6 +1,6 @@
 ---
 name: chain-patterns
-compatibility: "Claude Code 2.1.350+"
+compatibility: "Claude Code 2.1.351+"
 description: "Multi-phase pipelines: handoff files, checkpoint-resume, worktree agents. Use when building or debugging a pipeline skill."
 user-invocable: false
 context: inherit

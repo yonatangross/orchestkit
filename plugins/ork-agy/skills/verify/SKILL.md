@@ -1,7 +1,7 @@
 ---
 name: verify
 license: MIT
-compatibility: "Claude Code 2.1.350+."
+compatibility: "Claude Code 2.1.351+."
 description: "Grades work for merge: runs tests, security and type checks, scores 0-10 with evidence. Use to decide if work can ship. Not for adding missing tests (use cover)."
 argument-hint: "[feature-or-scope]"
 user-invocable: true

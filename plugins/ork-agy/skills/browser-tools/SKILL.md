@@ -2,7 +2,7 @@
 name: browser-tools
 disable-model-invocation: true
 license: MIT
-compatibility: "Claude Code 2.1.350+. Requires network access."
+compatibility: "Claude Code 2.1.351+. Requires network access."
 description: "Safety rules for agent-browser: scraping, auth, pacing. Use for browser automation."
 user-invocable: false
 metadata:

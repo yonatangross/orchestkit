@@ -1,6 +1,6 @@
 ---
 name: dev
-compatibility: "Claude Code 2.1.350+"
+compatibility: "Claude Code 2.1.351+"
 description: "Dev loop: server, portless URL, API mocks and browser per git branch. Use when starting, switching or resuming a branch."
 argument-hint: "[start|stop|status|seed] [--share|--funnel|--live H|--auto]"
 user-invocable: true

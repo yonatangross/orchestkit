@@ -1,7 +1,7 @@
 ---
 name: fix-issue
 license: MIT
-compatibility: "Claude Code 2.1.350+. Requires context7 MCP server, gh CLI."
+compatibility: "Claude Code 2.1.351+. Requires context7 MCP server, gh CLI."
 description: "Fixes a GitHub issue by number or URL: root cause and culprit (stack trace, blame), fix with tests, linked PR. Use for issue #N or a URL; it stops without one."
 argument-hint: "[issue-number]"
 context: fork

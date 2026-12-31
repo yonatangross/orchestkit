@@ -5,7 +5,7 @@
 
 **<!--ork:skills-->35<!--/ork--> skills · <!--ork:agents-->30<!--/ork--> agents**
 
-[![Claude Code](https://img.shields.io/badge/Claude_Code-≥2.1.350-7C3AED?style=for-the-badge&logo=anthropic)](https://claude.ai/claude-code)
+[![Claude Code](https://img.shields.io/badge/Claude_Code-≥2.1.351-7C3AED?style=for-the-badge&logo=anthropic)](https://claude.ai/claude-code)
 [![License](https://img.shields.io/badge/License-MIT-yellow?style=for-the-badge)](./LICENSE)
 [![GitHub Stars](https://img.shields.io/github/stars/yonatangross/orchestkit?style=for-the-badge&logo=github)](https://github.com/yonatangross/orchestkit)
 [![Community](https://img.shields.io/badge/Community-WhatsApp-25D366?style=for-the-badge&logo=whatsapp)](https://platform.yonyon.ai/circle?ref=readme)
@@ -67,7 +67,7 @@ Measured 2026-09-08 on pi 0.85, Codex CLI and cursor-agent. Details, commands an
 
 | Host | Skills | Agents | Install | Needs |
 |---|---|---|---|---|
-| Claude Code | 35 | 30 | plugin (CLI) | Claude Code 2.1.350 or newer |
+| Claude Code | 35 | 30 | plugin (CLI) | Claude Code 2.1.351 or newer |
 | Cursor | 35 | 30 | plugin (Customize) |  |
 | Codex | 9 | 4 roles | ork-codex pack |  |
 | Devin | 35 | 30 | plugin (git) |  |
@@ -513,7 +513,7 @@ It installs as `ork`, namespaced `ork:<name>`, which matches the
 <details>
 <summary><strong>Claude Code version?</strong></summary>
 
-Requires **≥2.1.350** (supported floor; Opus 5 as the default Opus, Opus 5.5 from 2.1.280, Opus 5.6 from 2.1.354, `xhigh` effort, dynamic workflows, `sandbox.network.strictAllowlist`, native binary, hardened `Bash(rm:*)`/`Bash(find:*)` rules). Check with `claude --version`.
+Requires **≥2.1.351** (supported floor; Opus 5 as the default Opus, Opus 5.5 from 2.1.280, Opus 5.6 from 2.1.354, `xhigh` effort, dynamic workflows, `sandbox.network.strictAllowlist`, native binary, hardened `Bash(rm:*)`/`Bash(find:*)` rules). Check with `claude --version`.
 
 Claude Code ships often, so this floor rises often. A higher floor ships in a minor release, and the release notes name the new minimum. See [STABILITY.md](STABILITY.md) for the full contract, and `shared/cc-support.json` for the authoritative window.
 </details>

@@ -1,7 +1,7 @@
 ---
 name: analytics
 license: MIT
-compatibility: "Claude Code 2.1.350+."
+compatibility: "Claude Code 2.1.351+."
 description: "Local usage analytics: model tokens, cost, trends, session replay, skill outcomes. Use when reviewing usage, performance or costs."
 argument-hint: "[models|session|cost|trends|summary|outcomes|otel]"
 context: inherit

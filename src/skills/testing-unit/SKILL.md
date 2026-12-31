@@ -1,7 +1,7 @@
 ---
 name: testing-unit
 license: MIT
-compatibility: "Claude Code 2.1.350+."
+compatibility: "Claude Code 2.1.351+."
 description: "Unit test patterns: AAA, parametrized, fixtures, MSW or VCR mocks, factories (Vitest, Jest, pytest). Use when writing unit tests or mocks."
 user-invocable: false
 disable-model-invocation: false

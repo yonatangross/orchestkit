@@ -1,7 +1,7 @@
 ---
 name: component-search
 license: MIT
-compatibility: "Claude Code 2.1.350+. Optional: 21st-dev-magic MCP server."
+compatibility: "Claude Code 2.1.351+. Optional: 21st-dev-magic MCP server."
 description: "Finds React components in the 21st.dev registry. Use when looking for a UI component or an alternative."
 argument-hint: "[component description]"
 context: fork

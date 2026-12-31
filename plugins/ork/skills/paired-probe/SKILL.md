@@ -3,7 +3,7 @@ name: paired-probe
 description: "Runs a check with the fault present and absent; blocks the verdict when both agree. Use before reporting a status, audit or nothing-found result."
 user-invocable: false
 disable-model-invocation: false
-compatibility: "Claude Code 2.1.350+."
+compatibility: "Claude Code 2.1.351+."
 metadata:
   version: "1.0.0"
   author: "yonatangross"

@@ -1,7 +1,7 @@
 ---
 name: write-prd
 license: MIT
-compatibility: "Claude Code 2.1.350+."
+compatibility: "Claude Code 2.1.351+."
 description: "Writes a PRD with user stories and acceptance criteria. Use when asked for either. Not for a business case (use business-case)."
 context: fork
 # user-typed commands stay interactive; CC >= 2.1.218 backgrounds forks by default (#3093)
