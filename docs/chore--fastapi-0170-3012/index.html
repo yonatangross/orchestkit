@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Who checks the caller?</title>
+<meta name="description" content="Pick how a FastAPI function is reached and see whether the route's auth dependency runs.">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f5ed;color:#182f32;font:17px/1.55 system-ui,sans-serif}main{max-width:780px;margin:auto;padding:6vh 5vw}small{font:700 .8rem monospace;letter-spacing:.12em;color:#196651}h1{font-size:clamp(2rem,5vw,3rem);letter-spacing:-.045em;line-height:1.08;margin:.5em 0}fieldset{border:0;padding:0;margin:2rem 0}legend{font-weight:650;margin-bottom:.5rem}input{position:absolute;opacity:0}label{cursor:pointer;display:inline-block;border:1px solid #165749;border-radius:6px;padding:.55em 1.2em;margin:0 .3em .5em 0}input:checked+label{background:#165749;color:white}input:focus-visible+label{outline:3px solid #ae4d13;outline-offset:3px}article{border-top:1px solid #abbcb6;padding:1em 0}h2{font:600 1rem/1.5 monospace;overflow-wrap:anywhere;margin:0}article p{margin:.4em 0}code{overflow-wrap:anywhere}section p{display:none}#get:checked~section .get,#head:checked~section .head,#open:checked~section .open,#auth:checked~section .auth{display:block}
+</style>
+</head>
+<body><main>
+<small>ORCHESTKIT / LAB</small>
+<h1>Who checks the caller?</h1>
+<p>One function is served as a route with an auth dependency and as an MCP tool. Pick how it is reached.</p>
+<fieldset><legend>The request</legend>
+<input id="get" type="radio" name="way"><label for="get">GET route</label>
+<input id="head" type="radio" name="way"><label for="head">HEAD, no own route</label>
+<input id="open" type="radio" name="way" checked><label for="open">MCP tool, app.mcp()</label>
+<input id="auth" type="radio" name="way"><label for="auth">MCP tool, app.mcp(auth=...)</label>
+<section aria-live="polite">
+<article><h2>Does the route's auth dependency run?</h2><p class="get">Yes.</p><p class="head">Yes. The GET route answers, with its dependencies.</p><p class="open">No. FastAPI dependencies, global ones included, do not apply to MCP tools.</p><p class="auth">No. The FastMCP provider checks the caller instead.</p></article>
+<article><h2>What happens without a valid token?</h2><p class="get">The dependency rejects the request.</p><p class="head">The dependency rejects the request.</p><p class="open">The tool runs. Anyone who can reach the server can call it.</p><p class="auth">The provider rejects the call.</p></article>
+<article><h2>What should you remember?</h2><p class="get">Keep side effects out of GET. Since FastAPI 0.170, HEAD can run it too.</p><p class="head">The handler runs and no body is sent. A handler that streams with yield is not started.</p><p class="open">Never declare a tool parameter with only FastAPI's Depends(). The client could supply its value.</p><p class="auth">Set it when you create the server. It does not come from the route.</p></article>
+</section></fieldset>
+</main></body>
+</html>
