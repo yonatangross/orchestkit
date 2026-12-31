@@ -601,6 +601,15 @@ See [CONTRIBUTING.md](./CONTRIBUTING.md) for details.
 <!-- AUTO-GENERATED from CHANGELOG.md by scripts/stamp-whats-new.mjs — do not hand-edit between the ork:whats-new markers. -->
 <!-- Regenerated on `npm run build`; CI (`--check`) fails if this is stale. Full history: [CHANGELOG.md](CHANGELOG.md). -->
 
+**[v12.6.0](https://github.com/yonatangross/orchestkit/compare/v12.5.1...v12.6.0)** · 2026-12-31
+
+- **plugins:** add ork-lite, the same skills and agents without hooks (#5988)
+- **build:** stop on unreadable skill and marketplace files (#5992)
+- **plugins:** pin whole lines in the ork-lite check, read effortLevel (#5991)
+- **site:** move the search comparison off gpt-4o-mini (#5989)
+- **tests:** stop false failures and silent read errors in the test scripts (#5987)
+- …and 8 more (see [CHANGELOG.md](CHANGELOG.md))
+
 **[v12.5.1](https://github.com/yonatangross/orchestkit/compare/v12.5.0...v12.5.1)** · 2026-12-27
 
 - **auto:** describe development goals, steady 59 test checks (#5975)
@@ -658,15 +667,6 @@ See [CONTRIBUTING.md](./CONTRIBUTING.md) for details.
 - **hooks:** add a bounded shell tree reader (#5805)
 - **hooks:** directory readiness for the plugin directory mirror (#5788)
 - …and 68 more (see [CHANGELOG.md](CHANGELOG.md))
-
-**[v12.0.0](https://github.com/yonatangross/orchestkit/compare/v11.1.0...v12.0.0)** · 2026-12-13
-
-- **skills:** 16 /ork: slash commands no longer exist.
-- **evals:** fail a plugin eval run when the skill never loaded (#5772)
-- **site:** /ask streams in the NLWeb v0.55 SSE envelope (#5779)
-- **site:** serve NLWeb Schema Feeds and name the map in robots.txt (#5778)
-- **skills:** cut the catalog to 35 skills (merge 9, remove 7) (#5760)
-- …and 12 more (see [CHANGELOG.md](CHANGELOG.md))
 
 _See [CHANGELOG.md](CHANGELOG.md) for the full release history._
 <!--/ork-->
