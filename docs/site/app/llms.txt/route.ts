@@ -1,3 +1,4 @@
+import { API_ACCESS } from "@/lib/api-contract-copy";
 import { COUNTS, SITE, YONYON } from "@/lib/constants";
 import { developerResourceLines } from "@/lib/developer-resources";
 import { HOOKS_LIMIT, HOST_SUPPORT, hostSummary } from "@/lib/host-support";
@@ -86,12 +87,12 @@ export function GET() {
 		"",
 		"## For AI agents",
 		"",
-		`- To answer questions about OrchestKit: NLWeb \`/ask\` endpoint at ${SITE.domain}/ask (GET ?query= or POST JSON; SSE streaming via ?streaming=true), or \`GET /api/search?query=...\`.`,
-		"- To read a page as Markdown: append `.md` to its URL, or send `Accept: text/markdown`.",
+		`- To find matching documentation: NLWeb \`/ask\` endpoint at ${SITE.domain}/ask (GET ?query= or POST JSON, list results only, omit query for usage; SSE streaming via ?streaming=true), or \`GET /api/search?query=...\`.`,
+		"- To read a docs page as Markdown: append `.md` to its URL, or send `Accept: text/markdown`.",
 		`- To use tools natively: connect to the MCP server (Streamable HTTP) at ${SITE.domain}/api/mcp (read-only tools), or run it locally over stdio: \`docker run -i --rm ghcr.io/yonatangross/orchestkit-docs-mcp\`. Server card: ${SITE.domain}/.well-known/mcp/server-card.json. Registry entry: \`io.github.yonatangross/orchestkit\` on registry.modelcontextprotocol.io.`,
 		`- To plan against the product with zero side effects: the OrchestKit Actions MCP (Streamable HTTP) at ${SITE.domain}/api/mcp/actions exposes three read-only tools (list skills, install plan, doctor check) and executes nothing. Server card: ${SITE.domain}/.well-known/mcp/actions-server-card.json.`,
 		`- There is no sandbox or test environment. The hosted tools are read-only, so a call against production changes nothing. How to try ${SITE.name} safely, including a scratch local project: ${SITE.domain}/docs/getting-started/sandbox (Markdown: append \`.md\`).`,
-		"- The API needs no auth; on transient `5xx`, retry with exponential backoff.",
+		`- ${API_ACCESS} On transient \`5xx\`, retry with exponential backoff.`,
 		"- Every API response carries IETF `RateLimit-*` headers (120 req/min per IP per endpoint); a `429` also carries `Retry-After`. Pace yourself from the headers rather than probing for the ceiling.",
 		"- An unknown path returns a real `404` (never a `200` shell) whose body lists where to look next, Markdown with `Accept: text/markdown`, RFC 9457 JSON otherwise.",
 		"",

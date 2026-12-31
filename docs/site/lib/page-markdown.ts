@@ -12,6 +12,7 @@
 // SAME data the HTML pages render from (lib/developer-resources.ts,
 // lib/yonyon-faqs.ts) so the two representations cannot drift.
 
+import { API_ACCESS, API_ERRORS } from "@/lib/api-contract-copy";
 import { COUNTS, PERSON, SITE, YONYON } from "@/lib/constants";
 import { withFrontmatter } from "@/lib/md-frontmatter";
 import { DEVELOPER_RESOURCES } from "@/lib/developer-resources";
@@ -111,7 +112,7 @@ function developersMarkdown(): string {
 		"## For AI agents",
 		"",
 		`- Start at the RFC 9727 API catalog (${SITE.domain}/.well-known/api-catalog) or ${SITE.domain}/llms.txt.`,
-		"- No credentials are required. Errors use the RFC 9457 Problem Details shape.",
+		`- ${API_ACCESS} ${API_ERRORS}`,
 		"- Every API response carries the IETF `RateLimit-*` headers; a `429` also carries `Retry-After`.",
 		`- Versioning and deprecation guarantees: ${SITE.domain}/api-policy (Markdown twin: ${SITE.domain}/api-policy.md).`,
 		"- Append `.md` to any documentation page URL, or send `Accept: text/markdown`, for raw Markdown.",

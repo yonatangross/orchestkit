@@ -200,14 +200,13 @@ export const OPENAPI_COMPONENTS = {
 			properties: {
 				query: {
 					type: "string",
-					minLength: 1,
-					description: "The natural-language question (aliases: `q`, `question`).",
+					description: "Question (aliases: `q`, `question`). A missing or blank query returns empty results with a usage hint.",
 				},
 				mode: {
 					type: "string",
 					enum: ["list", "summarize", "generate"],
 					default: "list",
-					description: "NLWeb response mode.",
+					description: "Only list results are available. Legacy summarize and generate requests still return matches. JSON can echo the requested mode. Streaming reports UNSUPPORTED_MODE before listing matches.",
 				},
 				streaming: {
 					type: "boolean",
@@ -215,7 +214,6 @@ export const OPENAPI_COMPONENTS = {
 					description: "Stream the response as Server-Sent Events.",
 				},
 			},
-			required: ["query"],
 		},
 		AskResponse: {
 			type: "object",
@@ -230,6 +228,7 @@ export const OPENAPI_COMPONENTS = {
 					type: "object",
 					description: "NLWeb metadata.",
 					properties: {
+						usage: { type: "string", description: "Search instructions for a missing or blank query." },
 						response_type: { type: "string", examples: ["list"] },
 						version: { type: "string" },
 						count: { type: "integer" },

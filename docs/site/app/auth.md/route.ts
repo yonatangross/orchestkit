@@ -1,3 +1,4 @@
+import { API_ACCESS, API_ERRORS } from "@/lib/api-contract-copy";
 import {
 	AS_METADATA_URL,
 	IDENTITY_ENDPOINT,
@@ -28,7 +29,7 @@ import { SITE } from "@/lib/constants";
 // it. This is the one document whose own specification constrains its opening.
 // GH-3691.
 const AUTH_LEAD =
-	"The OrchestKit documentation and search API are public and read-only. No authentication, API key, or account is required. Identity is optional: an agent that wants a stable registration id can register anonymously at the identity endpoint and present the returned assertion as a bearer.";
+	"The OrchestKit documentation and search API are public and read-only. " + API_ACCESS + " Identity is optional: an agent that wants a stable registration id can register anonymously at the identity endpoint and present the returned assertion as a bearer.";
 
 // /auth.md: agent-facing authentication walkthrough (WorkOS auth.md shape:
 // Discover / Pick a method / Use the credential / Errors). The public API
@@ -47,10 +48,10 @@ export function GET() {
 		"",
 		"## Discover",
 		"",
-		"An agent discovers how to use this API in three steps, none of which require a credential:",
+		"An agent discovers how to use this API in three steps without credentials:",
 		"",
 		`1. **RFC 9727 API catalog**: fetch \`${d}/.well-known/api-catalog\` (\`application/linkset+json\`). Its \`linkset\` \`item\` entries point to the OpenAPI spec, the \`/ask\` endpoint, the MCP server, and the two OAuth metadata documents below.`,
-		`2. **A2A agent card**: fetch \`${d}/.well-known/agent-card.json\` for the capabilities/skills and the transport endpoints.`,
+		`2. **MCP server card**: fetch \`${d}/.well-known/mcp/server-card.json\` for the documentation tools and their descriptions.`,
 		`3. **OpenAPI**: fetch \`${d}/api/openapi\` for the full request/response shapes.`,
 		"",
 		"The OAuth discovery chain is published and every link in it resolves:",
@@ -60,16 +61,16 @@ export function GET() {
 		"",
 		"### When you will see a 401",
 		"",
-		"Only in two cases, and never for an anonymous request:",
+		"Two requests can trigger a 401:",
 		"",
 		`- You sent \`Authorization: Bearer <token>\` and the token is not one this origin issued, or it has expired. The response is \`401\` with \`WWW-Authenticate: Bearer realm="...", error="invalid_token", resource_metadata="${PRM_URL}"\`. Drop the header and retry anonymously, or register again.`,
 		`- You sent \`GET ${IDENTITY_ENDPOINT}\` with no bearer. That endpoint reads an identity back, so it needs one; the same \`WWW-Authenticate\` hint points you at the PRM.`,
 		"",
-		`Anonymous \`GET ${d}/api\`, \`POST ${d}/api/mcp\`, \`/api/search\`, \`/ask\` and every docs page answer as they always have. A discovery handshake that starts from a 401 is therefore only ever triggered by a credential you chose to send.`,
+		`Anonymous \`GET ${d}/api\`, \`POST ${d}/api/mcp\`, \`/api/search\`, \`/ask\` and every docs page answer as they always have. Only identity lookup requires a bearer.`,
 		"",
 		"### Why the discovery hint is scoped",
 		"",
-		"The `WWW-Authenticate` discovery hint is never attached to anonymous requests because doing so would claim protection that does not exist. Anonymous access is the normal, supported way to use this API, so an unconditional hint would tell agents to begin an authentication handshake for resources that are already public. The hint appears only where it is true: when a bearer was supplied and rejected, or when the identity endpoint itself needs a bearer in order to read that identity back.",
+		"The `WWW-Authenticate` discovery hint is never attached to anonymous requests for public resources because doing so would claim protection that does not exist. Anonymous access is the normal, supported way to use this API, so an unconditional hint would tell agents to begin an authentication handshake for resources that are already public. The hint appears only where it is true: when a bearer was supplied and rejected, or when the identity endpoint itself needs a bearer in order to read that identity back.",
 		"",
 		"Sample discovery responses (live, abbreviated):",
 		"",
@@ -147,11 +148,13 @@ export function GET() {
 		"",
 		"## Errors",
 		"",
-		"Errors use the RFC 9457 Problem Details shape (a machine-readable `type`, `title`, `status`, and `detail`) served as `application/json`. Registration errors from the identity endpoint use the OAuth `error` / `error_description` envelope instead, because that is what the auth.md skill parses. The codes you may encounter:",
+		API_ERRORS,
+		"",
+		"Requests rejected before reaching MCP, including rate limit failures, use Problem Details. The codes you may encounter:",
 		"",
 		"| HTTP status | `title` or `error` | When |",
 		"| --- | --- | --- |",
-		"| `400` | Missing query parameter / Invalid request body | Malformed request (e.g. empty `query`, non-JSON body). |",
+		"| `400` | Missing query parameter / Invalid request body | Missing search query or malformed request body. A blank query on /ask returns usage instead. |",
 		"| `400` | `invalid_request`, `unsupported_assertion_type`, `invalid_issuer`, `invalid_signature`, `expired`, `service_auth_not_enabled` | Identity endpoint registration errors. |",
 		`| \`401\` | Unauthorized, \`error="invalid_token"\` | You presented a bearer this origin did not issue, or one that expired. Carries \`WWW-Authenticate\` with \`resource_metadata\`. |`,
 		`| \`401\` | Unauthorized (no \`error\` code) | \`GET ${IDENTITY_ENDPOINT}\` without a bearer. Same hint. |`,

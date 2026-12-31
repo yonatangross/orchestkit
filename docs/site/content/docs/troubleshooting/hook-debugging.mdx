@@ -5,33 +5,13 @@ description: How to diagnose and fix hook execution issues.
 
 import { Callout } from 'fumadocs-ui/components/callout';
 
-Hooks are TypeScript functions that execute at specific points in the Claude Code lifecycle. When a hook misbehaves (not firing, firing incorrectly, or producing errors), this guide walks through systematic debugging.
+This guide follows the Bash guard in the full `ork` plugin from registration to its decision. The `ork-lite` edition ships no hooks.
 
 ## How Hooks Execute
 
-Hooks are defined in `src/hooks/hooks.json` and compiled to JavaScript bundles in `src/hooks/dist/`. When Claude Code hits a lifecycle event (session start, tool use, prompt submit, etc.), it:
+Claude Code uses the installed `hooks/hooks.json`, built from `src/hooks/hooks.json`, to match events and tools. For a Bash call, it starts Node with `hooks/bin/run-hook.mjs` and the handler ID `pretool/guards`. The runner looks up that ID in `dist/pretool.mjs` and passes the JSON input to the handler.
 
-1. Reads `hooks.json` to find matching hooks for the event
-2. Loads the compiled bundle from `dist/`
-3. Calls the exported function with a `HookInput` object
-4. Receives a `HookResult`: `{"continue": true}` to proceed or `{"continue": false}` to block
-
-```
-Lifecycle Event
-    |
-    v
-hooks.json (find matching hooks)
-    |
-    v
-dist/bundle.mjs (load compiled code)
-    |
-    v
-exported function(HookInput) -> HookResult
-    |
-    v
-continue: true  --> proceed
-continue: false --> block with reason
-```
+The session handoff runs separately through `hooks/bin/handoff.mjs`. The review posting gate is registered in `src/skills/review-pr/SKILL.md`.
 
 ## Step 1: Verify Hooks Are Loaded
 
@@ -39,18 +19,11 @@ continue: false --> block with reason
 /ork:doctor
 ```
 
-The doctor command checks whether `hooks.json` is readable and whether the `dist/` directory contains compiled bundles. If it reports hooks as unhealthy, the issue is in compilation, not logic.
+Check the edition and hook settings in the report. An installed copy alone does not establish that the hook ran.
 
 ## Step 2: Check hooks.json
 
-Open `src/hooks/hooks.json` and verify:
-
-1. **The hook entry exists** for the lifecycle event you expect
-2. **The `command` field** points to a valid file in `dist/`
-3. **The `enabled` field** is not set to `false`
-4. **The `event` field** matches the lifecycle event (e.g., `PreToolUse`, `SessionStart`)
-
-Example hook entry:
+Find the event under `hooks` in `src/hooks/hooks.json`. Check that the matcher covers the tool. The command is `node`, and the arguments identify the runner and handler. Here is the relevant part of `hooks.PreToolUse[0]`:
 
 ```json
 {
@@ -77,7 +50,7 @@ echo '{"hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"command"
   node src/hooks/bin/run-hook.mjs pretool/guards
 ```
 
-The hook should return a JSON object. If it throws an error, the issue is in the hook code itself.
+For this harmless command, expect `{"continue":true,"suppressOutput":true}`. Check stderr and the exit status too. If the guard cannot load, the runner blocks the call with exit code 2.
 
 ## Step 4: Check the Compiled Bundle
 
@@ -85,54 +58,42 @@ If the hook source (`src/hooks/src/`) looks correct but the behavior is wrong, t
 
 ```bash
 # Rebuild all hooks
-cd src/hooks && npm run build
+(cd src/hooks && bun run build)
 
 # Verify the bundle was updated
-ls -la dist/pretool.mjs
+ls -la src/hooks/dist/pretool.mjs
 ```
 
 <Callout type="warn">
-A common mistake is editing TypeScript source without rebuilding. The `dist/` directory is what Claude Code actually executes. Always run `cd src/hooks && npm run build` after editing hook source files.
+Rebuild after changing TypeScript. The runner uses the compiled bundle. Rebuilding the checkout does not update a cached marketplace installation.
 </Callout>
 
 ## Common Hook Errors
 
-### Schema Validation Failure
+### A denied command still says continue
 
-**Error:** "Hook output does not match expected schema"
-
-**Cause:** The hook returns an object that is not a valid `HookResult`. Every hook must return:
+For a PreToolUse guard, `continue` controls the turn. A denial can leave the turn running. Inspect `hookSpecificOutput.permissionDecision` for the tool decision. For example:
 
 ```json
-{"continue": true}
+{
+  "continue": true,
+  "hookSpecificOutput": {
+    "hookEventName": "PreToolUse",
+    "permissionDecision": "deny",
+    "permissionDecisionReason": "The command was blocked."
+  }
+}
 ```
 
-or:
+See `outputDeny` and `outputSilentSuccess` in `src/hooks/src/lib/output.ts`.
 
-```json
-{"continue": false, "reason": "Why it was blocked"}
-```
+### Missing handler
 
-Extra fields are ignored, but missing `continue` will fail validation.
-
-### Export Format Issues
-
-**Error:** "Cannot find default export" or "module is not a function"
-
-**Cause:** The hook id in `hooks.json` is not a key in the entries map. `run-hook.mjs` loads the bundle for the event and looks the id up in it:
-
-```typescript
-// src/hooks/src/entries/pretool.ts
-export const hooks: Record<string, HookFn> = {
-  'pretool/guards': guards,
-};
-```
+If the runner reports that the bundle has no handler, compare the ID in the registration with the key in the exported `hooks` map in `src/hooks/src/entries/pretool.ts`. Rebuild after correcting a mismatch. The two PostToolUse hooks report nothing here: the runner lets the call through.
 
 ### Bundle Not Found
 
-**Error:** "ENOENT: no such file or directory, dist/..."
-
-**Cause:** The bundle for the event is missing, usually because the build failed.
+Check that the build produced the bundle selected by `src/hooks/bin/bundle-map.mjs`.
 
 ```bash
 # Three bundles are built: pretool.mjs, posttool.mjs and skill.mjs
@@ -141,11 +102,7 @@ ls src/hooks/dist/*.mjs
 
 ### Timeout
 
-**Error:** "Hook timed out after 5000ms"
-
-**Cause:** The hook takes too long to execute. This can happen with hooks that make network requests or read large files.
-
-**Fix:** Make the hook do less work, or increase its `timeout` in `hooks.json`.
+Check the registration’s `timeout` in seconds. The Bash guard also has an internal time limit. Raising the host timeout alone cannot extend that limit.
 
 ## Isolating a Hook
 
@@ -153,7 +110,7 @@ OrchestKit has no per-hook off switch. `hooks.json` has no `enabled` key, and an
 
 To find out whether OrchestKit hooks cause a problem, start Claude Code with `--safe-mode` (or `CLAUDE_CODE_SAFE_MODE=1`), which turns off plugins, hooks, skills and MCP servers for that run. If the problem goes away, work from the hook's log lines to find which hook it is. Claude Code's `disableAllHooks` setting also turns off every hook, not only OrchestKit's.
 
-When developing OrchestKit itself, remove the hook entry from `src/hooks/hooks.json`, run `cd src/hooks && npm run build`, and restore the entry afterwards.
+For local development, run the handler directly with the sample input above to isolate it from other registrations.
 
 ## Debugging Checklist
 
@@ -161,9 +118,8 @@ When developing OrchestKit itself, remove the hook entry from `src/hooks/hooks.j
 |-------|---------|----------|
 | hooks.json exists | `ls src/hooks/hooks.json` | File present |
 | Bundles compiled | `ls src/hooks/dist/` | `pretool.mjs`, `posttool.mjs` and `skill.mjs` |
-| Hook entry for event | `grep "EventName" src/hooks/hooks.json` | Entry found |
-| Hook registered | Check `hooks.json` entry | Entry present under the event |
-| Bundle file exists | `ls <path from hooks.json>` | File present |
-| Hook returns valid JSON | Run hook directly with mock input | `{"continue": true/false}` |
-| TypeScript compiles | `cd src/hooks && npm run typecheck` | No errors |
-| Build is current | `cd src/hooks && npm run build` | Build succeeds |
+| Bash registration | `jq '.hooks.PreToolUse[0].hooks[0].args' src/hooks/hooks.json` | Runner and handler in `args` |
+| Handler ID | `grep -F 'pretool/guards' src/hooks/src/entries/pretool.ts` | Entry in the hooks map |
+| Tool decision | Run the sample above | Silent success for `ls` |
+| TypeScript compiles | `(cd src/hooks && bun run typecheck)` | No errors |
+| Build is current | `(cd src/hooks && bun run build)` | Build succeeds |

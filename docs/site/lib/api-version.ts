@@ -34,7 +34,6 @@ export const API_ALIAS_PATHS: ReadonlySet<string> = new Set([
 	"/.well-known/did.json",
 	"/.well-known/agent-skills/index.json",
 	"/.well-known/api-catalog",
-	"/.well-known/agent-card.json",
 	"/.well-known/mcp",
 	"/.well-known/mcp/server-card.json",
 	"/.well-known/mcp.json",

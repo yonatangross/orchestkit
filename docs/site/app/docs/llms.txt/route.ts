@@ -40,7 +40,7 @@ export function GET() {
 	const lines = [
 		`# ${SITE.name} Documentation`,
 		"",
-		"> Full page index grouped by section. Append `.md` to any page URL for raw Markdown.",
+		"> Full page index grouped by section. Append `.md` to a docs page URL for raw Markdown.",
 		"",
 	];
 

@@ -21,19 +21,15 @@ export function acceptsHtml(accept: string): boolean {
 	return false;
 }
 
-function matchMarkdownParams(params: string[]) {
+function textSpecificity(params: string[]) {
 	let specificity = 0;
-	let rejected = false;
 	for (const param of params) {
 		if (!param) continue;
 		const separator = param.indexOf("=");
 		if (separator < 0) return null;
 		const key = param.slice(0, separator).trim().toLowerCase();
 		const value = param.slice(separator + 1).trim();
-		if (key === "q") {
-			rejected ||= /^0(?:\.0{0,3})?$/.test(value);
-			continue;
-		}
+		if (key === "q") continue;
 		if (key !== "charset") return null;
 		const charset = (
 			value.startsWith('"') && value.endsWith('"')
@@ -43,27 +39,38 @@ function matchMarkdownParams(params: string[]) {
 		if (charset !== "utf-8" && charset !== "csutf8") return null;
 		specificity = 1;
 	}
-	return { specificity, rejected };
+	return specificity;
 }
 
-// Only an explicit Markdown range opts in or vetoes bot fallback.
+// Match the most specific range first. Among equally specific ranges take
+// the highest weight. Wildcards alone never opt a client into Markdown.
 export function markdownAccept(
 	accept: string,
 ): "accepted" | "rejected" | "unspecified" {
-	let bestSpecificity = -1;
-	let rejected = false;
+	let markdown = -1;
+	let html = -1;
+	let markdownSpecificity = -1;
+	let htmlSpecificity = -1;
 	for (const [type, ...params] of mediaRanges(accept)) {
-		if (type.toLowerCase() !== "text/markdown") continue;
-		const match = matchMarkdownParams(params);
-		if (!match) continue;
-		if (
-			match.specificity > bestSpecificity ||
-			(match.specificity === bestSpecificity && !match.rejected)
-		) {
-			bestSpecificity = match.specificity;
-			rejected = match.rejected;
+		const media = type.toLowerCase();
+		const specificity = textSpecificity(params);
+		if (specificity === null) continue;
+		const weight = qValue(params);
+		if (media === "text/markdown") {
+			if (specificity < markdownSpecificity) continue;
+			markdown = specificity > markdownSpecificity ? weight : Math.max(markdown, weight);
+			markdownSpecificity = specificity;
+		} else if (media === "text/html" || media === "text/*" || media === "*/*") {
+			// Each range has two ranks, with and without a matching charset.
+			const rank = (media === "text/html" ? 4 : media === "text/*" ? 2 : 0) + specificity;
+			if (rank < htmlSpecificity) continue;
+			html = rank > htmlSpecificity ? weight : Math.max(html, weight);
+			htmlSpecificity = rank;
 		}
 	}
-	if (bestSpecificity < 0) return "unspecified";
-	return rejected ? "rejected" : "accepted";
+	if (markdown < 0) return "unspecified";
+	// "rejected" means the client refuses Markdown. A client that only prefers
+	// HTML has not refused it, so the bot fallback must still apply.
+	if (markdown === 0) return "rejected";
+	return markdown >= html ? "accepted" : "unspecified";
 }

@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>What will the docs site return?</title>
+<meta name="description" content="Compare browser preferences, discovery links and API responses before and after the changes.">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f5ed;color:#182f32;font:17px/1.55 system-ui,sans-serif}main{max-width:780px;margin:auto;padding:6vh 5vw}small{font:700 .8rem monospace;letter-spacing:.12em;color:#196651}h1{font-size:clamp(2rem,5vw,3rem);letter-spacing:-.045em;line-height:1.08;margin:.5em 0}fieldset{border:0;padding:0;margin:2rem 0}legend{font-weight:650;margin-bottom:.5rem}input{position:absolute;opacity:0}label{cursor:pointer;display:inline-block;border:1px solid #165749;border-radius:6px;padding:.55em 1.5em}input:checked+label{background:#165749;color:white}input:focus-visible+label{outline:3px solid #ae4d13;outline-offset:3px}article{border-top:1px solid #abbcb6;padding:1em 0}h2{font:600 1rem/1.5 monospace;overflow-wrap:anywhere;margin:0}article p{margin:.4em 0}#before:checked~section .new,#after:checked~section .old{display:none}
+</style>
+</head>
+<body><main>
+<small>ORCHESTKIT / LAB</small>
+<h1>What will the docs site return?</h1>
+<p>Compare browser preferences, discovery links and API responses before and after the changes.</p>
+<fieldset><legend>Compare behavior</legend>
+<input id="before" type="radio" name="view"><label for="before">Before</label>
+<input id="after" type="radio" name="view" checked><label for="after">After</label>
+<section aria-live="polite">
+<article><h2>text/html, text/markdown;q=0.5</h2><p class="old">Markdown wins even though the browser prefers HTML.</p><p class="new">HTML wins. Its default weight of 1 beats 0.5.</p></article>
+<article><h2>text/html, text/markdown</h2><p class="old">A browser asking for both formats got Markdown.</p><p class="new">Explicit Markdown still wins a tie. It also wins when its weight is higher.</p></article>
+<article><h2>Discover the API</h2><p class="old">The A2A card pointed to services that could not handle A2A requests.</p><p class="new">Start with the API catalog. A JSON request for the old card returns 404.</p></article>
+<article><h2>Ask a question</h2><p class="old">The usage hint offered summaries and generated answers.</p><p class="new">/ask lists matching pages. A blank query returns usage tips.</p></article>
+<article><h2>Read the docs</h2><p class="old">The homepage promised every page in Markdown and one complete download.</p><p class="new">Add .md to a docs URL. Only selected pages outside the docs offer Markdown. Use /docs/llms.txt for the full index.</p></article>
+<article><h2>Read a registration</h2><p class="old">The API description said every request was public.</p><p class="new">Only GET /agent/identity needs credentials. Send the bearer token for that registration.</p></article>
+</section></fieldset>
+</main></body>
+</html>

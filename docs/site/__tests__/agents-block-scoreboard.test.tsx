@@ -11,7 +11,7 @@ import { AgentReadinessSection } from "@/components/agent-readiness-section";
 const SURFACES = [
 	"llms.txt",
 	"llms-full.txt",
-	"Markdown for every page",
+	"Markdown for docs pages",
 	"NLWeb questions",
 	"Sitemap",
 	"Structured data",
@@ -20,7 +20,7 @@ const SURFACES = [
 	"WebMCP in the browser",
 	"OpenAPI spec",
 	"robots.txt AI rules",
-	"Agent card and catalogs",
+	"API catalog and MCP cards",
 	"MCP registry listing",
 	"skills.sh",
 ];
@@ -67,7 +67,7 @@ describe("agents block, look 05 scoreboard", () => {
 		const t = text();
 		for (const fact of [
 			"102 lines",
-			"4,067 lines",
+			"Selected docs and links, 4,067 lines",
 			"264 URLs",
 			"Streamable HTTP, read-only tools",
 			"11 named AI bots allowed",

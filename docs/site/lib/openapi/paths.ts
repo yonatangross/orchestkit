@@ -187,7 +187,7 @@ export const OPENAPI_PATHS = {
 	"/ask": {
 		get: {
 			operationId: "askQuestionGet",
-			summary: "Answer a natural-language question about OrchestKit (NLWeb, GET)",
+			summary: "Find documentation matching a question (NLWeb, GET)",
 			description:
 				"NLWeb endpoint, GET form. Pass the natural-language question as `?query=` (aliases: `q`, `question`). Returns matching documentation as structured JSON with a `_meta` block. Pass `?streaming=true` (or `Accept: text/event-stream`) to stream results as Server-Sent Events. " + ASK_STREAM_DESCRIPTION,
 			tags: ["ask"],
@@ -196,15 +196,15 @@ export const OPENAPI_PATHS = {
 				{
 					name: "query",
 					in: "query",
-					required: true,
-					description: "The natural-language question.",
-					schema: { type: "string", minLength: 1 },
+					required: false,
+					description: "Omit the query or leave it blank for empty results and a usage hint.",
+					schema: { type: "string" },
 				},
 				{
 					name: "mode",
 					in: "query",
 					required: false,
-					description: "NLWeb response mode.",
+					description: "Only list results are available. Legacy summarize and generate requests still return matches. JSON can echo the requested mode. Streaming reports UNSUPPORTED_MODE before listing matches.",
 					schema: {
 						type: "string",
 						enum: ["list", "summarize", "generate"],
@@ -225,13 +225,13 @@ export const OPENAPI_PATHS = {
 		},
 		post: {
 			operationId: "askQuestion",
-			summary: "Answer a natural-language question about OrchestKit (NLWeb, POST)",
+			summary: "Find documentation matching a question (NLWeb, POST)",
 			description:
 				"NLWeb endpoint. Accepts a natural-language query (JSON or form-encoded body) and returns matching documentation as structured JSON (with a `_meta` block). Send `Accept: text/event-stream`, `streaming: true`, or `prefer.streaming: true` to stream results as Server-Sent Events. " + ASK_STREAM_DESCRIPTION,
 			tags: ["ask"],
 			parameters: [VERSION_PARAM, ASK_LIMIT_PARAM, IDEMPOTENCY_KEY_PARAM],
 			requestBody: {
-				required: true,
+				required: false,
 				content: {
 					"application/json": {
 						schema: { $ref: "#/components/schemas/AskRequest" },
