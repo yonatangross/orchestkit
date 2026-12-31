@@ -7,13 +7,20 @@
 import { lstatSync, readFileSync } from 'node:fs';
 
 /**
- * GET `url` and return the body as a Buffer. Redirects are refused, a non-2xx
- * answer throws, and the size cap is enforced while the body streams: the
- * connection is dropped at the first chunk past `maxBytes`.
+ * GET `url` and return the body as a Buffer. Redirects are not followed, any
+ * non-2xx answer (a redirect too) throws, and the size cap is enforced while
+ * the body streams: the connection is dropped at the first chunk past
+ * `maxBytes`.
  */
 export async function fetchCapped(url, { maxBytes, timeoutMs }) {
-  const res = await fetch(url, { signal: AbortSignal.timeout(timeoutMs), redirect: 'error' });
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const res = await fetch(url, { signal: AbortSignal.timeout(timeoutMs), redirect: 'manual' });
+  if (!res.ok) {
+    // A redirect lands here too: 'manual' never follows it and hands back the
+    // response. An unread body holds its connection, and so the process, open
+    // (with redirect: 'error', Node 24 leaves no response to cancel).
+    await res.body?.cancel().catch(() => {});
+    throw new Error(`HTTP ${res.status}`);
+  }
   const chunks = [];
   let size = 0;
   // Leaving the loop by throwing cancels the body stream.

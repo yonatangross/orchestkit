@@ -338,7 +338,7 @@ for plugin_dir in "$PROJECT_ROOT/plugins"/*/; do
 
             # Check description contains counts
             DESC=$(jq -r '.description // ""' "$plugin_dir.claude-plugin/plugin.json" 2>/dev/null)
-            if echo "$DESC" | grep -qE '[0-9]+ skills'; then
+            if echo "$DESC" | grep -E '[0-9]+ skills' >/dev/null; then
                 pass "$PLUGIN_NAME: description has skill count"
             elif [[ ! -d "$plugin_dir/skills" ]]; then
                 pass "$PLUGIN_NAME: ships no skills and claims none"

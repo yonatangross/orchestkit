@@ -46,6 +46,14 @@ else
     tail -5 "$TMP/out"
 fi
 
+# The second workflow invocation must also require a command line opt-in.
+EVAL_MODE=without-index LIVE=true run
+if [[ "$RC" -eq 0 && "$STARTS" -eq 0 ]] && jq -e '.dry_run == true' "$TREE/results/without-index/summary.json" >/dev/null; then
+    ok "without-index with inherited LIVE=true: dry run, 0 model starts"
+else
+    bad "an inherited variable must not opt in (rc=$RC, model starts=$STARTS)"
+fi
+
 run --dry-run
 if [[ "$RC" -eq 0 && "$STARTS" -eq 0 ]]; then
     ok "--dry-run: 0 model starts"

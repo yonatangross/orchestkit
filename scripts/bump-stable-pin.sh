@@ -11,6 +11,7 @@
 # ---------------
 # Since the channel split (#3340) `.claude-plugin/marketplace.json` carries two
 # entries: `ork` pinned to the last stable tag, and `ork-alpha` tracking main.
+# Keep ork-alpha at index 1: release-please stamps its version by position.
 # Three things write that file today and NONE of them moves the pin:
 #
 #   .release-please-config.json  ->  $.plugins[1].version (alpha), by index
@@ -101,9 +102,16 @@ fi
 #   - the already-pinned stable entries disagree on their ref.
 STABLE_NAMES='["ork","ork-guards"]'
 
+# ork-lite was ork without hooks. Since 13.0.0 ork itself has none, so the first
+# pin of this layout takes ork-lite off the list and renames it to ork, as
+# https://code.claude.com/docs/en/plugins/host-marketplace describes for a removed
+# entry. Not earlier: until this pin, ork still points at a 12.x tag with hooks.
+retire_lite=$(jq 'any(.plugins[]; .name == "ork-lite")' "$MARKETPLACE")
+
 STATE=$(jq -c --argjson names "$STABLE_NAMES" '
   def pinned: (.source.ref // "") | (. != "" and . != "main" and . != "HEAD");
-  {
+  .plugins |= map(select(.name != "ork-lite"))
+  | {
     missing: [$names[] as $n | select([.plugins[] | select(.name == $n)] | length != 1) | $n],
     pinned_stable: [.plugins[] | select((.name as $n | $names | index($n)) and pinned)],
     pinned_other: [.plugins[] | select((.name as $n | $names | index($n) | not) and pinned) | .name],
@@ -142,7 +150,7 @@ cur_ver=$(printf '%s' "$STATE" | jq -r '.pinned_stable[0].version // ""')
 at_target=$(printf '%s' "$STATE" | jq --arg v "$VERSION" \
     '[.stable[] | select(.version == $v and .source.ref == "v" + $v)] | length')
 stable_count=$(printf '%s' "$STATE" | jq '.stable | length')
-if [[ "$introduce" == false && "$at_target" == "$stable_count" ]]; then
+if [[ "$introduce" == false && "$retire_lite" == false && "$at_target" == "$stable_count" ]]; then
     echo "bump-stable-pin: stable set is already at v$VERSION, nothing to do."
     exit 3
 fi
@@ -177,8 +185,12 @@ fi
 # (tests/schemas/test-alpha-channel.sh:77).
 tmp="${MARKETPLACE}.tmp"
 jq --arg v "$VERSION" --argjson names "$STABLE_NAMES" --argjson introduce "$introduce" \
-   --argjson guards "$guard_manifest" '
-  if $introduce then
+   --argjson guards "$guard_manifest" --argjson retire_lite "$retire_lite" '
+  if $retire_lite then
+    .plugins |= map(select(.name != "ork-lite"))
+    | .renames["ork-lite"] = "ork"
+  else . end
+  | if $introduce then
     (.plugins[] | select(.name == "ork")) as $base
     | .plugins += [ { name: "ork-guards", author: $base.author, category: "security",
                       description: $guards.description, source: ($base.source + {path: "plugins/ork-guards"}) } ]

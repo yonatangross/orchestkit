@@ -90,6 +90,9 @@ export function SiteFooter() {
           <Link href="/about" className="hover:text-fd-foreground">
             About
           </Link>
+          <a href={YONYON.contact} target="_blank" rel="noopener noreferrer" className="hover:text-fd-foreground">
+            Contact
+          </a>
           <Link href="/privacy" className="hover:text-fd-foreground">
             Privacy
           </Link>

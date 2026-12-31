@@ -1,7 +1,7 @@
 {
   "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
   "name": "orchestkit",
-  "version": "12.4.0",
+  "version": "12.6.0",
   "description": "OrchestKit tools for development, review, testing and memory.",
   "owner": {
     "name": "Yonatan Gross",
@@ -17,7 +17,7 @@
   "plugins": [
     {
       "name": "ork",
-      "version": "12.4.0",
+      "version": "12.6.0",
       "description": "Complete AI development toolkit covering AI/LLM, backend, frontend, security, and testing patterns, with specialized agents, commands, and lifecycle hooks.",
       "author": {
         "name": "Yonatan Gross",
@@ -28,12 +28,12 @@
         "source": "git-subdir",
         "url": "https://github.com/yonatangross/orchestkit.git",
         "path": "plugins/ork",
-        "ref": "v12.4.0"
+        "ref": "v12.6.0"
       }
     },
     {
       "name": "ork-alpha",
-      "version": "12.4.0",
+      "version": "12.6.0",
       "description": "Prerelease channel for OrchestKit. Tracks main, so it carries alpha and beta builds ahead of the stable ork plugin. Install only if you want unreleased changes.",
       "author": {
         "name": "Yonatan Gross",
@@ -50,7 +50,7 @@
     {
       "name": "secrets-veil",
       "description": "Mod (function hooks): masks secret values in tool results before the model reads them. Requires Claude Code 2.1.266+. On 2.1.266 to 2.1.286 set CLAUDE_CODE_ENABLE_FUNCTION_HOOKS=1; on 2.1.287+ Mods are public.",
-      "version": "0.0.11",
+      "version": "0.0.12",
       "author": {
         "name": "Yonatan Gross",
         "email": "yonaigross@gmail.com"
@@ -93,6 +93,22 @@
         "url": "https://github.com/yonatangross/orchestkit.git",
         "path": "mods/prompt-enhancer",
         "ref": "main"
+      }
+    },
+    {
+      "name": "ork-lite",
+      "version": "12.6.0",
+      "description": "OrchestKit skills and agents without hooks or command guards.",
+      "author": {
+        "name": "Yonatan Gross",
+        "email": "yonaigross@gmail.com"
+      },
+      "category": "development",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/yonatangross/orchestkit.git",
+        "path": "plugins/ork-lite",
+        "ref": "v12.6.0"
       }
     }
   ]

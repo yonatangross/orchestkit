@@ -1,16 +1,10 @@
 import { COUNTS, SITE } from "@/lib/constants";
 import type { ChangelogEntry, SectionType } from "@/lib/generated/changelog-data";
 import {
-  CHANGELOG_CATEGORIES,
-  type ChangelogCategory,
   changelogItemPr,
-  entryHeadline,
   formatChangelogDate,
-  isProductChangelogItem,
   parseChangelogItem,
   pickWhatsNewPreview,
-  releaseSectionMix,
-  sectionCategory,
 } from "@/lib/changelog-format";
 
 export type ChronoTone = SectionType | "live";
@@ -84,50 +78,4 @@ export function buildReleaseChronoCards({
   });
 
   return [live, ...items];
-}
-
-export function buildVersionChronoCards(
-  entries: ChangelogEntry[],
-  take = 5,
-): ChronoBoardCardModel[] {
-  return entries.slice(0, take).map((entry, index) => {
-    const rows = entry.sections.flatMap((section) =>
-      section.items.map((item) => ({
-        type: section.type,
-        category: sectionCategory(section),
-        item,
-      })),
-    );
-    const lead = rows.find((row) => isProductChangelogItem(row.item)) ?? rows[0];
-    const mix = releaseSectionMix(entry);
-    const tone: ChronoTone = index === 0 ? "live" : (lead?.type ?? "changed");
-    const category: ChangelogCategory = lead?.category ?? "changed";
-    const reviewedLead =
-      (entry.notes?.lead && entry.notes.entries[entry.notes.lead]?.title) ||
-      Object.values(entry.notes?.entries ?? {}).find(
-        (e) => (e.impact === "notice" || e.impact === "breaking") && e.title,
-      )?.title;
-    const description = reviewedLead
-      ? reviewedLead
-      : lead
-      ? entryHeadline([lead.item])
-      : mix.map((item) => `${item.count} ${item.label}`).join(" · ") ||
-        "Release notes";
-
-    return {
-      id: entry.version,
-      title: entry.version,
-      description,
-      date: formatChangelogDate(entry.date),
-      // Status speaks the changelog legend's words (Docs, not Changed).
-      status:
-        index === 0
-          ? CHRONO_STATUS_LABEL.live
-          : CHANGELOG_CATEGORIES[category].label,
-      tone,
-      active: index === 0,
-      notesHref: `#${entry.version}`,
-      diffHref: entry.compareUrl || undefined,
-    };
-  });
 }

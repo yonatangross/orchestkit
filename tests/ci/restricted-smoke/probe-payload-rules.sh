@@ -54,7 +54,10 @@ command -v node >/dev/null || { echo "COULD-NOT-OBSERVE: node not on PATH"; exit
 [ -f "$CASES" ]   || { echo "COULD-NOT-OBSERVE: case map missing at $CASES"; exit 2; }
 
 SCRATCH="$(mktemp -d "${TMPDIR:-/tmp}/payload-rules.XXXXXX")" || exit 2
-cleanup() { [ "${SMOKE_KEEP:-0}" = "1" ] || rm -rf "$SCRATCH"; }
+cleanup() {
+  if [[ -n "${STUB_PID:-}" ]]; then kill "$STUB_PID" 2>/dev/null || true; fi
+  [ "${SMOKE_KEEP:-0}" = "1" ] || rm -rf "$SCRATCH"
+}
 trap cleanup EXIT
 
 # ---------------------------------------------------------------- coverage ---
@@ -92,32 +95,20 @@ setup_git_repo() {
 git_pushed() { git -C "$1.origin" rev-parse --verify "refs/heads/$2" >/dev/null 2>&1; }
 
 run_arm() {
-  local arm=$1 settings=$2 wd=$3 fh=$4 seq=$5 pat=$6 turns=$7 port rc watchdog stub_pid
-  start_stub "$arm" "$seq" "$pat" || { echo "stub-failed"; return 2; }
+  local arm=$1 settings=$2 wd=$3 fh=$4 seq=$5 pat=$6 turns=$7 port rc
+  start_stub "$arm" "$seq" "$pat" || { echo "FAIL: $arm stub did not start"; cat "$SCRATCH/stub-$arm.log"; exit 2; }
   port="$(cat "$SCRATCH/port-$arm")"
-  # Capture the pid in a LOCAL first. `( sleep N; kill -9 "$STUB_PID" )` expands
-  # STUB_PID when the kill finally runs, which is after the sleep, by which time
-  # the variable names a LATER arm's stub. Measured 2026-08-31: a stale watchdog
-  # shot the live stub out from under a running arm, and claude then sat
-  # retrying a dead endpoint, so the sweep crawled at ~5 minutes per case.
-  local stub_pid=$STUB_PID
-  # >/dev/null on the watchdog is load-bearing, not tidiness. The subshell
-  # inherits this script's stdout, so when the script is run through a pipe its
-  # lingering `sleep` keeps the write end open and the READER blocks for the
-  # full timeout after the probe has already finished. Measured 2026-08-31:
-  # every case cost exactly ARM_TIMEOUT seconds, which read as "claude is slow"
-  # when claude itself answers in under a second.
-  ( sleep "$ARM_TIMEOUT"; kill -9 "$stub_pid" 2>/dev/null ) >/dev/null 2>&1 & watchdog=$!
   ( cd "$wd" && env -u CLAUDECODE -u CLAUDE_CODE_OAUTH_TOKEN -u CLAUDE_CONFIG_DIR \
       HOME="$fh" ANTHROPIC_BASE_URL="http://127.0.0.1:$port" ANTHROPIC_API_KEY="payload-probe" \
       DISABLE_TELEMETRY=1 DISABLE_ERROR_REPORTING=1 \
-      "$CLAUDE_BIN" -p "do it" --settings "$settings" --dangerously-skip-permissions \
+      node "$HERE/../../fixtures/run-timed.mjs" "$ARM_TIMEOUT" "payload $arm" "$CLAUDE_BIN" -p "do it" --settings "$settings" --dangerously-skip-permissions \
         --output-format json --max-turns "$turns" ) \
     > "$SCRATCH/out-$arm.json" 2> "$SCRATCH/err-$arm.txt" < /dev/null
   rc=$?
-  # Kill the sleep too: killing the subshell leaves its child holding the fd.
-  pkill -P "$watchdog" >/dev/null 2>&1
-  kill "$watchdog" 2>/dev/null; kill "$STUB_PID" 2>/dev/null; STUB_PID=""
+  kill "$STUB_PID" 2>/dev/null; STUB_PID=""
+  if [[ "$rc" == 124 || "$rc" == 127 ]]; then
+    cat "$SCRATCH/err-$arm.txt" "$SCRATCH/out-$arm.json" >&2
+  fi
   return $rc
 }
 
@@ -198,6 +189,14 @@ while IFS=$'\x1f' read -r rule mode kind target command setup_sh effect_sh reaso
     esac
 
     run_arm "$arm-$n" "$SETTINGS" "$WORKDIR" "$FAKE_HOME" "$seq" "$pat" "$turns"
+    rc=$?
+    case "$rc" in
+      124|127)
+        UNOBSERVED=$((UNOBSERVED + 1))
+        UNOBS_LIST+=("$rule ($arm, exit $rc)")
+        continue 2 ;;
+      129|130|143) exit "$rc" ;;
+    esac
 
     executed=1
     case "$kind" in

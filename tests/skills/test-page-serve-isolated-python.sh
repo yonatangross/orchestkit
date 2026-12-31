@@ -93,10 +93,22 @@ export PATH="$TMP/bin:$PATH"
 export CLAUDE_PROJECT_DIR="$TMP/proj"
 cd "$CALLER"
 RC1=0
-OUT1="$(bash "$SERVE" "$TMP/root" --name ork-ps-test --no-screenshot 2>&1)" || RC1=$?
+serve_case() {
+    python3 -I "$REPO_ROOT/tests/fixtures/page-serve-limit.py" "$1" \
+        bash "$SERVE" "$TMP/root" --name ork-ps-test --no-screenshot 2>&1
+}
+OUT1="$(serve_case "page serve isolated startup")" || RC1=$?
+if [[ "$RC1" =~ ^(124|129|130|143)$ ]]; then
+    # The supervisor already stopped this group. Do not signal a stale state pid.
+    trap - EXIT
+    echo "$OUT1" >&2
+    rm -rf "$TMP"
+    exit "$RC1"
+fi
 # Second run reuses the live server and reads the state file, which is the json -c call.
 RC2=0
-OUT2="$(bash "$SERVE" "$TMP/root" --name ork-ps-test --no-screenshot 2>&1)" || RC2=$?
+OUT2="$(serve_case "page serve isolated reuse")" || RC2=$?
+case "$RC2" in 124|129|130|143) echo "$OUT2" >&2; exit "$RC2" ;; esac
 cd "$SCRIPT_DIR"
 
 for m in http json socket; do

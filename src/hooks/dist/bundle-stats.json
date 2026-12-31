@@ -12,13 +12,13 @@
       "exports": 5
     },
     "skill": {
-      "size": 99141,
-      "sizeKB": "96.82",
+      "size": 107556,
+      "sizeKB": "105.04",
       "exports": 4
     }
   },
-  "totalSize": 336337,
-  "totalSizeKB": "328.45",
+  "totalSize": 344752,
+  "totalSizeKB": "336.67",
   "inputs": 30,
-  "avgBundleSizeKB": "109.48"
+  "avgBundleSizeKB": "112.22"
 }

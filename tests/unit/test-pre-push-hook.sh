@@ -98,7 +98,7 @@ test_changelog_variable_capture() {
     local _VAR rc
     _VAR=$(echo -e "file1\nCHANGELOG.md\nfile2" || true)
     rc=0
-    echo "$_VAR" | grep -q "CHANGELOG.md" || rc=$?
+    echo "$_VAR" | grep "CHANGELOG.md" >/dev/null || rc=$?
     if [[ $rc -eq 0 ]]; then
         log_pass "Variable capture + grep finds CHANGELOG.md"
     else
@@ -108,7 +108,7 @@ test_changelog_variable_capture() {
     # Subtest: grep correctly fails when CHANGELOG.md is absent
     _VAR=$(echo -e "file1\nfile2" || true)
     rc=0
-    echo "$_VAR" | grep -q "CHANGELOG.md" || rc=$?
+    echo "$_VAR" | grep "CHANGELOG.md" >/dev/null || rc=$?
     if [[ $rc -eq 1 ]]; then
         log_pass "Variable capture + grep correctly returns 1 when CHANGELOG.md absent"
     else
@@ -918,8 +918,9 @@ _run_pre_push_for_exit_status() {
 # (New untracked files must be committed or staged to be visible to the clone.)
 _clone_checkout() {
     git clone --quiet --single-branch --depth 1 "file://$PROJECT_ROOT" "$1"
-    if ! git -C "$PROJECT_ROOT" diff --quiet HEAD; then
-        git -C "$PROJECT_ROOT" diff HEAD | git -C "$1" apply -q
+    if ! git -C "$PROJECT_ROOT" diff --binary HEAD | git -C "$1" apply --allow-empty; then
+        echo "FAIL: could not copy tracked changes into the pre-push fixture at $1" >&2
+        return 1
     fi
 }
 
@@ -1380,7 +1381,7 @@ test_security_stage_rejects_path_stub() {
     else
         log_pass "PATH stub was not executed"
     fi
-    if printf '%s\n' "$out" | grep -F -q 'SKIP (not found)'; then
+    if [[ $out == *'SKIP (not found)'* ]]; then
         log_pass "missing checkout script is a skip, not a PATH success"
     else
         log_fail "expected SKIP (not found), got: $out"

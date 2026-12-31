@@ -82,7 +82,7 @@ while True:
     time.sleep(5)
 ```
 
-The pattern wastes cache on identical reads, and nothing in ork stops it. Use `Monitor` instead.
+This loop holds the turn and wastes cache on identical reads. Use `Monitor` instead.
 
 ### `TaskOutput`: removed in CC 2.1.277
 

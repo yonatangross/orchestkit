@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en" class="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Find what changed in OrchestKit</title>
+<meta name="description" content="Filter two releases, read what to do and expand the project changes.">
+<style>
+:root {color-scheme:light;--paper:#fcfaf7;--ink:#191513;--panel:white;--muted:#56504a;--line:#ded8d2;--gold:#76520c;--new:#116944}
+.dark {color-scheme:dark;--paper:#221b22;--ink:#fcf7fa;--panel:#2b222b;--muted:#c8b9c6;--line:#493c48;--gold:#dfb051;--new:#65d19f}
+body {margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 system-ui,sans-serif}
+main {max-width:832px;margin:auto;padding:48px 24px}
+h1,h2 {line-height:1.2;letter-spacing:-.02em;margin:0 0 10px}
+h1 {font-size:40px} h2 {font-size:23px} article:first-of-type h2 {font-size:28px}
+p {margin:0 0 16px} a {color:var(--gold)}
+nav {display:flex;flex-wrap:wrap;gap:8px;margin:26px 0 32px}
+button,input {border:1px solid var(--line);border-radius:8px;padding:11px 13px;background:var(--panel);color:inherit;font:500 14px system-ui}
+button,summary {cursor:pointer} button[aria-pressed=true] {border-color:var(--gold);color:var(--gold)}
+:focus-visible {outline:2px solid var(--gold);outline-offset:3px}
+input {width:160px;margin-inline-start:auto}
+article {display:grid;grid-template-columns:132px 1fr;gap:28px;padding:30px 0;border-top:1px solid var(--line)}
+[hidden] {display:none} header {font:600 18px/1.4 ui-monospace,monospace}
+time,details {font:14px/1.6 system-ui;color:var(--muted)} time {display:block}
+main>p,b {color:var(--muted)} aside {background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin:14px 0}
+b,strong {display:block;font-size:13px} [data-kind="action"] strong {color:var(--gold)} strong {color:var(--new);margin-bottom:6px}
+summary {padding:6px 0} ul {padding-left:20px;margin:0 0 12px}
+@media(max-width:640px){main{padding:36px 16px}h1{font-size:34px}article{grid-template-columns:1fr;gap:8px}header{display:flex;align-items:baseline;gap:12px}input{margin:0}}
+</style>
+<!-- ork-lab-head:start --><meta property="og:type" content="website"><meta property="og:site_name" content="OrchestKit"><meta property="og:title" content="Find what changed in OrchestKit"><meta property="og:description" content="Search a sample of two releases and expand the project changes."><meta property="og:url" content="https://orchestkit.dev/lab/changelog-page-2512-clean.html"><meta property="og:image" content="https://orchestkit.dev/opengraph-image"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Find what changed in OrchestKit"><meta name="twitter:description" content="Search a sample of two releases and expand the project changes."><meta name="twitter:image" content="https://orchestkit.dev/opengraph-image"><!-- ork-lab-head:end --></head>
+<body>
+<main>
+<h1>Changelog</h1>
+<p>Sample of two releases. Filter by what matters to you or search for a command.</p>
+<nav aria-label="Release filters">
+<button data-filter="all" aria-pressed="true">All</button>
+<button data-filter="action" aria-pressed="false">You need to do something</button>
+<button data-filter="new" aria-pressed="false">New for you</button>
+<input type="search" placeholder="Search releases" aria-label="Search releases">
+<button id="theme">Light</button>
+</nav>
+<p role="status"></p>
+<article data-kind="new">
+<header>12.3.0 <time datetime="2026-12-22">Dec 22, 2026</time></header>
+<div>
+<strong>New</strong>
+<h2>Shorten the text added to every session</h2>
+<ul>
+<li>Limit guard time, check skill shell commands</li>
+<li>Escape hook markers and clarify Cursor and browser docs</li>
+</ul>
+<details><summary>2 changes inside the project</summary>
+<ul>
+<li>Adopt Claude Opus 5.6 and Sonnet 5.6 as current models</li>
+<li>Make the guard scorecard edits fit the guard again</li>
+</ul></details>
+<a href="https://github.com/yonatangross/orchestkit/releases/tag/v12.3.0">Release on GitHub</a>
+</div>
+</article>
+<article data-kind="action">
+<header>12.2.1 <time datetime="2026-12-21">Dec 21, 2026</time></header>
+<div>
+<strong>Read before you update</strong>
+<h2>Check the dev server without downloading a package</h2>
+<aside><b>What to do</b>The scanner’s <code>--fix</code> now prints patch commands. Run the ones you need yourself.</aside>
+<details><summary>2 changes inside the project</summary>
+<ul>
+<li>Read the CC contract from SDK types and the pricing page</li>
+<li>A higher Claude Code support floor ships in a minor release</li>
+</ul></details>
+<a href="https://github.com/yonatangross/orchestkit/releases/tag/v12.2.1">Release on GitHub</a>
+</div>
+</article>
+</main>
+<script>
+const buttons = document.querySelectorAll('[data-filter]');
+const search = document.querySelector('input');
+function update() {
+  const kind = document.querySelector('[aria-pressed=true]').dataset.filter;
+  const query = search.value.trim().toLowerCase();
+  for (const row of document.querySelectorAll('article')) {
+    row.hidden = (kind !== 'all' && kind !== row.dataset.kind) || !row.textContent.toLowerCase().includes(query);
+  }
+  document.querySelector('[role=status]').textContent = document.querySelector('article:not([hidden])') ? '' : 'No matching releases.';
+}
+for (const button of buttons) button.onclick = () => {
+  for (const other of buttons) other.setAttribute('aria-pressed', String(other === button));
+  update();
+};
+search.oninput = update;
+const theme = document.querySelector('#theme');
+theme.onclick = () => {
+  theme.textContent = document.documentElement.classList.toggle('dark') ? 'Light' : 'Dark';
+};
+</script>
+<!-- ork-lab-chrome:start --><footer id="ork-lab-chrome" style="position:relative;z-index:2147483000;clear:both;box-sizing:border-box;width:100%;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 24px;margin:48px 0 0;padding:16px 24px;border:0;border-top:1px solid rgba(148,163,184,.25);background:#0d1017;color:#cbd5e1;font:14px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;text-align:left"><a href="/" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0;color:#f8fafc;font-weight:700">OrchestKit</a><nav aria-label="OrchestKit site" style="display:flex;flex-wrap:wrap;gap:8px 20px;margin:0;padding:0"><a href="/docs" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">Read the docs</a><a href="/docs/getting-started/installation" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">Install</a><a href="/docs/showcase/lab" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">More playgrounds</a><a href="https://github.com/yonatangross/orchestkit" rel="noopener" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">GitHub</a></nav></footer><script>(function(){var f=document.getElementById("ork-lab-chrome"),framed;try{framed=window.self!==window.top}catch(e){framed=true}if(framed){if(f)f.remove();return}var h=location.hostname;if(h==="localhost"||h==="127.0.0.1")return;function dc(s){return s.replace(/(?:%[0-9A-Fa-f]{2})+/g,function(r){try{return decodeURIComponent(r)}catch(e){return r.replace(/%([0-7][0-9A-Fa-f])/g,function(m,h){return String.fromCharCode(parseInt(h,16))})}})}function bad(s){var i,r,j;for(i=s.indexOf("%");i>=0;i=s.indexOf("%",i+1)){if(!/^%[0-9A-Fa-f]{2}$/.test(s.slice(i,i+3)))return true}r=s.match(/(?:%[0-9A-Fa-f]{2})+/g)||[];for(j=0;j<r.length;j++){try{decodeURIComponent(r[j])}catch(e){return true}}return false}function cs(s){if(!/[@%\uFF20\uFE6B]/.test(s))return[s,0];if(s.indexOf("%")>=0&&bad(s))return[":bad",1];var d=s,i,n;for(i=0;i<5;i++){n=dc(d);if(n===d)break;d=n}if(dc(d)!==d)return[":bad",1];d=d.replace(/[\uFF20\uFE6B]/g,"@");var m=d.search(/[?#]/),h=m>=0?d.slice(0,m):d,a=h.lastIndexOf("@");if(a<=0&&m<0)return[s,0];return[(a>0?h.slice(a+1):h).replace(/\//g,"%2F"),m>=0?1:0]}function ap(p){if(!/[@%\uFF20\uFE6B]/.test(p))return p;var a=p.split("/"),o=[],i,r;for(i=0;i<a.length;i++){r=cs(a[i]);o.push(r[0]);if(r[1])break}return o.join("/")}function ar(r){try{var u=new URL(r);if(u.origin!=="null")return u.origin+ap(u.pathname)}catch(e){}return ap(r.split(/[?#]/)[0])}try{var b=JSON.stringify({project_id:"orchestkit",events:[{name:"page_view",path:ap(location.pathname),referrer:ar(document.referrer||""),timestamp:new Date().toISOString()}]});fetch("/api/analytics",{method:"POST",headers:{"Content-Type":"application/json"},body:b,keepalive:true,referrerPolicy:"no-referrer",credentials:"omit"}).catch(function(){return null});}catch(e){return null}})();</script><!-- ork-lab-chrome:end --></body>
+</html>

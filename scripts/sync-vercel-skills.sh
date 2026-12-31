@@ -159,7 +159,7 @@ while IFS= read -r entry; do
 
   # Strip upstream frontmatter if present
   body="$content"
-  if echo "$content" | head -1 | grep -q '^---$'; then
+  if [[ ${content%%$'\n'*} == '---' ]]; then
     stripped=$(echo "$content" | awk 'BEGIN{c=0} /^---$/{c++; next} c>=2{print}')
     if [[ -n "$stripped" ]]; then
       body="$stripped"

@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>When the plugin build cannot read a file</title>
+<meta name="description" content="Compare a missing field with a failed read during packaging.">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f5ed;color:#182f32;font:17px/1.55 system-ui,sans-serif}main{max-width:780px;margin:auto;padding:6vh 5vw}small{font:700 .8rem monospace;letter-spacing:.12em;color:#196651}h1{font-size:clamp(2rem,5vw,3rem);letter-spacing:-.045em;line-height:1.08;margin:.5em 0}fieldset{border:0;padding:0;margin:2rem 0}legend{font-weight:650;margin-bottom:.5rem}input{position:absolute;opacity:0}label{cursor:pointer;display:inline-block;border:1px solid #165749;border-radius:6px;padding:.55em 1.5em}input:checked+label{background:#165749;color:white}input:focus-visible+label{outline:3px solid #ae4d13;outline-offset:3px}article{border-top:1px solid #abbcb6;padding:1em 0}h2{font:600 1rem/1.5 monospace;overflow-wrap:anywhere;margin:0}article p{margin:.4em 0}#before:checked~section .new,#after:checked~section .old{display:none}
+</style>
+</head>
+<body><main>
+<small>ORCHESTKIT / LAB</small>
+<h1>When the plugin build cannot read a file</h1>
+<p>Compare a missing field with a failed read during packaging.</p>
+<fieldset><legend>Compare behavior</legend>
+<input id="before" type="radio" name="view"><label for="before">Before</label>
+<input id="after" type="radio" name="view" checked><label for="after">After</label>
+<section aria-live="polite">
+<article><h2>Optional field absent</h2><p class="old">A skill can leave out its argument hint.</p><p class="new">The hint stays optional. The build can continue.</p></article>
+<article><h2>Skill file unreadable</h2><p class="old">A failed search for triggers can leave the trigger lines in the shipped skill.</p><p class="new">The build stops and identifies the file and the check that failed.</p></article>
+<article><h2>Release tag unreadable during the Lite check</h2><p class="old">The script can treat a failed lookup as a release without Lite.</p><p class="new">The script reports that it cannot inspect Lite and leaves the marketplace unchanged.</p></article>
+<article><h2>Agent selection</h2><p class="old">The overview says hooks suggest an agent by matching keywords.</p><p class="new">The overview explains that Claude may choose an agent by its description.</p></article>
+</section></fieldset>
+</main></body>
+</html>

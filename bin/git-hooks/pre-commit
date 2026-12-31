@@ -77,7 +77,8 @@ else
 fi
 
 # ===== 5. Frontmatter Schema Validation =====
-if echo "$STAGED_FILES" | grep -qE "^(src/skills/|src/agents/)"; then
+component_re=$'(^|\n)(src/skills/|src/agents/)'
+if [[ $STAGED_FILES =~ $component_re ]]; then
   if [[ -x "bin/validate-frontmatter.sh" ]]; then
     echo -n "  Validating frontmatter schema... "
     if ! ./bin/validate-frontmatter.sh 2>&1 | tail -1 | grep -q "valid frontmatter"; then
@@ -92,7 +93,8 @@ if echo "$STAGED_FILES" | grep -qE "^(src/skills/|src/agents/)"; then
 fi
 
 # ===== 6. Test-cases.json Rule References =====
-if echo "$STAGED_FILES" | grep -qE "test-cases.json"; then
+test_cases_re=$'test-cases[^\n]json'
+if [[ $STAGED_FILES =~ $test_cases_re ]]; then
   if [[ -x "bin/validate-test-case-rules.sh" ]]; then
     echo -n "  Validating test-case rule refs... "
     if ! ./bin/validate-test-case-rules.sh 2>&1 | tail -1 | grep -q "match actual"; then
@@ -107,7 +109,8 @@ if echo "$STAGED_FILES" | grep -qE "test-cases.json"; then
 fi
 
 # ===== 7. Quick Lint Tests =====
-if echo "$STAGED_FILES" | grep -qE "^(src/hooks/|src/skills/|src/agents/|.claude-plugin/)"; then
+lint_re=$'(^|\n)(src/hooks/|src/skills/|src/agents/|[^\n]claude-plugin/)'
+if [[ $STAGED_FILES =~ $lint_re ]]; then
   if [[ -x "tests/ci/lint.sh" ]]; then
     echo -n "  Running quick lint tests... "
     # The --lint orchestrator also runs CI Meta and index-generation tests.

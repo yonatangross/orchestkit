@@ -454,7 +454,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "kind": "skill",
     "name": "auto",
     "station": "ask",
-    "description": "Default front door: routes a plain-English goal to the right skill. Use for do this, figure out, I want, help me, fix, build, improve. Not for browsing skills (use help).",
+    "description": "Front door for development goals: routes to the right skill. Use for do this, figure out, I want, help me, fix, build, improve. Not for browsing skills (use help).",
     "command": true,
     "scopedHooks": 0
   },
@@ -901,7 +901,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "kind": "agent",
     "name": "emulate-engineer",
     "station": "build",
-    "description": "Stateful API emulation with Vercel emulate (GitHub, Google, Slack, Stripe, AWS). Use to replace flaky API mocks.",
+    "description": "Replaces flaky API mocks with stateful emulation using Vercel emulate. Use for GitHub, Google, Slack, Apple, Entra, AWS, MongoDB Atlas, Okta, Resend, Stripe, Clerk and Linear.",
     "keywords": [
       "emulate",
       "api emulation",

@@ -36,8 +36,8 @@ describe("/claude-code-plugins-marketplace data", () => {
 	it("has a plain line for every listed entry and none for a missing one", () => {
 		const listed = MARKETPLACE.plugins.map((p) => p.name);
 		expect(new Set(listed).size, "a name is listed twice").toBe(listed.length);
-		// ork-guards has its line before the 13.0.0 pin lists it. No other name may differ, either way.
-		const names = listed.includes("ork-guards") ? listed : [...listed, "ork-guards"];
+		// The 13.0.0 pin adds ork-guards and removes ork-lite. No other name may differ, either way.
+		const names = new Set([...listed, "ork-guards", "ork-lite"]);
 		expect(Object.keys(PLUGIN_BLURBS).sort()).toEqual([...names].sort());
 	});
 
@@ -55,6 +55,10 @@ describe("/claude-code-plugins-marketplace copy", () => {
 		expect(n).toBeLessThanOrEqual(60);
 		expect(MARKETPLACE_ANSWER).not.toMatch(/it depends/i);
 		expect(MARKETPLACE_ANSWER).toContain(`ork@${MARKETPLACE.name}`);
+		for (const entry of MARKETPLACE.plugins.filter((p) => p.kind === "plugin")) {
+			expect(DESCRIPTION).toContain(entry.name);
+			expect(MARKETPLACE_ANSWER).toContain(entry.name);
+		}
 	});
 
 	it("keeps the title, description and copy in range and dash free", () => {

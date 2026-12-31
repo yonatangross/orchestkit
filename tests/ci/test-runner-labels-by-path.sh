@@ -14,8 +14,8 @@
 #   tests/manifests/test-fault-arms.sh
 #   tests/plugins/test-fault-arms.sh
 #
-# The Manifests & Schemas job runs all three directories, so with a basename
-# label its log carries three identical `[RUN] test-fault-arms.sh` lines from
+# The Manifests & Schemas job used to run all three, so with a basename
+# label its log carried three identical `[RUN] test-fault-arms.sh` lines from
 # three different files with three different gate lists, and the failure
 # summary names one without saying which.
 #
@@ -111,6 +111,37 @@ else
     sed 's/^/         /' "$SUMMARY" | head -5
   fi
 fi
+
+# A failing pin must run locally. In the matrix its named step runs
+# once, and the two shards must partition the rest, even a nested twin.
+mkdir -p "$TMP/tests/ci/nested"
+printf 'process.exit(1)\n' > "$TMP/tests/ci/test-pinned-gates.mjs"
+for file in nested/test-pinned-gates.mjs test-a.mjs test-b.mjs; do
+  printf 'process.exit(0)\n' > "$TMP/tests/ci/$file"
+done
+run_meta() {
+  (cd "$TMP" && bash "$RUNNER" tests/ci "$@") > "$OUT" 2>&1
+}
+if run_meta || ! grep -q 'Failed tests:' "$OUT"; then
+  fail "ordinary discovery missed the failing pin"
+else
+  pass "ordinary discovery still runs the pin"
+fi
+if run_meta --ci-shard 1 success && grep -q nested/test-pinned-gates "$OUT" &&
+   grep -q test-b.mjs "$OUT" && ! grep -q test-a.mjs "$OUT" &&
+   run_meta --ci-shard 2 skipped && grep -q test-a.mjs "$OUT" &&
+   ! grep -Eq 'nested/test-pinned-gates|test-b.mjs' "$OUT"; then
+  pass "CI shards cover each remaining path once"
+else
+  fail "CI shards lost or repeated a path"
+fi
+for pair in 1:failure 1:cancelled 1:skipped 1: 2:success 2: 3:skipped; do
+  if run_meta --ci-shard "${pair%:*}" "${pair#*:}" || ! grep -q 'Invalid CI shard' "$OUT"; then
+    fail "CI Meta accepted invalid shard and outcome $pair"
+  else
+    pass "CI Meta rejected $pair"
+  fi
+done
 
 echo "=========================================="
 echo "  Passed: $PASS  Failed: $FAIL"

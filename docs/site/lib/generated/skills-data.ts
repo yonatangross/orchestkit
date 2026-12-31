@@ -189,9 +189,9 @@ export const SKILLS: Record<string, SkillMeta> = {
   },
   "auto": {
     "name": "auto",
-    "description": "Default front door: routes a plain-English goal to the right skill. Use for do this, figure out, I want, help me, fix, build, improve. Not for browsing skills (use help).",
+    "description": "Front door for development goals: routes to the right skill. Use for do this, figure out, I want, help me, fix, build, improve. Not for browsing skills (use help).",
     "version": "1.0.0",
-    "sha256": "c0d3adaf2cb3d96411a9e6c4c40a2a46a113e824d3d2ee92e183c4e5941ea5ef",
+    "sha256": "e36feb68ae5299fc405b72d1f103b6c97607b03b8dee4bb4c41a3484109c198d",
     "author": "OrchestKit",
     "tags": [
       "router",
@@ -590,7 +590,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "cover",
     "description": "Writes missing unit, integration and E2E tests. Use when code lacks tests or coverage. Not for grading existing tests (use verify) or running a suite.",
     "version": "1.3.0",
-    "sha256": "db513bb0268d2103997e6bcce9198e7505e21a5d7774919c02570b32bb72a43e",
+    "sha256": "36bb776524e1c9a6baec911e9672ee08a4bb700be7ffdd0f4272b6af302c4d26",
     "author": "OrchestKit",
     "tags": [
       "testing",
@@ -935,7 +935,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "doctor",
     "description": "Health check of OrchestKit and the project: hooks, skills, MCP, permissions. Use for doctor checks or pre-release health. Not CC's built-in /doctor.",
     "version": "3.5.0",
-    "sha256": "5b4af726de7ff51dae58781dbe3aa118c2e45138ec7f397b35b3a9a2d0e6a35c",
+    "sha256": "56112a491412f786ae0e4d548423477503940bd2aebd9bd6bd4dd2782b026505",
     "author": "OrchestKit",
     "tags": [
       "health-check",
@@ -1228,7 +1228,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "implement",
     "description": "Builds a new feature with parallel agents, then verifies. Use to build, add or scaffold a feature, endpoint or component. Not for fixing, reviewing or testing existing code.",
     "version": "2.8.0",
-    "sha256": "6750c3df349712cdfc11d469f043aae0c84c1f77a8b455ff2f68cca62f418ab6",
+    "sha256": "296bf818327cc6dbad764e01942499d138904db9b07da50c1240703076268e27",
     "author": "OrchestKit",
     "tags": [
       "implementation",
@@ -1614,7 +1614,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "setup",
     "description": "Onboarding wizard: recommends skills and MCP servers. Use when setting up OrchestKit in a project or rescanning after big changes.",
     "version": "2.1.0",
-    "sha256": "74cb83460d604ba913ecb7df43a38edfb05a0d37f29d63443d4f7a21eed9609b",
+    "sha256": "5c4b424007f947f8f17b2b331dd679c9dbc2e44970c01f23e7c9583dbd08c435",
     "author": "OrchestKit",
     "tags": [
       "onboarding",

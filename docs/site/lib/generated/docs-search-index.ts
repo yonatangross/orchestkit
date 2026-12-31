@@ -143,7 +143,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/foundations/overview",
     "title": "OrchestKit docs and API",
-    "description": "OrchestKit adds skills and agents to Claude Code, so you stop explaining your stack in every prompt. Optional guard checks come in the ork-guards plugin."
+    "description": "Learn how OrchestKit combines specialist agents and reusable skills in one Claude Code plugin, with examples for FastAPI endpoints and code reviews."
   },
   {
     "url": "/docs/foundations/peer-skills",
@@ -213,7 +213,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/getting-started/first-10-minutes",
     "title": "Your First 10 Minutes",
-    "description": "Run a health check, write a conventional commit, watch agents start from plain prompts, and store a decision in memory. All in your first ten minutes."
+    "description": "Run a health check, write a conventional commit, try a debugging prompt and store a project decision in memory in your first ten minutes with OrchestKit."
   },
   {
     "url": "/docs/getting-started/hosts",
@@ -438,7 +438,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/reference/agents/emulate-engineer",
     "title": "Emulate Engineer",
-    "description": "Stateful API emulation with Vercel emulate (GitHub, Google, Slack, Stripe, AWS). Use to replace flaky API mocks"
+    "description": "Replaces flaky API mocks with stateful emulation using Vercel emulate. Use for GitHub, Google, Slack, Apple, Entra, AWS, MongoDB Atlas, Okta, Resend, Stripe, Clerk and Linear"
   },
   {
     "url": "/docs/reference/agents/eval-runner",
@@ -638,7 +638,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/reference/skills/auto",
     "title": "Auto",
-    "description": "Default front door: routes a plain-English goal to the right skill. Use for do this, figure out, I want, help me, fix, build, improve. Not for browsing skills (use help)."
+    "description": "Front door for development goals: routes to the right skill. Use for do this, figure out, I want, help me, fix, build, improve. Not for browsing skills (use help)."
   },
   {
     "url": "/docs/reference/skills/brainstorm/checklists",

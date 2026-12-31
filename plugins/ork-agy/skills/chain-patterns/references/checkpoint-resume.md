@@ -69,7 +69,7 @@ Write(".claude/chain/state.json", {
 - After every numbered phase completes
 - Before every AskUserQuestion gate
 - Before spawning long-running parallel agents
-- Before the context fills up: no hook saves the state for you
+- Before a long step that may trigger compaction. Nothing saves `state.json` for you
 
 ## Edge Cases
 
@@ -84,7 +84,7 @@ When resuming a long chain after an idle period, CC 2.1.108 provides automatic s
 - **`/recap`**: Restores conversational context (what was discussed, decided, attempted)
 - **`state.json`**: Restores pipeline progress (which phases completed, what data was produced)
 
-Both should be consulted on resume. No hook re-injects branch or task state: read `state.json` yourself, and let `/recap` add the conversational layer.
+Both should be consulted on resume. `state.json` has the pipeline state and `/recap` adds the conversational layer. No ork hook restores either one.
 
 Session recap is enabled by default since CC 2.1.110 (even with telemetry disabled). Opt out via `/config` or `CLAUDE_CODE_ENABLE_AWAY_SUMMARY=0`.
 

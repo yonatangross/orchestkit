@@ -22,10 +22,10 @@ jq -e '.skills | index("ork-glyph") != null' \
 for skill in "${expected_skills[@]}"; do
   skill_file="$PLUGIN_ROOT/$skills_path/$skill/SKILL.md"
   [[ -f "$skill_file" ]] || { echo "FAIL: missing $skill"; exit 1; }
-  sed -n '1,8p' "$skill_file" | grep -qx -- "name: $skill" || {
+  awk -v name="name: $skill" 'NR <= 8 && $0 == name { found=1 } END { exit !found }' "$skill_file" || {
     echo "FAIL: $skill has no matching skill name"; exit 1;
   }
-  sed -n '1,8p' "$skill_file" | grep -qE '^description: .+' || {
+  awk 'NR <= 8 && /^description: .+/ { found=1 } END { exit !found }' "$skill_file" || {
     echo "FAIL: $skill has no description"; exit 1;
   }
 done

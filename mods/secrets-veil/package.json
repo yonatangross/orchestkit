@@ -1,6 +1,6 @@
 {
   "name": "@orchestkit/mod-secrets-veil",
-  "version": "0.0.11",
+  "version": "0.0.12",
   "type": "module",
   "description": "Claude Code mod that masks secret values in tool results before the model reads them",
   "scripts": {
@@ -8,7 +8,7 @@
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
-    "@types/node": "^24.19.4",
+    "@types/node": "^24.19.5",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2"
   },

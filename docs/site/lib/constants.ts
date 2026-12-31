@@ -109,6 +109,9 @@ export const ORG = {
   country: "IL",
 } as const;
 
+// The one public mail address for people who use the site.
+export const CONTACT_EMAIL = "hi@yonyon.ai";
+
 // Yonyon — the independent software studio that publishes OrchestKit. The apex
 // brand "Yonyon" (from the former domain orchestkit.yonyon.ai) collides with an
 // unrelated musician in search/training corpora. Modeling Yonyon as a
@@ -130,6 +133,8 @@ export const YONYON = {
   // second, competing studio Organization (#4144).
   apex: "https://yonyon.ai",
   apexPage: "https://yonyon.ai/yonyon",
+  // The contact section of the apex home page, linked from the site footer.
+  contact: "https://yonyon.ai/#contact",
   // This site's own /yonyon page: the docs-subdomain twin of the brand page.
   // Page url (breadcrumb, mainEntityOfPage) or sameAs only, never the
   // Organization's official website.

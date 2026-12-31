@@ -287,15 +287,12 @@ test.describe('Landing changelog', () => {
     await expect(page.getByRole('link', { name: /Full changelog/i })).toBeVisible();
 
     await page.goto('/changelog');
-    await expect(page.getByRole('heading', { name: 'Changelog' })).toBeVisible();
-    // .first(): the legend chip; the release-mix diagram renders the same words
-    // asynchronously, which made this a strict-mode race.
-    await expect(page.getByText('new capability').first()).toBeVisible();
-    // RecentVersions links the newest releases by anchor. Assert the newest
-    // one from the generated data: a hard-coded 10.0.0-beta.N pattern broke
-    // once six stable releases pushed the last beta out of the window (#4900).
+    await expect(page.getByRole('heading', { name: 'Changelog', level: 1, exact: true })).toBeVisible();
+    const feed = page.getByRole('feed', { name: 'Changelog' });
+    await expect(feed.getByRole('article')).toHaveCount(9);
+    await expect(page.getByRole('searchbox', { name: 'Search releases' })).toBeVisible();
     const newest = CHANGELOG_ENTRIES[0].version;
-    await expect(page.locator(`a[href="#${newest}"]`).first()).toBeVisible();
+    await expect(feed.locator(`a[href="#${newest}"]`)).toBeVisible();
   });
 });
 

@@ -577,8 +577,8 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
     "title": "Your First 10 Minutes",
     "headings": [
       "Step 1: Health Check",
-      "Step 2: Your First Command Skill",
-      "Step 3: See Agents Activate",
+      "Step 2: Create a Commit",
+      "Step 3: See Agents at Work",
       "Step 4: Try Multi-Agent Orchestration",
       "Step 5: Explore the Memory System",
       "What Just Happened?",
@@ -3762,12 +3762,11 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
   },
   {
     "url": "/docs/reference/skills/doctor/references/plugin-scopes",
-    "title": "Doctor: Plugin scopes and unattended updates (Check 0)",
+    "title": "Doctor: Plugin scopes and editions (Check 0)",
     "headings": [
       "Which record Claude Code selects",
       "Update commands",
-      "What OK means",
-      "Marketplace auto-update"
+      "Editions"
     ]
   },
   {

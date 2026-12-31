@@ -85,11 +85,18 @@ if (mode === "drive") {
   const env = { ...process.env, ORK_OUTCOMES_LOCK_WAIT_MS: "10000" };
   const runs = waiters.map(([name, plan, delay]) => new Promise((resolve) => {
     setTimeout(() => {
-      const child = spawn(process.execPath, [self, "waiter", dir, name], { env: { ...env, WAITER_PLAN: JSON.stringify(plan) }, stdio: "inherit" });
-      child.on("exit", resolve);
+      const child = spawn(process.execPath, [self, "waiter", dir, name], {
+        env: { ...env, WAITER_PLAN: JSON.stringify(plan) }, stdio: "inherit",
+        timeout: 30000, killSignal: "SIGKILL",
+      });
+      child.on("exit", (code, signal) => {
+        if (signal) console.error(`Lock waiter ${name} stopped by ${signal} (30s limit)`);
+        resolve(code);
+      });
     }, delay);
   }));
   const codes = await Promise.all(runs);
+  if (codes.includes(null)) throw new Error(`Lock race ${arg} lost a waiter`);
   const log = join(dir, "sections.log");
   const lines = existsSync(log) ? readFileSync(log, "utf8").split("\n").filter(Boolean) : [];
   let inside = 0;

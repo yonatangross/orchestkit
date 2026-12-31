@@ -68,8 +68,8 @@ fi
 # 3. A missing lockfile must FAIL, never pass. The original bug was a skip that
 #    returned 0.
 if grep -qE 'package-lock\.json' "$GATE" \
-   && grep -A4 'if \[\[ ! -f "\$dir/package-lock.json" \]\]' "$GATE" | grep -q 'return 1' \
-   && ! grep -A4 'if \[\[ ! -f "\$dir/package-lock.json" \]\]' "$GATE" | grep -q 'return 0'; then
+   && missing_block=$(grep -A4 'if \[\[ ! -f "\$dir/package-lock.json" \]\]' "$GATE") \
+   && [[ $missing_block == *'return 1'* && $missing_block != *'return 0'* ]]; then
   pass "a missing lockfile hard-fails (no skip-equals-pass)"
 else
   fail "the missing-lockfile branch does not hard-fail — a tree could pass by not running"

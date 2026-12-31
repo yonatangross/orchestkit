@@ -50,7 +50,7 @@ function ensureDir(dir: string): void {
 
 /**
  * Log to hook log file with automatic rotation
- * Respects ORCHESTKIT_LOG_LEVEL (default: warn, skips debug logs in production)
+ * Respects ORCHESTKIT_LOG_LEVEL (default: info, skips debug logs in production)
  */
 // #3386: the default level and the default threshold MUST stay on the same
 // side of the gate. When this default was 'debug' and getLogLevel() defaulted

@@ -211,9 +211,17 @@ export function zlibInflate(src: Uint8Array, limit: number): Uint8Array | null {
   if (bits.pos !== src.length - 4) return null; // trailing bytes before the checksum
   let a = 1;
   let b = 0;
-  for (let i = 0; i < o; i++) {
-    a = (a + out[i]) % 65521;
-    b = (b + a) % 65521;
+  // Reduce once per batch. Even for all 255s with both sums starting
+  // at 65520, b <= 65520 * (n + 1) + 255 * n * (n + 1) / 2 < 2^31
+  // for n <= 2048. Keep both sums in the signed 32-bit range.
+  for (let i = 0; i < o;) {
+    const end = Math.min(i + 2048, o);
+    while (i < end) {
+      a += out[i++];
+      b += a;
+    }
+    a %= 65521;
+    b %= 65521;
   }
   const adler = (((src[src.length - 4] << 24) | (src[src.length - 3] << 16) | (src[src.length - 2] << 8) | src[src.length - 1]) >>> 0);
   if ((((b << 16) | a) >>> 0) !== adler) return null;

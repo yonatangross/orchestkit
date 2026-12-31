@@ -194,7 +194,7 @@ if grep --quiet --extended-regexp '^          bash tests/run-all-tests\.sh$' "$T
 else
     ok "ci.yml agent-skill-tests does not re-run the full suite"
 fi
-for wrapped in agent-skill-tests lint unit-tests security-tests integration-tests performance-tests compliance-tests manifest-schema-tests system-tests; do
+for wrapped in agent-skill-tests lint unit-tests security-tests integration-tests performance-tests compliance-tests manifest-schema-tests build-ci-tests system-tests; do
     if grep --quiet --line-regexp --fixed-strings "$wrapped" "$TMP/wrapped_jobs.txt"; then
         ok "job $wrapped wraps its categories in ratchet-run.sh"
     else

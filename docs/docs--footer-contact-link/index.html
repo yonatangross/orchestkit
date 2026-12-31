@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>A Contact link in the site footer</title>
+<meta name="description" content="The footer of orchestkit.dev gets one link to the contact form on yonyon.ai.">
+<style>
+:root{font:17px/1.55 system-ui,sans-serif;color:#172b32;background:#f8faf8}
+main{max-width:700px;margin:auto;padding:5vw 4vw}h1{font-size:clamp(1.8rem,5vw,2.6rem);line-height:1.1;letter-spacing:-.03em}
+button{font:inherit;padding:.5rem .8rem;margin:0 .4rem .5rem 0;border:1px solid #06694e;background:#fff;color:#172b32;border-radius:.3rem;cursor:pointer}
+button[aria-pressed=true]{background:#06694e;color:#fff}
+#out{border:1px solid #b9cdc5;border-left:4px solid #06694e;background:#fff;padding:1rem;border-radius:.3rem;min-height:3.5rem}
+#out a{color:#06694e}#out nav{display:flex;flex-wrap:wrap;gap:.4rem 1.2rem;font-size:.85rem}#line{font-weight:700}#line[hidden]{display:none}
+</style>
+<main>
+<h1>A Contact link in the site footer</h1>
+<p>The footer had no way to reach the people behind OrchestKit. It now has one link, after About, that opens the contact section of yonyon.ai in a new tab. Switch between before and after.</p>
+<div><button id="before">Before</button><button id="after">After</button></div>
+<div id="out">
+<nav aria-label="Footer example">
+<span>GitHub</span>
+<span>GitHub org</span>
+<span>Docs</span>
+<span>Changelog</span>
+<span>Community</span>
+<span>Factory ride</span>
+<span>Developers</span>
+<span>Compare</span>
+<span>Pricing</span>
+<span>About</span>
+<a id="line" href="https://yonyon.ai/#contact" target="_blank" rel="noopener noreferrer">Contact</a>
+<span>Privacy</span>
+<span>Terms</span>
+<span>Accessibility</span>
+</nav>
+</div>
+</main>
+<script>
+const line = document.getElementById("line");
+const buttons = { before: document.getElementById("before"), after: document.getElementById("after") };
+function show(state) {
+  line.hidden = state === "before";
+  for (const [name, button] of Object.entries(buttons)) button.setAttribute("aria-pressed", name === state);
+}
+buttons.before.onclick = () => show("before");
+buttons.after.onclick = () => show("after");
+show("after");
+</script>
+</html>

@@ -5,6 +5,81 @@ All notable changes to the OrchestKit Claude Code Plugin will be documented in t
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [12.6.0](https://github.com/yonatangross/orchestkit/compare/v12.5.1...v12.6.0) (2026-12-31)
+
+
+### Features
+
+* **plugins:** add ork-lite, the same skills and agents without hooks ([#5988](https://github.com/yonatangross/orchestkit/issues/5988)) ([5f7f802](https://github.com/yonatangross/orchestkit/commit/5f7f802fc76ee7dc25ad1fa0f14debf90f1be87c))
+
+
+### Bug Fixes
+
+* **build:** stop on unreadable skill and marketplace files ([#5992](https://github.com/yonatangross/orchestkit/issues/5992)) ([36cab85](https://github.com/yonatangross/orchestkit/commit/36cab85bba0d8b877b14836dc24b2f4792d89220))
+* **plugins:** pin whole lines in the ork-lite check, read effortLevel ([#5991](https://github.com/yonatangross/orchestkit/issues/5991)) ([4c6f21b](https://github.com/yonatangross/orchestkit/commit/4c6f21b4baa1fe90ad79610c338a9ba7c32c2e37))
+* **site:** move the search comparison off gpt-4o-mini ([#5989](https://github.com/yonatangross/orchestkit/issues/5989)) ([64ea295](https://github.com/yonatangross/orchestkit/commit/64ea29559169acd99565675995ac2e0f9614808f))
+* **tests:** stop false failures and silent read errors in the test scripts ([#5987](https://github.com/yonatangross/orchestkit/issues/5987)) ([361a7ac](https://github.com/yonatangross/orchestkit/commit/361a7ac7c58eeaf8231b00564eea66a3227bee9f))
+
+
+### Miscellaneous
+
+* **deps:** Update dependency @biomejs/biome to ^2.6.11 ([#5978](https://github.com/yonatangross/orchestkit/issues/5978)) ([87d653d](https://github.com/yonatangross/orchestkit/commit/87d653dad9c78296edfe1d56d2c070afcb68ecae))
+* **deps:** Update dependency @types/web to v0.0.369 ([#5980](https://github.com/yonatangross/orchestkit/issues/5980)) ([56e833e](https://github.com/yonatangross/orchestkit/commit/56e833efb55387770c0e254993f56a98c5413031))
+* **deps:** Update dependency prettier to v3.10.3 ([#5983](https://github.com/yonatangross/orchestkit/issues/5983)) ([6374ebc](https://github.com/yonatangross/orchestkit/commit/6374ebcfea176ff01575341c6b5352622fe67c49))
+* **deps:** update minimatch to 11.0.31 in the demo videos ([#5995](https://github.com/yonatangross/orchestkit/issues/5995)) ([823a602](https://github.com/yonatangross/orchestkit/commit/823a6023866338c21f824b341cfccded2698621b))
+* **deps:** update ws and js-yaml for new security advisories ([#5999](https://github.com/yonatangross/orchestkit/issues/5999)) ([4226eb5](https://github.com/yonatangross/orchestkit/commit/4226eb502eadededad18663af2f670ab2db06a08))
+* **traffic:** snapshot week of 2026-12-21 ([#5985](https://github.com/yonatangross/orchestkit/issues/5985)) ([63c7985](https://github.com/yonatangross/orchestkit/commit/63c798517178a030f6e079401e385d1128463c22))
+
+
+### CI/CD
+
+* Bump the github-actions group with 4 updates ([#5982](https://github.com/yonatangross/orchestkit/issues/5982)) ([96b9959](https://github.com/yonatangross/orchestkit/commit/96b9959818dd8410b91b2cce04e25c03638049e5))
+* remove the bundle guard's temp file, correct the dry run note ([#5990](https://github.com/yonatangross/orchestkit/issues/5990)) ([63e7708](https://github.com/yonatangross/orchestkit/commit/63e7708f9691a31edcbd8de4d5ac2eef65d4bb2c))
+
+## [12.5.1](https://github.com/yonatangross/orchestkit/compare/v12.5.0...v12.5.1) (2026-12-27)
+
+
+### Bug Fixes
+
+* **auto:** describe development goals, steady 59 test checks ([#5975](https://github.com/yonatangross/orchestkit/issues/5975)) ([940190b](https://github.com/yonatangross/orchestkit/commit/940190bcb1640f153ff82b2aea33bdad4186ca33))
+* **docs:** say what agents really do, stop measuring on a failed step ([#5973](https://github.com/yonatangross/orchestkit/issues/5973)) ([bc02a6b](https://github.com/yonatangross/orchestkit/commit/bc02a6bdde7eda2aee2488b43eec1053af048cde))
+* **memory:** run the memory commands through a linked folder ([#5974](https://github.com/yonatangross/orchestkit/issues/5974)) ([5862223](https://github.com/yonatangross/orchestkit/commit/5862223f6b0865a1306de4c963cd4410fdb3467f))
+* **review-pr:** run own scripts through a linked account folder ([#5971](https://github.com/yonatangross/orchestkit/issues/5971)) ([d11e988](https://github.com/yonatangross/orchestkit/commit/d11e988de991835e692d46c5946b15e80c980f3b))
+* **site:** keep Get started visible on a phone and show a mail contact [deploy] ([#5972](https://github.com/yonatangross/orchestkit/issues/5972)) ([f06d718](https://github.com/yonatangross/orchestkit/commit/f06d718e52fff6877c36d69fd83f61da9ed67a75))
+
+
+### Miscellaneous
+
+* **plugins:** ship license and security notes in every package ([#5970](https://github.com/yonatangross/orchestkit/issues/5970)) ([a195035](https://github.com/yonatangross/orchestkit/commit/a19503583b663718760095234077c8e2253a7ac6))
+
+## [12.5.0](https://github.com/yonatangross/orchestkit/compare/v12.4.0...v12.5.0) (2026-12-26)
+
+
+### Features
+
+* **doctor:** warn on plugin copies at two scopes and on the guard move ([#5957](https://github.com/yonatangross/orchestkit/issues/5957)) ([c3210f2](https://github.com/yonatangross/orchestkit/commit/c3210f2f8f661e5def5a6c689b9bfc7148736d8b))
+* **site:** changelog you can filter, search and link to ([#5964](https://github.com/yonatangross/orchestkit/issues/5964)) ([1b6d2ec](https://github.com/yonatangross/orchestkit/commit/1b6d2ec4c4d8152a5d19935f7ab0ae47b56996e7))
+
+
+### Bug Fixes
+
+* **ci:** close 2 gaps in the check of our own workflow files ([#5966](https://github.com/yonatangross/orchestkit/issues/5966)) ([e65ccc7](https://github.com/yonatangross/orchestkit/commit/e65ccc7187dd97b1be18cb15d6494b8620b0523a))
+* **docs:** keep focus and filter when the changelog retries ([#5965](https://github.com/yonatangross/orchestkit/issues/5965)) ([b6536ad](https://github.com/yonatangross/orchestkit/commit/b6536ad7719bad4a8d9087e20a594f4ce61064b4))
+* **review-pr:** run its own scripts on a marketplace install ([#5963](https://github.com/yonatangross/orchestkit/issues/5963)) ([fbed4c3](https://github.com/yonatangross/orchestkit/commit/fbed4c3c58c9f722cf638540b1050a3eb6dc44ed))
+* **secrets-veil:** faster PNG checks, fewer harmless images withheld ([#5961](https://github.com/yonatangross/orchestkit/issues/5961)) ([f1595c2](https://github.com/yonatangross/orchestkit/commit/f1595c2548576047f6999cc96e0c67d3bffdb90e))
+* **tests:** give each test the runners start its own temp folder ([#5950](https://github.com/yonatangross/orchestkit/issues/5950)) ([0a902a2](https://github.com/yonatangross/orchestkit/commit/0a902a20c2a5ec8b0011e788334db00008bd5e49))
+* **tests:** isolate guard timing and stop on temp allocation failures ([#5958](https://github.com/yonatangross/orchestkit/issues/5958)) ([e98f01f](https://github.com/yonatangross/orchestkit/commit/e98f01f87be1a3cb33a8c08cd81725562b7ab4e1))
+
+
+### Documentation
+
+* **site:** add a Contact link to the footer [deploy] ([#5959](https://github.com/yonatangross/orchestkit/issues/5959)) ([4f1429d](https://github.com/yonatangross/orchestkit/commit/4f1429d0bc30df70d4886e21561c428f7f0a802c))
+
+
+### CI/CD
+
+* split the slow CI tests over two runners ([#5962](https://github.com/yonatangross/orchestkit/issues/5962)) ([75ca054](https://github.com/yonatangross/orchestkit/commit/75ca054ec779aa021a10608ba827ce2002cdf10a))
+
 ## [12.4.0](https://github.com/yonatangross/orchestkit/compare/v12.3.0...v12.4.0) (2026-12-23)
 
 

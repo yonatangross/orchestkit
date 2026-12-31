@@ -29,6 +29,15 @@ describe("site footer credit", () => {
 		expect(svg?.querySelector('rect[fill="#c8962f"]')).not.toBeNull();
 	});
 
+	it("has one Contact link, to the contact section of yonyon.ai", () => {
+		const doc = new DOMParser().parseFromString(renderToStaticMarkup(<SiteFooter />), "text/html");
+		const links = Array.from(doc.querySelectorAll('nav[aria-label="Footer"] a')).filter((a) => a.textContent === "Contact");
+		expect(links).toHaveLength(1);
+		expect(links[0].getAttribute("href")).toBe("https://yonyon.ai/#contact");
+		expect(links[0].getAttribute("target")).toBe("_blank");
+		expect(links[0].getAttribute("rel")).toBe("noopener noreferrer");
+	});
+
 	// The free aiagentsdirectory.com listing requires this badge and a followed
 	// link back. Values are the directory's own embed (slug-less "featured" variant).
 	it("carries the AI Agents Directory badge as a followed link back", () => {

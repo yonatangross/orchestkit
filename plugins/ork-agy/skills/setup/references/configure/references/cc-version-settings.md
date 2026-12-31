@@ -883,7 +883,7 @@ Settings introduced since the 2.1.152 entries above, current to the adoption hea
 { "availableModels": ["claude-opus-5-6", "claude-sonnet-5-6", "claude-haiku-5-5"] }
 ```
 
-**Action for OrchestKit**: none in hooks: the advisor that warned about an excluded tier was removed. Claude Code may silently use a weaker model for a pinned agent such as `security-auditor`, so keep the tiers your agents pin on the list. ork agents use bare aliases, so they survive the picker fix; no frontmatter change needed.
+**Action for OrchestKit**: ork gives no warning when the allowlist excludes an agent's pinned tier, because the `model-cost-advisor` hook was removed. CC can then substitute a weaker model without a word, so check capability-pinned agents like `security-auditor` yourself. ork agents use bare aliases, so they survive the picker fix; no frontmatter change needed.
 
 ### `enforceAvailableModels` Managed Setting (2.1.175)
 
@@ -893,7 +893,7 @@ A **managed** setting (managed-settings.json only): when enabled, the `available
 { "enforceAvailableModels": true }
 ```
 
-**Action for OrchestKit**: handled by the same `model-cost-advisor` hardening (PR #2420) — the advisor detects `enforceAvailableModels` and notes Default is constrained too. No plugin-side change required; relevant to orgs that centrally restrict tiers.
+**Action for OrchestKit**: nothing in ork reads this setting. It matters to orgs that centrally restrict tiers: Default is constrained too.
 
 ### `wheelScrollAccelerationEnabled` (2.1.174)
 
@@ -933,7 +933,7 @@ Permission rules now match a tool's **input parameters** (not just its name), wi
 { "permissions": { "deny": ["Agent(model:opus)", "Agent(model:fable)"] } }
 ```
 
-**Action for OrchestKit**: ork stays **docs-only** here — it does NOT add param-deny rules to the committed `src/settings/ork.settings.json` (a publicly distributed plugin must not silently constrain a user's model choice). Critically, this native syntax does **not** replace ork's model hooks: `Tool(param:value)` is a *static* allow/deny gate, whereas `subagent-start/model-cost-advisor.ts` reads agent frontmatter at runtime + warns when a pinned tier is excluded by `availableModels`, and `pretool/task/fable-spend-consent.ts` issues an interactive consent prompt with an `ORK_FABLE_OK` bypass. The 2.1.178 subtraction pass (`shared/rules/cc-native-first.md`) confirmed both as **KEEP** — orthogonal, not redundant. Users wanting a hard block (no prompt) can add `Agent(model:…)` deny rules in their own settings.
+**Action for OrchestKit**: ork supplies no model parameter deny rules. Its model hooks were removed, so it neither warns about an excluded tier nor asks before an expensive model runs. Users who want a hard block can add `Agent(model:…)` deny rules in their own settings.
 
 ### MCP `disallowedTools` Enforced in Subagents (2.1.178)
 
@@ -973,7 +973,7 @@ Works in **interactive**, **`-p`** (headless), and **Remote Control**.
 
 **One-off vs. durable — the distinction OrchestKit must preserve:** `/config key=value` writes a single setting value. It is the fast path for an **ad-hoc, one-off** change. It does **not** create automation. A durable "whenever X happens, do Y" behavior still requires a **hook in `settings.json`** — the harness executes hooks, the model does not, so a setting value can't stand in for one. When a user asks to flip one setting now, reach for `/config key=value`; when they ask for a recurring on-event behavior, route to the hook flow in the `configure` (update-config) skill.
 
-**Action for OrchestKit**: docs-only. No change to the committed `src/settings/ork.settings.json` — this is a user-facing convenience, not a plugin surface. Mention it in `update-config` as the quick path for single ad-hoc settings, while keeping hook-based automation as the answer for "from now on / each time / whenever" requests.
+**Action for OrchestKit**: docs-only, nothing changes in the plugin. Mention `/config key=value` in `update-config` for one-off changes. For recurring behavior, help the operator configure a hook in their own settings.
 
 ## CC 2.1.200 Settings
 

@@ -7,6 +7,7 @@
 // (the dry-run payload was captured and printed), so it cannot be true of a command that did nothing.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { PTY_DRIVER, runOutcomeChild } from "./fixtures/outcome-child.mjs";
 import { createHash, randomUUID } from "node:crypto";
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -45,7 +46,7 @@ function scratch(label) {
 }
 
 function run(args, { analytics = scratch("analytics"), env = {}, nodeArgs = [] } = {}) {
-  const result = spawnSync(process.execPath, [...nodeArgs, SCRIPT, ...args], {
+  const result = runOutcomeChild(process.execPath, [...nodeArgs, SCRIPT, ...args], {
     encoding: "utf8",
     timeout: 30000,
     env: { ...process.env, ORK_ANALYTICS_DIR: analytics, ...env },
@@ -59,33 +60,8 @@ function run(args, { analytics = scratch("analytics"), env = {}, nodeArgs = [] }
   return { status: result.status, stdout: result.stdout, stderr: result.stderr, json, analytics };
 }
 
-const PTY_DRIVER = [
-  "import os, pty, select, sys",
-  "argv = sys.argv[1:]",
-  "answer = os.environ.get('TTY_ANSWER', 'YES').encode() + b'\\n'",
-  "seat = os.environ.get('TTY_SEAT', 'abc').encode() + b'\\n'",
-  "seat_sent = False",
-  "pid, fd = pty.fork()",
-  "if pid == 0:",
-  "    os.execv(argv[0], argv)",
-  "buf = b''; sent = False",
-  "while True:",
-  "    ready, _, _ = select.select([fd], [], [], 10)",
-  "    if not ready: break",
-  "    try: chunk = os.read(fd, 4096)",
-  "    except OSError: break",
-  "    if not chunk: break",
-  "    buf += chunk",
-  "    if not sent and b'Type YES' in buf:",
-  "        os.write(fd, answer); sent = True",
-  "    if sent and not seat_sent and b'Seat label' in buf:",
-  "        os.write(fd, seat); seat_sent = True",
-  "_, status = os.waitpid(pid, 0)",
-  "sys.stdout.write(buf.decode(errors='replace'))",
-  "sys.exit(os.waitstatus_to_exitcode(status))",
-].join("\n");
 function runTty(args, analytics, { seat = "abc" } = {}) {
-  const result = spawnSync("python3", ["-c", PTY_DRIVER, process.execPath, SCRIPT, ...args], {
+  const result = runOutcomeChild("python3", ["-c", PTY_DRIVER, process.execPath, SCRIPT, ...args], {
     encoding: "utf8", env: { ...process.env, ORK_ANALYTICS_DIR: analytics, TTY_ANSWER: "YES", TTY_SEAT: seat },
   });
   return { status: result.status, stdout: result.stdout, stderr: result.stderr };
@@ -339,7 +315,7 @@ check("send with a refused row exits 1 even though good rows were listed (a rout
 check("the in-lock re-check is pinned: a setting switched off while send waits for the lock lists nothing (control: with no switch it lists the rows)", () => {
   const raceFixture = join(here, "fixtures/outcome-recorder-lock-race.mjs");
   const race = (analytics, action) => {
-    const result = spawnSync(process.execPath, [raceFixture, analytics, SCRIPT, "send"], { encoding: "utf8", env: { ...process.env, ...(action ? { ORK_TEST_RACE_ACTION: action } : {}) } });
+    const result = runOutcomeChild(process.execPath, [raceFixture, analytics, SCRIPT, "send"], { encoding: "utf8", env: { ...process.env, ...(action ? { ORK_TEST_RACE_ACTION: action } : {}) } });
     return JSON.parse(result.stdout);
   };
   const control = race(consented(2), null);

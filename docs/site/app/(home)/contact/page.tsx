@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { ContentPage } from "@/components/content-page";
-import { ORG, SITE } from "@/lib/constants";
+import { CONTACT_EMAIL, ORG, SITE } from "@/lib/constants";
 
 export const metadata: Metadata = {
 	title: "Contact",
@@ -15,10 +15,17 @@ export default function ContactPage() {
 			path="/contact"
 			lead="OrchestKit is developed in the open. The fastest way to reach the maintainers is on GitHub."
 		>
+			<h2>Send an email</h2>
+			<p>
+				Questions? Email <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.
+			</p>
+
 			<h2>Report a bug or request a feature</h2>
 			<p>
 				Open an issue on the GitHub repository at{" "}
-				<a href={ORG.supportUrl}>{ORG.supportUrl}</a>. Include your Claude Code
+				<a href={ORG.supportUrl} className="[overflow-wrap:anywhere]">
+					{ORG.supportUrl}
+				</a>. Include your Claude Code
 				version, the OrchestKit version, and steps to reproduce. Bugs and feature
 				requests are triaged there.
 			</p>

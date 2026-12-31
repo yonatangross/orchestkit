@@ -248,23 +248,31 @@ export function stackHintCopy(host: HostId, stack: StackHint | null): string | n
  * of the install commands.
  */
 export function hostInstallGridMarkdown(): string {
-	return HOST_INSTALLS.map((spec) => {
-		// The fenced block is the copyable text: render the same clipboard
-		// payload InstallSnippet produces (no visual `$` prompt; terminal
-		// commands chain with && so a failed first step stops the second).
-		const block = (commands: string[], prompt: boolean, copy?: string) =>
-			["```", copy ?? commands.join(prompt ? " && " : "\n"), "```"].join("\n");
-		return [
-			`### ${spec.name}`,
-			"",
-			`${spec.what} ${spec.where}`,
-			"",
-			block(spec.commands, spec.prompt, spec.copy),
-			...(spec.then
-				? ["", `${spec.then.label}:`, "", block(spec.then.commands, spec.then.prompt)]
-				: []),
-			"",
-			`Docs: ${SITE.domain}${spec.href}`,
-		].join("\n");
-	}).join("\n\n");
+	return HOST_INSTALLS.map(specMarkdown).join("\n\n");
+}
+
+/** One `<HostInstall host="..." />` card as Markdown; null for an unknown id. */
+export function hostInstallMarkdown(id: string): string | null {
+	const spec = HOST_INSTALLS.find((item) => item.id === id);
+	return spec ? specMarkdown(spec) : null;
+}
+
+function specMarkdown(spec: HostInstallSpec): string {
+	// The fenced block is the copyable text: render the same clipboard
+	// payload InstallSnippet produces (no visual `$` prompt; terminal
+	// commands chain with && so a failed first step stops the second).
+	const block = (commands: string[], prompt: boolean, copy?: string) =>
+		["```", copy ?? commands.join(prompt ? " && " : "\n"), "```"].join("\n");
+	return [
+		`### ${spec.name}`,
+		"",
+		`${spec.what} ${spec.where}`,
+		"",
+		block(spec.commands, spec.prompt, spec.copy),
+		...(spec.then
+			? ["", `${spec.then.label}:`, "", block(spec.then.commands, spec.then.prompt)]
+			: []),
+		"",
+		`Docs: ${SITE.domain}${spec.href}`,
+	].join("\n");
 }

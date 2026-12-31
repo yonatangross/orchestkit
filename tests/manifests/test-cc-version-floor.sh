@@ -376,9 +376,9 @@ STAMP_RC=$?
 set -e
 if [[ $STAMP_RC -ne 0 ]]; then
     log_fail "stamp-cc-support.mjs" "exited rc=$STAMP_RC — $STAMP_OUT"
-elif echo "$STAMP_OUT" | grep -qE "^stamp-cc-support: 0 mutation"; then
+elif [[ $STAMP_OUT == 'stamp-cc-support: 0 mutation'* || $STAMP_OUT == *$'\nstamp-cc-support: 0 mutation'* ]]; then
     log_pass "stamp-cc-support.mjs is idempotent (no pending mutations)"
-elif echo "$STAMP_OUT" | grep -qE "mutation\(s\) applied"; then
+elif [[ $STAMP_OUT == *'mutation(s) applied'* ]]; then
     MUT_COUNT=$(echo "$STAMP_OUT" | grep -oE "[0-9]+ mutation" | head -1 | grep -oE "[0-9]+")
     log_fail "stamper not idempotent" "$MUT_COUNT pending mutation(s); commit + re-run"
 else

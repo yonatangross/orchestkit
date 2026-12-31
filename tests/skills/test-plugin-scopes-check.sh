@@ -270,6 +270,16 @@ settings "$PROJ/.claude/settings.local.json" '"ork@orchestkit":false'
 settings "$TMP/wt/.claude/settings.local.json" "$ORK_ON"
 run "$TMP/wt"
 expect "worktree: the main checkout's local settings win" 1 "+disabled by local settings"
+settings "$TMP/wt/.claude/settings.local.json" '"ork@orchestkit":false'
+settings "$PROJ/.claude/settings.local.json" '"hq@mk":true'
+run "$TMP/wt"
+expect "worktree value survives unrelated main keys" 1 "+disabled by local settings"
+rm "$PROJ/.claude/settings.local.json"
+run "$TMP/wt"
+expect "worktree file alone counts" 1 "+disabled by local settings"
+settings "$PROJ/.claude/settings.local.json" "$ORK_ON"
+run "$TMP/wt"
+expect "main overrides the worktree per key" 1 "+selects 12.2.1 (project)"
 
 fresh; marketplace false
 records ork@orchestkit user:12.3.0 local:12.2.1:proj

@@ -5,6 +5,16 @@ reads them. It arms once per session and covers every tool result
 afterwards. There is no reveal path: once a value is covered, it stays
 covered for the session.
 
+## Changes in 0.0.12
+
+Batching the Adler checksum reduced median decoding CPU time for generated
+flat and noisy PNGs on Bun 1.4.5 and Node 26.15.1. This makes timeouts rarer.
+The size and time limits are unchanged. A busy machine can still withhold an image.
+
+Users who kept the original 0.0.11 installation did not get the refusal cause
+added in #5436 because that change kept the same version. Updating to 0.0.12
+includes the cause line.
+
 ## How it works
 
 Three layers, checked on every tool result:

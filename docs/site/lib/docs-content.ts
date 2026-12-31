@@ -7,7 +7,7 @@
 
 import { promises as fs } from "node:fs";
 import path from "node:path";
-import { hostInstallGridMarkdown } from "@/lib/host-installs";
+import { hostInstallGridMarkdown, hostInstallMarkdown } from "@/lib/host-installs";
 import { source } from "@/lib/source";
 
 export function stripFrontmatter(raw: string): string {
@@ -38,8 +38,13 @@ export async function readDocBody(slugs: string[]): Promise<string | null> {
 
 // MDX component tags are useless to a Markdown reader: substitute each one the
 // body can carry with a plain-Markdown rendering of the same data.
-function expandMdxForMarkdown(body: string): string {
-	return body.replace(/<HostInstallGrid\s*\/>/g, () => hostInstallGridMarkdown());
+export function expandMdxForMarkdown(body: string): string {
+	return body
+		// The imports at the top of a page are code for the site, not text. Only
+		// that first block: an import inside a code example stays.
+		.replace(/^(?:import\s[^\n]*\sfrom\s+['"][^'"\n]+['"];?[ \t]*(?:\r?\n|$)|[ \t]*\r?\n)+/, "")
+		.replace(/<HostInstallGrid\s*\/>/g, () => hostInstallGridMarkdown())
+		.replace(/<HostInstall\s+host="([\w-]+)"\s*\/>/g, (tag, id) => hostInstallMarkdown(id) ?? tag);
 }
 
 // Top-level section priority for agent-facing concatenation: narrative docs

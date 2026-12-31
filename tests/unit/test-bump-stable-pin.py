@@ -70,9 +70,9 @@ def run(fixture: dict, version: str, omit: str = "") -> tuple[int, dict, str]:
             ["bash", str(ROOT / "tests/unit/guard-tag-fixture.sh"), str(repo), version, omit], check=True
         )
         proc = subprocess.run(
-
             ["bash", str(SCRIPT), version, str(mkt)],
-            env={**os.environ, "GIT_DIR": str(repo)},
+            # An inherited Git location would read the real repository.
+            env={**{k: v for k, v in os.environ.items() if not k.startswith("GIT_")}, "GIT_DIR": str(repo)},
             capture_output=True,
             text=True,
             timeout=60,
@@ -167,6 +167,25 @@ def case_first_listing() -> None:
     expect(got.get("ork-guards", {}).get("version") == "13.0.0", "first listing version")
 
 
+def case_retire_lite() -> None:
+    """12.6.0 lists ork-lite. The 13.0.0 pin moves its users to ork in the same write."""
+    fixture = copy.deepcopy(BASE)
+    fixture["renames"] = {"ork-extras": None}
+    fixture["plugins"] = [p for p in fixture["plugins"] if p["name"] != "ork-guards"]
+    fixture["plugins"].append(entry("ork-lite", "plugins/ork-lite", "v1.0.0", "1.0.0"))
+    rc, out, log = run(fixture, "13.0.0", "hooks/dist/skill.mjs")
+    expect(rc == 1 and out == fixture, f"incomplete tag: ork-lite must stay listed ({log})")
+    rc, out, log = run(fixture, "13.0.0")
+    got = by_name(out)
+    expect(rc == 0, f"retire ork-lite: exit {rc}, want 0 ({log})")
+    expect("ork-lite" not in got and "ork-guards" in got, "retire ork-lite: wrong plugin list")
+    expect(out.get("renames") == {"ork-extras": None, "ork-lite": "ork"}, f"retire ork-lite: renames {out.get('renames')}")
+    expect(got["ork"]["source"]["ref"] == "v13.0.0", "retire ork-lite: ork not pinned in the same write")
+    expect(out["plugins"][1] == BASE["plugins"][1], "retire ork-lite: alpha moved")
+    rc, same, log = run(out, "13.0.0")
+    expect(rc == 3 and same == out, f"retire ork-lite: a rerun must change nothing ({log})")
+
+
 def case_other_pinned() -> None:
     fixture = copy.deepcopy(BASE)
     fixture["plugins"].append(entry("another", "plugins/another", "v0.9.0", "0.9.0"))
@@ -193,9 +212,10 @@ def main() -> int:
     case_rerun_noop()
     case_stable_missing()
     case_first_listing()
+    case_retire_lite()
     case_other_pinned()
     case_prerelease()
-    expect(ran == 25, f"harness: ran the script {ran} times, want 25")
+    expect(ran == 28, f"harness: ran the script {ran} times, want 28")
     if failures:
         print(f"FAIL test-bump-stable-pin: {len(failures)} problem(s)")
         for f in failures:

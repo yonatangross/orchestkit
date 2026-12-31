@@ -289,7 +289,9 @@ for skill_dir in "$SKILLS_DIR"/*/; do
     skill_name=$(basename "$skill_dir")
 
     # Check if targets: exists in frontmatter
-    if sed -n '/^---$/,/^---$/p' "$skill_file" | grep -q '^targets:'; then
+    if awk '/^---$/ { inside = !inside; next }
+            inside && /^targets:/ { found=1 }
+            END { exit !found }' "$skill_file"; then
         # Verify it has at least one library entry
         has_library=$(sed -n '/^---$/,/^---$/p' "$skill_file" | grep -c 'library:' || true)
         if [[ "$has_library" -gt 0 ]]; then

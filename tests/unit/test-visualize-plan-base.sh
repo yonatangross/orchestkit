@@ -123,9 +123,18 @@ git checkout -q -b fix/plan-5194
 mkdir -p "${WORK}/ghbin"
 cat > "${WORK}/ghbin/gh" <<'EOF'
 #!/usr/bin/env bash
-( sleep 7; touch "$MARKER" ) &
-sleep 60
+( /bin/sleep 7; touch "$MARKER" ) &
+/bin/sleep 60
 EOF
+cat > "${WORK}/ghbin/sleep" <<'EOF'
+#!/usr/bin/env bash
+if [[ -n "${POLL_LOG:-}" ]]; then
+  printf '%s\n' "$@" >> "$POLL_LOG" || exit 1
+fi
+exec /bin/sleep "$@"
+EOF
+chmod +x "${WORK}/ghbin/sleep"
+: > "${WORK}/hung-polls"
 cat > "${WORK}/ghbin/pgrep" <<'EOF'
 #!/usr/bin/env bash
 exit 3
@@ -133,8 +142,13 @@ EOF
 chmod +x "${WORK}/ghbin/gh" "${WORK}/ghbin/pgrep"
 rm -f "${WORK}/nested-done"
 start=${SECONDS}
-out="$(MARKER="${WORK}/nested-done" PATH="${WORK}/ghbin:${PATH}" bash "${DETECT}")"
+out="$(POLL_LOG="${WORK}/hung-polls" MARKER="${WORK}/nested-done" PATH="${WORK}/ghbin:${PATH}" bash "${DETECT}")"
 elapsed=$((SECONDS - start))
+if [[ $(wc -l < "${WORK}/hung-polls") -gt 10 ]]; then
+  pass "hung gh: observed the detector polling"
+else
+  fail "hung gh: too few polls to verify the sleep observer"
+fi
 if [[ "${elapsed}" -lt 7 ]]; then
   pass "hung gh bounded at ${elapsed}s despite nested helper holding stdout"
 else
@@ -200,20 +214,19 @@ else
   pass "no TMPDIR: title skipped, context intact"
 fi
 
-# A fast gh still lands the title on the same code path, and promptly - the
-# bound must not cost its whole timeout on the success path.
+# Count delay requested by the detector, excluding git startup and descheduling.
+# Keep real sleeps and the independent elapsed checks for stalled lookups above.
 cat > "${WORK}/ghbin/gh" <<'EOF'
 #!/usr/bin/env bash
 echo "stubbed title"
 EOF
-start=${SECONDS}
-out="$(PATH="${WORK}/ghbin:${PATH}" bash "${DETECT}")"
-elapsed=$((SECONDS - start))
+: > "${WORK}/polls"
+out="$(POLL_LOG="${WORK}/polls" PATH="${WORK}/ghbin:${PATH}" bash "${DETECT}")"
 expect_line "fast gh" "${out}" "Issue Title: stubbed title"
-if [[ "${elapsed}" -lt 2 ]]; then
-  pass "fast gh returned promptly at ${elapsed}s"
+if LC_ALL=C awk '!/^[0-9]+([.][0-9]+)?$/ { bad=1 } { total += $1 } END { exit (bad || total >= 2) }' "${WORK}/polls"; then
+  pass "fast gh requested less than 2s of waiting"
 else
-  fail "fast gh took ${elapsed}s (bound cost bled into the success path)"
+  fail "fast gh requested at least 2s of waiting or an unknown delay"
 fi
 
 if [[ "${FAILED}" -gt 0 ]]; then

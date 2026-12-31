@@ -200,7 +200,7 @@ Detect the project's test infrastructure and scope the work.
 
 ```python
 # PARALLEL, all in ONE message:
-# 1. Framework detection
+# 1. Framework detection (scan manually)
 Grep(pattern="vitest|jest|mocha|playwright|cypress", glob="package.json", output_mode="content")
 Grep(pattern="pytest|unittest|hypothesis", glob="pyproject.toml", output_mode="content")
 Grep(pattern="pytest|unittest|hypothesis", glob="requirements*.txt", output_mode="content")

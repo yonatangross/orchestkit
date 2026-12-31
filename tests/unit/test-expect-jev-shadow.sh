@@ -72,10 +72,13 @@ MOCK_PID=$!
 
 READY=0
 for _ in $(seq 1 100); do
-  if curl -sf "http://127.0.0.1:$PORT/" -o /dev/null 2>&1; then READY=1; break; fi
+  rc=0
+  curl -fsS --max-time 5 "http://127.0.0.1:$PORT/" -o /dev/null 2>"$TMP/ready.err" || rc=$?
+  if [[ "$rc" == 0 ]]; then READY=1; break; fi
+  if [[ "$rc" != 7 ]]; then break; fi
   sleep 0.05
 done
-[[ "$READY" == "1" ]] || { bad "mock server did not start"; echo "1 failed"; exit 1; }
+[[ "$READY" == "1" ]] || { bad "mock server did not start"; cat "$TMP/ready.err" >&2; exit 1; }
 
 echo "=========================================="
 echo "  expect Jev shadow"
@@ -104,7 +107,7 @@ OUT="$(env -u ORK_EXPECT_JEV ORK_EXPECT_JEV_SHADOW=0 ORK_TYPESAFE_API_KEY=test-k
        --snapshot-file "$FIX/aria-login.txt")"
 [[ -z "$OUT" ]] && ok "flag=0: no output" || bad "flag=0 produced output: $OUT"
 
-COUNT="$(curl -sf "http://127.0.0.1:$PORT/")"
+COUNT="$(curl -fsS --max-time 5 "http://127.0.0.1:$PORT/")" || { bad "flag off: mock request count failed ($COUNT)"; exit 1; }
 [[ "$COUNT" == "0" ]] && ok "flag off: zero network (mock saw 0 requests)" \
   || bad "flag off hit the network ($COUNT requests)"
 

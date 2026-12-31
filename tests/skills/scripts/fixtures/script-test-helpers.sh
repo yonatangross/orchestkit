@@ -156,7 +156,7 @@ check_arguments_in_code_blocks() {
     local file="$1"
     # Extract code blocks (between ``` markers)
     # This is simplified - doesn't handle nested code blocks perfectly
-    awk '/^```/,/^```/ {print}' "$file" 2>/dev/null | grep -q '\$ARGUMENTS' || return 1
+    awk '/^```/,/^```/ { if (index($0, "$ARGUMENTS")) found=1 } END { exit !found }' "$file" 2>/dev/null || return 1
 }
 
 # ============================================================================
@@ -192,7 +192,7 @@ validate_command_syntax() {
 has_fallback_pattern() {
     local command="$1"
     # Check for || or && patterns
-    if echo "$command" | grep -qE '\|\||&&'; then
+    if [[ $command == *'||'* || $command == *'&&'* ]]; then
         return 0
     else
         return 1
@@ -290,7 +290,7 @@ uses_arguments_in_task() {
     temp_file=$(mktemp "${TMPDIR:-/tmp}/ork.XXXXXX")
     sed 's/!`[^`]*`//g' "$file" > "$temp_file"
     # Check for $ARGUMENTS in task section
-    if awk '/Your Task|Task:|Instructions:/,/^##|^$/ {print}' "$temp_file" 2>/dev/null | grep -q '\$ARGUMENTS'; then
+    if awk '/Your Task|Task:|Instructions:/,/^##|^$/ { if (index($0, "$ARGUMENTS")) found=1 } END { exit !found }' "$temp_file" 2>/dev/null; then
         rm -f "$temp_file"
         return 0
     else
