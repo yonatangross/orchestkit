@@ -53,12 +53,11 @@ const bad = (label, detail = '') => { failed++; console.error(`FAIL: ${label}${d
 // ── A. Detector ──────────────────────────────────────────────────────────────
 // A fixed fake tree so the table does not move when the real catalog does. Shaped like the real
 // one: 35 skills (28 invocable), 30 agents (18 sonnet, 25 grant context7, 19 only context7),
-// 9 hooks (8 global, 2 on PostToolUse), 28 commands.
+// 28 commands. No hook key: the plugin ships none since 13.0.0, so the only true hook total is 0.
 const FLAT = {
   skills: 35, 'skills.total': 35, 'skills.invocable': 28, references: 7,
   agents: 30, 'agents.total': 30, 'agents.byModel.sonnet': 18, 'agents.byModel.opus': 4,
   'mcpGrant.context7': 25, 'mcpOnly.context7': 19,
-  hooks: 9, 'hooks.total': 9, 'hooks.global': 8, 'hooks.byEvent.PostToolUse': 2, 'hooks.events': 7,
   commands: 28, rules: 19,
 };
 const EXPECT = expectedFrom(FLAT, 8);
@@ -77,29 +76,30 @@ const CASES = [
   ['two stale claims on one line', '107 skills, 36 agents and 163 hooks', 3],
   ['current skills total passes', 'OrchestKit ships 35 skills.', 0],
   ['current agents total passes', '30 agents grant tools.', 0],
-  ['current hooks total passes', '9 hooks in all.', 0],
+  ['current hooks total passes', '0 hooks in all.', 0],
   ['current wrapper total passes', '28 wrappers', 0],
   ['current starter passes', 'Starter 8 from measured installs', 0],
   // [F1] totals, not any member of the family.
   ['[F1] review repro: an unqualified subtotal and a small hook count both fail', 'OrchestKit ships 10 hooks and 25 agents', 2],
   ['[F1] a hook count below 20 is a total claim', 'The plugin registers 12 hooks.', 1],
   ['[F1] an unqualified number equal to a subtotal fails', 'OrchestKit ships 28 skills.', 1],
-  ['[F1] the global subtotal fails without its qualifier', 'All 8 hooks run on every session.', 1],
+  ['[F1] a small hook total is stale', 'All 8 hooks run on every session.', 1],
   ['[F1] a named subset passes while it is true', '25 agents grant context7', 0],
   ['[F1] the same subset fails the day it moves', '29 agents grant context7', 1],
   ['[F1] a named subset with the wrong number fails', '25 agents run on sonnet', 1],
-  ['[F1] qualifier between number and noun: true', '18 sonnet agents and 8 global hooks', 0],
+  ['[F1] qualifier between number and noun: true', '18 sonnet agents and 0 global hooks', 0],
   ['[F1] qualifier between number and noun: stale', '19 sonnet agents and 7 global hooks', 2],
   ['[F1] user-invocable subset', '28 user-invocable skills', 0],
   ['[F1] only-context7 subset', '19 agents use only context7', 0],
-  ['[F1] per-event subset', '2 hooks fire on PostToolUse', 0],
+  ['[F1] a per-event hook subset is stale, no hooks ship', '2 hooks fire on PostToolUse', 1],
   ['[F1] a qualifier that names no fact of the noun stays a total claim', '29 agents ship in the box', 1],
   ['small skill and agent counts are usage', 'Spawn 5 agents in parallel with 12 skills loaded', 0],
   // [R4] claim or usage is decided from context first; a catalog claim is compared at any size.
   ['[R4] review repro: ships 14 skills', 'OrchestKit ships 14 skills.', 1],
   ['[R4] review repro: ships 14 agents', 'OrchestKit ships 14 agents.', 1],
   ['[R4] review repro: ships 14 commands', 'OrchestKit ships 14 commands.', 1],
-  ['[R4] zero is a catalog claim too', 'OrchestKit ships 0 hooks.', 1],
+  ['[R4] zero is a catalog claim too', 'OrchestKit ships 0 agents.', 1],
+  ['zero hooks is the true total', 'OrchestKit ships 0 hooks.', 0],
   ['[R4] zero skills after includes', 'The plugin includes 0 skills.', 1],
   ['[R4] small total in OrchestKit', 'There are 12 agents in OrchestKit.', 1],
   ['[R4] small total after has, comes with, all', 'It has 3 skills, comes with 4 agents and runs all 5 commands', 3],
@@ -116,8 +116,8 @@ const CASES = [
   ['[R4] control: a large usage count is usage', 'it spawns 25 agents in parallel', 0],
   ['[R4] control: the agents it uses', 'the 4 agents it uses are listed below', 0],
   ['[R4] control: a usage table cell stays usage', '| fan-out | up to 6 agents per wave |', 0],
-  ['[R4] control: catalog phrasing with the true total passes', 'OrchestKit ships 35 skills, 30 agents, 28 commands and 9 hooks.', 0],
-  ['[R5] unknown means claim: printed zero counts are claims', 'it printed 0 skills, 0 hooks', 2],
+  ['[R4] control: catalog phrasing with the true total passes', 'OrchestKit ships 35 skills, 30 agents, 28 commands and 0 hooks.', 0],
+  ['[R5] unknown means claim: printed zero counts are claims', 'it printed 0 skills, 0 agents', 2],
   ['a version before hooks is not a count', 'Zustand slices or React 19 hooks', 0],
   ['hook events are not hooks', 'the 19 hook events have payload classes', 0],
   ['hooks.json entries are not hooks', '(2 hooks.json entries collapsed into 1)', 0],
@@ -148,7 +148,7 @@ const CASES = [
   ['[F5] link text', 'read about [999 agents](https://example.com/x)', 1],
   ['[F5] link around the number', '[999](https://example.com/x) agents', 1],
   ['[F5] inline html', '<code>999</code> agents and <strong>999</strong> hooks', 2],
-  ['[F5] formatted but true passes', '`30` agents and **9** hooks', 0],
+  ['[F5] formatted but true passes', '`30` agents and **0** hooks', 0],
   ['snake_case identifiers keep their underscores', 'agent_999 agents_dir', 0],
   // [R5] the reviewer's probes after r4: each one fails the gate.
   ['[R5] probe: two wrong counts after one right one, both reported', 'OrchestKit ships 35 skills, 14 agents and 14 commands.', 2],
@@ -167,7 +167,7 @@ const CASES = [
   ['[R5] a function word or unit in between is not', 'an HTML 404 so agents get JSON; the 5 s hook timeout; a 90 character command', 0],
   ['[R5] a table with the noun as a column header', '| Plugin | Skills | Agents |\n|---|---|---|\n| OrchestKit | 14 | 30 |', 1],
   ['[R5] a table row label with a qualifier', '| Sonnet agents | 18 |\n| Opus agents | 5 |', 1],
-  ['[R5] a true table row passes', '| Skills | 35 |\n| Agents | 30 |\n| Hooks | 9 |', 0],
+  ['[R5] a true table row passes', '| Skills | 35 |\n| Agents | 30 |\n| Hooks | 0 |', 0],
   ['[R5] reference skills are a named subset', '7 Reference Skills and 8 reference skills', 1],
   // [R5] the usage list, one case per phrase.
   ['[R5] usage: at least', 'recommended for at least 3 agents', 0],
@@ -436,7 +436,7 @@ try {
   expectGate('[F1] "ships 10 hooks and 25 agents" fails end to end', 1, 'docs/site/lib/ships.ts:1');
 
   // [R4] the review repro, end to end on the real catalog: small catalog totals fail, usage passes.
-  for (const [n, text] of [['skills', 'OrchestKit ships 14 skills.'], ['agents', 'OrchestKit ships 14 agents.'], ['commands', 'OrchestKit ships 14 commands.'], ['hooks', 'OrchestKit ships 0 hooks.']]) {
+  for (const [n, text] of [['skills', 'OrchestKit ships 14 skills.'], ['agents', 'OrchestKit ships 14 agents.'], ['commands', 'OrchestKit ships 14 commands.'], ['hooks', 'OrchestKit ships 14 hooks.']]) {
     fresh();
     plant(`docs/site/lib/small-${n}.md`, `${text}\n`);
     expectGate(`[R4] "${text}" fails end to end`, 1, `docs/site/lib/small-${n}.md:1`);

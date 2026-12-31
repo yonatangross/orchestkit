@@ -577,6 +577,8 @@ export function starterSizeOf(root) {
 /** The verdict on one claim: null when true, else the value the text should state. */
 function judge(expect, family, value, inner, context) {
   const named = expect.qualifiers.filter((q) => q.families.includes(family) && (inner ? q.re.test(inner) : q.re.test(context)));
+  // "14 agent hooks": hooks of a kind (see the caller), not a count of what the plugin ships.
+  if (family === 'hook' && inner && CATALOG_NOUN.test(inner)) return null;
   // No subset of the hooks exists either, so "8 global hooks" is as stale as "14 hooks".
   if (family === 'hook') return value === expect.totals.hook ? null : { want: expect.totals.hook };
   if (inner) {

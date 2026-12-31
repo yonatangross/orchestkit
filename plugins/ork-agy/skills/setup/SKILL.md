@@ -87,7 +87,7 @@ TaskUpdate(taskId="2", status="completed")    # When done
 | 1. Scan | Detect languages, frameworks, infra, existing config | Glob, Grep, Read | Raw scan data |
 | 2. Stack | Classify detected stack, confidence levels | — | Stack profile |
 | 3. Safety | Check existing config, confirm scope (user/project) | Read, AskUserQuestion | Install confirmation |
-| 3.5. Configure | Optional configure mode: presets, MCP servers, Claude Code settings | Read, Write, AskUserQuestion | Saved configuration |
+| 3.5. Configure | Optional configure mode: presets, MCPs, Claude Code settings | Read, Write, AskUserQuestion | Saved configuration |
 | 3.6. Protect | Deliver ork's canonical `permissions.deny` payload to an ENFORCING scope (a plugin settings.json is inert: CC reads only `agent`/`subagentStatusLine`, #3835). Run `node ${CLAUDE_SKILL_DIR}/scripts/write-operator-permissions.mjs --scope user --dry-run`, show the additions and the print-only sandbox suggestion, then ONLY on an explicit yes rerun without `--dry-run`. The script backs up the file and prints the one-command rollback. Never write without the dry-run + consent pair. | Bash, AskUserQuestion | Enforced deny rules + rollback line |
 | 4. Skills | Match stack to skills, suggest custom skills | Grep, Glob | Skill recommendations |
 | 5. MCPs | Recommend MCPs based on stack and gaps | Read, Bash | MCP recommendations |

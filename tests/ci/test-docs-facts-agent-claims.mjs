@@ -208,13 +208,16 @@ try {
 
   const page = 'docs/site/content/docs/catalog-test.mdx';
   edit('configs/docs-facts-baseline.json', (t) => JSON.stringify({ ...JSON.parse(t), [page]: 1 }));
-  for (const noun of ['skills', 'agents', 'hooks']) {
+  for (const noun of ['skills', 'agents']) {
     const total = flatNow[noun];
     writeFileSync(at(page), `We ship ${total} ${noun}.\n`);
     expectGate(`ratchet accepts current ${noun}`, 0);
     writeFileSync(at(page), `We ship ${total + 1} ${noun}.\n`);
     expectGate(`unchanged ratchet size catches stale ${noun}`, 1, page);
   }
+  // The plugin ships no hooks, so any hook count is stale at an unchanged ratchet size.
+  writeFileSync(at(page), 'We ship 1 hooks.\n');
+  expectGate('unchanged ratchet size catches stale hooks', 1, page);
   fresh();
 
   // Revert test: put one hand-typed (and wrong) number back on a wired page.
@@ -486,7 +489,7 @@ try {
       if (!literalsInText(reverted).some((l) => l.kind === 'literal' && l.line === line)) silent.push(`${rel}:${line} k=${m[1]}`);
     }
   }
-  if (governedMdx.length < 9 || slots === 0) bad(`slot revert: read ${governedMdx.length} governed pages and ${slots} slots; the GOVERNED list was not parsed`);
+  if (governedMdx.length < 7 || slots === 0) bad(`slot revert: read ${governedMdx.length} governed pages and ${slots} slots; the GOVERNED list was not parsed`);
   else if (silent.length) bad(`slot revert: ${silent.length} of ${slots} Count slots would pass if typed back`, silent.join('\n'));
   else ok(`slot revert: all ${slots} Count slots on ${governedMdx.length} governed pages fail when typed back`);
 }

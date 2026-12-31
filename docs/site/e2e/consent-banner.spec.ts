@@ -101,8 +101,8 @@ test.describe('Landing first screen and header', () => {
           await expect.poll(async () => (await link())?.onTop, { message: first.href }).toBe(true);
           seen.push(first.href);
         }
-        // Docs 10, Cookbook 8, Reference 6, three plain links and GitHub.
-        expect(new Set(seen).size).toBeGreaterThanOrEqual(28);
+        // Docs 9, Cookbook 8, Reference 5, three plain links and GitHub.
+        expect(new Set(seen).size).toBeGreaterThanOrEqual(26);
         expect(seen.some((s) => s.startsWith('/about'))).toBe(true);
 
         await menu.focus();

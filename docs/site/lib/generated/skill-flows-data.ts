@@ -2346,7 +2346,7 @@ export const SKILL_FLOWS: Record<string, SkillFlow> = {
           {
             "num": "3.5",
             "label": "Configure",
-            "does": "Optional configure mode: presets, MCP servers, Claude Code settings",
+            "does": "Optional configure mode: presets, MCPs, Claude Code settings",
             "out": "Read, Write, AskUserQuestion",
             "tag": null
           },

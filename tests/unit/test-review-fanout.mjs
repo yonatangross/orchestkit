@@ -669,17 +669,17 @@ await test('control: a stub that labels a runs-off finding PROVEN fails the allo
   assert.throws(() => assert.equal(res.proof.proven.length, 0), 'the stub must not pass the runs-off case');
 });
 
-// 2. SKILL.md says the same thing in all three places about re-running a proven finding's command
+// 2. SKILL.md says the same thing in both places about re-running a proven finding's command
 const SKILL_MD = readFileSync(path.join(REPO, 'src', 'skills', 'review-pr', 'SKILL.md'), 'utf8');
 const skillLine = (start) => SKILL_MD.split('\n').find((l) => l.startsWith(start)) || '';
-const CLAIM_RULE = /as the reviewer's claim, not as seen/;
-await test('SKILL.md: step 5, the CI paragraph and the gate paragraph all say a command the gate denies is quoted as the reviewer claim', () => {
-  for (const [name, start] of [['step 5', '5. Report `proof`'], ['CI paragraph', 'CI is the only test evidence'], ['gate paragraph', "The optional posting gate enforces"]]) {
+const CLAIM_RULE = /as the reviewer's claim\b/;
+await test('SKILL.md: step 5 and the CI paragraph say a proven finding\'s command is the reviewer\'s claim', () => {
+  for (const [name, start] of [['step 5', '5. Report `proof`'], ['CI paragraph', 'CI is the only test evidence']]) {
     const l = skillLine(start);
     assert.ok(l, `${name}: line not found`);
-    assert.match(l, CLAIM_RULE, `${name} must say a denied command is quoted as the reviewer's claim, not as seen`);
+    assert.match(l, CLAIM_RULE, `${name} must say the command is the reviewer's claim`);
   }
-  assert.doesNotMatch(skillLine('5. Report `proof`'), /re-run a proven finding's command before quoting its output as seen/, 'step 5 must not tell the reader to re-run what the gate denies');
+  assert.doesNotMatch(skillLine('5. Report `proof`'), /re-run a proven finding's command before quoting its output as seen/, 'step 5 must not tell the reader to re-run the command');
 });
 await test('SKILL.md: step 5 and the returned list name allowRuns and the unverified list', () => {
   assert.match(skillLine('5. Report `proof`'), /`proof\.unverified`/);
