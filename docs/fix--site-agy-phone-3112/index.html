@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>A command that wraps on a phone</title>
+<meta name="description" content="Change the width of the install card and see where its follow-up command goes.">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f5ed;color:#182f32;font:17px/1.55 system-ui,sans-serif}main{max-width:780px;margin:auto;padding:6vh 5vw}small{font:700 .8rem monospace;letter-spacing:.12em;color:#196651}h1{font-size:clamp(2rem,5vw,3rem);letter-spacing:-.045em;line-height:1.08;margin:.5em 0}fieldset{border:0;padding:0;margin:2rem 0 1rem}legend{font-weight:650}input[type=range]{width:100%;accent-color:#165749}#card{max-width:100%;border:1px solid #abbcb6;border-radius:14px;background:#fffdf8;padding:12px 16px;font-size:14px;margin-top:1rem}.row{display:inline-flex;min-width:0;flex-wrap:wrap;align-items:center;gap:4px 8px}.old .row{flex-wrap:nowrap;max-width:100%}.label{flex:none}.chip{min-width:0;border:1px solid #abbcb6;border-radius:6px;padding:2px 8px;font:12.5px/1.6 ui-monospace,monospace;overflow-wrap:anywhere}.old .chip{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+</style>
+</head>
+<body><main>
+<small>ORCHESTKIT / LAB</small>
+<h1>A command that wraps on a phone</h1>
+<p>Change the width of the install card and see where its follow-up command goes.</p>
+<fieldset><legend><label for="w">Card width: <output id="o">300</output> px</label></legend>
+<input id="w" type="range" min="220" max="640" value="300">
+<p><label><input id="old" type="checkbox"> Show how it was cut</label></p></fieldset>
+<div id="card"><span class="row"><span class="label">Then verify:</span><span class="chip">agy -p "/skills" --add-dir "$PWD"</span></span></div>
+</main>
+<script>
+const w=document.getElementById("w"),o=document.getElementById("o"),c=document.getElementById("card"),old=document.getElementById("old");
+const draw=()=>{o.textContent=w.value;c.style.width=w.value+"px";c.className=old.checked?"old":""};
+w.addEventListener("input",draw);old.addEventListener("change",draw);draw();
+</script>
+</body>
+</html>
