@@ -5,7 +5,7 @@ import { dirname, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { createHash } from 'node:crypto';
 import { normalize, validateLegacyShadow } from './jev-shadow-report.mjs';
-import { validateJevShadow } from '../packages/jev-shadow/src/runtime.ts';
+import { validateJevShadow } from '../packages/jev-shadow/src/validate.mjs';
 
 const string = (v) => typeof v === 'string' && v.length > 0 ? v : null;
 const probability = (v) => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 1 ? v : null;
