@@ -284,6 +284,7 @@ function pathRedirects(skillSlugs = []) {
 				"spotlights/unified-dispatchers",
 			].map((page) => `/docs/hooks/${page}`),
 			"/docs/troubleshooting/hook-debugging",
+			"/docs/reference/skills/doctor/references/hook-validation",
 			"/docs/reference/hooks",
 			"/docs/reference/hooks/:path+",
 		].map((source) => ({

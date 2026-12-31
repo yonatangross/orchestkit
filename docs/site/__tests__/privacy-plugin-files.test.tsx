@@ -15,6 +15,8 @@ describe("/privacy lists the plugin's local files", () => {
 	it("renders every file with its path, contents, trigger and lifetime", () => {
 		const t = pageText();
 		expect(PLUGIN_LOCAL_FILES.files.length).toBeGreaterThan(0);
+		// src/skills/memory/scripts/handoff-file.mjs writes this one.
+		expect(t).toContain("ork-handoff.md");
 		for (const f of PLUGIN_LOCAL_FILES.files) {
 			for (const field of [f.path, f.contents, f.when, f.lifetime]) {
 				expect(t, f.path).toContain(field.replace(/\s+/g, " "));

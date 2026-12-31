@@ -36,8 +36,6 @@ export function tagForUrl(url: string): SearchTag {
     return "skill";
   if (url.startsWith("/docs/reference/agents") || url.startsWith("/docs/agents"))
     return "agent";
-  if (url.startsWith("/docs/reference/hooks") || url.startsWith("/docs/hooks"))
-    return "hook";
   return "docs";
 }
 

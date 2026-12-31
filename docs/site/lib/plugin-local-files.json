@@ -15,9 +15,15 @@
     },
     {
       "path": "~/.claude/projects/<project>/memory/*.md",
-      "contents": "The memories and handoff notes you save with /ork:memory, in Claude Code's own memory folder.",
+      "contents": "The memories you save with /ork:memory, in Claude Code's own memory folder.",
       "when": "When you use /ork:memory.",
       "lifetime": "Kept until you delete them."
+    },
+    {
+      "path": "<git directory>/ork-handoff.md",
+      "contents": "Your note, branch, commit, changed file names and up to 5 recent commit subjects. A short-lived .lock file sits beside it during the write.",
+      "when": "When you run /ork:memory handoff.",
+      "lifetime": "Overwritten by the next handoff, kept until you delete it."
     },
     {
       "path": "~/.claude/plugins/orchestkit/config.json",

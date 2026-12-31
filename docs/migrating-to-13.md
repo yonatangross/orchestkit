@@ -22,7 +22,7 @@ Run `/ork:doctor` after the update. It reports which of these settings are missi
 ## What stopped
 
 - Checks before a command or an edit: secrets, destructive commands, running downloaded code, `npm ci` and `bun install` through a linked dependency tree, and holding releases in unattended runs.
-- Masking of secrets, email addresses and phone numbers in tool results.
+- Masking of secrets, email addresses and phone numbers in tool results. The separate `secrets-veil` mod masks secret values. You install it yourself.
 - The check on MCP forms that ask for a secret.
 - The gate that stopped `/ork:review-pr` from posting. The skill still posts only when you type `--post`, but this is now an instruction to the model, not a lock. Review with a read-only GitHub token. `/ork:review-pr --done` has nothing to release any more.
 - Automatic session notes. Save one with `/ork:memory handoff finish the tests`, then use `/ork:memory resume` to recheck it. Existing notes remain readable.
