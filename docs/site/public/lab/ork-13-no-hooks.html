@@ -37,7 +37,7 @@ a{color:#0f5a4c}
 <script>
 const CASES = [
   ['Command guards', 'No command or edit is checked by OrchestKit before it runs.', 'Add permission rules and turn on the sandbox. /ork:setup can write a set of deny rules. It shows them first and writes only after your yes.'],
-  ['Masking of secrets in tool results', 'OrchestKit no longer masks secrets, email addresses or phone numbers.', 'Deny reads of files that hold secrets with permission rules.'],
+  ['Masking of secrets in tool results', 'OrchestKit no longer masks secrets, email addresses or phone numbers.', 'Deny reads of files that hold secrets with permission rules. The separate secrets-veil mod masks secret values. You install it yourself.'],
   ['The lock on posting reviews', '/ork:review-pr still posts only when you type --post. This is an instruction to the model now, not a lock.', 'Review with a read-only GitHub token.'],
   ['Automatic session notes', 'No note is written on its own. Existing notes stay readable.', 'Save one with /ork:memory handoff, and pick it up with /ork:memory resume.'],
   ['The ork-lite plugin', 'The stable update takes ork-lite off the marketplace and renames it to ork.', 'If both are installed, keep ork and remove ork-lite in /plugin.'],
