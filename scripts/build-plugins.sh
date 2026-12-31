@@ -875,7 +875,8 @@ node "$SCRIPT_DIR/generate-site-facts.js"
 
 # Docs site data includes the manifest version, synchronized by stamp-counts.
 if [[ -f "$SCRIPT_DIR/generate-docs-data.js" ]]; then
-    node "$SCRIPT_DIR/generate-docs-data.js" 2>/dev/null || echo -e "${YELLOW}  generate-docs-data.js failed, skipping${NC}"
+    # A failure stops the build and shows its reason. Skipping it left old site data behind a green build.
+    node "$SCRIPT_DIR/generate-docs-data.js"
 else
     echo -e "${YELLOW}  generate-docs-data.js not found, skipping${NC}"
 fi
