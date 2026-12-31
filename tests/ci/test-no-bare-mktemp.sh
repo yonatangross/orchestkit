@@ -38,6 +38,10 @@ BARE = re.compile(r"(\$\(|\`)\s*mktemp(\s+-d)?\s*(\)|\`)")
 NESTED = re.compile(r"\b(?:cd|pushd)\s+(?:-[A-Za-z-]+\s+)*\"?(?:\$\(|`)\s*mktemp\b")
 # A declaration builtin returns its own status, hiding allocation failure.
 MASKED = re.compile(r"\b(?:local|export|readonly|declare|typeset)\s+(?:[-+][A-Za-z-]+\s+)*\w+=\"?(?:\$\(|`)\s*mktemp\b")
+# Bash 3.2 can accept cd "" and return the caller directory from pwd.
+ALLOC = re.compile(r"^\s*(\w+)=\"?(?:\$\(|`)[ \t]*mktemp\s+-d\b")
+STOP = re.compile(r"\|\|\s*(?:exit|return)\s+[1-9]\d*\s*(?:#.*)?$")
+RESOLVE = re.compile(r"\bcd\s+(?:-[A-Za-z-]+\s+)*\"?\$(?:\{(\w+)(?::\?)?\}|(\w+))\"?\s*&&\s*pwd\b")
 for f in sys.stdin.read().split("\0"):
     if not f:
         continue
@@ -50,11 +54,24 @@ for f in sys.stdin.read().split("\0"):
         text = p.read_text()
     except Exception:
         continue
+    pending = {}
     for i, line in enumerate(text.split("\n"), 1):
         if line.lstrip().startswith("#"):
             continue
         if BARE.search(line) or NESTED.search(line) or MASKED.search(line):
             print(f"{f}:{i}: unsafe mktemp")
+        allocation = ALLOC.match(line)
+        if allocation:
+            name = allocation[1]
+            pending.pop(name, None)
+            if not STOP.search(line):
+                pending[name] = i
+                if f == "tests/fixtures/git-isolate.sh":
+                    print(f"{f}:{i}: stop on failed git fixture allocation")
+        for use in RESOLVE.finditer(line):
+            name = use[1] or use[2]
+            if name in pending:
+                print(f"{f}:{pending.pop(name)}: stop on failed mktemp before cd at {i}")
 ')
 
 # Zero files listed is an empty index or a wrong cwd, and it is byte-identical
@@ -80,7 +97,7 @@ if [ "$FAILED" -ne 0 ]; then
     echo ""
     echo 'Assign mktemp separately with a template. Stop on failure before cd or cleanup.'
     echo '    tmp=$(mktemp "${TMPDIR:-/tmp}/ork.XXXXXX")'
-    echo '    dir=$(mktemp -d "${TMPDIR:-/tmp}/ork.XXXXXX")'
+    echo '    dir=$(mktemp -d "${TMPDIR:-/tmp}/ork.XXXXXX") || exit 1'
     exit 1
 fi
 

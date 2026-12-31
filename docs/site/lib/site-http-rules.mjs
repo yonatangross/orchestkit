@@ -32,7 +32,7 @@ export function siteRewrites() {
 		},
 		{
 			// Agentic Resource Discovery (ARD) catalog, which enumerates the agentic
-			// resources below (MCP server, skills index, agent card, APIs) so an
+			// resources below (MCP server, skills index, APIs) so an
 			// AI client can find them before invoking.
 			source: "/.well-known/ai-catalog.json",
 			destination: "/api/well-known/ai-catalog",
@@ -61,11 +61,6 @@ export function siteRewrites() {
 		{
 			source: "/.well-known/api-catalog",
 			destination: "/api/well-known/api-catalog",
-		},
-		{
-			// A2A agent card.
-			source: "/.well-known/agent-card.json",
-			destination: "/api/well-known/agent-card",
 		},
 		{
 			// MCP server card (both the bare path and the spec-named JSON file).
@@ -227,7 +222,6 @@ export function siteHeaders() {
 						'</.well-known/api-catalog>; rel="api-catalog"',
 						'</llms.txt>; rel="service-doc"',
 						'</.well-known/agent-skills/index.json>; rel="https://agentskills.io/rel/index"',
-						'</.well-known/agent-card.json>; rel="https://a2a.dev/rel/agent-card"',
 						'</.well-known/mcp/server-card.json>; rel="https://modelcontextprotocol.io/rel/server-card"',
 						'</api-policy.md>; rel="deprecation"',
 					].join(", "),

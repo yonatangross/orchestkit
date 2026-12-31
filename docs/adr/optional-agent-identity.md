@@ -28,7 +28,7 @@ The portfolio site paid for the obvious shortcut already (portfolio GH-670): a 4
 ## Consequences
 
 - `auth.md` describes optional identity and the two 401 cases, and no longer claims a 401 can never occur.
-- The A2A agent card lists the optional bearer in `securitySchemes` and keeps `security: []` (nothing required) and `identity_type: "anonymous"` (the default every caller gets).
+- The A2A agent card was withdrawn. See `/auth.md` for the optional bearer and `/.well-known/oauth-protected-resource` for its metadata.
 - Middleware returns a Promise only when a bearer is present; the no-bearer path stays synchronous, so the existing direct-call tests are unchanged.
 - `/agent/identity` is added to the served-path allowlist and to the agent-surface classifier (`identity`), so it is rate-limited and observable like the rest of the agent surface.
 - `pricing.md` discovery (llms.txt line and sitemap entry) was already in place at HEAD and is unchanged by this decision.

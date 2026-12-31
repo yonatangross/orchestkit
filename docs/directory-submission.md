@@ -71,9 +71,7 @@ With `ORK_HEADROOM_REVERSIBLE=1` (off by default), truncated results are also ke
 
 The privacy page (https://orchestkit.dev/privacy) says the same in outline. It does not mention the user name in `events.jsonl`, the permission log or retention periods.
 
-## Reviewer note (paste into the portal)
-
-This note describes `orchestkit-plugin` at v11.0.1.
+## Historical reviewer note for v11.0.1
 
 OrchestKit (`ork`) is an MIT-licensed plugin of skills, agents and hooks. The repository you are reading is generated from https://github.com/yonatangross/orchestkit (folder `plugins/ork`) on every stable release; source paths below are in that repository. Five points follow about what may hold this plugin for review.
 

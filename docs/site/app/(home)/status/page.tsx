@@ -1,3 +1,4 @@
+import { API_ERRORS } from "@/lib/api-contract-copy";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ContentPage } from "@/components/content-page";
@@ -50,9 +51,7 @@ export default function StatusPage() {
 			<p>
 				Agents should poll <Link href="/api/health">/api/health</Link>, which
 				returns <code>{`{ "status": "ok", ... }`}</code> with HTTP 200 when the
-				deployment is serving. Errors across the API use the RFC 9457 Problem
-				Details shape (<code>type</code>, <code>title</code>, <code>status</code>,
-				<code>detail</code>), served as <code>application/json</code>.
+				deployment is serving. {API_ERRORS}
 			</p>
 
 			<h2>Incidents</h2>

@@ -22,7 +22,7 @@
 git_isolate() {
   local base="${1:-}"
   if [[ -z "${base}" ]]; then
-    base="$(mktemp -d "${TMPDIR:-/tmp}/ork-git-isolate.XXXXXX")"
+    base="$(mktemp -d "${TMPDIR:-/tmp}/ork-git-isolate.XXXXXX")" || return 1
   fi
   export GIT_CONFIG_GLOBAL="${base}/git-isolate.gitconfig"
   export GIT_CONFIG_NOSYSTEM=1

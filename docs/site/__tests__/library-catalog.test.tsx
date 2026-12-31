@@ -68,7 +68,7 @@ describe("LibraryCatalog (server component)", () => {
     expect(drawers).toHaveLength(1);
     expect(drawers[0].hasAttribute("open")).toBe(false);
     expect(drawers[0].getAttribute("aria-labelledby")).toBe("lib-drawer-title");
-    expect(doc.getElementById("lib-drawer-title")).toBeTruthy();
+    expect(doc.getElementById("lib-drawer-title")?.textContent?.trim()).toBe("Library details");
   });
 
   it("draws All stations as a chip and puts the terminal mark in the title bar", () => {

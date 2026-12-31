@@ -43,6 +43,9 @@ trigger_evals:
   # Should NOT trigger — multi-intent, primary is explore
   - prompt: "explore how the auth system works and then implement SSO"
     should_trigger: false
+  # Plain request for a new command line tool (#5946)
+  - prompt: "build a command line tool that counts words in a text file"
+    should_trigger: true
 
 quality_evals:
   - prompt: |

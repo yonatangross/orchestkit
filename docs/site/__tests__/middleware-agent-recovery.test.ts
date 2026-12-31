@@ -47,6 +47,11 @@ function freshIp() {
 }
 
 describe("agent-friendly 404s", () => {
+	it("returns 404 for the withdrawn agent card", () => {
+		const res = middleware(req("/.well-known/agent-card.json", "application/json", freshIp()));
+		expect(res?.status).toBe(404);
+	});
+
 	it("an unknown path is a real 404, never a 200 shell", async () => {
 		const res = middleware(req("/some-path-that-does-not-exist"));
 		expect(res?.status).toBe(404);
@@ -129,7 +134,6 @@ describe("rate-limit headers on every metered surface", () => {
 		"/openapi.json",
 		"/llms.txt",
 		"/.well-known/api-catalog",
-		"/.well-known/agent-card.json",
 		"/api/mcp",
 	])("%s carries RateLimit-* headers", (path) => {
 		const res = middleware(req(path, "application/json", freshIp()));
@@ -192,6 +196,13 @@ describe("docs Markdown negotiation", () => {
 
 	it.each([
 		["text/html, text/markdown;q=0", null],
+		["text/html, text/markdown;q=0.5", null],
+		["text/markdown;q=0.5, text/html;q=0.8", null],
+		["text/html;q=0.4, text/markdown;q=0.5", target],
+		["text/html, text/markdown", target],
+		["text/html;q=0, */*, text/markdown;q=0.5", target],
+		["text/*;q=0.8, text/markdown;q=0.5", null],
+		["text/html, text/html;charset=utf-8;q=0.1, text/markdown;q=0.5", target],
 		["text/markdown; Q=0.000, */*;q=1", null],
 		["text/markdown-extra", null],
 		['text/html;note="see, text/markdown"', null],
@@ -213,11 +224,13 @@ describe("docs Markdown negotiation", () => {
 
 	it.each([
 		[path, "text/html, text/markdown;q=0", null],
+		[path, "text/html, text/markdown;q=0.5", null],
 		[path, "text/html, text/markdown;charset=csUTF8;q=0", null],
 		[path, "text/html, text/markdown;q=0;charset=iso-8859-1", null],
 		[path, "text/html", null],
 		[path, "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8", null],
 		[path, "text/html;q=0, */*;q=0.8", target],
+		[path, "text/markdown;q=0.9, */*", target],
 		[`${path}.md`, "text/markdown;q=0", target],
 		[`${path}?mode=agent`, "text/markdown;q=0", target],
 	])("preserves URL overrides and gates bot fallback for %s (%s)", (url, accept, rewrite) => {

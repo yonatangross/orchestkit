@@ -486,7 +486,7 @@ test_stages_do_not_inherit_worktree_git_dir() {
     local drop_fn tmp main wt hook_git_dir fixture_body bare top rc call_line stage_line
     drop_fn=$(sed -n '/^drop_inherited_git_locators()/,/^}/p' "$hook")
 
-    tmp=$(mktemp -d "${TMPDIR:-/tmp}/ork-pre-push-wt-env.XXXXXX")
+    tmp=$(mktemp -d "${TMPDIR:-/tmp}/ork-pre-push-wt-env.XXXXXX") || return 1
     tmp=$(cd "$tmp" && pwd -P)
     main="$tmp/main"
     wt="$main/.worktrees/wt"
@@ -579,7 +579,7 @@ test_scrub_keeps_locators_without_rediscovery() {
         return
     fi
 
-    tmp=$(mktemp -d "${TMPDIR:-/tmp}/ork-pre-push-keep-env.XXXXXX")
+    tmp=$(mktemp -d "${TMPDIR:-/tmp}/ork-pre-push-keep-env.XXXXXX") || return 1
     tmp=$(cd "$tmp" && pwd -P)
     main="$tmp/main"
     other="$tmp/other"

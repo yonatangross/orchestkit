@@ -3,7 +3,6 @@ import { expect, it, vi } from "vitest";
 import Home, { metadata } from "@/app/(home)/page";
 import { GET as actions } from "@/app/api/mcp/actions/server-card/route";
 import { GET as docs } from "@/app/api/mcp/server-card/route";
-import { GET as agent } from "@/app/api/well-known/agent-card/route";
 import { GET as catalog } from "@/app/api/well-known/ai-catalog/route";
 import { GET as ard } from "@/app/api/well-known/ard/route";
 import { GET as legacyActions } from "@/app/api/well-known/mcp-actions-server-card/route";
@@ -45,7 +44,6 @@ it("keeps public component counts consistent with generated site facts", async (
 		metadata: JSON.stringify(metadata),
 		"llms.txt": await llms().text(),
 		"pricing.md": await pricing().text(),
-		"agent-card": await agent().text(),
 		"docs MCP": await docs(cardRequest("server-card")).text(),
 		"actions MCP": await actions(cardRequest("actions/server-card")).text(),
 		"legacy docs MCP": await legacyDocs().text(),
@@ -55,7 +53,7 @@ it("keeps public component counts consistent with generated site facts", async (
 	};
 	const all = ["skills", "agents"];
 	const required: Record<string, string[]> = {
-		home: all, metadata: all, "llms.txt": all, "pricing.md": all, "agent-card": all,
+		home: all, metadata: all, "llms.txt": all, "pricing.md": all,
 		"legacy docs MCP": ["skills", "agents"],
 	};
 	// These publish no totals today, so prove that the body is the real one.
