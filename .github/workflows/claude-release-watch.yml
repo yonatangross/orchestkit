@@ -69,7 +69,7 @@ jobs:
           node-version-file: .nvmrc
 
       # Install the Claude Code CLI used by cc-triage.mjs (`claude -p --bare`).
-      # Pinned to MIN_CC_VERSION from scripts/lib/cc-version-matrix.ts so
+      # Pinned to supported_floor from shared/cc-support.json so
       # the cron is reproducible regardless of latest @anthropic-ai/claude-code.
       #
       # `--ignore-scripts` blocks transitive postinstall hooks (security
@@ -86,8 +86,8 @@ jobs:
         # Pinned to the supported floor (shared/cc-support.json).
         run: |
           set -euo pipefail
-          CC_FLOOR=$(jq -er '.supported_floor | select(test("\\A[0-9]+[.][0-9]+[.][0-9]+\\z"))' shared/cc-support.json) || { echo "::error::supported_floor in shared/cc-support.json is not a plain version like 2.1.350"; exit 1; }
-          npm install -g "@anthropic-ai/claude-code@${CC_FLOOR}" --ignore-scripts
+          CC_FLOOR=$(jq -er '.supported_floor | strings | select(test("^[0-9]+\\.[0-9]+\\.[0-9]+$"))' shared/cc-support.json)
+          npm install -g "@anthropic-ai/claude-code@${CC_FLOOR:?}" --ignore-scripts
           node "$(npm root -g)/@anthropic-ai/claude-code/install.cjs"
           claude --version
 

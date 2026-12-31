@@ -1182,6 +1182,33 @@ function generateSplitModules(data) {
   console.log(`${GREEN}    types.ts, shared-data.ts, plugins-data.ts, compositions-data.ts, skills-data.ts, skill-content-data.ts, skill-graph-data.ts, agents-data.ts${NC}`);
 }
 
+function loadExistingCdnValues(existingCompPath) {
+  let text;
+  try {
+    text = fs.readFileSync(existingCompPath, 'utf-8');
+  } catch (err) {
+    if (err.code === 'ENOENT') return {};
+    throw err;
+  }
+
+  // The generator writes a JSON array as the final export in this module.
+  const match = text.match(/(?:^|\n)export const COMPOSITIONS(?:\s*:[^=]+)?\s*=\s*(\[[\s\S]*\]);\s*$/);
+  if (!match) throw new Error(`Missing COMPOSITIONS array in ${existingCompPath}`);
+  let arr;
+  try {
+    arr = JSON.parse(match[1]);
+  } catch (cause) {
+    throw new Error(`Invalid COMPOSITIONS JSON in ${existingCompPath}`, { cause });
+  }
+  const map = {};
+  for (const c of arr) {
+    if (c && c.id && (c.thumbnailCdn || c.videoCdn)) {
+      map[c.id] = { thumbnailCdn: c.thumbnailCdn, videoCdn: c.videoCdn };
+    }
+  }
+  return map;
+}
+
 /**
  * Main generator function
  */
@@ -1359,26 +1386,6 @@ function generate() {
   const cdnUrlsPath = path.join(PROJECT_ROOT, 'orchestkit-demos', 'out', 'cdn-urls.json');
   const existingCompPath = path.join(PROJECT_ROOT, 'docs', 'site', 'lib', 'generated', 'compositions-data.ts');
 
-  function loadExistingCdnValues() {
-    if (!fs.existsSync(existingCompPath)) return {};
-    try {
-      const text = fs.readFileSync(existingCompPath, 'utf-8');
-      const m = text.match(/export const COMPOSITIONS[\s\S]*?= (\[[\s\S]*?\]);/);
-      if (!m) return {};
-      // eslint-disable-next-line no-eval
-      const arr = eval(m[1]);
-      const map = {};
-      for (const c of arr) {
-        if (c && c.id && (c.thumbnailCdn || c.videoCdn)) {
-          map[c.id] = { thumbnailCdn: c.thumbnailCdn, videoCdn: c.videoCdn };
-        }
-      }
-      return map;
-    } catch {
-      return {};
-    }
-  }
-
   if (fs.existsSync(cdnUrlsPath)) {
     try {
       const cdnUrls = JSON.parse(fs.readFileSync(cdnUrlsPath, 'utf-8'));
@@ -1396,7 +1403,7 @@ function generate() {
       console.log(`${YELLOW}  Warning: Could not parse cdn-urls.json: ${err.message}${NC}`);
     }
   } else {
-    const existing = loadExistingCdnValues();
+    const existing = loadExistingCdnValues(existingCompPath);
     let preserved = 0;
     for (const comp of compositions) {
       const prior = existing[comp.id];
@@ -1455,4 +1462,4 @@ function generate() {
 // Run when executed directly; a require() (the unit test) only gets the helpers.
 if (require.main === module) generate();
 
-module.exports = { displayText, displayMarkdown, displayDeep };
+module.exports = { displayText, displayMarkdown, displayDeep, loadExistingCdnValues };

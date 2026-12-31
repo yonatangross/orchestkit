@@ -68,7 +68,7 @@ jobs:
           NEW_FLOOR="${PREFIX}.${FLOOR_PATCH}"
           NEW_DROP="${PREFIX}.$((FLOOR_PATCH - 1))"
 
-          CURRENT_FLOOR=$(jq -r '.supported_floor' shared/cc-support.json)
+          CURRENT_FLOOR=$(jq -er '.supported_floor | strings | select(test("^[0-9]+\\.[0-9]+\\.[0-9]+$"))' shared/cc-support.json)
           CURRENT_LATEST=$(jq -r '.latest' shared/cc-support.json)
 
           # Respect manual_override if present and unexpired.

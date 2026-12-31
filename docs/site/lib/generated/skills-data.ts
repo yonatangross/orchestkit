@@ -1419,7 +1419,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "python-backend",
     "description": "Async Python: asyncio, FastAPI, SQLAlchemy 2.0. Use for backend code. Not for the API contract (use api-design).",
     "version": "2.0.1",
-    "sha256": "ed0296d17dce3f079e15e38c08af4b4420bd1813e17a19117490295705a9d61a",
+    "sha256": "931105fc96d3325d76fa232eb53933ca83a5170902b05421840bb6e99356b30b",
     "author": "OrchestKit",
     "tags": [
       "python",

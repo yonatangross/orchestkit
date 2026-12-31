@@ -1,0 +1,11 @@
+{
+  "slug": "fastapi-mcp-auth",
+  "source": "docs/chore--fastapi-0170-3012/index.html",
+  "title": "Who checks the caller?",
+  "description": "Pick how a FastAPI function is reached and see whether the route's auth dependency runs.",
+  "tags": [
+    "skills",
+    "security"
+  ],
+  "date": "2026-12-31"
+}

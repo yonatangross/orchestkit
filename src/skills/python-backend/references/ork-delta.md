@@ -57,8 +57,10 @@ parameters, so request ID, timing, structured logging, and CORS belong there,
 while authentication, per-endpoint rate limiting, request validation, and
 database sessions belong in `Depends()`. Teams that put auth in middleware lose
 per-route scoping and end up re-implementing route exclusion lists inside the
-middleware. `rules/fastapi-middleware.md` keeps the middleware implementations
-and ordering, and `rules/fastapi-dependencies.md` keeps the DI patterns; this
+middleware. This holds for routes only: tools served with `app.mcp()` do not run
+these dependencies, so pass `app.mcp(auth=...)` there.
+`rules/fastapi-middleware.md` keeps the middleware implementations and ordering,
+and `rules/fastapi-dependencies.md` keeps the DI patterns; this
 entry is only the routing decision between them. Distilled from the retired
 references/middleware-stack.md; no traced incident.
 Upstream: FastAPI middleware, https://fastapi.tiangolo.com/tutorial/middleware/ and FastAPI dependencies, https://fastapi.tiangolo.com/tutorial/dependencies/
