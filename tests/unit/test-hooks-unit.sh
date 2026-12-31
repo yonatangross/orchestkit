@@ -23,7 +23,7 @@ VERBOSE="${1:-}"
 FAILED=0
 PASSED=0
 
-TEST_TMP=$(mktemp -d "${TMPDIR:-/tmp}/ork.XXXXXX")
+TEST_TMP=$(mktemp -d "${TMPDIR:-/tmp}/ork.XXXXXX") || exit 1
 # Absolute at once: a relative TMPDIR would resolve again from src/hooks for the
 # build below, so the bundles would land elsewhere, the runner would fall back to
 # the committed ones, and the trap would miss them (#5880 review).

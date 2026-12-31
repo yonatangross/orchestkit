@@ -2,7 +2,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-FIXTURE="$(mktemp -d "${TMPDIR:-/tmp}/ork.skill-invocable.XXXXXX")"
+FIXTURE="$(mktemp -d "${TMPDIR:-/tmp}/ork.skill-invocable.XXXXXX")" || exit 1
 trap 'rm -rf "$FIXTURE"' EXIT
 # A trailing slash in TMPDIR leaves "//" here, while the checker prints the
 # resolved path; compare like with like.

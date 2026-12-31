@@ -18,7 +18,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 SUT="$PROJECT_ROOT/src/skills/analytics/scripts/coordination-history.sh"
 
-WORK=$(mktemp -d "${TMPDIR:-/tmp}/ork-coordhist.XXXXXX")
+WORK=$(mktemp -d "${TMPDIR:-/tmp}/ork-coordhist.XXXXXX") || exit 1
 WORK=$(cd "${WORK:?}" && pwd -P)
 trap 'rm -rf "$WORK"' EXIT
 

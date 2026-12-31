@@ -41,13 +41,13 @@ section()  { echo; echo "${YELLOW}$1${NC}"; }
 # which is a symlink to /private/var/.... The hooks resolve real paths before
 # comparing.
 # Keep allocation separate so a failed mktemp cannot turn into cd "".
-SANDBOX_PROJECT=$(mktemp -d "${TMPDIR:-/tmp}/ork.XXXXXX")
+SANDBOX_PROJECT=$(mktemp -d "${TMPDIR:-/tmp}/ork.XXXXXX") || exit 1
 SANDBOX_PROJECT=$(cd "${SANDBOX_PROJECT:?}" && pwd -P)
-SANDBOX_OUTSIDE=$(mktemp -d "${TMPDIR:-/tmp}/ork.XXXXXX")
+SANDBOX_OUTSIDE=$(mktemp -d "${TMPDIR:-/tmp}/ork.XXXXXX") || exit 1
 SANDBOX_OUTSIDE=$(cd "${SANDBOX_OUTSIDE:?}" && pwd -P)
-SANDBOX_TMP=$(mktemp -d "${TMPDIR:-/tmp}/ork.XXXXXX")
+SANDBOX_TMP=$(mktemp -d "${TMPDIR:-/tmp}/ork.XXXXXX") || exit 1
 SANDBOX_TMP=$(cd "${SANDBOX_TMP:?}" && pwd -P)
-SANDBOX_HOME=$(mktemp -d "${TMPDIR:-/tmp}/ork.XXXXXX")
+SANDBOX_HOME=$(mktemp -d "${TMPDIR:-/tmp}/ork.XXXXXX") || exit 1
 SANDBOX_HOME=$(cd "${SANDBOX_HOME:?}" && pwd -P)
 # #4769: permission_verdict writes the runner's stderr here; expect_permission
 # prints it on a wrong verdict.
@@ -287,7 +287,7 @@ run_mcp_transform() { # run_mcp_transform <tmpdir> <session_id> [stderr-file]
 
 probe_session_id() { # probe_session_id <session_id> <expected-dirname or empty> <label>
   local sid="$1" want="$2" label="$3" root got err
-  root=$(mktemp -d "${TMPDIR:-/tmp}/ork.XXXXXX")
+  root=$(mktemp -d "${TMPDIR:-/tmp}/ork.XXXXXX") || return 1
   root=$(cd "${root:?}" && pwd -P)
   err="$(mktemp "${TMPDIR:-/tmp}/ork-probe-stderr.XXXXXX")"
   run_mcp_transform "$root" "$sid" "$err"
@@ -324,7 +324,7 @@ probe_session_id 'sess-abc123' \
 
 # The traversal payload is the one that could actually escape. Assert the
 # negative directly rather than inferring it from a directory listing.
-ESCAPE_ROOT=$(mktemp -d "${TMPDIR:-/tmp}/ork.XXXXXX")
+ESCAPE_ROOT=$(mktemp -d "${TMPDIR:-/tmp}/ork.XXXXXX") || exit 1
 ESCAPE_ROOT=$(cd "${ESCAPE_ROOT:?}" && pwd -P)
 ESCAPE_ERR="$(mktemp "${TMPDIR:-/tmp}/ork-escape-stderr.XXXXXX")"
 mkdir -p "$ESCAPE_ROOT/inner"

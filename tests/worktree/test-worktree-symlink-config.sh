@@ -218,7 +218,7 @@ fi
 
 echo ""
 echo "=== 7. reclaim preserves paths containing spaces ==="
-FIXTURE=$(mktemp -d "${TMPDIR:-/tmp}/ork-reclaim.XXXXXX")
+FIXTURE=$(mktemp -d "${TMPDIR:-/tmp}/ork-reclaim.XXXXXX") || exit 1
 FIXTURE=$(cd "$FIXTURE" && pwd -P)
 git init -q "$FIXTURE/main repo"
 git -C "$FIXTURE/main repo" -c user.name=Test -c user.email=test@example.invalid \
@@ -258,7 +258,7 @@ rm -rf "$FIXTURE"
 
 echo ""
 echo "=== 8. reclaim preserves paths containing newlines ==="
-NL_FIXTURE=$(mktemp -d "${TMPDIR:-/tmp}/ork-reclaim-nl.XXXXXX")
+NL_FIXTURE=$(mktemp -d "${TMPDIR:-/tmp}/ork-reclaim-nl.XXXXXX") || exit 1
 NL_FIXTURE=$(cd "$NL_FIXTURE" && pwd -P)
 NL_MAIN="$NL_FIXTURE/main"$'\n'"repo"
 NL_WT="$NL_FIXTURE/my"$'\n'"wt"
@@ -308,7 +308,7 @@ echo "=== 9. reclaim aborts when a worktree subtree cannot be read ==="
 if [[ "$(id -u)" -eq 0 ]]; then
     info "running as root - chmod 000 does not block reads, section 9 skipped"
 else
-    UR_FIXTURE=$(mktemp -d "${TMPDIR:-/tmp}/ork-reclaim-unreadable.XXXXXX")
+    UR_FIXTURE=$(mktemp -d "${TMPDIR:-/tmp}/ork-reclaim-unreadable.XXXXXX") || exit 1
     UR_FIXTURE=$(cd "$UR_FIXTURE" && pwd -P)
     UR_MAIN="$UR_FIXTURE/main"
     UR_WT="$UR_FIXTURE/wt"

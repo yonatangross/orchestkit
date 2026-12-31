@@ -5,7 +5,7 @@ cd "$(dirname "$0")/../.."
 # pwd -P: the scanner reports clean paths, TMPDIR on a Mac ends in a slash.
 # Two steps: in Bash 3.2 `cd ""` succeeds, so a failed mktemp inside one line
 # would leave the trap below pointing at the checkout.
-tmp=$(mktemp -d "${TMPDIR:-/tmp}/ork-gitleaks.XXXXXX")
+tmp=$(mktemp -d "${TMPDIR:-/tmp}/ork-gitleaks.XXXXXX") || exit 1
 tmp=$(cd "$tmp" && pwd -P)
 trap 'rm -rf "$tmp"' EXIT
 
