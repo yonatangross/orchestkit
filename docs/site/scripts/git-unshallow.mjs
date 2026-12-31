@@ -21,6 +21,14 @@ function fetchHistory(remote) {
   let cancel;
   return new Promise((resolve, reject) => {
     const posix = process.platform !== "win32";
+    // Listen before Git starts: a signal in between would end this process
+    // and leave Git and its helpers running. Handlers run on a later turn,
+    // when everything below is set.
+    cancel = signal => {
+      exitCode ??= signals[signal];
+      stop(signal);
+    };
+    for (const signal of Object.keys(signals)) process.on(signal, cancel);
     const child = spawn("git", ["fetch", "--unshallow", "--quiet", remote], {
       detached: posix,
       stdio: ["ignore", "ignore", "pipe"],
@@ -54,11 +62,6 @@ function fetchHistory(remote) {
       }, 1000);
     }
     const timer = setTimeout(stop, FETCH_TIMEOUT_MS);
-    cancel = signal => {
-      exitCode ??= signals[signal];
-      stop(signal);
-    };
-    for (const signal of Object.keys(signals)) process.on(signal, cancel);
     child.once("error", err => {
       clearTimeout(timer);
       if (!stopping) reject(err);
