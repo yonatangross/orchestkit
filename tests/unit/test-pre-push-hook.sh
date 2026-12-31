@@ -549,7 +549,7 @@ test_stages_do_not_inherit_worktree_git_dir() {
     # Wiring: called right after cd, before the first validation stage.
     # awk, not grep: a no-match grep under pipefail aborts this whole file.
     call_line=$(awk '/^drop_inherited_git_locators$/ { print NR; exit }' "$hook")
-    stage_line=$(awk '/Running TypeScript type check/ { print NR; exit }' "$hook")
+    stage_line=$(awk '/Verifying build/ { print NR; exit }' "$hook")
     if [[ -n "$call_line" && -n "$stage_line" && "$call_line" -lt "$stage_line" ]]; then
         log_pass "scrub is called before the first validation stage"
     else
