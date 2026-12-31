@@ -47,7 +47,7 @@ claude plugin install ork --marketplace yonatangross/orchestkit
 - [What You Get](#what-you-get)
 - [Key Commands](#key-commands)
 - [Configuration](#configuration)
-- [What OrchestKit observes](#what-orchestkit-observes)
+- [What runs on your machine](#what-runs-on-your-machine)
 - [Install](#install)
 - [FAQ](#faq)
 - [Development](#development)

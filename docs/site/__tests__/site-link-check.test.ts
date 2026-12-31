@@ -65,6 +65,12 @@ describe("check-site-links", () => {
 		expect(links.sort()).toEqual(["http://s.test/a", "http://s.test/api/mcp", "http://s.test/dir/b"]);
 	});
 
+	it("extractLinks skips href templates inside script text and keeps the links around it (#5986)", () => {
+		const html = '<a href="/before">x</a><script type="module">el.innerHTML=`<a href="${url}">y</a>`;</script ><a href="/after">z</a>';
+		const links = extractLinks(html, "http://s.test/lab/p.html", "http://s.test");
+		expect(links.sort()).toEqual(["http://s.test/after", "http://s.test/before"]);
+	});
+
 	it("PASS on a clean site, and POSTs (never GETs) the MCP endpoints", async () => {
 		const base = await serve(CLEAN);
 		const r = await crawl({ base });
