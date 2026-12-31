@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>When the docs build waits for Git</title>
+<meta name="description" content="Follow a stalled history fetch and see what happens to the sitemap.">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f5ed;color:#182f32;font:17px/1.55 system-ui,sans-serif}main{max-width:780px;margin:auto;padding:6vh 5vw}small{font:700 .8rem monospace;letter-spacing:.12em;color:#196651}h1{font-size:clamp(2rem,5vw,3rem);letter-spacing:-.045em;line-height:1.08;margin:.5em 0}fieldset{border:0;padding:0;margin:2rem 0}legend{font-weight:650;margin-bottom:.5rem}input{position:absolute;opacity:0}label{cursor:pointer;display:inline-block;border:1px solid #165749;border-radius:6px;padding:.55em 1.5em}input:checked+label{background:#165749;color:white}input:focus-visible+label{outline:3px solid #ae4d13;outline-offset:3px}article{border-top:1px solid #abbcb6;padding:1em 0}h2{font:600 1rem/1.5 monospace;overflow-wrap:anywhere;margin:0}article p{margin:.4em 0}#before:checked~section .new,#after:checked~section .old{display:none}
+</style>
+</head>
+<body><main>
+<small>ORCHESTKIT / LAB</small>
+<h1>When the docs build waits for Git</h1>
+<p>Follow a stalled history fetch and see what happens to the sitemap.</p>
+<fieldset><legend>Compare behavior</legend>
+<input id="before" type="radio" name="view"><label for="before">Before</label>
+<input id="after" type="radio" name="view" checked><label for="after">After</label>
+<section aria-live="polite">
+<article><h2>A fetch stalls</h2><p class="old">The build waits without a fetch deadline.</p><p class="new">Each fetch gets 240 seconds. When time runs out, the script stops Git and its helpers.</p></article>
+<article><h2>The public fallback</h2><p class="old">A stuck first attempt can prevent the fallback from starting.</p><p class="new">If history is still incomplete after origin times out, the build tries the public repository with a fresh 240 second limit.</p></article>
+<article><h2>Older pages</h2><p class="old">With partial history, older pages can lack a sitemap modification date.</p><p class="new">If both attempts stall, the build warns and continues. The sitemap omits dates for pages whose last change falls outside the available history.</p></article>
+</section></fieldset>
+</main></body>
+</html>
