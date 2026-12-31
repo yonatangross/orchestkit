@@ -28,7 +28,7 @@ WORKDIR /home/bun
 COPY --chown=bun:bun src/mcp-server/package.json src/mcp-server/bun.lock ./
 RUN bun install --frozen-lockfile --ignore-scripts
 
-FROM --platform=$BUILDPLATFORM node:24-alpine@sha256:06d7adf3e0ef61a13f1d28682726366f97a15aa1888c934d3ecec86c33918b53 AS build
+FROM --platform=$BUILDPLATFORM node:24-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f AS build
 USER node
 WORKDIR /home/node
 COPY --chown=node:node --from=deps /home/bun/node_modules ./node_modules
@@ -36,7 +36,7 @@ COPY --chown=node:node src/mcp-server/package.json src/mcp-server/tsconfig.json 
 COPY --chown=node:node src/mcp-server/src ./src
 RUN npm run build
 
-FROM node:24-alpine@sha256:06d7adf3e0ef61a13f1d28682726366f97a15aa1888c934d3ecec86c33918b53
+FROM node:24-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f
 # MCP registry ownership validation, must match server.json "name"
 LABEL io.modelcontextprotocol.server.name="io.github.yonatangross/orchestkit"
 # Auto-links the GHCR package to this repo (grants Actions GITHUB_TOKEN write
