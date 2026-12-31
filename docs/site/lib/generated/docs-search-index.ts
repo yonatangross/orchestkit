@@ -303,7 +303,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/hooks",
     "title": "Hooks",
-    "description": "OrchestKit ships no hooks since 13.0.0. What to use instead of its old command guards, and how to write your own Claude Code hook."
+    "description": "OrchestKit ships no hooks since version 13.0.0. What to use instead of its old command guards, and how to write your own Claude Code hook in settings."
   },
   {
     "url": "/docs/memory/graph-memory",
@@ -488,7 +488,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/reference",
     "title": "OrchestKit Reference",
-    "description": "Complete reference for every OrchestKit skill, agent, and hook, generated from source."
+    "description": "Complete reference for every OrchestKit skill and agent, generated from source."
   },
   {
     "url": "/docs/reference/skills/analytics",

@@ -248,7 +248,7 @@ describe("site data bindings", () => {
 
 	it("builds a candidate for every reference page with real metadata", () => {
 		const pool = candidatePool();
-		expect(pool.length).toBeGreaterThan(100);
+		expect(pool.length).toBeGreaterThan(90); // 13.0.0 removed the hook reference pages
 		const skill = pool.find((c) => c.url === "/docs/reference/skills/doctor");
 		expect(skill?.kind).toBe("skill");
 		expect(skill?.tags.length).toBeGreaterThan(0);

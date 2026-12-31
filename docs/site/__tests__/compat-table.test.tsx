@@ -46,7 +46,7 @@ describe("CompatTable", () => {
 
 	it("prints none only where a host was measured at zero (audit 22.11)", () => {
 		render(<CompatTable />);
-		for (const name of ["OpenCode", "Muse Code", "Antigravity"]) {
+		for (const name of ["OpenCode", "Muse Code"]) {
 			const row = screen.getByRole("rowheader", { name: rowName(name) }).closest("tr") as HTMLElement;
 			expect(within(row).getAllByText("none").length).toBeGreaterThan(0);
 		}

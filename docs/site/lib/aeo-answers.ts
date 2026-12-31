@@ -7,7 +7,7 @@
 import { COUNTS, SITE } from "@/lib/constants";
 
 /** Top of /best-claude-code-plugins, before the disclosure and the lists. */
-export const BEST_PLUGINS_ANSWER = `Short answer: start with Anthropic's official catalog, claude-plugins-official. For engineering depth, add a pack with its own tests. ${SITE.name}, which we maintain, is one such pack: ${COUNTS.skills} skills and ${COUNTS.agents} agents that also load in Cursor and Codex.`;
+export const BEST_PLUGINS_ANSWER = `Short answer: start with Anthropic's official catalog, claude-plugins-official. For engineering depth, add a pack with its own tests. ${SITE.name}, which we maintain, is one such pack: ${COUNTS.skills} skills and ${COUNTS.agents} agents for Claude Code that also load in Cursor and Codex.`;
 
 /**
  * First paragraph of content/docs/hooks/index.mdx, kept word for word in the

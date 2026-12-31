@@ -126,7 +126,7 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "inbound": 0
     },
     "/docs/foundations/skills-agents-hooks": {
-      "title": "The 3 Building Blocks",
+      "title": "The Building Blocks",
       "inbound": 4
     },
     "/docs/foundations/worktree": {
@@ -179,7 +179,7 @@ export const RELATED_GRAPH: RelatedGraphData = {
     },
     "/docs/getting-started/first-10-minutes": {
       "title": "Your First 10 Minutes",
-      "inbound": 3
+      "inbound": 4
     },
     "/docs/getting-started/hosts": {
       "title": "Hosts",
@@ -187,7 +187,7 @@ export const RELATED_GRAPH: RelatedGraphData = {
     },
     "/docs/getting-started/installation": {
       "title": "OrchestKit Installation and Setup",
-      "inbound": 8
+      "inbound": 10
     },
     "/docs/getting-started/muse": {
       "title": "Muse Code",
@@ -247,55 +247,7 @@ export const RELATED_GRAPH: RelatedGraphData = {
     },
     "/docs/hooks": {
       "title": "Hooks",
-      "inbound": 1
-    },
-    "/docs/hooks/architecture": {
-      "title": "Hook Architecture",
-      "inbound": 0
-    },
-    "/docs/hooks/guard-scorecard": {
-      "title": "Guard scorecard",
-      "inbound": 0
-    },
-    "/docs/hooks/lifecycle-hooks": {
-      "title": "Session Start to Stop",
-      "inbound": 0
-    },
-    "/docs/hooks/memory-hooks": {
-      "title": "Memory Bridge and Context Injection",
-      "inbound": 0
-    },
-    "/docs/hooks/overview": {
-      "title": "Hooks: What Fires When",
-      "inbound": 17
-    },
-    "/docs/hooks/safety-hooks": {
-      "title": "Security Gates and Operator Deny Rules",
-      "inbound": 3
-    },
-    "/docs/hooks/spotlights/memory-validator": {
-      "title": "Memory Validator",
-      "inbound": 1
-    },
-    "/docs/hooks/spotlights/pattern-consistency-enforcer": {
-      "title": "Pattern Consistency Enforcer",
-      "inbound": 1
-    },
-    "/docs/hooks/spotlights/stop-pipeline": {
-      "title": "Stop Pipeline",
-      "inbound": 1
-    },
-    "/docs/hooks/spotlights/unified-advisory-dispatcher": {
-      "title": "Unified Advisory Dispatcher",
-      "inbound": 1
-    },
-    "/docs/hooks/spotlights/unified-dispatchers": {
-      "title": "Unified Dispatchers",
-      "inbound": 1
-    },
-    "/docs/hooks/writing-hooks": {
-      "title": "Create Your Own Hook",
-      "inbound": 1
+      "inbound": 8
     },
     "/docs/memory": {
       "title": "Memory",
@@ -445,50 +397,6 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "title": "Workflow Architect",
       "inbound": 4
     },
-    "/docs/reference/hooks": {
-      "title": "OrchestKit Hooks Reference",
-      "inbound": 1
-    },
-    "/docs/reference/hooks/elicitation": {
-      "title": "Elicitation",
-      "inbound": 3
-    },
-    "/docs/reference/hooks/post-tool-use": {
-      "title": "PostToolUse",
-      "inbound": 3
-    },
-    "/docs/reference/hooks/pre-skill-shell-command": {
-      "title": "PreSkillShellCommand",
-      "inbound": 3
-    },
-    "/docs/reference/hooks/pre-tool-use": {
-      "title": "PreToolUse",
-      "inbound": 2
-    },
-    "/docs/reference/hooks/spotlights/memory-validator": {
-      "title": "Memory Validator",
-      "inbound": 0
-    },
-    "/docs/reference/hooks/spotlights/pattern-consistency-enforcer": {
-      "title": "Pattern Consistency Enforcer",
-      "inbound": 0
-    },
-    "/docs/reference/hooks/spotlights/stop-pipeline": {
-      "title": "Stop Pipeline",
-      "inbound": 0
-    },
-    "/docs/reference/hooks/spotlights/unified-advisory-dispatcher": {
-      "title": "Unified Advisory Dispatcher",
-      "inbound": 0
-    },
-    "/docs/reference/hooks/spotlights/unified-dispatchers": {
-      "title": "Unified Dispatchers",
-      "inbound": 0
-    },
-    "/docs/reference/hooks/user-prompt-submit": {
-      "title": "UserPromptSubmit",
-      "inbound": 2
-    },
     "/docs/reference/skills": {
       "title": "OrchestKit Skills Reference",
       "inbound": 3
@@ -595,7 +503,7 @@ export const RELATED_GRAPH: RelatedGraphData = {
     },
     "/docs/reference/skills/doctor": {
       "title": "Doctor",
-      "inbound": 28
+      "inbound": 27
     },
     "/docs/reference/skills/doctor/references/agent-memory-dir": {
       "title": "Doctor: Per-agent memory directory",
@@ -611,10 +519,6 @@ export const RELATED_GRAPH: RelatedGraphData = {
     },
     "/docs/reference/skills/doctor/references/health-check-outputs": {
       "title": "Doctor: Health Check Output Examples",
-      "inbound": 1
-    },
-    "/docs/reference/skills/doctor/references/hook-validation": {
-      "title": "Doctor: Optional guards",
       "inbound": 1
     },
     "/docs/reference/skills/doctor/references/mcp-pinning-check": {
@@ -634,7 +538,7 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "inbound": 1
     },
     "/docs/reference/skills/doctor/references/plugin-scopes": {
-      "title": "Doctor: Plugin scopes and unattended updates (Check 0)",
+      "title": "Doctor: Plugin scopes (Check 0)",
       "inbound": 1
     },
     "/docs/reference/skills/doctor/references/remediation-guide": {
@@ -747,7 +651,7 @@ export const RELATED_GRAPH: RelatedGraphData = {
     },
     "/docs/reference/skills/setup": {
       "title": "Setup",
-      "inbound": 7
+      "inbound": 5
     },
     "/docs/reference/skills/testing-unit": {
       "title": "Testing Unit",
@@ -893,10 +797,6 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "title": "FAQ",
       "inbound": 1
     },
-    "/docs/troubleshooting/hook-debugging": {
-      "title": "Hook Debugging",
-      "inbound": 1
-    },
     "/docs/whats-new-v10": {
       "title": "What's new in v10",
       "inbound": 1
@@ -989,8 +889,7 @@ export const RELATED_GRAPH: RelatedGraphData = {
     "/docs/cookbook/security-audit": [
       "/docs/cookbook/implement-feature",
       "/docs/cookbook/review-pr",
-      "/docs/getting-started/configuration",
-      "/docs/hooks/overview"
+      "/docs/getting-started/configuration"
     ],
     "/docs/cookbook/setup-memory": [
       "/docs/cookbook/security-audit",
@@ -1011,7 +910,9 @@ export const RELATED_GRAPH: RelatedGraphData = {
     ],
     "/docs/foundations/agent-attribution": [],
     "/docs/foundations/choosing-a-plugin": [
-      "/docs/hooks/overview"
+      "/docs/getting-started/first-10-minutes",
+      "/docs/getting-started/installation",
+      "/docs/hooks"
     ],
     "/docs/foundations/mcp-servers": [
       "/docs/foundations/choosing-a-plugin",
@@ -1025,7 +926,7 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "/docs/foundations/skills-agents-hooks",
       "/docs/getting-started/first-10-minutes",
       "/docs/getting-started/installation",
-      "/docs/hooks/overview",
+      "/docs/hooks",
       "/docs/whats-new-v11"
     ],
     "/docs/foundations/peer-skills": [
@@ -1033,7 +934,8 @@ export const RELATED_GRAPH: RelatedGraphData = {
     ],
     "/docs/foundations/skills-agents-hooks": [
       "/docs/foundations/choosing-a-plugin",
-      "/docs/getting-started/installation"
+      "/docs/getting-started/installation",
+      "/docs/hooks"
     ],
     "/docs/foundations/worktree": [],
     "/docs/getting-started": [
@@ -1054,7 +956,8 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "/docs/getting-started/claude-code/mods",
       "/docs/getting-started/configuration",
       "/docs/getting-started/first-10-minutes",
-      "/docs/getting-started/hosts"
+      "/docs/getting-started/hosts",
+      "/docs/hooks"
     ],
     "/docs/getting-started/claude-code/mods": [
       "/docs/getting-started/claude-code/mods/memory-lens",
@@ -1096,6 +999,7 @@ export const RELATED_GRAPH: RelatedGraphData = {
     "/docs/getting-started/first-10-minutes": [
       "/docs/cookbook/implement-feature",
       "/docs/getting-started/configuration",
+      "/docs/getting-started/installation",
       "/docs/getting-started/navigating"
     ],
     "/docs/getting-started/hosts": [
@@ -1115,7 +1019,7 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "/docs/getting-started/sandbox",
       "/docs/getting-started/superpowers",
       "/docs/guides/orchestkit-on-pi-codex-cursor",
-      "/docs/hooks/overview"
+      "/docs/hooks"
     ],
     "/docs/getting-started/muse": [
       "/docs/getting-started/claude-code",
@@ -1168,40 +1072,7 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "/docs/reference/skills"
     ],
     "/docs/guides/output-modes": [],
-    "/docs/hooks": [
-      "/docs/hooks/overview",
-      "/docs/hooks/safety-hooks",
-      "/docs/hooks/writing-hooks"
-    ],
-    "/docs/hooks/architecture": [],
-    "/docs/hooks/guard-scorecard": [],
-    "/docs/hooks/lifecycle-hooks": [
-      "/docs/hooks/overview"
-    ],
-    "/docs/hooks/memory-hooks": [],
-    "/docs/hooks/overview": [
-      "/docs/hooks/safety-hooks",
-      "/docs/reference/skills/setup"
-    ],
-    "/docs/hooks/safety-hooks": [
-      "/docs/reference/skills/setup"
-    ],
-    "/docs/hooks/spotlights/memory-validator": [
-      "/docs/hooks/overview"
-    ],
-    "/docs/hooks/spotlights/pattern-consistency-enforcer": [
-      "/docs/hooks/overview"
-    ],
-    "/docs/hooks/spotlights/stop-pipeline": [
-      "/docs/hooks/overview"
-    ],
-    "/docs/hooks/spotlights/unified-advisory-dispatcher": [
-      "/docs/hooks/overview"
-    ],
-    "/docs/hooks/spotlights/unified-dispatchers": [
-      "/docs/hooks/overview"
-    ],
-    "/docs/hooks/writing-hooks": [],
+    "/docs/hooks": [],
     "/docs/memory": [
       "/docs/memory/local-memory",
       "/docs/memory/native-cc-memory",
@@ -1229,7 +1100,6 @@ export const RELATED_GRAPH: RelatedGraphData = {
     ],
     "/docs/reference": [
       "/docs/reference/agents",
-      "/docs/reference/hooks",
       "/docs/reference/skills"
     ],
     "/docs/reference/agents": [
@@ -1434,51 +1304,6 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "/docs/reference/agents/llm-integrator",
       "/docs/reference/agents/multimodal-specialist"
     ],
-    "/docs/reference/hooks": [
-      "/docs/hooks/spotlights/memory-validator",
-      "/docs/hooks/spotlights/pattern-consistency-enforcer",
-      "/docs/hooks/spotlights/stop-pipeline",
-      "/docs/hooks/spotlights/unified-advisory-dispatcher",
-      "/docs/hooks/spotlights/unified-dispatchers",
-      "/docs/reference/hooks/elicitation",
-      "/docs/reference/hooks/post-tool-use",
-      "/docs/reference/hooks/pre-skill-shell-command",
-      "/docs/reference/hooks/pre-tool-use",
-      "/docs/reference/hooks/user-prompt-submit"
-    ],
-    "/docs/reference/hooks/elicitation": [
-      "/docs/reference/hooks/post-tool-use",
-      "/docs/reference/hooks/pre-skill-shell-command"
-    ],
-    "/docs/reference/hooks/post-tool-use": [
-      "/docs/reference/hooks/elicitation",
-      "/docs/reference/hooks/user-prompt-submit"
-    ],
-    "/docs/reference/hooks/pre-skill-shell-command": [
-      "/docs/reference/hooks/elicitation",
-      "/docs/reference/hooks/pre-tool-use"
-    ],
-    "/docs/reference/hooks/pre-tool-use": [
-      "/docs/reference/hooks/pre-skill-shell-command"
-    ],
-    "/docs/reference/hooks/spotlights/memory-validator": [
-      "/docs/hooks/overview"
-    ],
-    "/docs/reference/hooks/spotlights/pattern-consistency-enforcer": [
-      "/docs/hooks/overview"
-    ],
-    "/docs/reference/hooks/spotlights/stop-pipeline": [
-      "/docs/hooks/overview"
-    ],
-    "/docs/reference/hooks/spotlights/unified-advisory-dispatcher": [
-      "/docs/hooks/overview"
-    ],
-    "/docs/reference/hooks/spotlights/unified-dispatchers": [
-      "/docs/hooks/overview"
-    ],
-    "/docs/reference/hooks/user-prompt-submit": [
-      "/docs/reference/hooks/post-tool-use"
-    ],
     "/docs/reference/skills": [
       "/docs/reference/skills/analytics",
       "/docs/reference/skills/api-design",
@@ -1569,7 +1394,6 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "/docs/reference/skills/doctor/references/agents-validation",
       "/docs/reference/skills/doctor/references/claude-code",
       "/docs/reference/skills/doctor/references/health-check-outputs",
-      "/docs/reference/skills/doctor/references/hook-validation",
       "/docs/reference/skills/doctor/references/mcp-pinning-check",
       "/docs/reference/skills/doctor/references/mcp-version-matrix",
       "/docs/reference/skills/doctor/references/memory-health",
@@ -1599,9 +1423,6 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "/docs/reference/skills/doctor"
     ],
     "/docs/reference/skills/doctor/references/health-check-outputs": [
-      "/docs/reference/skills/doctor"
-    ],
-    "/docs/reference/skills/doctor/references/hook-validation": [
       "/docs/reference/skills/doctor"
     ],
     "/docs/reference/skills/doctor/references/mcp-pinning-check": [
@@ -1949,18 +1770,16 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "/docs/skills/reference-skills"
     ],
     "/docs/troubleshooting": [
-      "/docs/troubleshooting/faq",
-      "/docs/troubleshooting/hook-debugging"
+      "/docs/hooks",
+      "/docs/troubleshooting/faq"
     ],
     "/docs/troubleshooting/faq": [
       "/docs/agents/writing-agents",
       "/docs/getting-started/sandbox",
-      "/docs/hooks/overview",
-      "/docs/hooks/safety-hooks",
+      "/docs/hooks",
       "/docs/memory/graph-memory",
       "/docs/skills/writing-skills"
     ],
-    "/docs/troubleshooting/hook-debugging": [],
     "/docs/whats-new-v10": [
       "/docs/agents/overview",
       "/docs/foundations/mcp-servers",

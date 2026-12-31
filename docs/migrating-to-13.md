@@ -4,6 +4,8 @@
 
 The skills and agents stay. The plugin starts no process on its own.
 
+Version 12.4.0 said that the guards would move to a separate plugin, `ork-guards`. That plan was dropped and the plugin was never released. There is nothing to install.
+
 ## Before you update
 
 Claude Code still applies its own permission mode. In bypass mode you now get neither a prompt nor a guard. If you relied on the guards there, switch back to regular permissions first.
@@ -35,6 +37,10 @@ Older versions wrote hook logs. Nothing reads or adds to them any more:
 - `~/.claude/analytics/hook-timing.jsonl` and `~/.claude/analytics/mcp-transforms.jsonl`
 - `~/.claude/logs/ork/`
 - `.claude/state/secret-audit.jsonl` and `.claude/memory/sessions/` in your projects
+
+## If you use ork-lite
+
+The first stable update to 13 takes `ork-lite` off the marketplace list and renames it to `ork`, which now ships the same skills and agents without hooks. If you have both installed, keep `ork` and remove `ork-lite` in `/plugin`.
 
 ## Channels
 

@@ -401,7 +401,7 @@ jobs:
       # (#3183: /ork:configure survived ~4 months after 7bcab430a).
       #
       # Lives here, not in docs.yml, because docs.yml is path-filtered to
-      # src/skills, src/agents, hooks.json and docs/site. README.md is not in
+      # src/skills, src/agents and docs/site. README.md is not in
       # that filter, so a README-only edit would never have run this gate. This
       # job runs on every PR, and already validates README-stamped counts.
       - name: Check README command references resolve
