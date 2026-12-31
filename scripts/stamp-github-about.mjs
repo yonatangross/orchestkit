@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 // Stamp the GitHub repo "About" description from the canonical component counts.
 //
-// The About blurb ("… N skills, N agents, N hooks …") is a GitHub repo
+// The About blurb ("… N skills and N agents …") is a GitHub repo
 // SETTING, not a tracked file — so `scripts/stamp-counts.sh` (which keeps every
 // in-repo count surface in sync) can't touch it, and it drifts silently on the
-// next skill/agent/hook change. This closes that gap by deriving the blurb from
+// next skill or agent change. This closes that gap by deriving the blurb from
 // the already-stamped `<!--ork:*-->` count markers in README.md.
 //
 //   node scripts/stamp-github-about.mjs          # PATCH the About to match README
@@ -30,8 +30,7 @@ function count(kind) {
 
 const skills = count("skills");
 const agents = count("agents");
-const hooks = count("hooks");
-const desc = `The Complete AI Development Toolkit for Claude Code — ${skills} skills, ${agents} agents, ${hooks} hooks. Production-ready patterns for full-stack development.`;
+const desc = `The Complete AI Development Toolkit for Claude Code — ${skills} skills and ${agents} agents. Production-ready patterns for full-stack development.`;
 
 function gh(args) {
 	return execFileSync("gh", args, { encoding: "utf8" }).trim();
@@ -57,5 +56,5 @@ execFileSync("gh", ["api", `repos/${repo}`, "-X", "PATCH", "-f", `description=${
 	stdio: "inherit",
 });
 console.log(
-	`stamp-github-about: About stamped → ${skills} skills, ${agents} agents, ${hooks} hooks`,
+	`stamp-github-about: About stamped → ${skills} skills, ${agents} agents`,
 );

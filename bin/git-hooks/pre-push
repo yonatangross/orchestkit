@@ -318,7 +318,7 @@ fi  # SKIP_VERSION_GATE
 # to read the version-gate DECISION above; it does not want the suites below.
 # Without this, that probe ran the entire local pipeline inside the pre-commit
 # lint step, and in a sandboxed worktree the pre-commit hook sat for 5+ minutes
-# on every commit that touched src/hooks or src/skills (measured 2026-09-12:
+# on every commit that touched the hook code or src/skills (measured 2026-09-12:
 # the lint suite passed in 3s standalone and hung only when its stdout+stderr
 # went to /dev/null, the hook's condition; a 25s-alarm bisect of all 19 lint
 # scripts and then of the 12 fault-arm probes isolated this one). Set ONLY by
@@ -337,8 +337,8 @@ fi
 # ORK_PRE_PUSH_MODE=targeted narrows three of them for lane pushes:
 #   unit tests    only test files the selector picks for this diff
 #   security      only when the diff touches a security-relevant path
-#   tsc + build   only when src/ or manifests/ changed
-# Everything else (imports, mdx, agents, skills, manifests, tokens, vitest,
+#   build         only when src/ or manifests/ changed
+# Everything else (mdx, agents, skills, manifests, tokens,
 # the repo-config guard) is unconditional in both modes.
 #
 # The contract is announce, never hide: the targeted run prints the selected
@@ -608,41 +608,6 @@ run_security_stage() {
   fi
 }
 
-# Hooks vitest. Same MAX_JOBS as the unit stage, via --maxWorkers (vitest 5).
-# Skip when the local binary is absent so bare npx cannot fetch an unrelated
-# npm package (#4220 HR-7 / IC-4). Still invoke via `npx vitest` when present
-# so the GIT_* scrub + Test 9 argv probe stay intact; a local install means
-# npx resolves without a network fetch.
-run_hooks_vitest_stage() {
-  print_pre_push_load_notice
-  echo -n "  Running hook vitest suite... "
-  HOOK_LOG="$(mktemp "${TMPDIR:-/tmp}/ork.XXXXXX")" || exit 1
-  if [[ ! -x src/hooks/node_modules/.bin/vitest ]]; then
-    echo "SKIP (vitest not installed under src/hooks/node_modules/.bin)"
-    rm -f "$HOOK_LOG"
-    return 0
-  fi
-  if ! (cd src/hooks && env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE -u GIT_PREFIX \
-      -u GIT_COMMON_DIR -u GIT_OBJECT_DIRECTORY node ../../scripts/ci/in-own-temp.mjs npx vitest run --reporter=dot --maxWorkers="$MAX_JOBS" >"$HOOK_LOG" 2>&1); then
-    LOG_KEEP_DIR=".cache/pre-push"
-    mkdir -p "$LOG_KEEP_DIR"
-    LOG_KEEP="$LOG_KEEP_DIR/hooks-vitest.log"
-    cp "$HOOK_LOG" "$LOG_KEEP"
-    echo "FAILED"
-    echo ""
-    echo "╔════════════════════════════════════════════════════════════╗"
-    echo "║  Hooks vitest suite failed locally."
-    echo "║  CI runs the same suite. Fix before push to avoid round-trips."
-    echo "║  Full log kept at: $LOG_KEEP"
-    echo "╠════════════════════════════════════════════════════════════╣"
-    tail -20 "$HOOK_LOG" | sed 's/^/║  /'
-    echo "╚════════════════════════════════════════════════════════════╝"
-    exit 1
-  fi
-  rm -f "$HOOK_LOG"
-  echo "OK"
-}
-
 assert_repo_config_unchanged() {
   if [[ "$(git config --bool core.bare 2>/dev/null || true)" == "true" ]]; then
     echo "FAILED: core.bare became true during pre-push validation"
@@ -672,15 +637,12 @@ assert_repo_config_unchanged() {
 # absent (governance is a courtesy, not a correctness gate).
 # ORK_TEST_SLOT_NOLOCK=1 bypasses. With HQ_CI_ONLY=1 the unit tier is
 # skipped. The slot is dropped only when nothing else that does real work
-# runs either: the security stage deferred, the src stages (tsc, build)
-# off, and no src/hooks/ change (which runs the hook unit suite below).
+# runs either: the security stage deferred and the build stage off.
 # Then no suite runs here and a slot would only make the push wait for
 # nothing (#4753, #4758 review).
-# awk, not grep: it exits 0 on no match, so nothing needs swallowing.
-HOOK_CHANGES=$(printf '%s\n' "$CHANGED_FILES" | awk '/^src\/hooks\//')
 _pp_runs_a_suite=1
 if [[ "${HQ_CI_ONLY:-}" == "1" && "$PRE_PUSH_RUN_SECURITY" -eq 0 \
-      && "$PRE_PUSH_RUN_SRC_STAGES" -eq 0 && -z "$HOOK_CHANGES" ]]; then
+      && "$PRE_PUSH_RUN_SRC_STAGES" -eq 0 ]]; then
   _pp_runs_a_suite=0
 fi
 if [[ "$PRE_PUSH_MODE" == "targeted" && "$_pp_runs_a_suite" -eq 1 && -f "$PROJECT_ROOT/scripts/lib/test-slot.sh" ]]; then
@@ -693,37 +655,6 @@ if [[ "$PRE_PUSH_MODE" == "targeted" && "$_pp_runs_a_suite" -eq 1 && -f "$PROJEC
     exit "$_pp_slot_rc"
   fi
   unset _pp_slot_rc
-fi
-
-# ===== TypeScript Type Check =====
-echo -n "  Running TypeScript type check... "
-
-if [[ "$PRE_PUSH_RUN_SRC_STAGES" -eq 0 ]]; then
-  echo "SKIP (targeted mode, no src/ or manifests/ changes; deferred to CI)"
-elif [[ -f "src/hooks/tsconfig.json" ]]; then
-  # Prefer local binary; bare `npx tsc` can fetch the unrelated npm package
-  # named `tsc` when typescript is absent (#4220 HR-7 / IC-4).
-  if [[ ! -x src/hooks/node_modules/.bin/tsc ]]; then
-    echo "SKIP (tsc not installed under src/hooks/node_modules/.bin)"
-  else
-    # Run the checked local binary under src/hooks (npx from repo root can
-    # miss a checkout that only installed typescript there) (#4220 HR-7 / IC-4).
-    run_captured run_with_timeout 120 node scripts/ci/in-own-temp.mjs src/hooks/node_modules/.bin/tsc --noEmit -p src/hooks/tsconfig.json; stage_rc=$?
-    if [[ "$stage_rc" -ne 0 ]]; then
-      echo "FAILED"
-      echo ""
-      echo "╔════════════════════════════════════════════════════════════╗"
-      echo "║  TypeScript validation failed!"
-      echo "╠════════════════════════════════════════════════════════════╣"
-      echo "║  Run: cd src/hooks && ./node_modules/.bin/tsc --noEmit"
-      print_kept_stage_log
-      echo "╚════════════════════════════════════════════════════════════╝"
-      exit "$stage_rc"
-    fi
-    echo "OK"
-  fi
-else
-  echo "SKIP (no tsconfig.json)"
 fi
 
 # ===== Build Verification =====
@@ -745,27 +676,6 @@ else
     exit "$stage_rc"
   fi
   echo "OK"
-fi
-
-# ===== Import Verification =====
-echo -n "  Verifying imports... "
-
-if [[ -f "scripts/verify-imports.js" ]]; then
-  run_captured run_with_timeout 60 node scripts/ci/in-own-temp.mjs node scripts/verify-imports.js; stage_rc=$?
-  if [[ "$stage_rc" -ne 0 ]]; then
-    echo "FAILED"
-    echo ""
-    echo "╔════════════════════════════════════════════════════════════╗"
-    echo "║  Import verification failed!"
-    echo "╠════════════════════════════════════════════════════════════╣"
-    echo "║  Run: node scripts/verify-imports.js"
-    print_kept_stage_log
-    echo "╚════════════════════════════════════════════════════════════╝"
-    exit "$stage_rc"
-  fi
-  echo "OK"
-else
-  echo "SKIP (verify-imports.js not found)"
 fi
 
 # ===== Unit Tests (same discovery rule as CI's scripts/ci/run-tests.sh, not an exact mirror: this hook has modes CI lacks) =====
@@ -1049,17 +959,6 @@ if [[ -n "$WARN_LINES" ]]; then
   echo "$WARN_LINES" | sed 's/^/    /'
 else
   echo "OK"
-fi
-
-
-# ===== Hooks vitest suite (catches Bundle-C-style fix-up cycles) =====
-# Project lesson from M126 #1543: changes to src/hooks/ trigger a 30+ test
-# surface in CI (cross-reference, split-bundles, webhook-forwarder-coverage,
-# hooks-json-wiring, dispatcher-registry-wiring). Running the hook unit
-# suite locally catches these BEFORE push instead of after a failed CI run.
-# HOOK_CHANGES is computed once, before the test slot decision above.
-if [[ -n "$HOOK_CHANGES" ]]; then
-  run_hooks_vitest_stage
 fi
 
 # Return the governor slot before exiting; only targeted mode ever holds

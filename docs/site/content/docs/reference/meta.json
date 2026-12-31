@@ -1,11 +1,10 @@
 {
   "title": "Reference",
-  "description": "Generated reference for every skill, agent, and hook",
+  "description": "Generated reference for every skill and agent",
   "root": true,
   "pages": [
     "index",
     "skills",
-    "agents",
-    "hooks"
+    "agents"
   ]
 }

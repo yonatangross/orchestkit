@@ -1,6 +1,6 @@
 ---
 title: OrchestKit Reference
-description: "Complete reference for every OrchestKit skill, agent, and hook, generated from source."
+description: "Complete reference for every OrchestKit skill and agent, generated from source."
 full: true
 ---
 
@@ -12,10 +12,9 @@ Browse the complete OrchestKit reference. Each entry is auto-generated from sour
 
 ## Browse by type
 
-<Cards className="sm:grid-cols-3">
+<Cards className="sm:grid-cols-2">
   <Card title={<><Count k="skills" /> Skills</>} href="/docs/reference/skills" description={<>Reusable knowledge modules: <Count k="commands" /> commands you invoke plus <Count k="references" /> references agents load for you</>} />
   <Card title={<><Count k="agents" /> Agents</>} href="/docs/reference/agents" description="Specialized AI personas with curated tools and skills" />
-  <Card title={<><Count k="hooks" /> Hooks</>} href="/docs/reference/hooks" description="TypeScript lifecycle automation: security gates, memory sync, audit logging" />
 </Cards>
 
 Looking for what you can type? [Slash commands](/docs/commands) lists every skill you call by name.

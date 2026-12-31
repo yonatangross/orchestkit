@@ -65,7 +65,7 @@ const COMMUNITY: Entry[] = [
 		name: "OrchestKit (this site)",
 		url: "https://github.com/yonatangross/orchestkit",
 		by: "Yonyon, that's us; see disclosure above",
-		what: `${COUNTS.skills} skills, ${COUNTS.agents} specialist agents, and ${COUNTS.hooks} lifecycle hooks in one plugin: parallel-agent feature implementation and PR review, fail-closed security hooks, persistent memory, and a docs MCP server (hosted + Docker).`,
+		what: `${COUNTS.skills} skills, ${COUNTS.agents} specialist agents in one plugin: parallel-agent feature implementation and PR review, persistent memory, and a docs MCP server (hosted + Docker).`,
 		signal: "MIT · no account, no hosted service",
 	},
 	{
@@ -190,10 +190,10 @@ export default function BestPluginsPage() {
 				</li>
 				<li>
 					<strong>Engineering depth</strong>: pick a plugin that encodes
-					practices, not just prompts. Look for hooks (enforcement that runs
-					on every tool call) and tests in the plugin&apos;s own CI. This is{" "}
-					{SITE.name}&apos;s lane ({COUNTS.hooks} hooks, security suite gating
-					every release); see{" "}
+					practices, not just prompts. Look for tests in the plugin&apos;s own
+					CI, and for hooks if you want enforcement on every tool call
+					(OrchestKit has none). This is{" "}
+					{SITE.name}&apos;s lane (skills and agents, with a security suite gating every release); see{" "}
 					<Link href="/compare">the detailed comparison</Link>, or{" "}
 					<Link href="/claude-code-plugins-marketplace">
 						how to add its marketplace

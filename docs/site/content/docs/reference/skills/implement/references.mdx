@@ -1117,11 +1117,11 @@ Scan codebase for vulnerabilities, audit dependencies, and verify OWASP Top 10 c
 Focus on: dependency CVEs, hardcoded secrets, injection patterns, auth weaknesses.
 
 ## Your Task
-Run a security audit on the hooks subsystem (src/hooks/). Focus on:
+Run a security audit on {target_path}. Focus on:
 1. Dependency vulnerabilities (npm audit)
 2. Secret/credential patterns in source
 3. Injection risks (eval, exec, command injection)
-4. Input validation on hook inputs
+4. Input validation on external inputs
 5. OWASP Top 10 applicability
 
 ## Coordination Protocol
@@ -1144,11 +1144,11 @@ Verify defense-in-depth implementation across 8 security layers (edge to storage
 Map every finding to a specific layer and assess coverage gaps.
 
 ## Your Task
-Audit the hooks subsystem (src/hooks/) across all applicable security layers:
-1. Layer 2 (Input): How are hook inputs validated?
+Audit {target_path} across all applicable security layers:
+1. Layer 2 (Input): How are external inputs validated?
 2. Layer 3 (Authorization): How are tool permissions enforced?
 3. Layer 4 (Data Access): How is file system access controlled?
-4. Layer 5 (LLM): How is prompt content handled in hooks?
+4. Layer 5 (LLM): How is prompt content handled?
 5. Layer 7 (Storage): How are lock files and coordination data stored?
 
 ## Coordination Protocol
@@ -1170,11 +1170,11 @@ Audit LLM integration security. Focus on prompt injection, tool poisoning,
 excessive agency, and OWASP LLM Top 10 compliance.
 
 ## Your Task
-Audit the hooks subsystem (src/hooks/) for AI safety:
-1. Prompt injection risks in context-injection hooks
+Audit {target_path} for AI safety:
+1. Prompt injection risks where content enters the context
 2. Tool poisoning vectors in MCP integration
-3. Excessive agency in automated hook actions
-4. Data leakage through hook outputs
+3. Excessive agency in automated actions
+4. Data leakage through tool and model outputs
 5. OWASP LLM Top 10 applicability
 
 ## Coordination Protocol

@@ -76,7 +76,7 @@ in 2.1.163: a `Read(~/Desktop/**)`-style home-dir deny now also blocks `Bash` co
 that reach the path via `$HOME`.
 
 - **Require 2.1.163+** when relying on org-managed profiles for a security boundary.
-- Pairs with the 2.1.166 managed-settings enforcement fix (see SKILL.md "Managed Hook
+- Pairs with the 2.1.166 managed-settings enforcement fix (see SKILL.md "Managed Settings
   Hierarchy") — one invalid entry no longer voids the rest of the policy.
 
 ## 6. Permission rules can match tool input parameters (2.1.178)

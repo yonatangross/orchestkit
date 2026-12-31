@@ -11,15 +11,13 @@ import { HostInstallGrid } from '@/components/host-install';
 
 ## Choose your host
 
-Pick the host you actually use. Claude Code is the full plugin (<Count k="ork" /> skills, <Count k="agents" /> agents, <Count k="hooks" /> hooks). Cursor gets the same `ork` plugin minus Claude hook scripts. Codex gets the portable `ork-codex` pack. Devin installs the `ork` plugin from git (skills load, hooks do not yet). OpenCode and other Agent Skills clients start with the starter set on skills.sh. Muse Code (Meta) loads skills from `.agents/skills`. Pi installs via the shipped `pi` manifest. Antigravity reads workspace `.agents/skills`.
+The `ork` install includes <Count k="ork" /> skills and <Count k="agents" /> agents. Codex uses the `ork-codex` package.
+
+13.0.0 removed the command guards that OrchestKit ran until now, and every other hook. Nothing replaces them. If you use Claude Code in bypass mode, switch back to regular permissions before you update. Use Claude Code's own [permission rules](https://code.claude.com/docs/en/permissions) and [sandbox](https://code.claude.com/docs/en/sandboxing). [What changed](/docs/hooks).
 
 Click a card to copy its install command. The Cursor card copies the GitHub repository URL for import in Customize.
 
 <HostInstallGrid />
-
-**Claude Code without hooks.** The standard `ork` install keeps its command guards on update. Once `ork-lite` appears in the marketplace, get the same skills, agents and `/ork:` commands without hooks by running `claude plugin install ork-lite@orchestkit`. Keep only one enabled. With both on, Claude Code may leave out the ork guards. To switch, disable the current edition in `/plugin` first, install or enable the other edition, then restart Claude Code.
-
-Choose `ork` for command guards, the review posting gate and automatic session handoff.
 
 See the [host matrix](/docs/getting-started/hosts) if you are unsure which row you are on. Measured engine notes (pi, Codex, Cursor) live in [OrchestKit on pi, Codex and Cursor](/docs/guides/orchestkit-on-pi-codex-cursor).
 
@@ -33,7 +31,7 @@ Coming from Superpowers (official Anthropic marketplace)? Complementary. [Orches
 
 Then run `/ork:setup`. That is the in-bot wizard (scan, skills, MCP, project knobs). The browser picker below copies a host install command. It is not `/ork:setup --configure`.
 
-Project settings such as the hook log level are documented in [Configuration](/docs/getting-started/configuration#project-settings-wizard).
+Optional settings are documented in [Configuration](/docs/getting-started/configuration#project-settings-wizard).
 
 <Callout type="info">
 Want this in your company? [Book a free 15-minute call](https://yonyon.ai/book?utm_source=orchestkit&utm_medium=docs&utm_campaign=builders&utm_content=install).
@@ -55,5 +53,5 @@ claude plugin install ork-alpha@orchestkit
 <LazySetupWizard />
 
 <Callout type="info">
-Claude Code users: after the command lands, `/ork:doctor` is the health check. Other hosts skip Claude-only hook diagnostics.
+Claude Code users: after the command lands, `/ork:doctor` is the health check. Other hosts skip the Claude-only checks.
 </Callout>

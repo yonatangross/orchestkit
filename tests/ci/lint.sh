@@ -56,7 +56,7 @@ json_errors=0
 # Excludes .claude/ (runtime coordination data) and node_modules/.
 CRITICAL_JSON_FILES=()
 # Explicit top-level files
-for f in "$PROJECT_ROOT/package.json" "$PROJECT_ROOT/src/hooks/hooks.json"; do
+for f in "$PROJECT_ROOT/package.json"; do
     [ -f "$f" ] && CRITICAL_JSON_FILES+=("$f")
 done
 # Pattern scan: manifests/ and all .claude-plugin/ directories
@@ -87,7 +87,7 @@ done
 # are valid", "All 0 src/skills ...", "All 0 agents ..." and exited 0. A section
 # that scanned nothing has verified nothing.
 if [ "${#CRITICAL_JSON_FILES[@]}" -lt 3 ]; then
-    fail "Only ${#CRITICAL_JSON_FILES[@]} critical JSON file(s) found (package.json, hooks.json, manifests/, .claude-plugin/ expected); nothing was validated"
+    fail "Only ${#CRITICAL_JSON_FILES[@]} critical JSON file(s) found (package.json, manifests/, .claude-plugin/ expected); nothing was validated"
 elif [ "$json_errors" -eq 0 ]; then
     pass "All ${#CRITICAL_JSON_FILES[@]} JSON files are valid"
 else
@@ -105,8 +105,10 @@ echo "────────────────────────�
 if command -v shellcheck &>/dev/null; then
     shell_errors=0
     shell_warnings=0
+    shell_files=0
 
     while IFS= read -r -d '' file; do
+        shell_files=$((shell_files + 1))
         # Run shellcheck with specific exclusions for our patterns
         result=$(shellcheck -f gcc -e SC1090,SC1091,SC2034,SC2155 "$file" 2>&1 || true)
 
@@ -117,10 +119,12 @@ if command -v shellcheck &>/dev/null; then
             # Warnings are acceptable but noted
             ((shell_warnings++)) || true
         fi
-    done < <(find "$PROJECT_ROOT/src/hooks" -name "*.sh" -print0 2>/dev/null)
+    done < <(find "$PROJECT_ROOT/bin" "$PROJECT_ROOT/scripts" -name "*.sh" ! -path "*/node_modules/*" -print0 2>/dev/null)
 
-    if [ "$shell_errors" -eq 0 ]; then
-        pass "All shell scripts pass shellcheck"
+    if [ "$shell_files" -eq 0 ]; then
+        fail "No shell script found under bin/ and scripts/; shellcheck verified nothing"
+    elif [ "$shell_errors" -eq 0 ]; then
+        pass "All $shell_files shell scripts under bin/ and scripts/ pass shellcheck"
         if [ "$shell_warnings" -gt 0 ]; then
             info "$shell_warnings warnings (non-blocking)"
         fi

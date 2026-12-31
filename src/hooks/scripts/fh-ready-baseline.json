@@ -1,4 +1,0 @@
-{
-  "$comment": "RATCHET BASELINE for scripts/fh-ready-check.mjs: handlers that import node:fs / node:child_process or call fetch directly, grandfathered on 2026-09-04 (anthropics/claude-code#91870, FH-ready handler policy in .claude/rules/hooks-development.md). Shrink it, never grow it. New handlers take their I/O through HookContext or an injected deps object.",
-  "files": []
-}

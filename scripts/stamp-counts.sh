@@ -11,7 +11,6 @@
 # Canonical sources:
 #   Skills:  src/skills/*/SKILL.md count
 #   Agents:  src/agents/*.md count
-#   Hooks:   bin/count-hooks.sh
 #
 # Usage:
 #   bash scripts/stamp-counts.sh          # stamp all files
@@ -27,31 +26,14 @@ PROJECT_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 
 SKILLS=$(find "$PROJECT_ROOT/src/skills" -mindepth 2 -maxdepth 2 -type f -name SKILL.md | wc -l | tr -d ' ')
 AGENTS=$(find "$PROJECT_ROOT/src/agents" -maxdepth 1 -name '*.md' | grep -viE '/(README|INDEX|CONTRIBUTING)\.md$' | wc -l | tr -d ' ')
-eval "$("$PROJECT_ROOT/bin/count-hooks.sh")"
-HOOKS=$TOTAL  # TOTAL set by count-hooks.sh
-HOOKS_GLOBAL=$GLOBAL
-HOOKS_AGENT=$AGENT
-HOOKS_SKILL=$SKILL
 
 # User-invocable skills count
 INVOCABLE=$(grep -rl '^user-invocable: true' "$PROJECT_ROOT/src/skills/" --include='SKILL.md' 2>/dev/null | wc -l | tr -d ' ')
 
-# Distinct lifecycle events registered in hooks.json. README prose claimed
-# "218 hooks across 29 lifecycle events" (docs-facts-ignore: quotes the old wrong claim) while the truth was 217 across 30 —
-# both numbers wrong, in opposite directions, because neither was wrapped in a
-# marker and the README path stamps markers only. Gate the number rather than
-# correct the digit, or it drifts again on the next event added.
-EVENTS=$(python3 -c "
-import json
-h = json.load(open('$PROJECT_ROOT/src/hooks/hooks.json'))['hooks']
-print(len(h) if isinstance(h, dict) else len({e.get('event') or e.get('hookEventName') for e in h if isinstance(e, dict)}))
-")
-
-# Every other fact (model split, MCP grants, per-event hook entries, ...) comes from
-# scripts/lib/site-facts.js, the module the docs site renders from. --lenient skips its
-# hooks.json description check, because this script is what re-stamps that description.
+# Every other fact (model split, MCP grants, ...) comes from scripts/lib/site-facts.js,
+# the module the docs site renders from.
 # A README marker names the dotted key: <!--ork:mcpGrant.context7-->31<!--/ork-->.
-FACT_LINES="$(node "$PROJECT_ROOT/scripts/lib/site-facts.js" --markers --lenient)"
+FACT_LINES="$(node "$PROJECT_ROOT/scripts/lib/site-facts.js" --markers)"
 
 # ── Marker replacement ──────────────────────────────────────────────────────
 
@@ -78,12 +60,7 @@ stamp_file() {
   local file="$1"
   stamp_marker "$file" "skills" "$SKILLS"
   stamp_marker "$file" "agents" "$AGENTS"
-  stamp_marker "$file" "hooks" "$HOOKS"
-  stamp_marker "$file" "hooks-global" "$HOOKS_GLOBAL"
-  stamp_marker "$file" "hooks-agent" "$HOOKS_AGENT"
-  stamp_marker "$file" "hooks-skill" "$HOOKS_SKILL"
   stamp_marker "$file" "invocable" "$INVOCABLE"
-  stamp_marker "$file" "events" "$EVENTS"
   # FACT_LINES holds dotted.key=value lines with no spaces or glob characters, so a
   # newline-split for-loop is exact (a here-string can deadlock on bash 5.3, ork#3348).
   local line key value IFS=$'\n'
@@ -96,30 +73,12 @@ stamp_file() {
   done
 }
 
-# ── src/hooks/hooks.json description (derived from bin/count-hooks.sh) ──────
-# The description used to be re-stamped by hand (count-sync.md), so it was a second source
-# for the hook total. It is now written from count-hooks.sh, the one definition, and
-# scripts/lib/site-facts.js fails the build if the two ever disagree. sed on the one phrase,
-# not jq, so the rest of the file keeps its formatting.
-HOOKS_DESC_RE='[0-9]+ global \+ [0-9]+ agent-scoped \+ [0-9]+ skill-scoped = [0-9]+ total hooks'
-HOOKS_DESC_NEW="${HOOKS_GLOBAL} global + ${HOOKS_AGENT} agent-scoped + ${HOOKS_SKILL} skill-scoped = ${HOOKS} total hooks"
-stamp_hooks_json_description() {
-  local file="${1:-$PROJECT_ROOT/src/hooks/hooks.json}"
-  if [[ ! -f "$file" ]]; then return; fi
-  if [[ "$(uname)" == "Darwin" ]]; then
-    sed -i '' -E "s/${HOOKS_DESC_RE}/${HOOKS_DESC_NEW}/" "$file"
-  else
-    sed -i -E "s/${HOOKS_DESC_RE}/${HOOKS_DESC_NEW}/" "$file"
-  fi
-}
-
 # ── Files with markers ──────────────────────────────────────────────────────
 
 MARKER_FILES=(
   "$PROJECT_ROOT/README.md"
   "$PROJECT_ROOT/CLAUDE.md"
   "$PROJECT_ROOT/CONTRIBUTING.md"
-  "$PROJECT_ROOT/src/hooks/README.md"
 )
 # NOTE: Do NOT add files under src/skills/ — they get copied into MDX where
 # HTML comments are escaped as &lt;!-- and break rendering.
@@ -138,18 +97,13 @@ stamp_marketplace_json() {
   # stamper's old `.plugins[0]` before #3340. Falls back to plugins[0] for a
   # single-entry layout with no tracking ref.
   jq --arg skills "$SKILLS" --arg agents "$AGENTS" \
-     --arg invocable "$INVOCABLE" --arg hooks "$HOOKS" '
-    def stamp_top:
-      gsub("[0-9]+ skills, [0-9]+ agents, [0-9]+ commands, [0-9]+ hooks";
-           "\($skills) skills, \($agents) agents, \($invocable) commands, \($hooks) hooks")
-      | gsub("[0-9]+ skills, [0-9]+ agents, [0-9]+ hooks";
-           "\($skills) skills, \($agents) agents, \($hooks) hooks");
+     --arg invocable "$INVOCABLE" '
     def stamp_plugin:
       gsub("[0-9]+ skills covering"; "\($skills) skills covering")
-      | gsub("Includes [0-9]+ specialized agents, [0-9]+ commands, and [0-9]+ lifecycle hooks";
-           "Includes \($agents) specialized agents, \($invocable) commands, and \($hooks) lifecycle hooks");
-    .description |= stamp_top
-    | (if any(.plugins[]; (.source.ref? == "main" and ((.source.path? // "") | startswith("mods/") | not)))
+      | gsub("Includes [0-9]+ specialized agents and [0-9]+ commands";
+           "Includes \($agents) specialized agents and \($invocable) commands");
+    # The pin writer owns the stable description, including the transition to 13.
+    (if any(.plugins[]; (.source.ref? == "main" and ((.source.path? // "") | startswith("mods/") | not)))
        then (.plugins[] | select((.source.ref? == "main" and ((.source.path? // "") | startswith("mods/") | not))) | .description) |= stamp_plugin
        else (.plugins[0].description) |= stamp_plugin
        end)
@@ -173,9 +127,9 @@ stamp_pyproject_description() {
     sed_in=(sed -i -E)
   fi
 
-  # "with N skills, M agents, and K hooks"
+  # "with N skills and M agents"
   "${sed_in[@]}" \
-    "s/[0-9]+ skills, [0-9]+ agents, and [0-9]+ hooks/${SKILLS} skills, ${AGENTS} agents, and ${HOOKS} hooks/g" "$file"
+    "s/[0-9]+ skills and [0-9]+ agents/${SKILLS} skills and ${AGENTS} agents/g" "$file"
 }
 
 # ── manifests/ork.json description (count tuple) ────────────────────────────
@@ -183,14 +137,13 @@ stamp_pyproject_description() {
 # plugins/ork/.claude-plugin/plugin.json, which bin/validate-counts.sh reads.
 # Retiring bin/update-counts.sh (#2606) removed the only stamper of this string,
 # leaving it to drift until the first count change (adding a skill) exposed it.
-ORK_DESCRIPTION_COUNTS="s/[0-9]+ skills, [0-9]+ agents(,? and |, )[0-9]+ hooks/${SKILLS} skills, ${AGENTS} agents\\1${HOOKS} hooks/g; s/[0-9]+ skills and [0-9]+ agents/${SKILLS} skills and ${AGENTS} agents/g"
+ORK_DESCRIPTION_COUNTS="s/[0-9]+ skills and [0-9]+ agents/${SKILLS} skills and ${AGENTS} agents/g"
 stamp_ork_manifest_description() {
   local file="$PROJECT_ROOT/manifests/ork.json"
   if [[ ! -f "$file" ]]; then return; fi
   local desc
   desc=$(jq -r '.description' "$file")
-  # "N skills and M agents" (the directory listing line), or the older forms
-  # "N skills, M agents, K hooks" and "N skills, M agents and K hooks".
+  # "N skills and M agents" (the directory listing line).
   local new
   new=$(printf '%s' "$desc" | sed -E "$ORK_DESCRIPTION_COUNTS")
   if [[ "$new" != "$desc" ]]; then
@@ -225,9 +178,6 @@ apply_docs_mdx_patterns() {
     sed_in=(sed -i -E)
   fi
 
-  # Three-tuple "X skills, Y agents, Z hooks" (with or without "and")
-  "${sed_in[@]}" "s/[0-9]+ skills, [0-9]+ agents, and [0-9]+ hooks/${SKILLS} skills, ${AGENTS} agents, and ${HOOKS} hooks/g" "$file"
-  "${sed_in[@]}" "s/[0-9]+ skills, [0-9]+ agents, [0-9]+ hooks/${SKILLS} skills, ${AGENTS} agents, ${HOOKS} hooks/g" "$file"
   "${sed_in[@]}" "s/[0-9]+ skills and [0-9]+ agents/${SKILLS} skills and ${AGENTS} agents/g" "$file"
 
   # All patterns below MUST be unambiguous about referring to the OrchestKit total.
@@ -255,33 +205,6 @@ apply_docs_mdx_patterns() {
   "${sed_in[@]}" "s/title=\"[0-9]+ Agents\"/title=\"${AGENTS} Agents\"/g" "$file"
   "${sed_in[@]}" "s/Complete reference for all [0-9]+ OrchestKit agents/Complete reference for all ${AGENTS} OrchestKit agents/g" "$file"
 
-  # Hooks-specific
-  "${sed_in[@]}" "s/[0-9]+ Hooks: What Fires When/${HOOKS} Hooks: What Fires When/g" "$file"
-  "${sed_in[@]}" "s/OrchestKit's [0-9]+ hooks/OrchestKit's ${HOOKS} hooks/g" "$file"
-  "${sed_in[@]}" "s/consolidates [0-9]+ hooks/consolidates ${HOOKS} hooks/g" "$file"
-  "${sed_in[@]}" "s/compiles [0-9]+ hooks/compiles ${HOOKS} hooks/g" "$file"
-  "${sed_in[@]}" "s/With [0-9]+ hooks,/With ${HOOKS} hooks,/g" "$file"
-  "${sed_in[@]}" "s/All [0-9]+ hooks are written in TypeScript/All ${HOOKS} hooks are written in TypeScript/g" "$file"
-  "${sed_in[@]}" "s/[0-9]+ hooks across [0-9]+ categories/${HOOKS} hooks across 12 categories/g" "$file"
-  # Bold form. The unbolded pattern above cannot reach it: the literal text is
-  # "hooks** across", so "hooks across" is never adjacent. Missing this let
-  # skills-agents-hooks.mdx:94 keep a stale total through a re-stamp (#3354).
-  "${sed_in[@]}" "s/\\*\\*[0-9]+ hooks\\*\\* across [0-9]+ categories/**${HOOKS} hooks** across 12 categories/g" "$file"
-  # Hyphenated attributive form, the same class of miss the drift gate's own
-  # comment records for "37-agent registry" (docs-facts-ignore: quoted historical phrase). "OrchestKit's N hooks" below cannot
-  # reach "OrchestKit's N-hook system".
-  "${sed_in[@]}" "s/OrchestKit's [0-9]+-hook system/OrchestKit's ${HOOKS}-hook system/g" "$file"
-  "${sed_in[@]}" "s/[0-9]+ hooks active/${HOOKS} hooks active/g" "$file"
-  "${sed_in[@]}" "s/[0-9]+ global hook entries/${HOOKS_GLOBAL} global hook entries/g" "$file"
-  "${sed_in[@]}" "s/### Hooks \\([0-9]+\\) fire/### Hooks (${HOOKS}) fire/g" "$file"
-  "${sed_in[@]}" "s/title=\"[0-9]+ Hooks\" href/title=\"${HOOKS} Hooks\" href/g" "$file"
-  "${sed_in[@]}" "s/[0-9]+ total: [0-9]+ global hooks, [0-9]+ agent-scoped hooks/${HOOKS} total: ${HOOKS_GLOBAL} global hooks, ${HOOKS_AGENT} agent-scoped hooks/g" "$file"
-  "${sed_in[@]}" "s/[0-9]+ active \\([0-9]+ global, [0-9]+ agent,/${HOOKS} active (${HOOKS_GLOBAL} global, ${HOOKS_AGENT} agent,/g" "$file"
-  # By-the-numbers table in hooks/overview.mdx — anchor on adjacent rows so we don't hit
-  # arbitrary "**Total** | **N**" rows in unrelated tables (analytics, etc.)
-  "${sed_in[@]}" "s/\\| \\*\\*Global hooks\\*\\* \\| [0-9]+ \\|/| **Global hooks** | ${HOOKS_GLOBAL} |/g" "$file"
-  "${sed_in[@]}" "s/\\| \\*\\*Agent-scoped hooks\\*\\* \\| [0-9]+ \\|/| **Agent-scoped hooks** | ${HOOKS_AGENT} |/g" "$file"
-  "${sed_in[@]}" "s/\\| \\*\\*Total\\*\\* \\| \\*\\*[0-9]+\\*\\* \\| Registered in/| **Total** | **${HOOKS}** | Registered in/g" "$file"
 }
 
 stamp_docs_mdx() {
@@ -462,9 +385,9 @@ if [[ "${1:-}" == "--check" ]]; then
     TMP=$(mktemp "${TMPDIR:-/tmp}/ork.XXXXXX")
     cp "$PYPROJECT" "$TMP"
     if [[ "$(uname)" == "Darwin" ]]; then
-      sed -i '' -E "s/[0-9]+ skills, [0-9]+ agents, and [0-9]+ hooks/${SKILLS} skills, ${AGENTS} agents, and ${HOOKS} hooks/g" "$TMP"
+      sed -i '' -E "s/[0-9]+ skills and [0-9]+ agents/${SKILLS} skills and ${AGENTS} agents/g" "$TMP"
     else
-      sed -i -E "s/[0-9]+ skills, [0-9]+ agents, and [0-9]+ hooks/${SKILLS} skills, ${AGENTS} agents, and ${HOOKS} hooks/g" "$TMP"
+      sed -i -E "s/[0-9]+ skills and [0-9]+ agents/${SKILLS} skills and ${AGENTS} agents/g" "$TMP"
     fi
     if ! diff -q "$PYPROJECT" "$TMP" >/dev/null 2>&1; then
       echo "STALE: $PYPROJECT"
@@ -501,19 +424,6 @@ if [[ "${1:-}" == "--check" ]]; then
     rm "$TMP"
   fi
 
-  # Check the hooks.json description against bin/count-hooks.sh
-  HOOKS_JSON_F="$PROJECT_ROOT/src/hooks/hooks.json"
-  if [[ -f "$HOOKS_JSON_F" ]]; then
-    TMP=$(mktemp "${TMPDIR:-/tmp}/ork.XXXXXX")
-    cp "$HOOKS_JSON_F" "$TMP"
-    stamp_hooks_json_description "$TMP"
-    if ! diff -q "$HOOKS_JSON_F" "$TMP" >/dev/null 2>&1; then
-      echo "STALE: $HOOKS_JSON_F (description hook counts)"
-      STALE=1
-    fi
-    rm "$TMP"
-  fi
-
   # Check docs/site MDX
   DOCS_DIR="$PROJECT_ROOT/docs/site/content"
   if [[ -d "$DOCS_DIR" ]]; then
@@ -533,7 +443,7 @@ if [[ "${1:-}" == "--check" ]]; then
     echo "Run 'bash scripts/stamp-counts.sh' to fix."
     exit 1
   else
-    echo "All counts up to date (${SKILLS} skills, ${AGENTS} agents, ${HOOKS} hooks)."
+    echo "All counts up to date (${SKILLS} skills, ${AGENTS} agents)."
     exit 0
   fi
 fi
@@ -546,8 +456,6 @@ done
 
 stamp_marketplace_json
 
-stamp_hooks_json_description
-
 stamp_pyproject_description
 
 stamp_ork_manifest_description
@@ -558,4 +466,4 @@ stamp_docs_mdx
 
 sync_versions
 
-echo "Stamped counts: ${SKILLS} skills, ${AGENTS} agents, ${HOOKS} hooks (${HOOKS_GLOBAL}g + ${HOOKS_AGENT}a + ${HOOKS_SKILL}s), ${INVOCABLE} invocable"
+echo "Stamped counts: ${SKILLS} skills, ${AGENTS} agents, ${INVOCABLE} invocable"

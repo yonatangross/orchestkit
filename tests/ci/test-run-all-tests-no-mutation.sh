@@ -6,7 +6,7 @@
 # Why this exists (#4084):
 #
 # run-all-tests.sh opened with two `find ... -exec chmod +x {} \;` passes (over
-# tests/ and src/hooks). chmod +x on a tracked .sh whose git mode was 100644
+# tests/ and the hook source). chmod +x on a tracked .sh whose git mode was 100644
 # flipped the on-disk mode and left the tree dirty after every pre-commit: the
 # validator mutated the very worktree it was validating. It dirtied
 # tests/test-ascii-density-ratchet.sh under lane fix-4070, so an unrelated

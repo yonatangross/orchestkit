@@ -25,13 +25,6 @@ export const SKILL_FLOWS: Record<string, SkillFlow> = {
           },
           {
             "num": "",
-            "label": "Data-Quality Caveats, read before reportin…",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "",
             "label": "Data Files",
             "does": "",
             "out": null,
@@ -54,13 +47,6 @@ export const SKILL_FLOWS: Record<string, SkillFlow> = {
           {
             "num": "",
             "label": "CC-Native /usage Attribution (2.1.174+)",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "",
-            "label": "Telemetry check (was the telemetry-inspect…",
             "does": "",
             "out": null,
             "tag": null
@@ -1459,13 +1445,6 @@ export const SKILL_FLOWS: Record<string, SkillFlow> = {
             "does": "",
             "out": null,
             "tag": null
-          },
-          {
-            "num": "",
-            "label": "Chain: Deeper Audit",
-            "does": "",
-            "out": null,
-            "tag": null
           }
         ]
       }
@@ -2164,7 +2143,7 @@ export const SKILL_FLOWS: Record<string, SkillFlow> = {
           {
             "num": "STEP 0b",
             "label": "Orchestration",
-            "does": "Phase 3 and Phase 4.5 run only through the Workflow tool (ork:review-fanout, and ork:rule-check for rule-check mode). Every reviewer, refuter and checker the workflows start is the read-only ork:review-reader agent (Read, Grep, Glob: no shell). There is no Agent tool mode and no Agent Teams mode: the post gate refuses an Agent or Task call that does not name ork:review-reader, refuses team and message tools, and refuses a Workflow call that is not one of the two. If the Workflow tool is unavailable or refused, end the run as BLOCKED: the Workflow tool is not available, so /ork:review-pr cannot start its read-only reviewers and say why.",
+            "does": "Phase 3 and Phase 4.5 run only through the Workflow tool (ork:review-fanout, and ork:rule-check for rule-check mode). Every reviewer, refuter and checker the workflows start is the read-only ork:review-reader agent (Read, Grep, Glob: no shell). There is no Agent tool mode and no Agent Teams mode. Never use team or message tools or any other workflow. If the Workflow tool is unavailable or refused, end the run as BLOCKED: the Workflow tool is not available, so /ork:review-pr cannot start its read-only reviewers and say why.",
             "out": null,
             "tag": null
           }
@@ -2205,7 +2184,7 @@ export const SKILL_FLOWS: Record<string, SkillFlow> = {
           {
             "num": "4",
             "label": "Read CI",
-            "does": "CI is the only test evidence this skill has: the post gate denies local tests, lint and builds, so a proven finding's command is quoted as the reviewer's claim, not as seen. Read the PR's checks:",
+            "does": "CI is the only test evidence this skill has: do not run local tests, lint or builds. Treat a proven finding's command as the reviewer's claim. Read the PR's checks:",
             "out": null,
             "tag": null
           },
@@ -2226,7 +2205,7 @@ export const SKILL_FLOWS: Record<string, SkillFlow> = {
           {
             "num": "5",
             "label": "Synthesize Review",
-            "does": "End the in-conversation report with this reminder. Keep it out of the GitHub post.",
+            "does": "Combine the workflow result (and any \"Ultrareview:\" findings) into a structured report. Load template: Read(\"references/review-report-template.md\"). Show the producer-basis verdict as the headline and the postRefutationVerdict as a separately labelled view, each finding with its postSeverity, and the reasons behind every floor. If reviewerDisagreement is true and the Phase 2.5 gate never asked, the shell may offer /ultrareview now.",
             "out": null,
             "tag": null
           },
@@ -2313,7 +2292,7 @@ export const SKILL_FLOWS: Record<string, SkillFlow> = {
           },
           {
             "num": "",
-            "label": "Managed Hook Hierarchy (CC 2.1.49)",
+            "label": "Managed Settings Hierarchy (CC 2.1.49)",
             "does": "",
             "out": null,
             "tag": null
@@ -2367,7 +2346,7 @@ export const SKILL_FLOWS: Record<string, SkillFlow> = {
           {
             "num": "3.5",
             "label": "Configure",
-            "does": "Interactive project configuration wizard → writes env block to per-project settings",
+            "does": "Optional configure mode: presets, MCPs, Claude Code settings",
             "out": "Read, Write, AskUserQuestion",
             "tag": null
           },
@@ -2395,7 +2374,7 @@ export const SKILL_FLOWS: Record<string, SkillFlow> = {
           {
             "num": "6",
             "label": "Score",
-            "does": "Compute readiness score (0-10, 6 dimensions)",
+            "does": "Compute readiness score (0-10, 5 dimensions)",
             "out": "All above data",
             "tag": null
           },

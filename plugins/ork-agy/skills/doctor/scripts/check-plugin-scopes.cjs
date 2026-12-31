@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Plugin install scopes and unattended updates, for /ork:doctor (#5955, #5956).
+// Plugin install scopes, for /ork:doctor (#5955).
 // Read only: it reads plugin records and settings, and writes nothing.
 //
 // Which record Claude Code selects when one plugin is installed more than once
@@ -14,7 +14,7 @@
 //
 // OK is a claim that has to be proven. Every setting is read as a value or as
 // "could not tell", a level that cannot be read is never skipped over to reach
-// a lower one, and a case that is not simple prints UNOBSERVABLE.
+// a lower one, and a case that is not simple prints "could not check".
 //
 // Usage:
 //   check-plugin-scopes.cjs [--config-dir DIR] [--project-dir DIR]
@@ -146,16 +146,15 @@ try {
   if (fs.readdirSync(path.join(path.dirname(managedFile), 'managed-settings.d')).some((f) => f.endsWith('.json'))) mark('managed');
 } catch (e) { if (e.code !== 'ENOENT') mark('managed'); }
 
-const ALL = ['user', 'project', 'local', 'managed'];
 const INVALID = Symbol('invalid');
 
 // The value that wins by settings precedence, as {value, level}; null when no
 // level sets it; {unknown: level} when a level that could decide is unreadable
 // or in doubt.
 // https://code.claude.com/docs/en/settings#settings-precedence
-function setting(pick, levels = ALL) {
+function setting(pick) {
   for (const layer of [...layers].reverse()) {
-    if (!levels.includes(layer.level) || layer.state === 'missing') continue;
+    if (layer.state === 'missing') continue;
     if (layer.state === 'broken') return { unknown: layer.level };
     const value = pick(layer.data);
     if (value === INVALID || (layer.doubt && value !== undefined)) return { unknown: layer.level };
@@ -226,7 +225,7 @@ const applicable = new Map();
 // Version 2 is the only record layout this check knows.
 let recordsOk = installed.state === 'ok' && installed.data.version === 2 && isObject(installed.data.plugins);
 if (!recordsOk) {
-  cannot(`plugin records are ${installed.state === 'missing' ? 'missing' : 'not readable'}: ${installedFile}. Could not check plugin scopes or editions.`);
+  cannot(`plugin records are ${installed.state === 'missing' ? 'missing' : 'not readable'}: ${installedFile}. Plugin scopes were not checked.`);
 } else {
   let odd = 0;
   let unclear = 0;
@@ -315,68 +314,13 @@ function checkScopes() {
 }
 
 const ORK = 'ork@orchestkit';
-function hookDisablement() {
-  const winner = setting(d => read(d, ['disableAllHooks'], isBool));
-  // A winning true is sufficient. A false cannot establish that hooks
-  // run if a lower layer is unreadable, invalid or explicitly disables them.
-  if (winner?.value || winner?.unknown) return winner;
-  const conflict = layers.find(layer => {
-    if (layer.state !== 'ok') return layer.state === 'broken';
-    const value = read(layer.data, ['disableAllHooks'], isBool);
-    return value === true || value === INVALID;
-  });
-  return conflict ? { unknown: conflict.level } : winner;
-}
 
-function cachedCopy(record) {
-  return folder(record.installPath) === 'dir' &&
-    readJson(path.join(record.installPath, '.claude-plugin', 'plugin.json')).state === 'ok';
-}
-
-function checkEditions() {
-  const lite = 'ork-lite@orchestkit';
-  const editions = [ORK, 'ork-alpha@orchestkit', lite].filter((id) => applicable.has(id));
-  const candidates = editions.filter(id => ['on', 'unknown'].includes(enablement(id).state));
-  if (editions.length > 1 && (candidates.length > 1 || candidates.some(id => enablement(id).state === 'unknown'))) {
-    const names = editions.map(id => id.split('@')[0]).join(' and ');
-    const risk = candidates.includes(lite) && candidates.length > 1
-      ? ' With both on, Claude Code may leave out the ork guards.' : '';
-    warn(`editions: ${names} are installed here. They share /ork: commands. Choose one in /plugin. Keep only one enabled.${risk}`);
-  }
-  if (editions.length) {
-    const managedOnly = setting(d => read(d, ['allowManagedHooksOnly'], isBool), ['managed']);
-    const disabled = hookDisablement();
-    for (const id of editions) {
-      const enabled = enablement(id);
-      let status = 'no built-in guards';
-      if (id !== lite) {
-        if (disabled?.value || ['absent', 'off'].includes(enabled.state)) status = 'guards off';
-        else if (disabled?.unknown || managedOnly?.value || managedOnly?.unknown || enabled.state === 'unknown') status = 'guard settings unknown';
-        else {
-          const records = applicable.get(id);
-          const copies = records.some(r => r.scope === 'managed') ? records : records.slice(0, 1);
-          if (copies.every(cachedCopy)) status = 'full edition, guards not verified';
-          else {
-            status = 'copy could not be checked';
-            cannot(`editions: ${id} cache folder or plugin manifest is missing or unreadable.`);
-          }
-        }
-        if (status === 'guard settings unknown' && (managedOnly?.value || managedOnly?.unknown)) {
-          cannot('editions: the managed hook policy may leave out the ork guards.');
-        }
-        if (disabled?.unknown) cannot(`editions: cannot resolve disableAllHooks at ${disabled.unknown}.`);
-      }
-      say(`INFO editions: ${id} is installed here (${status}).`);
-      if (status === 'full edition, guards not verified') {
-        say('  Not checked: hook files, marketplace policy, folder trust, load errors and launch flags.');
-      }
-      if (enabled.state === 'unknown') cannot(`editions: the ${enabled.level} settings could not be resolved.`);
-    }
-  } else if (recordsOk) {
-    say('INFO editions: neither ork nor ork-lite is installed here.');
-  }
+// Both marketplace names install a plugin called ork.
+function checkSharedName() {
+  const on = [ORK, 'ork-alpha@orchestkit'].filter((id) => applicable.has(id) && ['on', 'unknown'].includes(enablement(id).state));
+  if (on.length > 1) warn('shared-name: ork and ork-alpha are both installed here, and both may be on. They share the /ork: commands. Keep only one enabled, choose it in /plugin.');
 }
 
 checkScopes();
-checkEditions();
+checkSharedName();
 process.exit(warned ? 1 : unobserved ? 2 : 0);

@@ -219,7 +219,7 @@ Write(payload["provenance_path"], provenance)
 
 ## Output: import manifest
 
-Print a concise summary (not a wall of JSON). The first line starts with `Imported bundle`: the post-import hook keys on those words.
+Print a concise summary (not a wall of JSON). The first line starts with `Imported bundle`.
 
 ```
 Imported bundle <bundle_id>

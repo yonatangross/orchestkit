@@ -1,5 +1,7 @@
 # OrchestKit Coordination Architecture (M168)
 
+> **History:** this page describes OrchestKit before releases 11.0 to 13.0 removed its hooks. Since 13.0.0 OrchestKit ships no hooks.
+
 Canonical design for OrchestKit's multi-session coordination layer — the
 SQLite-backed system that replaced `monitors.json` (milestone **M168**, umbrella
 [#1908](https://github.com/yonatangross/orchestkit/issues/1908)).
@@ -58,7 +60,7 @@ to the hook hot path. Reads never take the reserved lock.
 single `setImmediate` to `coordination-metrics.jsonl` — **never** blocking the
 hot path, **no** background process. If disk is slow the counter is dropped with
 one stderr line; coordination correctness never depends on metrics landing.
-Inspect via `/ork:analytics` (telemetry check) (live SQLite counts + write throughput).
+The analytics telemetry check that read these counts was removed in 13.0.0.
 Opt out with `ORK_DISABLE_COORDINATION_METRICS=1`.
 
 ## Architecture Decision Record
@@ -90,7 +92,7 @@ sqlite3 "$DB" "SELECT sid, status, branch FROM sessions WHERE status='running'"
 sqlite3 "$DB" "SELECT skill, COUNT(*) FROM skill_invocation GROUP BY skill ORDER BY 2 DESC LIMIT 10"
 ```
 
-Or run `/ork:analytics` (telemetry check) for a health summary. See also
+See also
 [`docs/observability.md`](./observability.md) for the metrics view and
 [`docs/parallel-primitives.md`](./parallel-primitives.md) for the agent-spawn
 primitives that ride on this layer.

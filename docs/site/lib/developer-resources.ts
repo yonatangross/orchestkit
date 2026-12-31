@@ -81,12 +81,6 @@ export const DEVELOPER_RESOURCES: ReadonlyArray<DeveloperResource> = [
 		kind: "Reference docs",
 	},
 	{
-		title: "OrchestKit hooks reference",
-		desc: "Every global lifecycle hook entry, grouped by Claude Code event, with what it checks.",
-		href: "/docs/reference/hooks",
-		kind: "Reference docs",
-	},
-	{
 		title: "OrchestKit API docs (OpenAPI 3.1 JSON)",
 		desc: "OpenAPI 3.1 description of the public, read-only docs API: search, Markdown fetch, batch, async jobs.",
 		href: "/api/openapi",
@@ -143,7 +137,7 @@ export const DEVELOPER_RESOURCES: ReadonlyArray<DeveloperResource> = [
 	},
 	{
 		title: "OrchestKit source code (GitHub)",
-		desc: "MIT-licensed monorepo: plugin source, hooks, MCP server, docs site, and CI.",
+		desc: "MIT-licensed monorepo: plugin source, MCP server, docs site, and CI.",
 		href: "https://github.com/yonatangross/orchestkit",
 		external: true,
 	},

@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # .github/secret_scanning.yml may exempt only the approved fixture files.
 #
-# The hook tests feed realistic fake credentials into the redaction code
-# (alerts 5 to 10, #4763). Those fakes must keep a real scanner shape, so
+# The hook tests fed realistic fake credentials into the redaction code
+# (alerts 5 to 10, #4763) until they left in 13.0.0. The entries stay because
+# secret scanning also reads the git history, where the fixtures still are. Those fakes must keep a real scanner shape, so
 # they live in dedicated fixture files that hold only reviewed fake values,
 # and paths-ignore may name those files only. A directory or glob entry
 # exempts every current and future file under it: a real credential pasted
@@ -19,6 +20,9 @@ APPROVED=(
   "src/hooks/src/__tests__/fixtures/positive-seeds.ts"
   "src/hooks/src/__tests__/fixtures/secret-scanning-fixtures.ts"
 )
+# Approved entries that exist only in the git history. Such a path must stay
+# absent: a new file there would be exempt without anybody having reviewed it.
+RETIRED=("${APPROVED[@]}")
 
 PASS=0
 FAILS=0
@@ -29,6 +33,14 @@ approved() {
   local e="$1" a
   for a in "${APPROVED[@]}"; do
     [[ "$e" == "$a" ]] && return 0
+  done
+  return 1
+}
+
+retired() {
+  local e="$1" r
+  for r in "${RETIRED[@]}"; do
+    [[ "$e" == "$r" ]] && return 0
   done
   return 1
 }
@@ -64,7 +76,11 @@ check_entries() {
         continue
         ;;
     esac
-    if [[ ! -f "$ROOT/$e" ]]; then
+    if retired "$e"; then
+      if [[ -e "$ROOT/$e" ]]; then
+        printf 'entry "%s" is history only, but the file is back in the tree\n' "$e"
+      fi
+    elif [[ ! -f "$ROOT/$e" ]]; then
       printf 'entry "%s" does not name a regular file\n' "$e"
     fi
   done
@@ -86,7 +102,7 @@ else
 fi
 
 if [[ ! -f "$CFG" ]]; then
-  fail ".github/secret_scanning.yml is missing, so the hook test fixtures keep raising alerts"
+  fail ".github/secret_scanning.yml is missing, so the old hook test fixtures raise alerts again"
 else
   list="$(entries "$CFG")"
   if [[ -z "$list" ]]; then

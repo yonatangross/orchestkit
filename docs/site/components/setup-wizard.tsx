@@ -45,15 +45,15 @@ function honesty(host: HostId): string | null {
 		case "codex":
 			return "ork-codex is a portable pack. Not the Claude Code plugin.";
 		case "muse":
-			return "No ork-muse pack. Skills.sh writes SKILL.md. Muse hooks stay in .muse/hooks.json.";
+			return "No ork-muse pack. Skills.sh writes SKILL.md.";
 		case "pi":
-			return "Shipped pi manifest (#4001). Command is pi install, not ork-pi. Hooks still do not port.";
+			return "Shipped pi manifest (#4001). Command is pi install, not ork-pi.";
 		case "opencode":
 			return "No OpenCode marketplace pack. Same skills.sh starter as Muse.";
 		case "devin":
-			return "Hooks and rules do not load yet.";
+			return "Rules do not load yet.";
 		case "agy":
-			return "Skills via workspace .agents/skills. Hooks and MCP config are a different contract.";
+			return "Skills via workspace .agents/skills. MCP config is a different contract.";
 		default:
 			return null;
 	}
@@ -329,14 +329,6 @@ export function SetupWizard() {
 									</dt>
 									<dd className="font-mono text-sm text-fd-foreground">
 										{COUNTS.agents}
-									</dd>
-								</div>
-								<div>
-									<dt className="text-[10px] uppercase tracking-wider text-fd-muted-foreground">
-										Hooks
-									</dt>
-									<dd className="font-mono text-sm text-fd-foreground">
-										{host === "cursor" ? "off" : COUNTS.hooks}
 									</dd>
 								</div>
 							</dl>

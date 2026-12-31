@@ -1698,7 +1698,7 @@ const PluginOutro: React.FC<PluginOutroProps> = ({ primaryColor, currentCommand 
             marginTop: 12,
           }}
         >
-          {ORCHESTKIT_STATS.skills} skills • {ORCHESTKIT_STATS.agents} agents • {ORCHESTKIT_STATS.hooks} hooks
+          {ORCHESTKIT_STATS.skills} skills • {ORCHESTKIT_STATS.agents} agents
         </div>
       </div>
 

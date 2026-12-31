@@ -1,34 +1,31 @@
 ---
 title: "Agent Attribution"
-description: "Automatic tracking of which sub-agents contributed to each branch, with attribution in commit messages and PR bodies."
+description: "How /ork:commit and /ork:create-pr credit sub-agents from a branch activity file, and why nothing writes that file any more."
 ---
+
+import { Callout } from 'fumadocs-ui/components/callout';
 
 # Agent Attribution
 
-OrchestKit automatically tracks which sub-agents contributed to your work and surfaces that attribution in **commit messages** and **PR descriptions**.
+<Callout type="warn">
+Nothing records this data any more. OrchestKit 11.0 removed the sub-agent hooks that wrote the activity file. The page describes the format for branches that still have one.
+</Callout>
 
-Instead of GitHub showing a single "claude" contributor, agent attribution shows the full team: which specialized agents ran, what they did, how long they took, and whether they ran in parallel.
+`/ork:commit` and `/ork:create-pr` can credit the sub-agents that worked on a branch in **commit messages** and **PR descriptions**. They read `.claude/agents/activity/{branch}.jsonl`. If the file does not exist, they skip this step.
 
 ## How It Works
 
 ```
-Agent spawns          SubagentStart hook
-─────────────────►    Records HEAD sha + start time
+/ork:commit           Reads the file, adds trailers
+                      "Agents Involved:" + Co-Authored-By
 
-Agent completes       SubagentStop hook
-─────────────────►    Appends to branch activity ledger
-                      (.claude/agents/activity/{branch}.jsonl)
-
-/ork:commit           Reads ledger → injects trailers
-─────────────────►    "Agents Involved:" + Co-Authored-By
-
-/ork:create-pr        Reads ledger → generates PR body
-─────────────────►    Badge row + Team Roster + Credits Roll
+/ork:create-pr        Reads the file, adds PR sections
+                      Badge row + Team Roster + Credits Roll
 ```
 
-### The Branch Activity Ledger
+### The Branch Activity File
 
-Every time a sub-agent completes work, the `SubagentStop` hook appends an entry to a JSONL file scoped to the current branch:
+One line per sub-agent that finished:
 
 ```jsonl
 {"ts":"2026-03-29T07:58:05Z","agent":"ork:backend-system-architect","stage":0,"duration_ms":5263,"summary":"Designed REST API schema...","commit_base":"a8cef5f9..."}
@@ -49,7 +46,7 @@ Each entry captures:
 
 ## Commit Attribution
 
-When you run `/ork:commit`, the skill reads the ledger and injects two things into the commit message:
+When you run `/ork:commit`, the skill reads the file, if it exists, and adds two things to the commit message:
 
 ### 1. "Agents Involved" Section
 
@@ -80,7 +77,7 @@ Only agents that ran for more than 5 seconds or produced file changes are includ
 
 ## PR Attribution
 
-When you run `/ork:create-pr`, the skill reads the full branch ledger and generates:
+When you run `/ork:create-pr`, the skill reads the full branch file, if it exists, and generates:
 
 ### Badge Row
 
@@ -106,7 +103,7 @@ A collapsible `<details>` section grouping agents by execution stage:
 
 ## Parallel Execution Stages
 
-OrchestKit tracks whether agents ran sequentially or in parallel:
+The `stage` field says whether agents ran one after another or in parallel:
 
 | Stage | Value | Meaning |
 |-------|-------|---------|
@@ -120,21 +117,6 @@ This maps to how OrchestKit skills actually work. For example, `/ork:brainstorm`
 
 | File | Purpose | Lifetime |
 |------|---------|----------|
-| `.claude/agents/activity/{branch}.jsonl` | Branch activity ledger | Until branch is deleted or 30 days |
-| `.claude/agents/session-state.json` | Start times + commit base | Current session |
+| `.claude/agents/activity/{branch}.jsonl` | Branch activity ledger | Until you delete it |
 
-Both files are `.gitignore`d; they're ephemeral session data, never committed to the repository.
-
-## Cleanup
-
-The `Stop` hook automatically cleans up stale ledger files:
-- Ledgers for branches that no longer exist are deleted
-- Ledgers older than 30 days are pruned
-- Session state resets on each new session
-
-## Configuration
-
-Agent attribution is **enabled by default** with no configuration needed. The system activates automatically when:
-1. You use any skill that spawns sub-agents (`/ork:implement`, `/ork:brainstorm`, `/ork:fix-issue`, etc.)
-2. You commit with `/ork:commit`
-3. You create PRs with `/ork:create-pr`
+The file is local data. Do not commit it.

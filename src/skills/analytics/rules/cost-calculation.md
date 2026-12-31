@@ -40,4 +40,4 @@ const savings = withoutCache - cost;
 - Show cache savings prominently — users want to know caching is working
 - When daily data only has total tokens (no split), estimate 70% input / 30% output
 - Format dollars the same way in every row: two decimals for a total, four for a per-call figure
-- List prices come from the `pricing` table in `src/hooks/src/lib/models.vocab.json`. OrchestKit applies no user or org override, so an org-adjusted figure (managed `modelPricing`) differs from the estimate; say so, and point to `/cost` for the host's own number, see `references/cost-estimation.md`
+- List prices come from the `pricing` table in `scripts/lib/models.vocab.json`. OrchestKit applies no user or org override, so an org-adjusted figure (managed `modelPricing`) differs from the estimate; say so, and point to `/cost` for the host's own number, see `references/cost-estimation.md`

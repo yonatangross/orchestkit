@@ -3,7 +3,7 @@
 #
 #   bash <plugin root>/skills/review-pr/scripts/review-clean.sh [claude arguments]
 #
-# The post gate refuses a review in a session that holds a gh credential, because
+# Never review in a session that holds a gh credential because
 # every reviewer the skill spawns would inherit it. This starts a session with none:
 #   - GH_TOKEN, GITHUB_TOKEN, GH_ENTERPRISE_TOKEN and GITHUB_ENTERPRISE_TOKEN removed;
 #   - GH_CONFIG_DIR at a fresh empty directory, so gh reads no login from its config

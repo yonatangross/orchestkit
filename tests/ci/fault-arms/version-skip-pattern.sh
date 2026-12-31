@@ -67,7 +67,7 @@ run_hook() {  # $1 = repo root to run in, $2 = branch (default RP_BRANCH)
     # gate decides, which is all this probe reads. Without it the control arm
     # ran the ENTIRE local pre-push pipeline (unit, security, build, manifests)
     # inside the pre-commit lint step, and in a sandboxed worktree that hung
-    # every commit touching src/hooks or src/skills for 5+ minutes (2026-09-12,
+    # every commit touching src/skills for 5+ minutes (2026-09-12,
     # isolated by a 25s-alarm bisect of 19 lint scripts then 12 probes).
     out=$(printf 'refs/heads/%s %s refs/heads/%s 0000\n' "$br" "$LOCAL_SHA" "$br" \
         | ( cd "$1" && ORK_PRE_PUSH_VERSION_GATE_ONLY=1 bash bin/git-hooks/pre-push origin https://example.invalid/x.git ) 2>&1)

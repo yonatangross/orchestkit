@@ -42,10 +42,9 @@ export const baseOptions: BaseLayoutProps = {
       items: [
         { text: "Get started", url: "/docs/getting-started", description: "Install OrchestKit in Claude Code or another agent." },
         { text: "First 10 minutes", url: "/docs/getting-started/first-10-minutes", description: "A guided first session." },
-        { text: "Overview", url: "/docs/foundations/overview", description: "How skills, agents and hooks fit together." },
+        { text: "Overview", url: "/docs/foundations/overview", description: "How skills and agents fit together." },
         { text: "Skills", url: "/docs/skills", description: "Reusable workflows you call by name." },
         { text: "Agents", url: "/docs/agents", description: "Specialists the skills hand work to." },
-        { text: "Hooks", url: "/docs/hooks", description: "Gates that run on every tool call." },
         { text: "Memory", url: "/docs/memory", description: "What carries over between sessions." },
         { text: "Guides", url: "/docs/guides", description: "Stack and host specific walkthroughs." },
         { text: "What's new in v11", url: "/docs/whats-new-v11", description: "The changes in this release." },
@@ -70,10 +69,9 @@ export const baseOptions: BaseLayoutProps = {
       type: "menu",
       text: "Reference",
       items: [
-        { text: "All reference", url: "/docs/reference", description: "Every skill, agent and hook." },
+        { text: "All reference", url: "/docs/reference", description: "Every skill and agent." },
         { text: "Skills", url: "/docs/reference/skills" },
         { text: "Agents", url: "/docs/reference/agents" },
-        { text: "Hooks", url: "/docs/reference/hooks" },
         { text: "Slash commands", url: "/docs/commands", description: "The user-invocable skills, by name." },
         { text: "MCP server", url: "/docs/mcp", description: "Search and read the docs from your agent." },
       ],

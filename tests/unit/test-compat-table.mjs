@@ -7,7 +7,7 @@
 //   README.md and docs/guides/orchestkit-on-pi-codex-cursor.mdx each carry one
 //   compatibility table between compat-table markers. scripts/lib/compat-table.js
 //   builds it from the pack manifests (through scripts/lib/library-hosts.js),
-//   the stamped hooks count and shared/cc-support.json. This test fails when a
+//   the plugin folders and shared/cc-support.json. This test fails when a
 //   committed table differs from a fresh build, so a pack that gains or loses a
 //   skill cannot leave a typed number behind (the Codex row said 6 while 7
 //   shipped, 16.11.2026).
@@ -62,10 +62,9 @@ check('Codex skills = plugins/ork-codex/skills dirs, roles = roles/*.toml', () =
   assert.equal(byId.codex.roles, roles);
 });
 
-check('Claude Code hooks = the stamped hooks count (bin/count-hooks.sh via stamp-counts.sh)', () => {
-  const readme = readFileSync(join(root, 'README.md'), 'utf8');
-  const stamped = Number(readme.match(/<!--ork:hooks-->(\d+)<!--\/ork-->/)[1]);
-  assert.equal(byId.claude.hooks, stamped);
+check('no row and no column speaks of hooks: none ship since 13.0.0', () => {
+  for (const r of rows) assert.ok(!Object.keys(r).some((k) => /hook/i.test(k)), `${r.id} carries a hooks field`);
+  assert.ok(!/hook|guard/i.test(renderCompatMarkdown(rows)));
 });
 
 check('minimum Claude Code version is read from shared/cc-support.json', () => {
@@ -88,18 +87,12 @@ check('an unknown number renders "?", never 0 (Pi agents are unmeasured)', () =>
   assert.ok(!/\| 0 \|/.test(piLine), `Pi row must not show 0: ${piLine}`);
 });
 
-check('Devin agents = ork agents dir, hooks = entries on Devin-supported events (#5262)', () => {
+check('Devin agents = ork agents dir', () => {
   assert.equal(byId.devin.agents, readdirSync(join(root, 'plugins/ork/agents')).filter((n) => n.endsWith('.md')).length);
-  assert.match(String(byId.devin.hooks), /^\d+ of \d+$/);
 });
 
 check('"none" appears only where a host was measured empty (docs/audits/host-support-2026-11-22.md)', () => {
   const md = renderCompatMarkdown(rows);
-  for (const id of ['cursor', 'codex', 'pi']) {
-    assert.equal(byId[id].hooks, 'not yet');
-    assert.equal(byId[id].hooksIssue, 4004);
-  }
-  for (const id of ['muse', 'agy', 'opencode']) assert.equal(byId[id].hooks, 'none', `${id} hooks`);
   assert.equal(byId.agy.agents, readdirSync(join(root, 'plugins/ork/agents')).filter((n) => n.endsWith('.md')).length, 'agy agents');
   for (const id of ['muse', 'opencode']) assert.equal(byId[id].agents, 'none', `${id} agents`);
   assert.equal(byId.pi.agents, null, 'pi agents unmeasured');

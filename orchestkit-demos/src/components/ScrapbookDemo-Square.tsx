@@ -35,7 +35,6 @@ export const scrapbookDemoSquareSchema = z.object({
   stats: z.object({
     skills: z.number(),
     agents: z.number(),
-    hooks: z.number(),
   }),
   ctaCommand: z.string(),
   accentColor: z.string().optional(),
@@ -183,7 +182,6 @@ const StatsSceneSquare: React.FC<{
       stats={[
         { value: stats.skills, label: "skills" },
         { value: stats.agents, label: "agents" },
-        { value: stats.hooks, label: "hooks" },
       ]}
       staggerMs={100}
     />

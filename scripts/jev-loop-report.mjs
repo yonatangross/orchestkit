@@ -5,10 +5,7 @@ import { dirname, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { createHash } from 'node:crypto';
 import { normalize, validateLegacyShadow } from './jev-shadow-report.mjs';
-// The checked-in, dependency-free runtime is the shipped artifact (the codex
-// hook byte-pins it). packages/jev-shadow is its typed source and test bed;
-// importing tsc output here needed a build the unit job never runs.
-import { validateJevShadow } from '../src/codex/ork-codex/runtime/jev-shadow-runtime.mjs';
+import { validateJevShadow } from '../packages/jev-shadow/src/runtime.ts';
 
 const string = (v) => typeof v === 'string' && v.length > 0 ? v : null;
 const probability = (v) => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 1 ? v : null;

@@ -7,19 +7,19 @@
 # =============================================================================
 # WHAT THIS FILE USED TO BE
 # =============================================================================
-# It tested a runtime premise that died with the TypeScript hook migration.
-# Hooks parse stdin with JSON.parse; they do not shell out to jq. Concretely:
+# It tested a runtime premise that died with the TypeScript hook migration
+# (the hooks themselves left in 13.0.0). Concretely, at the time:
 #
 #   * Both "scan the hooks for dangerous patterns" loops (old :110 and :154) ran
-#     `find "$HOOKS_DIR" -name "*.sh"` against src/hooks, which contains exactly
-#     ONE .sh file (src/hooks/bin/file-suggestion.sh) whose only jq line is
+#     `find "$HOOKS_DIR" -name "*.sh"` against the hook source, which held exactly
+#     ONE .sh file, whose only jq line was
 #     `jq -r '.query // ""'` - single-quoted, no variable. The loops could never
 #     find anything.
 #   * Old :114-116 printed "WARNING: Potential jq injection" to stdout and then
 #     old :119 hit an unconditional `return 0`. A hit could not fail the test.
 #   * Old :158-165 assigned `$line`, never read it, `continue`d, and old :167
 #     was another unconditional `return 0`.
-#   * Old :96-106 grepped src/hooks/src/lib/common.ts for "jq.*-r". That file is
+#   * Old :96-106 grepped the hook library's common.ts for "jq.*-r". That file was
 #     a pure barrel re-export with zero occurrences of jq, so the block was
 #     never entered.
 #   * The remaining assertions (old :41, :59, :69, :132, :180) piped a static
@@ -243,9 +243,8 @@ repo_targets() {
 # Paths are relative to the repo root. Adding an entry here is a review claim:
 # that the value reaching the jq program cannot be attacker-controlled.
 #
-# NOTHING below is on the hook-input path. Hooks are TypeScript and parse stdin
-# with JSON.parse, so no tool input, prompt text, or network data reaches any
-# jq program in this repo. That is what makes these reviewable at all.
+# NOTHING below is on a tool-input path: no hooks ship, so no tool input, prompt
+# text, or network data reaches any jq program in this repo. That is what makes these reviewable at all.
 
 ALLOWLIST_RAW="$(cat <<'ALLOWLIST'
 # --- .claude/scripts/config-loader.sh - local config reader, no hook-input path
@@ -299,23 +298,13 @@ tests/evals/scripts/run-quality-eval.sh ==> "$DEAD_ENVELOPE_JQ"
 # --- tests/fixtures/test-helpers.sh - shared harness, parameters are literals
 # $field is assert_json_field's parameter, passed as a literal by every test
 tests/fixtures/test-helpers.sh ==> "$field"
-# $hook_type/$matcher are run_hook_chain's parameters, e.g. "PreToolUse" "Bash"
-tests/fixtures/test-helpers.sh ==> ".hooks.\"$hook_type\"[] | select(.matcher == \"$matcher\" or .matcher == \"*\") | .hooks[].command"
 # $fixture_key is load_fixture's parameter, a literal key into a checked-in fixture
 tests/fixtures/test-helpers.sh ==> ".\"$fixture_key\""
 # check_jq_injection: hostile input is the POINT - this helper exists to feed a
 # malicious filter to jq and observe the result. Flagging it would be a category error.
 tests/fixtures/test-helpers.sh ==> "$malicious_filter // \"\""
 
-# --- tests/integration/
-# $field/$path are assert_* helper parameters, literal jq paths written by the test
-tests/integration/hooks/test-output-guard-dispatcher.sh ==> "$path"
-# $event/$matcher are get_hooks_for_event's parameters, e.g. "PreToolUse" "Bash"
-tests/integration/test-hook-chains.sh ==> ".hooks.${event}[] | select(.matcher == \"$matcher\" or .matcher == null) | .hooks[] | (.command + (if has(\"args\") and (.args|type) == \"array\" then \" \" + (.args | join(\" \")) else \"\" end))"
-
 # --- tests/plugins/ + tests/schemas/ - schema validators over checked-in JSON
-# $hook_type iterates the literal list `PreToolUse PostToolUse SessionStart Stop ...`
-tests/plugins/structure/test-plugin-structure-compliance.sh ==> ".hooks.$hook_type"
 # $field iterates the literal list `name version description author`
 tests/plugins/structure/test-plugin-structure-compliance.sh ==> ".$field"
 # $event is a key read from the repo's own checked-in plugin.json
@@ -339,14 +328,12 @@ tests/schemas/test-marketplace-schema.sh ==> ".plugins[$i].$field // empty"
 # $field iterates the literal list `name version description`
 tests/schemas/test-plugin-schema.sh ==> ".$field // empty"
 
-# --- tests/skills/ + tests/unit/
+# --- tests/skills/
 # $i and $b are integer indices from `seq 0 $((count - 1))`
 tests/skills/functional/test-rule-traceability.sh ==> ".testCases[$i].id"
 tests/skills/functional/test-rule-traceability.sh ==> ".testCases[$i].rule // empty"
 tests/skills/functional/test-rule-traceability.sh ==> ".testCases[$i].expectedBehavior | length"
 tests/skills/functional/test-rule-traceability.sh ==> ".testCases[$i].expectedBehavior[$b]"
-# get_fixture's $1 is a literal fixture key written by the test
-tests/unit/test-hooks-unit.sh ==> ".$1"
 ALLOWLIST
 )"
 

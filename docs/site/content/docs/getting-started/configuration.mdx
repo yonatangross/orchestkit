@@ -12,15 +12,11 @@ OrchestKit works out of the box with zero configuration. This page covers option
 The product configuration UI is inside Claude Code (and hosts that load the `setup` skill). It is not a page on this site.
 
 - `/ork:setup` runs the full onboarding (scan, stack, safety, **project config**, permissions, skills, MCPs).
-- `/ork:setup --configure` skips to Phase 3.5 and writes the env block.
+- `/ork:setup --configure` skips to the configuration step: presets, MCP servers and Claude Code settings.
 
 The browser install picker on [Installation](/docs/getting-started/installation) only copies a host install command (for Claude Code, `claude plugin marketplace add …` and `claude plugin install …`). It does not write these knobs.
 
-Writes go to the project's `.claude/settings.json`.
-
-| Variable | Default | Effect |
-|---|---|---|
-| `ORCHESTKIT_LOG_LEVEL` | `info` | Hook log verbosity (`debug`, `info`, `warn`, `error`) |
+It saves the preset you pick to `~/.claude/plugins/orchestkit/config.json`.
 
 Re-run: `/ork:setup --configure`. Score only: `/ork:setup --score-only`.
 
@@ -103,16 +99,11 @@ private repo parsing. Tavily needs a free API key from [app.tavily.com](https://
 "context7": { "type": "http", "url": "https://mcp.context7.com/mcp" }
 ```
 
-## Hook Behavior
+## Permissions
 
-Hooks fire automatically. If a hook blocks an action unexpectedly:
+Claude Code enforces your own `permissions.deny` settings independently of plugins. Use `/permissions` to review rules and `/ork:doctor` to check your setup.
 
-1. Check which hook blocked: the error message includes the hook name
-2. Hooks you can customize:
-   - **operator deny rules**: the `permissions.deny` list that `/ork:setup` writes to your settings, covering destructive commands and protected files such as `.env` and private keys (edit it there; `/ork:doctor` audits it)
-   - **permission auto-approve**: Safe command patterns
-
-Most users never need to customize hooks. They're designed to be transparent.
+`ork` has no hooks and no command guards since 13.0.0, so these rules and the [sandbox](https://code.claude.com/docs/en/sandboxing) are your protection. Use `/ork:memory handoff` to save a session note manually.
 
 ## Keybindings
 
@@ -184,11 +175,10 @@ Run `/ork:setup --configure` to adjust:
 
 - Notification preferences (desktop alerts, sounds)
 - Memory sync frequency
-- Hook toggle system (enable/disable specific hooks)
 - Agent model preferences
 - Keybindings and spinner customization
 
 ## Next Steps
 
-- **[The 3 Building Blocks](/docs/foundations/skills-agents-hooks)**: Understand the architecture
+- **[The Building Blocks](/docs/foundations/skills-agents-hooks)**: Understand the architecture
 - **[Memory System](/docs/memory/overview)**: Deep dive into memory

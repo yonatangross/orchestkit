@@ -12,8 +12,8 @@ REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 AGENTS_DIR="$REPO_ROOT/src/agents"
 
 # Valid short-form and full model ID values — from the single source of
-# truth (#2338): src/hooks/src/lib/models.vocab.json (shortNames + fullIds).
-VOCAB_FILE="$REPO_ROOT/src/hooks/src/lib/models.vocab.json"
+# truth (#2338): scripts/lib/models.vocab.json (shortNames + fullIds).
+VOCAB_FILE="$REPO_ROOT/scripts/lib/models.vocab.json"
 read -r -a VALID_MODELS <<< "$(node -p "const v=require('$VOCAB_FILE'); [...v.shortNames, ...v.fullIds].join(' ')")"
 
 FAILED=0

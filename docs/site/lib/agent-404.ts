@@ -56,8 +56,6 @@ export const SERVED_EXACT: ReadonlySet<string> = new Set([
 	// Public data files must reach the static file handler before a JSON 404.
 	"/.well-known/glama.json",
 	"/brand/approved-design/mockup.txt",
-	"/scorecard/badge.json",
-	"/scorecard/scorecard.json",
 	INDEXNOW_KEY_PATH,
 	"/llms.txt",
 	"/llms-full.txt",

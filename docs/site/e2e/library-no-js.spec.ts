@@ -21,7 +21,7 @@ test.describe("library without JavaScript", () => {
     await page.goto("/#station-plan");
     const plan = LIBRARY_STATIONS.find((s) => s.key === "plan");
     const visible = page.locator("#library .lib-row:visible");
-    await expect(visible).toHaveCount((plan?.skills ?? 0) + (plan?.agents ?? 0) + (plan?.hooks ?? 0));
+    await expect(visible).toHaveCount((plan?.skills ?? 0) + (plan?.agents ?? 0));
   });
 
   test("search is not rendered without JS", async ({ page }) => {
@@ -34,7 +34,7 @@ test.describe("library with JavaScript", () => {
   test("?station= filters the list and the count follows", async ({ page }) => {
     await page.goto("/?station=plan");
     const plan = LIBRARY_STATIONS.find((s) => s.key === "plan");
-    const expected = (plan?.skills ?? 0) + (plan?.agents ?? 0) + (plan?.hooks ?? 0);
+    const expected = (plan?.skills ?? 0) + (plan?.agents ?? 0);
     await expect(page.locator("#library .lib-row:visible")).toHaveCount(expected);
     await expect(page.locator("#library [data-lib-count]")).toHaveText(
       `${expected} of ${LIBRARY_COUNTS.items}`,

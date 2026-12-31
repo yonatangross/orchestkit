@@ -1,11 +1,13 @@
 # Official marketplace submission (OrchestKit)
 
+> **Dated:** this page describes the July 2026 submission. Since 13.0.0 OrchestKit ships no hooks, so do not reuse its hook claims.
+
 Prep work for listing OrchestKit in Anthropic's curated Claude Code plugin
 directory. Everything here is operator-gated: nothing has been submitted.
 
 Researched and audited 2026-07-30 against live primary sources.
 
-The gap analysis below is historical. Section 5 holds text for a new submission. For the current full plugin, check `plugins/ork/hooks/hooks.json`, `plugins/ork/hooks/bin/` and `plugins/ork/hooks/dist/` at the tag under review. The review posting gate is registered in `plugins/ork/skills/review-pr/SKILL.md`. The separate `ork-lite` package has no hooks.
+The gap analysis below is historical. Section 5 holds text for a new submission.
 
 ## 0. SUBMITTED 2026-07-31
 
@@ -354,15 +356,11 @@ is behind a login; map them to whatever it asks.
 
 **Short description:**
 
-> Development skills and agents for Claude Code. The full `ork` plugin adds command guards, output masking and automatic session handoff.
+> Development skills and agents for Claude Code: planning, building, testing, review and release work.
 
 **Notes for reviewers** (verify against the submitted tag):
 
-> The full plugin checks Bash, Write and Edit calls and Bash commands supplied by skills. It can decline MCP forms that ask for secrets. It masks known secret formats in Read, Bash, Grep and Glob results by default. MCP output masking and truncation are optional and off by default. The review posting gate applies to `review-pr`.
->
-> The runner loads `pretool.mjs`, `posttool.mjs` or `skill.mjs` from `hooks/dist/` by handler ID. A separate `hooks/bin/handoff.mjs` writes a summary in the Git directory and can add one line at session start. No hook runs on prompt submission.
->
-> Hook records stay local. See the README section “What OrchestKit observes” and verify the data handling answers against the release being submitted.
+> The plugin holds skills and agents. Since 13.0.0 it ships no hooks, so nothing in it runs on its own.
 >
 > The plugin lives at `plugins/ork` in a monorepo with the docs site, demos and tests. Use that subdirectory as the plugin source.
 

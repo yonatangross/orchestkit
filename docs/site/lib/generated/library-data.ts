@@ -2,21 +2,19 @@
 // DO NOT EDIT MANUALLY — your changes will be overwritten.
 
 export type LibraryStationKey = "ask" | "plan" | "build" | "guard" | "check" | "ship" | "remember";
-export type LibraryStation = { key: LibraryStationKey; label: string; line: string; skills: number; agents: number; hooks: number };
+export type LibraryStation = { key: LibraryStationKey; label: string; line: string; skills: number; agents: number };
 export type LibraryItem =
-  | { id: string; kind: "skill"; name: string; station: LibraryStationKey; description: string; command: boolean; scopedHooks: number }
-  | { id: string; kind: "agent"; name: string; station: LibraryStationKey; description: string; keywords: string[]; model: string | null }
-  | { id: string; kind: "hook"; name: string; station: LibraryStationKey; event: string; matcher: string; script: string };
-export type LibraryCounts = { items: number; skills: number; agents: number; hooks: number; skillScopedHooks: number; skillsWithHooks: number };
+  | { id: string; kind: "skill"; name: string; station: LibraryStationKey; description: string; command: boolean }
+  | { id: string; kind: "agent"; name: string; station: LibraryStationKey; description: string; keywords: string[]; model: string | null };
+export type LibraryCounts = { items: number; skills: number; agents: number };
 // What each host ships, read from the pack manifests (scripts/lib/library-hosts.js). A null set means
-// "not verified". "partial" hooks: a measured subset runs (Devin fires a measured subset of the hook events).
-export type LibraryHostSets = { skills: string[] | "all" | null; agents: string[] | "all" | null; roles?: string[]; hooks: "claude" | "partial" | "none" | "unknown" };
+// "not verified".
+export type LibraryHostSets = { skills: string[] | "all" | null; agents: string[] | "all" | null; roles?: string[] };
 
 export const LIBRARY_HOSTS: Record<"claude" | "cursor" | "codex" | "devin" | "opencode" | "muse" | "pi" | "agy", LibraryHostSets> = {
   "claude": {
     "skills": "all",
-    "agents": "all",
-    "hooks": "claude"
+    "agents": "all"
   },
   "cursor": {
     "skills": [
@@ -87,8 +85,7 @@ export const LIBRARY_HOSTS: Record<"claude" | "cursor" | "codex" | "devin" | "op
       "test-generator",
       "web-research-analyst",
       "workflow-architect"
-    ],
-    "hooks": "none"
+    ]
   },
   "codex": {
     "skills": [
@@ -108,8 +105,7 @@ export const LIBRARY_HOSTS: Record<"claude" | "cursor" | "codex" | "devin" | "op
       "ork_implementer",
       "ork_reviewer",
       "ork_verifier"
-    ],
-    "hooks": "none"
+    ]
   },
   "devin": {
     "skills": [
@@ -180,8 +176,7 @@ export const LIBRARY_HOSTS: Record<"claude" | "cursor" | "codex" | "devin" | "op
       "test-generator",
       "web-research-analyst",
       "workflow-architect"
-    ],
-    "hooks": "partial"
+    ]
   },
   "opencode": {
     "skills": [
@@ -194,8 +189,7 @@ export const LIBRARY_HOSTS: Record<"claude" | "cursor" | "codex" | "devin" | "op
       "review-pr",
       "verify"
     ],
-    "agents": [],
-    "hooks": "none"
+    "agents": []
   },
   "muse": {
     "skills": [
@@ -235,8 +229,7 @@ export const LIBRARY_HOSTS: Record<"claude" | "cursor" | "codex" | "devin" | "op
       "visualize-plan",
       "write-prd"
     ],
-    "agents": [],
-    "hooks": "none"
+    "agents": []
   },
   "pi": {
     "skills": [
@@ -276,8 +269,7 @@ export const LIBRARY_HOSTS: Record<"claude" | "cursor" | "codex" | "devin" | "op
       "visualize-plan",
       "write-prd"
     ],
-    "agents": [],
-    "hooks": "none"
+    "agents": []
   },
   "agy": {
     "skills": [
@@ -348,8 +340,7 @@ export const LIBRARY_HOSTS: Record<"claude" | "cursor" | "codex" | "devin" | "op
       "test-generator",
       "web-research-analyst",
       "workflow-architect"
-    ],
-    "hooks": "none"
+    ]
   }
 };
 
@@ -359,66 +350,56 @@ export const LIBRARY_STATIONS: LibraryStation[] = [
     "label": "Ask",
     "line": "A plain request comes in; the front door picks the skill.",
     "skills": 7,
-    "agents": 0,
-    "hooks": 2
+    "agents": 0
   },
   {
     "key": "plan",
     "label": "Plan",
     "line": "Research and plan before code: options, scores, a written plan.",
     "skills": 5,
-    "agents": 5,
-    "hooks": 0
+    "agents": 5
   },
   {
     "key": "build",
     "label": "Build",
     "line": "Agents work in parallel, each with the pattern skills it loads.",
     "skills": 6,
-    "agents": 13,
-    "hooks": 0
+    "agents": 13
   },
   {
     "key": "guard",
     "label": "Guard",
-    "line": "Hooks check every tool call before it runs.",
+    "line": "Security patterns and probes check the claim before it counts.",
     "skills": 2,
-    "agents": 1,
-    "hooks": 2
+    "agents": 1
   },
   {
     "key": "check",
     "label": "Check",
     "line": "Review, tests and browser checks grade the work.",
     "skills": 5,
-    "agents": 5,
-    "hooks": 2
+    "agents": 5
   },
   {
     "key": "ship",
     "label": "Ship",
     "line": "Commit, PR, CI and release.",
     "skills": 7,
-    "agents": 6,
-    "hooks": 1
+    "agents": 6
   },
   {
     "key": "remember",
     "label": "Remember",
     "line": "Decisions and telemetry carry into the next session.",
     "skills": 3,
-    "agents": 0,
-    "hooks": 2
+    "agents": 0
   }
 ];
 
 export const LIBRARY_COUNTS: LibraryCounts = {
-  "items": 74,
+  "items": 65,
   "skills": 35,
-  "agents": 30,
-  "hooks": 9,
-  "skillScopedHooks": 1,
-  "skillsWithHooks": 1
+  "agents": 30
 };
 
 export const LIBRARY_ITEMS: LibraryItem[] = [
@@ -427,9 +408,8 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "kind": "skill",
     "name": "analytics",
     "station": "remember",
-    "description": "OrchestKit usage analytics: agents, skills, hook timing, session replay. Use when reviewing usage, performance or costs.",
-    "command": false,
-    "scopedHooks": 0
+    "description": "Local usage analytics: model tokens, cost, trends, session replay, skill outcomes. Use when reviewing usage, performance or costs.",
+    "command": false
   },
   {
     "id": "skill:api-design",
@@ -437,8 +417,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "name": "api-design",
     "station": "build",
     "description": "REST and GraphQL API contracts, versioning, errors, OpenAPI. Use to design endpoints. Not for runtime code (use python-backend).",
-    "command": true,
-    "scopedHooks": 0
+    "command": true
   },
   {
     "id": "skill:assess",
@@ -446,8 +425,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "name": "assess",
     "station": "plan",
     "description": "Rates code quality, designs or approaches 0-10 with pros, cons and fixes. Use to evaluate or compare. Not for fixing or building (use implement), PR review (use review-pr) or tests (use verify).",
-    "command": true,
-    "scopedHooks": 0
+    "command": true
   },
   {
     "id": "skill:auto",
@@ -455,8 +433,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "name": "auto",
     "station": "ask",
     "description": "Front door for development goals: routes to the right skill. Use for do this, figure out, I want, help me, fix, build, improve. Not for browsing skills (use help).",
-    "command": true,
-    "scopedHooks": 0
+    "command": true
   },
   {
     "id": "skill:brainstorm",
@@ -464,8 +441,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "name": "brainstorm",
     "station": "plan",
     "description": "Brainstorms 10+ ideas with parallel agents and scores the trade-offs. Use when brainstorming or comparing alternatives. Not for building or fixing (use implement or fix-issue) or scoring a design (use assess).",
-    "command": true,
-    "scopedHooks": 0
+    "command": true
   },
   {
     "id": "skill:browser-tools",
@@ -473,8 +449,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "name": "browser-tools",
     "station": "build",
     "description": "Safety rules for agent-browser: scraping, auth, pacing. Use for browser automation.",
-    "command": false,
-    "scopedHooks": 0
+    "command": false
   },
   {
     "id": "skill:business-case",
@@ -482,8 +457,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "name": "business-case",
     "station": "plan",
     "description": "ROI, NPV, IRR, payback and TCO. Use to justify an investment, cost-benefit or build-vs-buy.",
-    "command": false,
-    "scopedHooks": 0
+    "command": false
   },
   {
     "id": "skill:chain-patterns",
@@ -491,8 +465,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "name": "chain-patterns",
     "station": "remember",
     "description": "Multi-phase pipelines: handoff files, checkpoint-resume, worktree agents. Use when building or debugging a pipeline skill.",
-    "command": false,
-    "scopedHooks": 0
+    "command": false
   },
   {
     "id": "skill:ci-debug",
@@ -500,8 +473,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "name": "ci-debug",
     "station": "ship",
     "description": "Diagnoses a failing CI run or PR check and proposes the fix, never applying it unasked. Use when a GitHub Actions job failed or PRs are red. Not for app test failures.",
-    "command": true,
-    "scopedHooks": 0
+    "command": true
   },
   {
     "id": "skill:commit",
@@ -509,8 +481,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "name": "commit",
     "station": "ship",
     "description": "Creates Conventional Commits with co-author lines; blocks secrets and generated-only files. Use when asked to commit, save progress or write a commit message, not for incidental commits.",
-    "command": true,
-    "scopedHooks": 0
+    "command": true
   },
   {
     "id": "skill:component-search",
@@ -518,8 +489,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "name": "component-search",
     "station": "build",
     "description": "Finds React components in the 21st.dev registry. Use when looking for a UI component or an alternative.",
-    "command": true,
-    "scopedHooks": 0
+    "command": true
   },
   {
     "id": "skill:conduct",
@@ -527,8 +497,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "name": "conduct",
     "station": "ship",
     "description": "Runs a team of coding agents (lanes). Use to coordinate agents or lanes. Not for one task in one session.",
-    "command": true,
-    "scopedHooks": 0
+    "command": true
   },
   {
     "id": "skill:cover",
@@ -536,8 +505,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "name": "cover",
     "station": "check",
     "description": "Writes missing unit, integration and E2E tests. Use when code lacks tests or coverage. Not for grading existing tests (use verify) or running a suite.",
-    "command": true,
-    "scopedHooks": 0
+    "command": true
   },
   {
     "id": "skill:create-pr",
@@ -545,8 +513,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "name": "create-pr",
     "station": "ship",
     "description": "Opens a pull request (PR) after test, lint, type and security checks, with title and body. Use only when asked for this skill; an everyday gh pr create stays plain tooling.",
-    "command": true,
-    "scopedHooks": 0
+    "command": true
   },
   {
     "id": "skill:design-to-code",
@@ -554,8 +521,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "name": "design-to-code",
     "station": "build",
     "description": "Turns a Claude Design export, mockup or screenshot into React components. Use to build from a design, or for Storybook MCP.",
-    "command": true,
-    "scopedHooks": 0
+    "command": true
   },
   {
     "id": "skill:dev",
@@ -563,8 +529,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "name": "dev",
     "station": "ask",
     "description": "Dev loop: server, portless URL, API mocks and browser per git branch. Use when starting, switching or resuming a branch.",
-    "command": true,
-    "scopedHooks": 0
+    "command": true
   },
   {
     "id": "skill:devops-deployment",
@@ -572,8 +537,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "name": "devops-deployment",
     "station": "ship",
     "description": "GitHub Actions, Docker, Kubernetes, Helm, Terraform. Use to set up CI/CD pipelines or deployments.",
-    "command": true,
-    "scopedHooks": 0
+    "command": true
   },
   {
     "id": "skill:disk-cleanup",
@@ -581,17 +545,15 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "name": "disk-cleanup",
     "station": "ship",
     "description": "Frees disk space: agent caches, merged worktrees, Docker build cache, old logs; dry run first. Use when the disk is nearly full. Never deletes branches.",
-    "command": true,
-    "scopedHooks": 0
+    "command": true
   },
   {
     "id": "skill:doctor",
     "kind": "skill",
     "name": "doctor",
     "station": "ask",
-    "description": "Health check of OrchestKit and the project: hooks, skills, MCP, permissions. Use for doctor checks or pre-release health. Not CC's built-in /doctor.",
-    "command": true,
-    "scopedHooks": 0
+    "description": "Health check of OrchestKit and the project: skills, agents, MCP, permissions. Use for doctor checks or pre-release health. Not CC's built-in /doctor.",
+    "command": true
   },
   {
     "id": "skill:expect",
@@ -599,8 +561,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "name": "expect",
     "station": "check",
     "description": "Browser-tests the pages your git diff touches. Use before merging UI changes. Not for writing tests (use cover), grading a suite (use verify) or unit tests.",
-    "command": true,
-    "scopedHooks": 0
+    "command": true
   },
   {
     "id": "skill:fix-issue",
@@ -608,8 +569,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "name": "fix-issue",
     "station": "ship",
     "description": "Fixes a GitHub issue by number or URL: root cause and culprit (stack trace, blame), fix with tests, linked PR. Use for issue #N or a URL; it stops without one.",
-    "command": true,
-    "scopedHooks": 0
+    "command": true
   },
   {
     "id": "skill:glyph",
@@ -617,8 +577,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "name": "glyph",
     "station": "ask",
     "description": "Answers as inline ASCII and emoji art. Use for status, inventories, comparisons, rankings, pipelines or show-me-visually asks. Not for definitions. Full plan view: visualize-plan.",
-    "command": true,
-    "scopedHooks": 0
+    "command": true
   },
   {
     "id": "skill:help",
@@ -626,8 +585,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "name": "help",
     "station": "ask",
     "description": "OrchestKit skill directory. Use when looking for the right skill or workflow.",
-    "command": true,
-    "scopedHooks": 0
+    "command": true
   },
   {
     "id": "skill:implement",
@@ -635,8 +593,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "name": "implement",
     "station": "build",
     "description": "Builds a new feature with parallel agents, then verifies. Use to build, add or scaffold a feature, endpoint or component. Not for fixing, reviewing or testing existing code.",
-    "command": true,
-    "scopedHooks": 0
+    "command": true
   },
   {
     "id": "skill:memory",
@@ -644,8 +601,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "name": "memory",
     "station": "remember",
     "description": "Remember, search, dream, handoff and resume. Use to store, recall or clean up memory and decisions.",
-    "command": true,
-    "scopedHooks": 0
+    "command": true
   },
   {
     "id": "skill:page-serve",
@@ -653,8 +609,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "name": "page-serve",
     "station": "ask",
     "description": "Serves a static HTML page at a stable https://NAME.localhost/ URL, never a port. Use when a person should open a page. Not for app dev servers (use dev).",
-    "command": true,
-    "scopedHooks": 0
+    "command": true
   },
   {
     "id": "skill:paired-probe",
@@ -662,8 +617,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "name": "paired-probe",
     "station": "guard",
     "description": "Runs a check with the fault present and absent; blocks the verdict when both agree. Use before reporting a status, audit or nothing-found result.",
-    "command": false,
-    "scopedHooks": 0
+    "command": false
   },
   {
     "id": "skill:python-backend",
@@ -671,8 +625,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "name": "python-backend",
     "station": "build",
     "description": "Async Python: asyncio, FastAPI, SQLAlchemy 2.0. Use for backend code. Not for the API contract (use api-design).",
-    "command": true,
-    "scopedHooks": 0
+    "command": true
   },
   {
     "id": "skill:review-pr",
@@ -680,8 +633,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "name": "review-pr",
     "station": "check",
     "description": "Call this first when the user asks for a review of a PR, branch or diff before merging ('review this branch'). It gives approve or request changes with findings. Not for design scores (use assess).",
-    "command": true,
-    "scopedHooks": 1
+    "command": true
   },
   {
     "id": "skill:security-patterns",
@@ -689,8 +641,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "name": "security-patterns",
     "station": "guard",
     "description": "Auth, input validation, OWASP Top 10, prompt-injection defense, PII masking. Use when implementing auth or security.",
-    "command": false,
-    "scopedHooks": 0
+    "command": false
   },
   {
     "id": "skill:setup",
@@ -698,8 +649,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "name": "setup",
     "station": "ask",
     "description": "Onboarding wizard: recommends skills and MCP servers. Use when setting up OrchestKit in a project or rescanning after big changes.",
-    "command": true,
-    "scopedHooks": 0
+    "command": true
   },
   {
     "id": "skill:testing-unit",
@@ -707,8 +657,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "name": "testing-unit",
     "station": "check",
     "description": "Unit test patterns: AAA, parametrized, fixtures, MSW or VCR mocks, factories (Vitest, Jest, pytest). Use when writing unit tests or mocks.",
-    "command": false,
-    "scopedHooks": 0
+    "command": false
   },
   {
     "id": "skill:verify",
@@ -716,8 +665,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "name": "verify",
     "station": "check",
     "description": "Grades work for merge: runs tests, security and type checks, scores 0-10 with evidence. Use to decide if work can ship. Not for adding missing tests (use cover).",
-    "command": true,
-    "scopedHooks": 0
+    "command": true
   },
   {
     "id": "skill:visualize-plan",
@@ -725,8 +673,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "name": "visualize-plan",
     "station": "plan",
     "description": "Draws planned changes: before/after architecture, risk, order and dependencies. Use when reviewing a plan. Not for an inline chart (use glyph).",
-    "command": true,
-    "scopedHooks": 0
+    "command": true
   },
   {
     "id": "skill:write-prd",
@@ -734,8 +681,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "name": "write-prd",
     "station": "plan",
     "description": "Writes a PRD with user stories and acceptance criteria. Use when asked for either. Not for a business case (use business-case).",
-    "command": true,
-    "scopedHooks": 0
+    "command": true
   },
   {
     "id": "agent:backend-system-architect",
@@ -1263,86 +1209,5 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
       "multi-agent"
     ],
     "model": "opus"
-  },
-  {
-    "id": "hook:SessionStart::node ${CLAUDE_PLUGIN_ROOT}/hooks/bin/handoff.mjs inject",
-    "kind": "hook",
-    "name": "handoff.mjs inject",
-    "station": "ask",
-    "event": "SessionStart",
-    "matcher": "",
-    "script": "node ${CLAUDE_PLUGIN_ROOT}/hooks/bin/handoff.mjs inject"
-  },
-  {
-    "id": "hook:SessionEnd::node ${CLAUDE_PLUGIN_ROOT}/hooks/bin/handoff.mjs write",
-    "kind": "hook",
-    "name": "handoff.mjs write",
-    "station": "remember",
-    "event": "SessionEnd",
-    "matcher": "",
-    "script": "node ${CLAUDE_PLUGIN_ROOT}/hooks/bin/handoff.mjs write"
-  },
-  {
-    "id": "hook:PreCompact::node ${CLAUDE_PLUGIN_ROOT}/hooks/bin/handoff.mjs write",
-    "kind": "hook",
-    "name": "handoff.mjs write",
-    "station": "remember",
-    "event": "PreCompact",
-    "matcher": "",
-    "script": "node ${CLAUDE_PLUGIN_ROOT}/hooks/bin/handoff.mjs write"
-  },
-  {
-    "id": "hook:Stop::node ${CLAUDE_PLUGIN_ROOT}/hooks/bin/handoff.mjs write",
-    "kind": "hook",
-    "name": "handoff.mjs write",
-    "station": "ship",
-    "event": "Stop",
-    "matcher": "",
-    "script": "node ${CLAUDE_PLUGIN_ROOT}/hooks/bin/handoff.mjs write"
-  },
-  {
-    "id": "hook:PreToolUse:Bash|Write|Edit:pretool/guards",
-    "kind": "hook",
-    "name": "guards",
-    "station": "guard",
-    "event": "PreToolUse",
-    "matcher": "Bash|Write|Edit",
-    "script": "pretool/guards"
-  },
-  {
-    "id": "hook:PreSkillShellCommand:*:pretool/guards",
-    "kind": "hook",
-    "name": "guards",
-    "station": "guard",
-    "event": "PreSkillShellCommand",
-    "matcher": "*",
-    "script": "pretool/guards"
-  },
-  {
-    "id": "hook:Elicitation::elicitation/elicitation-guard",
-    "kind": "hook",
-    "name": "elicitation-guard",
-    "station": "ask",
-    "event": "Elicitation",
-    "matcher": "",
-    "script": "elicitation/elicitation-guard"
-  },
-  {
-    "id": "hook:PostToolUse:mcp__.*:posttool/mcp-output-transform",
-    "kind": "hook",
-    "name": "mcp-output-transform",
-    "station": "check",
-    "event": "PostToolUse",
-    "matcher": "mcp__.*",
-    "script": "posttool/mcp-output-transform"
-  },
-  {
-    "id": "hook:PostToolUse:Read|Bash|Grep|Glob:posttool/secret-handler",
-    "kind": "hook",
-    "name": "secret-handler",
-    "station": "check",
-    "event": "PostToolUse",
-    "matcher": "Read|Bash|Grep|Glob",
-    "script": "posttool/secret-handler"
   }
 ];

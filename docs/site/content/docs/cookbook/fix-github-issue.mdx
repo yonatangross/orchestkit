@@ -22,7 +22,6 @@ A user reports issue #123: "Login fails intermittently on mobile Safari." The er
 | `backend-system-architect` | Agent | Designs the fix with minimal blast radius |
 | `test-generator` | Agent | Writes regression tests for the specific failure |
 | `security-auditor` | Agent | Validates the fix does not weaken auth |
-| `pretool/guards` | Hook | Checks Bash, Write and Edit calls |
 
 ---
 
@@ -293,13 +292,6 @@ The `/ork:fix-issue` command with "Proper fix" runs through these phases:
 | 11 | Commit and create PR linked to issue | - |
 
 Phases 3-5 run in parallel during the analysis step. Phases 7-9 run sequentially because each depends on the previous output. Phase 10 spawns parallel verification agents.
-
-### Hooks That Fired
-
-| Hook | When | What It Did |
-|---|---|---|
-| `pretool/guards` | Each Bash, Write and Edit call | Checked for secrets, destructive commands and running fetched code |
-| `posttool/secret-handler` | After Read, Bash, Grep and Glob | Masks known secret formats in the output |
 
 ### Memory Made This Faster
 

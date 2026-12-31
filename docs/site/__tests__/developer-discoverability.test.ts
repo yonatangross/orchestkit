@@ -374,7 +374,6 @@ describe("reference and install pages name the product in title and H1", () => {
 		["reference/index.mdx", "OrchestKit Reference"],
 		["reference/skills/index.mdx", "OrchestKit Skills Reference"],
 		["reference/agents/index.mdx", "OrchestKit Agents Reference"],
-		["reference/hooks/index.mdx", "OrchestKit Hooks Reference"],
 	])("%s", (file, title) => {
 		// Fumadocs renders the frontmatter title as the page H1 and <title>.
 		const src = readFileSync(resolve(CONTENT, file), "utf8");
@@ -386,7 +385,7 @@ describe("reference and install pages name the product in title and H1", () => {
 			resolve(__dirname, "../../../scripts/_build-docs-generate.py"),
 			"utf8",
 		);
-		for (const kind of ["Skills", "Agents", "Hooks"]) {
+		for (const kind of ["Skills", "Agents"]) {
 			expect(gen).toContain(`"title: OrchestKit ${kind} Reference",`);
 			expect(gen).toContain(`"# OrchestKit ${kind} Reference",`);
 		}

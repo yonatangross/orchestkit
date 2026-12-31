@@ -51,7 +51,7 @@ vi.mock("../components/library-catalog", () => ({
 vi.mock("../components/home-search-trigger", () => ({
   HomeSearchTrigger: ({ variant }: { variant?: "bar" | "button" }) => (
     <button type="button">
-      {variant === "button" ? "Search the library" : "Search skills, agents, hooks, docs…"}
+      {variant === "button" ? "Search the library" : "Search skills, agents, docs…"}
     </button>
   ),
 }));
@@ -94,11 +94,11 @@ vi.mock("..//lib/constants", () => ({
     communityUrl: "/community",
     ccVersion: "2.1.148+",
   },
-  COUNTS: { skills: 69, agents: 38, hooks: 96 },
+  COUNTS: { skills: 69, agents: 38 },
   SITE_TITLE: "OrchestKit: for Claude Code and 7 more agents",
   HOME_TITLE: "OrchestKit: Claude Code Plugin with 69 Skills and 38 Agents",
   PAGE_SUMMARY: {
-    site: "Free, open source Claude Code plugin with 69 skills, 38 agents and 96 hooks for code review, testing, security and memory. Also runs in Cursor and Codex.",
+    site: "Free, open source Claude Code plugin with 69 skills and 38 agents for code review, testing, security and memory. Also runs in Cursor and Codex.",
     pricing:
       "OrchestKit is free and open source under the MIT license. No paid tiers, no usage limits, no account required.",
   },
@@ -226,15 +226,15 @@ describe("landing page content", () => {
     expect(link.parentElement?.textContent).toBe("Questions? Email hi@yonyon.ai");
   });
 
-  it("shows correct skill/agent/hook counts from constants", async () => {
+  it("shows correct skill/agent counts from constants", async () => {
     const HomePage = (await import("../app/(home)/page")).default;
     const result = await HomePage();
     render(result);
 
     // Hero proof line renders each count in its own span (mock COUNTS:
-    // 69 skills / 38 agents / 96 hooks). Match the paragraph that contains
-    // all three fragments via its combined textContent.
-    // getAllByText: the agents block lead (look 05) also states all three
+    // 69 skills / 38 agents). Match the paragraph that contains
+    // both fragments via its combined textContent.
+    // getAllByText: the agents block lead (look 05) also states both
     // counts in one paragraph, so more than one P matches.
     expect(
       screen.getAllByText(
@@ -243,8 +243,7 @@ describe("landing page content", () => {
           return (
             el?.tagName === "P" &&
             text.includes("69 skills") &&
-            text.includes("38 agents") &&
-            text.includes("96 hooks")
+            text.includes("38 agents")
           );
         },
       ),

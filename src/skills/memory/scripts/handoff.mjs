@@ -3,10 +3,9 @@
  * /ork:memory resume and /ork:memory handoff <note>.
  *
  *   node handoff.mjs resume [dir]   read the handoff file, re-check every claim, print LIVE / STALE / GONE
- *   node handoff.mjs note <text>    add a human note to the handoff file (kept across automatic rewrites)
+ *   node handoff.mjs note <text>    add a human note to the handoff file
  *
- * The file is <git-dir>/ork-handoff.md, written by hooks/bin/handoff.mjs (SessionEnd,
- * PreCompact, Stop). This script trusts nothing in it: each claim is checked against live
+ * The file is <git-dir>/ork-handoff.md. This script trusts nothing in it: each claim is checked against live
  * state (git, gh, the file system) and marked.
  *
  *   LIVE  the claim still holds
@@ -26,7 +25,7 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-const HOOK = '../../../hooks/bin/handoff.mjs';
+const HANDOFF = './handoff-file.mjs';
 
 function run(cmd, args, cwd, timeout = 4000) {
   const r = spawnSync(cmd, args, { cwd, encoding: 'utf8', timeout, windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'] });
@@ -190,17 +189,16 @@ export function setNote(text, note) {
 
 async function main() {
   const [cmd, ...rest] = process.argv.slice(2);
-  const hook = await import(new URL(HOOK, import.meta.url).href).catch(() => null);
-  if (!hook) { console.log('The handoff hook script is missing from this install; nothing to read.'); return; }
+  const snapshot = await import(new URL(HANDOFF, import.meta.url).href);
   const cwd = process.cwd();
   const gitDir = (run('git', ['rev-parse', '--absolute-git-dir'], cwd) || '').trim();
   if (!gitDir) { console.log('Not inside a git repository, so there is no handoff file.'); return; }
-  const file = join(gitDir, hook.FILE_NAME);
+  const file = join(gitDir, snapshot.FILE_NAME);
 
   if (cmd === 'resume') {
     let text;
     try { text = readFileSync(file, 'utf8'); } catch { console.log(`No handoff file at ${file}. Nothing was written for this branch yet.`); return; }
-    const h = hook.parseHandoff(text);
+    const h = snapshot.parseHandoff(text);
     const live = liveEnv(cwd);
     const branchNow = (live.git(['rev-parse', '--abbrev-ref', 'HEAD']) || '').trim();
     const claims = checkClaims(h, live);
@@ -215,16 +213,11 @@ async function main() {
     const note = rest.join(' ').trim();
     if (!note) { console.log('Usage: handoff.mjs note <text>'); return; }
     const start = Date.now();
-    let existing = null;
-    try { existing = readFileSync(file, 'utf8'); } catch { /* none yet */ }
-    let text = existing ? setNote(existing, note) : null;
-    if (text === null) {
-      const g = hook.gather(cwd, start, 2000);
-      if (!g) { console.log('Could not read git state; note not saved.'); return; }
-      g.snap.tasks = [];
-      text = hook.render(g.snap, { ts: start, event: 'note', note });
-    }
-    const res = hook.writeHandoff(gitDir, () => text, start);
+    const g = snapshot.gather(cwd, start, 2000);
+    if (!g) { console.log('Could not read git state. Note not saved.'); return; }
+    g.snap.tasks = [];
+    const text = snapshot.render(g.snap, { ts: start, event: 'note', note });
+    const res = snapshot.writeHandoff(gitDir, () => text, start);
     console.log(res === 'written' ? `Note saved in ${file}` : `Note not saved (${res}).`);
   } else {
     console.log('Usage: handoff.mjs resume | note <text>');

@@ -82,7 +82,7 @@ QUERY = "$ARGUMENTS[1]"       # Second token onward: search query, text to remem
 ```bash
 memory remember <text> # Store a decision or pattern (flags below)
 memory dream            # Consolidate memory files (--dry-run)
-memory handoff <note>   # Add a human note to the automatic session handoff
+memory handoff <note>   # Save a note and current git state
 memory resume           # Read the handoff and re-check each claim: LIVE, STALE or GONE
 memory search <query>  # Search memory files
 memory load             # Load the MEMORY.md index at session start
@@ -228,7 +228,7 @@ Load on demand with `Read("references/<file>")`:
 
 | File | Content |
 |------|---------|
-| `verb-handoff.md` | Handoff and resume: what the hooks write, the LIVE/STALE/GONE re-check, what else already covers continuity |
+| `verb-handoff.md` | Handoff and resume: what the note includes, the LIVE/STALE/GONE re-check, what else already covers continuity |
 | `verb-dream.md`, `housekeeping.md`, `index-budget.md`, `safe-deletes.md` | Dream: the full verb, housekeeping, MEMORY.md budget, safe deletes |
 | `category-detection.md`, `confirmation-templates.md`, `examples.md` | Remember: categories, confirmation and examples |
 | `memory-commands.md`, `session-resume-patterns.md` | Search: subcommands, resume |

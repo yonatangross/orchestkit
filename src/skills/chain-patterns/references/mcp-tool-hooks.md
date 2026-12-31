@@ -100,7 +100,7 @@ The new type is functionally a free dispatch — same overhead as the model invo
 
 ## Tier Compatibility
 
-The new type is enforced at hook registration time (CC ≥ 2.1.118). For older CC versions, hook registration is rejected with `unsupported hook type: "mcp_tool"`. OrchestKit floors at 2.1.118 as of 7.70.0 — see `src/hooks/src/lib/cc-version-matrix.ts`.
+The new type is enforced at hook registration time (CC ≥ 2.1.118). For older CC versions, hook registration is rejected with `unsupported hook type: "mcp_tool"`. OrchestKit requires a newer version, and ships no hooks itself: this page is for hooks you write.
 
 ## Related
 

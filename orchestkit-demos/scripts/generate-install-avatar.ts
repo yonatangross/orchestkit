@@ -21,7 +21,7 @@ Let me show you how easy it is to supercharge your development workflow.
 
 <break time="0.5s"/>
 
-One command installs ${ORCHESTKIT_STATS.skills} specialized skills, ${ORCHESTKIT_STATS.agents} AI agents, and ${ORCHESTKIT_STATS.hooks} automation hooks.
+One command installs ${ORCHESTKIT_STATS.skills} specialized skills and ${ORCHESTKIT_STATS.agents} AI agents.
 
 <break time="0.5s"/>
 

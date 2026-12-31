@@ -16,12 +16,12 @@
 const fs = require('fs');
 const path = require('path');
 // #2338: model vocabulary single source of truth
-const modelShortNames = require('../src/hooks/src/lib/models.vocab.json').shortNames;
+const modelShortNames = require('./lib/models.vocab.json').shortNames;
 const crypto = require('crypto');
 const { parseYamlFrontmatter } = require('./lib/parse-frontmatter');
 const { slugLabel } = require('./lib/slug-label');
 const { tagPluginVersions } = require('./lib/release-version-marker');
-const { buildLibrary, listHooks } = require('./lib/library-stations');
+const { buildLibrary } = require('./lib/library-stations');
 const { buildLibraryHosts } = require('./lib/library-hosts');
 
 // Paths
@@ -29,15 +29,14 @@ const PROJECT_ROOT = path.join(__dirname, '..');
 const SKILLS_DIR = path.join(PROJECT_ROOT, 'src', 'skills');
 const AGENTS_DIR = path.join(PROJECT_ROOT, 'src', 'agents');
 const MANIFESTS_DIR = path.join(PROJECT_ROOT, 'manifests');
-const HOOKS_DIR = path.join(PROJECT_ROOT, 'src', 'hooks');
 const TS_OUTPUT_FILE = path.join(PROJECT_ROOT, 'docs', 'site', 'lib', 'playground-data.ts');
 const TS_OUTPUT_DIR = path.join(PROJECT_ROOT, 'docs', 'site', 'lib', 'generated');
 
 /**
- * Read MIN_CC_VERSION from the hooks source of truth.
+ * Read MIN_CC_VERSION from its single source of truth.
  */
 function getMinCcVersion() {
-  const matrixFile = path.join(HOOKS_DIR, 'src', 'lib', 'cc-version-matrix.ts');
+  const matrixFile = path.join(__dirname, 'lib', 'cc-version-matrix.ts');
   const content = fs.readFileSync(matrixFile, 'utf-8');
   const match = content.match(/MIN_CC_VERSION\s*=\s*['"]([^'"]+)['"]/);
   if (!match) throw new Error('Could not extract MIN_CC_VERSION from cc-version-matrix.ts');
@@ -377,7 +376,7 @@ function getManifestSkills(manifest, allSkillNames) {
   if (manifest.skills === 'all') {
     return allSkillNames;
   }
-  return manifest.skills || [];
+  return Array.isArray(manifest.skills) ? manifest.skills : [];
 }
 
 /**
@@ -456,7 +455,6 @@ function extractAgentMetadata(agentPath) {
     category: frontmatter.category || 'other',
     tools: frontmatter.tools || [],
     skills: frontmatter.skills || [],
-    hooks: frontmatter.hooks || [],
     taskTypes: frontmatter.taskTypes || [],
     keywords: frontmatter.keywords || [],
     examplePrompts: frontmatter.examplePrompts || []
@@ -479,103 +477,24 @@ function findRelatedAgents(skillName, agentsData) {
 }
 
 /**
- * Count hooks from hooks.json AND agent/skill frontmatter
- * - hooks.json: { hooks: { PreToolUse: [{matcher, hooks: [...]}], ... } } = global hooks
- * - Agent .md files may have `hooks:` in frontmatter = agent-scoped hooks
+ * library-data.ts: every skill and agent with the workflow station where it acts, for the home
+ * page library. Rules live in scripts/lib/library-stations.js.
  */
-function countHooks(agentsData) {
-  let globalCount = 0;
-  let scopedCount = 0;
-
-  // Count global hooks from hooks.json
-  const hooksJsonPath = path.join(HOOKS_DIR, 'hooks.json');
-  if (fs.existsSync(hooksJsonPath)) {
-    const hooksData = JSON.parse(fs.readFileSync(hooksJsonPath, 'utf-8'));
-
-    if (hooksData.hooks && typeof hooksData.hooks === 'object') {
-      for (const eventType of Object.keys(hooksData.hooks)) {
-        const matchers = hooksData.hooks[eventType];
-        if (Array.isArray(matchers)) {
-          for (const matcher of matchers) {
-            if (matcher.hooks && Array.isArray(matcher.hooks)) {
-              globalCount += matcher.hooks.length;
-            }
-          }
-        }
-      }
-    }
-  }
-
-  // Count agent-scoped hooks from agent frontmatter
-  for (const agent of Object.values(agentsData)) {
-    if (agent.hooks && Array.isArray(agent.hooks)) {
-      scopedCount += agent.hooks.length;
-    }
-  }
-
-  // Count skill-scoped hook handlers in SKILL.md frontmatter, the rule bin/count-hooks.sh uses
-  let skillScopedCount = 0;
-  const skillScopedBySkill = {};
-  const skillsDir = path.join(PROJECT_ROOT, 'src', 'skills');
-  if (fs.existsSync(skillsDir)) {
-    for (const skillName of fs.readdirSync(skillsDir)) {
-      const skillMd = path.join(skillsDir, skillName, 'SKILL.md');
-      if (fs.existsSync(skillMd)) {
-        const content = fs.readFileSync(skillMd, 'utf-8');
-        const fmMatch = content.match(/^---\n([\s\S]*?)\n---/);
-        if (fmMatch) {
-          const fm = fmMatch[1];
-          const hookMatches = fm.match(/^[ \t]*(- )?type: ["']?(command|http)["']?[ \t]*$/gm);
-          if (hookMatches) {
-            skillScopedCount += hookMatches.length;
-            skillScopedBySkill[skillName] = hookMatches.length;
-          }
-        }
-      }
-    }
-  }
-
-  return {
-    global: globalCount,
-    agentScoped: scopedCount,
-    skillScoped: skillScopedCount,
-    skillScopedBySkill,
-    scoped: scopedCount + skillScopedCount,
-    total: globalCount + scopedCount + skillScopedCount,
-  };
-}
-
-/**
- * library-data.ts: every skill, agent and hook with the workflow station where it acts, for the home
- * page library. Rules live in scripts/lib/library-stations.js. The hook items are the hooks.json
- * handlers; the skill-scoped handlers stay with their skill (scopedHooks), so
- * counts.hooks + counts.skillScopedHooks + agent-scoped == TOTALS.hooks.
- */
-function writeLibraryData(skillsDetailed, agentsData, hookCounts) {
-  const hooksJson = JSON.parse(fs.readFileSync(path.join(HOOKS_DIR, 'hooks.json'), 'utf-8'));
-  const library = buildLibrary({
-    skills: skillsDetailed,
-    agents: agentsData,
-    hooks: listHooks(hooksJson),
-    skillScopedHooks: hookCounts.skillScopedBySkill,
-  });
-  if (library.counts.hooks !== hookCounts.global) {
-    throw new Error(`library-data: ${library.counts.hooks} hook items but ${hookCounts.global} hooks.json handlers`);
-  }
+function writeLibraryData(skillsDetailed, agentsData) {
+  const library = buildLibrary({ skills: skillsDetailed, agents: agentsData });
   const content = [
     '// AUTO-GENERATED by scripts/generate-docs-data.js',
     '// DO NOT EDIT MANUALLY — your changes will be overwritten.',
     '',
     'export type LibraryStationKey = "ask" | "plan" | "build" | "guard" | "check" | "ship" | "remember";',
-    'export type LibraryStation = { key: LibraryStationKey; label: string; line: string; skills: number; agents: number; hooks: number };',
+    'export type LibraryStation = { key: LibraryStationKey; label: string; line: string; skills: number; agents: number };',
     'export type LibraryItem =',
-    '  | { id: string; kind: "skill"; name: string; station: LibraryStationKey; description: string; command: boolean; scopedHooks: number }',
-    '  | { id: string; kind: "agent"; name: string; station: LibraryStationKey; description: string; keywords: string[]; model: string | null }',
-    '  | { id: string; kind: "hook"; name: string; station: LibraryStationKey; event: string; matcher: string; script: string };',
-    'export type LibraryCounts = { items: number; skills: number; agents: number; hooks: number; skillScopedHooks: number; skillsWithHooks: number };',
+    '  | { id: string; kind: "skill"; name: string; station: LibraryStationKey; description: string; command: boolean }',
+    '  | { id: string; kind: "agent"; name: string; station: LibraryStationKey; description: string; keywords: string[]; model: string | null };',
+    'export type LibraryCounts = { items: number; skills: number; agents: number };',
     '// What each host ships, read from the pack manifests (scripts/lib/library-hosts.js). A null set means',
-    '// "not verified". "partial" hooks: a measured subset runs (Devin fires a measured subset of the hook events).',
-    'export type LibraryHostSets = { skills: string[] | "all" | null; agents: string[] | "all" | null; roles?: string[]; hooks: "claude" | "partial" | "none" | "unknown" };',
+    '// "not verified".',
+    'export type LibraryHostSets = { skills: string[] | "all" | null; agents: string[] | "all" | null; roles?: string[] };',
     '',
     `export const LIBRARY_HOSTS: Record<"claude" | "cursor" | "codex" | "devin" | "opencode" | "muse" | "pi" | "agy", LibraryHostSets> = ${JSON.stringify(buildLibraryHosts(PROJECT_ROOT), null, 2)};`,
     '',
@@ -819,7 +738,6 @@ function generateSplitModules(data) {
     '  version: string;',
     '  skillCount: number;',
     '  agentCount: number;',
-    '  hooks: number;',
     '  commandCount: number;',
     '  color: string;',
     '  required: boolean;',
@@ -866,7 +784,6 @@ function generateSplitModules(data) {
     '  plugins: number;',
     '  skills: number;',
     '  agents: number;',
-    '  hooks: number;',
     '  commands: number;',
     '  compositions: number;',
     '}',
@@ -883,7 +800,7 @@ function generateSplitModules(data) {
     '',
     `export const TOTALS: Totals = ${JSON.stringify(totals, null, 2)};`,
     '',
-    `// Extracted from src/hooks/src/lib/cc-version-matrix.ts`,
+    `// Extracted from scripts/lib/cc-version-matrix.ts`,
     `export const MIN_CC_VERSION = ${JSON.stringify(getMinCcVersion())};`,
     '',
     `export const AGENTS: AgentSummary[] = ${JSON.stringify(agents, null, 2)};`,
@@ -1303,7 +1220,7 @@ function generate() {
   console.log('');
 
   // Step 1: Read all manifests
-  console.log(`${CYAN}[1/6] Reading manifests...${NC}`);
+  console.log(`${CYAN}[1/5] Reading manifests...${NC}`);
   const manifestData = {};
   const manifestFiles = fs.readdirSync(MANIFESTS_DIR)
     .filter(f => f.endsWith('.json'));
@@ -1316,7 +1233,7 @@ function generate() {
   console.log(`${GREEN}  Found ${manifestFiles.length} manifests${NC}`);
 
   // Step 2: Get all skill names
-  console.log(`${CYAN}[2/6] Scanning skills directory...${NC}`);
+  console.log(`${CYAN}[2/5] Scanning skills directory...${NC}`);
   // Only count directories containing a SKILL.md file — this excludes rules-only
   // shared dirs like `src/shared/` (referenced by multiple skills but not
   // a skill itself). Previously counted raw directories which over-counted by 1.
@@ -1331,7 +1248,7 @@ function generate() {
   console.log(`${GREEN}  Found ${allSkillNames.length} skills${NC}`);
 
   // Step 3: Read agent metadata
-  console.log(`${CYAN}[3/6] Reading agents...${NC}`);
+  console.log(`${CYAN}[3/5] Reading agents...${NC}`);
   const agentsData = {};
   const agentFiles = fs.readdirSync(AGENTS_DIR)
     .filter(f => f.endsWith('.md'))
@@ -1345,7 +1262,7 @@ function generate() {
   console.log(`${GREEN}  Found ${agentFiles.length} agents${NC}`);
 
   // Step 4: Extract detailed skill metadata
-  console.log(`${CYAN}[4/6] Extracting skill metadata...${NC}`);
+  console.log(`${CYAN}[4/5] Extracting skill metadata...${NC}`);
   const skillsDetailed = {};
   let userInvocableCount = 0;
 
@@ -1367,13 +1284,8 @@ function generate() {
   }
   console.log(`${GREEN}  Processed ${Object.keys(skillsDetailed).length} skills (${userInvocableCount} user-invocable)${NC}`);
 
-  // Step 5: Count hooks
-  console.log(`${CYAN}[5/6] Counting hooks...${NC}`);
-  const hookCounts = countHooks(agentsData);
-  console.log(`${GREEN}  Found ${hookCounts.total} hooks (${hookCounts.global} global + ${hookCounts.scoped} scoped)${NC}`);
-
-  // Step 6: Generate data structure
-  console.log(`${CYAN}[6/6] Generating data.js...${NC}`);
+  // Step 5: Generate data structure
+  console.log(`${CYAN}[5/5] Generating data.js...${NC}`);
 
   // Calculate plugin skill counts from manifest
   const orkSkills = getManifestSkills(manifestData['ork'], allSkillNames);
@@ -1383,7 +1295,6 @@ function generate() {
     plugins: 1,
     skills: allSkillNames.length,
     agents: agentFiles.length,
-    hooks: hookCounts.total,
     commands: userInvocableCount,
     compositions: 0 // counted from the gallery list below
   };
@@ -1392,13 +1303,12 @@ function generate() {
   const plugins = [
     {
       name: "ork",
-      description: `The complete AI development toolkit — ${orkSkills.length} skills, ${agentFiles.length} agents, ${hookCounts.total} hooks.`,
-      fullDescription: "The complete OrchestKit toolkit. Includes all workflow skills (implement, verify, review-pr, commit), all memory skills (remember, memory, mem0, fabric), product/UX skills, accessibility, specialized patterns for Python (FastAPI, SQLAlchemy, Celery), React (RSC, TanStack, Zustand), LLM integration, RAG retrieval, and all specialized agents.",
+      description: manifestData['ork'].description,
+      fullDescription: "Skills and agents for Claude Code. No hooks.",
       category: "development",
       version: manifestData['ork'].version || "7.0.0",
       skillCount: orkSkills.length,
       agentCount: agentFiles.length,
-      hooks: hookCounts.total,
       commandCount: userInvocableCount,
       color: "#06b6d4",
       required: false,
@@ -1419,7 +1329,7 @@ function generate() {
     for (const [pluginName, manifest] of Object.entries(manifestData)) {
       const agentList = manifest.agents === 'all'
         ? Object.keys(agentsData)
-        : (manifest.agents || []);
+        : (Array.isArray(manifest.agents) ? manifest.agents : []);
       if (agentList.includes(name)) {
         plugins.push(pluginName);
       }
@@ -1524,8 +1434,8 @@ function generate() {
   });
 
   // Library: every item with its workflow station (home page library)
-  const libraryCounts = writeLibraryData(skillsDetailed, agentsData, hookCounts);
-  console.log(`${GREEN}  Library: ${libraryCounts.items} items (${libraryCounts.hooks} hooks + ${libraryCounts.skillScopedHooks} skill-scoped handlers in ${libraryCounts.skillsWithHooks} skills)${NC}`);
+  const libraryCounts = writeLibraryData(skillsDetailed, agentsData);
+  console.log(`${GREEN}  Library: ${libraryCounts.items} items (${libraryCounts.skills} skills + ${libraryCounts.agents} agents)${NC}`);
 
   // Generate barrel file for backward compatibility
   const tsOutputDir = path.dirname(TS_OUTPUT_FILE);
@@ -1542,7 +1452,6 @@ function generate() {
   console.log(`${CYAN}============================================================${NC}`);
   console.log(`  Total skills:           ${GREEN}${allSkillNames.length}${NC}`);
   console.log(`  Total agents:           ${GREEN}${agentFiles.length}${NC}`);
-  console.log(`  Total hooks:            ${GREEN}${hookCounts.total}${NC}`);
   console.log(`  User-invocable:         ${GREEN}${userInvocableCount}${NC}`);
   console.log(`  ork skill count:        ${GREEN}${orkSkills.length}${NC}`);
   console.log(`  Output:                 ${GREEN}${TS_OUTPUT_FILE}${NC}`);

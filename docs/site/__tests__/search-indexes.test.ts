@@ -124,8 +124,7 @@ describe("tagForUrl", () => {
     ["/docs/skills/overview", "skill"],
     ["/docs/reference/agents/x", "agent"],
     ["/docs/agents/overview", "agent"],
-    ["/docs/reference/hooks/x", "hook"],
-    ["/docs/hooks/overview", "hook"],
+    ["/docs/hooks", "docs"],
     ["/docs/foundations/overview", "docs"],
     ["/docs", "docs"],
   ];

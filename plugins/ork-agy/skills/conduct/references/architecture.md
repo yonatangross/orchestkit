@@ -65,7 +65,7 @@ Lives outside every project and is always written as a full path, so a lane insi
     └── done/                  reports received and checked
 ```
 
-Files survive a crash, a handoff and a weekend; chat does not. The session handoff is the automatic file plus the In flight table, see `method.md` section 10.
+Files survive a crash, a handoff and a weekend; chat does not. The session handoff is the note from `/ork:memory handoff` plus the In flight table, see `method.md` section 10.
 
 ### Worktrees (one per writing lane)
 

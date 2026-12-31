@@ -6,7 +6,7 @@
 # commit (red on "Build drift detected") while the release run stayed green
 # (10.8.2, run 41809233158).
 #
-# Pattern: tests/ci/test-release-rebuild-fail-closed.sh. The step body is
+# Pattern: tests/ci/test-workflow-step-fault-arms.sh. The step body is
 # lifted LIVE from the workflow YAML by step name and run under `bash -e`
 # against a bare-origin fixture. Externals are PATH shims: gh (PR lookup),
 # node (the two generators; touches README.md so there is something to
@@ -15,7 +15,6 @@
 #
 # Arms (rc and the annotation that must be present):
 #   no continue-on-error     structural: the step carries no such key
-#   rebuild runs after fail  structural: the next two steps run under !cancelled()
 #   no warning-only push     text: the old `::warning::Could not push` line is gone
 #   push ok first time       rc 0  ::notice:: attempt 1, no sleep
 #   push fails once          rc 0  ::notice:: attempt 2, one sleep of 10s
@@ -54,9 +53,6 @@ step = by_name.get(sys.argv[2])
 if step is None:
     print("step-missing"); sys.exit(0)
 print("coe=" + ("present" if "continue-on-error" in step else "absent"))
-for n in ("Setup Node.js for the bundle rebuild", "Rebuild hook bundles on the release PR"):
-    s = by_name.get(n) or {}
-    print("if[%s]=%s" % (n, s.get("if")))
 PY
 )" || STRUCT="parse error"
 
@@ -64,16 +60,6 @@ case "$STRUCT" in
     "coe=absent"*) ok "refresh step carries no continue-on-error key" ;;
     *) bad "refresh step continue-on-error: $STRUCT (want coe=absent)" ;;
 esac
-# Count the !cancelled() guards with parameter expansion: no pipe, no here-string.
-NEEDLE='!cancelled()'
-CANCEL_ONLY="${STRUCT//"$NEEDLE"/}"
-CANCEL_COUNT=$(( (${#STRUCT} - ${#CANCEL_ONLY}) / ${#NEEDLE} ))
-if [ "$CANCEL_COUNT" = "2" ]; then
-    ok "bundle rebuild steps run under !cancelled() so a failed refresh does not skip them"
-else
-    bad "bundle rebuild steps lost !cancelled() (found $CANCEL_COUNT, want 2): $STRUCT"
-fi
-
 # extract_step <yml> <step name> -> prints the dedented `run: |` body.
 extract_step() {
     awk -v want="$2" '

@@ -11,10 +11,8 @@
 ^plugin\.json$
 ^manifests/([^/]+/)?[^/]+\.json$
 ^docs/site/lib/generated/.+$
-^src/hooks/dist/.+$
 ^src/codex/[^/]+/\.codex-plugin/plugin\.json$
 ^plugins/[^/]+/\.claude-plugin/plugin\.json$
 ^plugins/[^/]+/\.codex-plugin/plugin\.json$
 ^plugins/[^/]+/\.cursor-plugin/plugin\.json$
 ^plugins/[^/]+/plugin\.json$
-^plugins/ork/hooks/dist/.+$

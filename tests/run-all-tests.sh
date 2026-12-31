@@ -41,7 +41,6 @@
 #   - skill-efficiency-scorecard.sh is not test-*.sh, so the glob never sees
 #     it; it stays an explicit advisory extra (WARN, never fails the run).
 #   - ci/lint.sh is not test-*.sh either; explicit blocking call under --lint.
-#   - vitest runs locally only (CI has dedicated sharded jobs for it).
 
 set -euo pipefail
 
@@ -93,7 +92,7 @@ NC='\033[0m'
 # denied. Under `set -e` that killed this runner on its first scratch file, so
 # nothing ran and the pre-commit hook reported "quick lint tests FAILED" with no
 # test having executed. Same class as #3564 (a denied mktemp silently zeroed a
-# subcount in count-hooks.sh); the blast radius here is larger, because this
+# subcount in a counter script); the blast radius here is larger, because this
 # script sits on the commit path and its failure blocks every commit.
 #
 # An explicit TEMPLATE is what makes TMPDIR effective: macOS `mktemp` called
@@ -154,7 +153,7 @@ trap 'exit 130' INT
 # Executable-bit preflight (#4084): verify, never mutate.
 #
 # This used to be two `find ... -exec chmod +x {} \;` passes (over tests/, then
-# src/hooks). chmod +x on a tracked .sh whose git mode is 100644 flips the
+# the hook sources). chmod +x on a tracked .sh whose git mode is 100644 flips the
 # on-disk mode and leaves the tree DIRTY: the validator itself mutated the
 # worktree it was validating, on the commit path. It dirtied
 # tests/test-ascii-density-ratchet.sh for lane fix-4070, whose commit then
@@ -403,68 +402,9 @@ if [[ "$RUN_UNIT" == "true" ]]; then
     run_dir "Unit" "unit"
     run_dir "Build" "build"
     run_dir "Config" "config"
-    run_dir "Compliance" "compliance"
-    run_dir "Hook Structure" "hooks"
     run_dir "Worktree" "worktree"
     run_dir "Evals (deterministic)" "evals"
 
-    # TypeScript hook tests (vitest). CI runs these in dedicated sharded jobs.
-    if [[ -n "${CI:-}" ]]; then
-        echo -e "  ${CYAN}Vitest runs in dedicated CI job (hook-typescript-tests) — skipping here${NC}"
-    elif [[ -d "$PROJECT_ROOT/src/hooks/node_modules" ]]; then
-        echo -e "${BOLD}${CYAN}TYPESCRIPT HOOK TESTS (vitest)${NC}"
-        # Only a probe that explicitly reports both packages absent can skip.
-        VITEST_PROBE_RC=0
-        VITEST_PROBE=$(cd "$PROJECT_ROOT/src/hooks" && node ../../scripts/ci/in-own-temp.mjs node --input-type=module -e '
-            import { createRequire } from "node:module";
-            import { pathToFileURL } from "node:url";
-            const require = createRequire(import.meta.url);
-            let bundler;
-            for (const name of ["rolldown", "rollup"]) {
-                try { bundler = require.resolve(name); break; }
-                catch (error) {
-                    if (error.code !== "MODULE_NOT_FOUND" || error.path) throw error;
-                }
-            }
-            if (!bundler) {
-                console.error("Hook bundler missing (" + process.platform + "/" + process.arch + ")");
-                process.exit(42);
-            }
-            try {
-                await import(pathToFileURL(bundler).href);
-            } catch (error) {
-                console.error("Hook bundler failed to load (" + process.platform + "/" + process.arch + ")");
-                throw error;
-            }
-        ' 2>&1) || VITEST_PROBE_RC=$?
-        if [[ "$VITEST_PROBE_RC" == 42 && "$VITEST_PROBE" == *"Hook bundler missing ("* ]]; then
-            echo -e "${YELLOW}SKIP: $VITEST_PROBE${NC}"
-            echo "TypeScript Hook Tests (vitest):SKIP" >> "$RESULTS_FILE"
-        elif [[ "$VITEST_PROBE_RC" != 0 ]]; then
-            TOTAL_FAILED=$((TOTAL_FAILED + 1))
-            echo "TypeScript Hook Tests (vitest):FAIL" >> "$RESULTS_FILE"
-            echo -e "${RED}FAIL: Hook bundler probe exited $VITEST_PROBE_RC${NC}"
-            echo "$VITEST_PROBE"
-            if [[ "$VITEST_PROBE" == *"Hook bundler failed to load ("* ]]; then
-                echo "In src/hooks, unlink node_modules if it is a symlink, then run 'bun install --frozen-lockfile'."
-            fi
-        else
-            VITEST_EXIT=0
-            VITEST_OUTPUT=$(cd "$PROJECT_ROOT/src/hooks" && node ../../scripts/ci/in-own-temp.mjs npx vitest run --reporter=verbose 2>&1) || VITEST_EXIT=$?
-            VITEST_PASSED=$(echo "$VITEST_OUTPUT" | grep -oE '[0-9]+ passed' | grep -oE '[0-9]+' | head -1 || echo "0")
-            VITEST_FAILED=$(echo "$VITEST_OUTPUT" | grep -oE '[0-9]+ failed' | grep -oE '[0-9]+' | head -1 || echo "0")
-            if [[ $VITEST_EXIT -eq 0 ]]; then
-                TOTAL_PASSED=$((TOTAL_PASSED + 1))
-                echo "TypeScript Hook Tests (vitest):PASS" >> "$RESULTS_FILE"
-                echo -e "TypeScript Hook Tests (vitest)          ${GREEN}PASS${NC} (${VITEST_PASSED} passed)"
-            else
-                TOTAL_FAILED=$((TOTAL_FAILED + 1))
-                echo "TypeScript Hook Tests (vitest):FAIL" >> "$RESULTS_FILE"
-                echo -e "TypeScript Hook Tests (vitest)          ${RED}FAIL${NC} (${VITEST_FAILED} failed)"
-                echo "$VITEST_OUTPUT" | tail -40
-            fi
-        fi
-    fi
 fi
 
 # ============================================================

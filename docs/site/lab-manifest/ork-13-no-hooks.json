@@ -1,0 +1,8 @@
+{
+  "slug": "ork-13-no-hooks",
+  "source": "docs/feat--ork-13-0101/index.html",
+  "title": "What changes when you move to OrchestKit 13",
+  "description": "Pick what you relied on in OrchestKit 12 and see what to use after the update to 13.",
+  "tags": ["plugin", "permissions"],
+  "date": "2026-12-31"
+}

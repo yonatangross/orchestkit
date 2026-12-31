@@ -48,7 +48,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/compatibility",
     "title": "Compatibility",
-    "description": "What OrchestKit runs in on each coding agent (skills, agents, hooks, install route), generated from the pack manifests."
+    "description": "What OrchestKit runs in on each coding agent (skills, agents, install route), generated from the pack manifests."
   },
   {
     "url": "/docs/cookbook/claude-design-handoff",
@@ -123,17 +123,17 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/foundations/agent-attribution",
     "title": "Agent Attribution",
-    "description": "Automatic tracking of which sub-agents contributed to each branch, with attribution in commit messages and PR bodies."
+    "description": "How /ork:commit and /ork:create-pr credit sub-agents from a branch activity file, and why nothing writes that file any more."
   },
   {
     "url": "/docs/foundations/choosing-a-plugin",
     "title": "Plugin Architecture",
-    "description": "OrchestKit ships as one plugin, ork: each session carries names and descriptions, full text loads on use."
+    "description": "Install the ork plugin for skills and agents, and set your own command protection in Claude Code."
   },
   {
     "url": "/docs/foundations",
     "title": "Foundations",
-    "description": "The core concepts behind OrchestKit: skills, agents, hooks, and how they compose."
+    "description": "The core concepts behind OrchestKit: skills, agents, and how they compose."
   },
   {
     "url": "/docs/foundations/mcp-servers",
@@ -143,7 +143,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/foundations/overview",
     "title": "OrchestKit docs and API",
-    "description": "Learn how OrchestKit combines hooks, specialist agents and reusable skills in one Claude Code plugin, with examples for FastAPI endpoints and code reviews."
+    "description": "Learn how OrchestKit combines specialist agents and reusable skills in one Claude Code plugin, with examples for FastAPI endpoints and code reviews."
   },
   {
     "url": "/docs/foundations/peer-skills",
@@ -152,8 +152,8 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   },
   {
     "url": "/docs/foundations/skills-agents-hooks",
-    "title": "The 3 Building Blocks",
-    "description": "Skills are knowledge, agents are specialists, hooks are automation. Here's how they work together."
+    "title": "The Building Blocks",
+    "description": "Skills are knowledge, agents are specialists. Here's how they work together."
   },
   {
     "url": "/docs/foundations/worktree",
@@ -163,7 +163,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/getting-started/agy",
     "title": "Antigravity",
-    "description": "Install OrchestKit skills in Google's Antigravity (agy). Agent Skills via skills.sh and workspace .agents/skills. No ork-agy pack; hooks and MCP config are a different contract."
+    "description": "Install OrchestKit skills in Google's Antigravity (agy). Agent Skills via skills.sh and workspace .agents/skills. No ork-agy pack; MCP config is a different contract."
   },
   {
     "url": "/docs/getting-started/claude-code",
@@ -203,12 +203,12 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/getting-started/cursor",
     "title": "Cursor",
-    "description": "Import OrchestKit from GitHub in Cursor’s Customize panel. Install the same ork plugin as Claude Code without Claude hook scripts."
+    "description": "Import OrchestKit from GitHub in Cursor’s Customize panel. Install the same ork plugin as Claude Code."
   },
   {
     "url": "/docs/getting-started/devin",
     "title": "Devin",
-    "description": "Install the ork plugin in the Devin CLI and Devin Desktop from this repository. Skills load; hooks and rules do not yet."
+    "description": "Install the ork plugin in the Devin CLI and Devin Desktop from this repository. Skills load; rules do not yet."
   },
   {
     "url": "/docs/getting-started/first-10-minutes",
@@ -253,7 +253,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/getting-started/superpowers",
     "title": "OrchestKit vs Superpowers",
-    "description": "Superpowers is a third-party process plugin by obra, listed in Anthropic's official marketplace. OrchestKit is production patterns plus lifecycle hooks. Complementary, not a rival listing."
+    "description": "Superpowers is a third-party process plugin by obra, listed in Anthropic's official marketplace. OrchestKit is production patterns. Complementary, not a rival listing."
   },
   {
     "url": "/docs/guides/api-versioning",
@@ -273,7 +273,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/guides/claude-fable-5",
     "title": "Claude Fable 5 with OrchestKit",
-    "description": "How OrchestKit supports Claude Fable 5: correct pricing, a spend-consent gate for agent pins, advisor warnings, and the deliberate opt-in path (ORK_FABLE_OK)."
+    "description": "How OrchestKit supports Claude Fable 5: correct pricing in cost estimates, a CI-checked model name, and where to run it on purpose."
   },
   {
     "url": "/docs/guides",
@@ -288,12 +288,12 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/guides/orchestkit-with-nextjs",
     "title": "Using OrchestKit with Next.js",
-    "description": "How OrchestKit's skills, agents, and hooks apply to a Next.js / React codebase: installation, which components activate, and real workflows."
+    "description": "How OrchestKit's skills and agents apply to a Next.js / React codebase: installation, which components activate, and real workflows."
   },
   {
     "url": "/docs/guides/orchestkit-with-python-fastapi",
     "title": "Using OrchestKit with Python and FastAPI",
-    "description": "How OrchestKit applies to a Python backend: async patterns, SQLAlchemy, migrations, and the typed hook contract on PyPI."
+    "description": "How OrchestKit applies to a Python backend: async patterns, SQLAlchemy, migrations and tests."
   },
   {
     "url": "/docs/guides/output-modes",
@@ -301,69 +301,9 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
     "description": "See the same answer as a chat render, a question, or a page, for an operator or a novice, with and without the done sign-off. Pick one and copy the flag or the prompt."
   },
   {
-    "url": "/docs/hooks/architecture",
-    "title": "Hook Architecture",
-    "description": "How an OrchestKit hook call reaches its handler."
-  },
-  {
-    "url": "/docs/hooks/guard-scorecard",
-    "title": "Guard scorecard",
-    "description": "How often OrchestKit's guard hooks block a fixed public set of unsafe commands, and how often they block ordinary ones by mistake. Rerun it yourself."
-  },
-  {
     "url": "/docs/hooks",
     "title": "Hooks",
-    "description": "Hooks are deterministic TypeScript checks on Claude Code events. OrchestKit ships only the ones that block unsafe commands and secret leaks."
-  },
-  {
-    "url": "/docs/hooks/lifecycle-hooks",
-    "title": "Session Start to Stop",
-    "description": "OrchestKit no longer registers session or stop hooks."
-  },
-  {
-    "url": "/docs/hooks/memory-hooks",
-    "title": "Memory Bridge and Context Injection",
-    "description": "OrchestKit ships no memory hooks; the memory skill reads and writes Claude Code's native memory files, with no MCP server."
-  },
-  {
-    "url": "/docs/hooks/overview",
-    "title": "Hooks: What Fires When",
-    "description": "The few hooks OrchestKit registers on Claude Code events: what each one blocks, what it never touches, and how to turn them off if they get in your way."
-  },
-  {
-    "url": "/docs/hooks/safety-hooks",
-    "title": "Security Gates and Operator Deny Rules",
-    "description": "How OrchestKit blocks dangerous commands, protects sensitive files, and auto-approves safe operations: the defense-in-depth hooks that run before every tool use."
-  },
-  {
-    "url": "/docs/hooks/spotlights/memory-validator",
-    "title": "Memory Validator",
-    "description": "memory-validator was removed from OrchestKit."
-  },
-  {
-    "url": "/docs/hooks/spotlights/pattern-consistency-enforcer",
-    "title": "Pattern Consistency Enforcer",
-    "description": "pattern-consistency-enforcer was removed from OrchestKit."
-  },
-  {
-    "url": "/docs/hooks/spotlights/stop-pipeline",
-    "title": "Stop Pipeline",
-    "description": "stop-pipeline was removed from OrchestKit."
-  },
-  {
-    "url": "/docs/hooks/spotlights/unified-advisory-dispatcher",
-    "title": "Unified Advisory Dispatcher",
-    "description": "unified-advisory-dispatcher was removed from OrchestKit."
-  },
-  {
-    "url": "/docs/hooks/spotlights/unified-dispatchers",
-    "title": "Unified Dispatchers",
-    "description": "unified-dispatchers was removed from OrchestKit."
-  },
-  {
-    "url": "/docs/hooks/writing-hooks",
-    "title": "Create Your Own Hook",
-    "description": "Step-by-step guide to writing, registering, building, and testing a custom OrchestKit hook, from TypeScript types to esbuild bundles."
+    "description": "OrchestKit ships no hooks since version 13.0.0. What to use instead of its old command guards, and how to write your own Claude Code hook in settings."
   },
   {
     "url": "/docs/memory/graph-memory",
@@ -546,84 +486,14 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
     "description": "Multi-agent workflows: LangGraph pipelines, supervisor-worker, state and checkpointing, RAG orchestration"
   },
   {
-    "url": "/docs/reference/hooks/elicitation",
-    "title": "Elicitation",
-    "description": "Hooks triggered on Elicitation events (1 hooks)."
-  },
-  {
-    "url": "/docs/reference/hooks",
-    "title": "OrchestKit Hooks Reference",
-    "description": "Complete reference for all 9 global lifecycle hook entries across 8 event categories."
-  },
-  {
-    "url": "/docs/reference/hooks/post-tool-use",
-    "title": "PostToolUse",
-    "description": "Hooks triggered on PostToolUse events (2 hooks)."
-  },
-  {
-    "url": "/docs/reference/hooks/pre-compact",
-    "title": "PreCompact",
-    "description": "Hooks triggered on PreCompact events (1 hooks)."
-  },
-  {
-    "url": "/docs/reference/hooks/pre-skill-shell-command",
-    "title": "PreSkillShellCommand",
-    "description": "Hooks triggered on PreSkillShellCommand events (1 hooks)."
-  },
-  {
-    "url": "/docs/reference/hooks/pre-tool-use",
-    "title": "PreToolUse",
-    "description": "Hooks triggered on PreToolUse events (1 hooks)."
-  },
-  {
-    "url": "/docs/reference/hooks/session-end",
-    "title": "SessionEnd",
-    "description": "Hooks triggered on SessionEnd events (1 hooks)."
-  },
-  {
-    "url": "/docs/reference/hooks/session-start",
-    "title": "SessionStart",
-    "description": "Hooks triggered on SessionStart events (1 hooks)."
-  },
-  {
-    "url": "/docs/reference/hooks/spotlights/memory-validator",
-    "title": "Memory Validator",
-    "description": "memory-validator was removed from OrchestKit."
-  },
-  {
-    "url": "/docs/reference/hooks/spotlights/pattern-consistency-enforcer",
-    "title": "Pattern Consistency Enforcer",
-    "description": "pattern-consistency-enforcer was removed from OrchestKit."
-  },
-  {
-    "url": "/docs/reference/hooks/spotlights/stop-pipeline",
-    "title": "Stop Pipeline",
-    "description": "stop-pipeline was removed from OrchestKit."
-  },
-  {
-    "url": "/docs/reference/hooks/spotlights/unified-advisory-dispatcher",
-    "title": "Unified Advisory Dispatcher",
-    "description": "unified-advisory-dispatcher was removed from OrchestKit."
-  },
-  {
-    "url": "/docs/reference/hooks/spotlights/unified-dispatchers",
-    "title": "Unified Dispatchers",
-    "description": "unified-dispatchers was removed from OrchestKit."
-  },
-  {
-    "url": "/docs/reference/hooks/stop",
-    "title": "Stop",
-    "description": "Hooks triggered on Stop events (1 hooks)."
-  },
-  {
     "url": "/docs/reference",
     "title": "OrchestKit Reference",
-    "description": "Complete reference for every OrchestKit skill, agent, and hook, generated from source."
+    "description": "Complete reference for every OrchestKit skill and agent, generated from source."
   },
   {
     "url": "/docs/reference/skills/analytics",
     "title": "Analytics",
-    "description": "OrchestKit usage analytics: agents, skills, hook timing, session replay. Use when reviewing usage, performance or costs."
+    "description": "Local usage analytics: model tokens, cost, trends, session replay, skill outcomes. Use when reviewing usage, performance or costs."
   },
   {
     "url": "/docs/reference/skills/api-design/examples",
@@ -748,7 +618,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/reference/skills/doctor",
     "title": "Doctor",
-    "description": "Health check of OrchestKit and the project: hooks, skills, MCP, permissions. Use for doctor checks or pre-release health. Not CC's built-in /doctor."
+    "description": "Health check of OrchestKit and the project: skills, agents, MCP, permissions. Use for doctor checks or pre-release health. Not CC's built-in /doctor."
   },
   {
     "url": "/docs/reference/skills/doctor/references/agent-memory-dir",
@@ -769,11 +639,6 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
     "url": "/docs/reference/skills/doctor/references/health-check-outputs",
     "title": "Doctor: Health Check Output Examples",
     "description": "Reference output examples for each /ork:doctor check category."
-  },
-  {
-    "url": "/docs/reference/skills/doctor/references/hook-validation",
-    "title": "Doctor: Hook Validation",
-    "description": "src/hooks/hooks.json is the registry."
   },
   {
     "url": "/docs/reference/skills/doctor/references/mcp-pinning-check",
@@ -797,7 +662,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   },
   {
     "url": "/docs/reference/skills/doctor/references/plugin-scopes",
-    "title": "Doctor: Plugin scopes and editions (Check 0)",
+    "title": "Doctor: Plugin scopes (Check 0)",
     "description": "Script: scripts/check-plugin-scopes.cjs."
   },
   {
@@ -934,11 +799,6 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
     "url": "/docs/reference/skills/review-pr",
     "title": "Review Pr",
     "description": "Call this first when the user asks for a review of a PR, branch or diff before merging ('review this branch'). It gives approve or request changes with findings. Not for design scores (use assess)."
-  },
-  {
-    "url": "/docs/reference/skills/review-pr/references",
-    "title": "Review Pr: References",
-    "description": "10 references for the Review Pr skill: Adversarial Refutation; Claude Code; Cross Model Refuter; Gh Read Wrapper; Git Read Wrapper; Review Report Template; Review Template; Rule Check Mode; Task Metrics Template; Ultrareview Gate"
   },
   {
     "url": "/docs/reference/skills/security-patterns",
@@ -1083,7 +943,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/skills/skill-composition",
     "title": "Composing Skills Into Workflows",
-    "description": "How command skills, reference skills, hooks, and agents combine to form intelligent workflows, and when to use each composition pattern."
+    "description": "How command skills, reference skills, and agents combine to form intelligent workflows, and when to use each composition pattern."
   },
   {
     "url": "/docs/skills/spotlights/commit",
@@ -1126,14 +986,9 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
     "description": "Frequently asked questions about OrchestKit."
   },
   {
-    "url": "/docs/troubleshooting/hook-debugging",
-    "title": "Hook Debugging",
-    "description": "How to diagnose and fix hook execution issues."
-  },
-  {
     "url": "/docs/troubleshooting",
     "title": "Troubleshooting",
-    "description": "Fix the 10 most common OrchestKit problems: plugin not found, hooks not firing, skills not loading and more. Each issue gives the symptom, cause and fix."
+    "description": "Fix the 10 most common OrchestKit problems: plugin not found, missing command guards, skills not loading and more. Each issue gives the symptom, cause and fix."
   },
   {
     "url": "/docs/whats-new-v10",

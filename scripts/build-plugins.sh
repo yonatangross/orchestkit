@@ -180,45 +180,6 @@ echo -e "${GREEN}  Found $MANIFEST_COUNT manifests${NC}"
 echo ""
 
 # ============================================================================
-# Phase 1.5: Ensure src/hooks/dist is fresh
-# ============================================================================
-# The hooks bundle is what actually runs at hook-invocation time. The rsync
-# below copies whatever's in src/hooks/dist into plugins/ — if that bundle
-# is stale (someone edited a hook but forgot `cd src/hooks && npm run build`),
-# users get the old behavior with no warning. See the 2026-05-22 incident
-# where plugins/ shipped an 8-day-old watchdog without a 24h zombie cap, and
-# #2360 where a stale lifecycle.mjs broke every worktree-isolated agent spawn.
-#
-# HARD-FAIL policy (#2360): a failed esbuild step must abort the whole build —
-# the old warn-and-continue path is exactly how stale bundles reached releases
-# while the script still printed "BUILD COMPLETE".
-HOOKS_DIR="$SRC_DIR/hooks"
-if [[ -d "$HOOKS_DIR" && -f "$HOOKS_DIR/package.json" && -d "$HOOKS_DIR/node_modules" ]]; then
-    echo -e "${BLUE}[1.5/10] Refreshing src/hooks/dist (esbuild)...${NC}"
-    ( cd "$HOOKS_DIR" && npm run --silent build ) || {
-        echo -e "${RED}  ERROR: src/hooks build failed — aborting (stale bundles must not ship, #2360)${NC}"
-        echo -e "${RED}         Fix the esbuild error above, or run: cd src/hooks && npm run build${NC}"
-        exit 1
-    }
-    echo -e "${GREEN}  Hooks bundle refreshed${NC}"
-    echo ""
-else
-    # No node_modules → we cannot rebuild. The committed src/hooks/dist may be
-    # used as-is ONLY if it holds the bundles bundles.json names and every
-    # registered handler loads from the bundle the runner picks
-    # (scripts/ci/check-hooks-dist.sh); the CI drift gate verifies its
-    # freshness (plugins/ + src/hooks/dist are both tracked and diffed).
-    if ! bash "$PROJECT_ROOT/scripts/ci/check-hooks-dist.sh" "$PROJECT_ROOT"; then
-        echo -e "${RED}[1.5/10] ERROR: src/hooks/node_modules missing AND src/hooks/dist is absent/incomplete${NC}"
-        echo -e "${RED}         Run: cd src/hooks && bun install --frozen-lockfile && npm run build${NC}"
-        exit 1
-    fi
-    echo -e "${YELLOW}[1.5/10] Skipping hooks rebuild — node_modules missing in $HOOKS_DIR${NC}"
-    echo -e "${YELLOW}         Using committed src/hooks/dist (freshness enforced by CI drift gate)${NC}"
-    echo ""
-fi
-
-# ============================================================================
 # Phase 2: Clean Previous Build
 # ============================================================================
 echo -e "${BLUE}[2/10] Cleaning previous build...${NC}"
@@ -265,8 +226,6 @@ for manifest in "$MANIFESTS_DIR"/*.json; do
         AGENTS_MODE=$(jq -r '.agents // "none"' "$manifest")
     fi
 
-    HOOKS_MODE=$(jq -r '.hooks // "none"' "$manifest")
-
     # Skip invalid manifests
     if [[ -z "$PLUGIN_NAME" ]] || [[ "$PLUGIN_NAME" == "null" ]]; then
         echo -e "${YELLOW}  Skipping invalid manifest: $(basename "$manifest")${NC}"
@@ -275,7 +234,7 @@ for manifest in "$MANIFESTS_DIR"/*.json; do
 
     PLUGIN_DIR="$PLUGINS_DIR/$PLUGIN_NAME"
     mkdir -p "$PLUGIN_DIR/.claude-plugin"
-    cp "$SRC_DIR/SECURITY.md" "$PLUGIN_DIR/"
+    cp "$PROJECT_ROOT/LICENSE" "$SRC_DIR/SECURITY.md" "$PLUGIN_DIR/"
 
     skill_count=0
     agent_count=0
@@ -403,71 +362,6 @@ for manifest in "$MANIFESTS_DIR"/*.json; do
         echo -e "    ${GREEN}Copied settings.json${NC}"
     fi
 
-    # Copy hooks (excluding node_modules; the last seven excludes keep
-    # test/build tooling configs out of the shipped plugin, #4030. The
-    # ratchet is tests/plugins/test-hooks-config-exclusion.sh)
-    if [[ "$HOOKS_MODE" == "all" ]]; then
-        rsync -a \
-            --exclude='node_modules' \
-            --exclude='.claude' \
-            --exclude='coverage' \
-            --exclude='src' \
-            --exclude='logs' \
-            --exclude='.instance' \
-            --exclude='__tests__' \
-            --exclude='*.d.mts' \
-            --exclude='*.d.ts' \
-            --exclude='*.map' \
-            --exclude='TEST_REPORT.md' \
-            --exclude='IMPROVEMENT-PLAN.md' \
-            --exclude='.gitignore' \
-            --exclude='package-lock.json' \
-            --exclude='bun.lock' \
-            --exclude='bundles.json' \
-            --exclude='vitest.config.ts' \
-            --exclude='vitest.bench.config.ts' \
-            --exclude='vitest.property.config.ts' \
-            --exclude='vitest.setup.ts' \
-            --exclude='tsconfig.json' \
-            --exclude='tsconfig.test.json' \
-            --exclude='esbuild.config.mjs' \
-            "$SRC_DIR/hooks/" "$PLUGIN_DIR/hooks/"
-
-        # Strip devDependencies from the mirrored manifest (#3971).
-        #
-        # plugins/ork/hooks/package.json is a TRACKED generated file inside
-        # ci.yml's build-drift roster (the roster is `plugins/` minus only
-        # `plugins/ork/hooks/dist`). Dependabot edits src/hooks/package.json and
-        # by design never runs a build, so every bump left the mirror at the old
-        # versions and the required Build check failed. The gate was right and
-        # the automation could not satisfy it, so the whole src/hooks dependabot
-        # lane was unlandable without a human running `npm run build` by hand.
-        #
-        # The duplication was never load-bearing. This manifest has ZERO runtime
-        # dependencies: the plugin ships prebuilt `dist/` plus `bin/run-hook.mjs`,
-        # and every entry under devDependencies (biome, typescript, vitest,
-        # esbuild, fast-check, @types/node) is build-time tooling that nothing
-        # installs from here. Removing the field removes the version strings
-        # that drifted, so a devDep bump now produces NO mirror diff at all.
-        # Nothing is weakened: the drift gate still guards every shipped byte,
-        # including this file's remaining fields.
-        #
-        # Excluding the whole file was the alternative and is wrong: `type`,
-        # `bin` and `engines` are real, and release-please.yml's ALLOWED regex
-        # does not list this path, so a stale mirror is never repaired at
-        # release either. Same reasoning as the `package-lock.json` exclude
-        # above, applied to one field instead of one file.
-        HOOKS_MANIFEST="$PLUGIN_DIR/hooks/package.json"
-        if [[ -f "$HOOKS_MANIFEST" ]]; then
-            STRIPPED=$(jq 'del(.devDependencies)' "$HOOKS_MANIFEST") || {
-                echo -e "    ${RED}Failed to strip devDependencies from hooks manifest${NC}"
-                exit 1
-            }
-            printf '%s\n' "$STRIPPED" > "$HOOKS_MANIFEST"
-            echo -e "    ${GREEN}Stripped devDependencies from hooks/package.json${NC}"
-        fi
-    fi
-
     # MCP server build + copy phases removed with the ork-elicit retirement
     # (EPIC C mechanism 11). src/mcp-server existed solely to serve one tool,
     # ork_elicit, which AskUserQuestion replaces natively; its only other tool
@@ -509,7 +403,6 @@ for manifest in "$MANIFESTS_DIR"/*.json; do
         --argjson has_workflows "$([[ -d "$PLUGIN_DIR/workflows" ]] && echo true || echo false)" \
         --argjson has_icon "$HAS_ICON" \
         --argjson deps "$(jq -c '.dependencies // null' "$manifest")" \
-        --argjson ucfg "$(jq -c '.userConfig // null' "$manifest")" \
         '{
           name: $name,
           version: $version,
@@ -534,17 +427,11 @@ for manifest in "$MANIFESTS_DIR"/*.json; do
         # refuses to enable/disable when unsatisfied, which the retired Phase 5
         # check only approximated by looking for a sibling manifest file.
         + if $deps != null then {dependencies: $deps} else {} end
-        # #1270: pass manifest.userConfig through verbatim — CC injects each
-        # key into hook processes as CLAUDE_PLUGIN_OPTION_<KEY> (sensitive
-        # values are keychain-backed). Without this the block in
-        # manifests/ork.json was dead config that never reached the install.
-        + if $ucfg != null then {userConfig: $ucfg} else {} end
         + if $has_workflows then {workflows: "./workflows/"} else {} end' \
         > "$PLUGIN_DIR/.claude-plugin/plugin.json"
 
-    # Cursor host manifest: same skills/commands/agents, no Claude hooks.
+    # Cursor host manifest: same skills/commands/agents.
     # Cursor loads .cursor-plugin/plugin.json (or a root Agent Plugins plugin.json).
-    # Claude hooks use ${CLAUDE_PLUGIN_ROOT} and must not be registered here.
     #
     # `rules` is a first-class key in Cursor's plugin manifest, next to skills,
     # agents, commands and hooks. Measured 2026-09-08 in cursor-agent
@@ -555,10 +442,12 @@ for manifest in "$MANIFESTS_DIR"/*.json; do
     # (its rules are a repo convention, not a plugin surface), so this stays a
     # Cursor-only addition rather than a field added to both.
     # Export after copying agents so the listing uses the final build counts.
-    python3 "$SCRIPT_DIR/_cursor-export.py" "$PLUGIN_DIR" "$SRC_DIR" "$skill_count" "$agent_count" || {
-        echo -e "${RED}  ERROR: Cursor export failed, aborting (#3941)${NC}"
-        exit 1
-    }
+    if [[ "$PLUGIN_NAME" == "ork" ]]; then
+        python3 "$SCRIPT_DIR/_cursor-export.py" "$PLUGIN_DIR" "$SRC_DIR" "$skill_count" "$agent_count" || {
+            echo -e "${RED}  ERROR: Cursor export failed, aborting (#3941)${NC}"
+            exit 1
+        }
+    fi
 
     # Generate the Agent Plugins manifest at the PLUGIN ROOT.
     #
@@ -609,9 +498,6 @@ for manifest in "$MANIFESTS_DIR"/*.json; do
 
     echo -e "${GREEN}  Built $PLUGIN_NAME ($CURRENT/$MANIFEST_COUNT) - $skill_count skills, $agent_count agents, $command_count commands, $workflow_count workflows${NC}"
 done
-
-node "$SCRIPT_DIR/build-claude-variants.mjs" "$PLUGINS_DIR"
-PLUGINS_BUILT=$((PLUGINS_BUILT + 1))
 
 if [[ -x "$SCRIPT_DIR/build-codex-plugin.sh" ]]; then
     echo -e "${BLUE}  Building Codex adapter...${NC}"
@@ -866,11 +752,11 @@ echo ""
 echo "Stamping counts and version markers…"
 bash "$(dirname "$0")/stamp-counts.sh"
 node "$(dirname "$0")/stamp-whats-new.mjs"
-# After stamp-counts: the compatibility table reads the stamped hooks count (README, docs guide).
+# After stamp-counts: the compatibility table goes into files that script stamps (README, docs guide).
 node "$(dirname "$0")/stamp-compat-table.js"
 # Site facts (docs/site/lib/generated/site-facts.ts). Deliberately NOT wrapped in the
-# `|| echo skipping` the generators below use: when bin/count-hooks.sh, the hooks.json
-# description and the per-event entries disagree, the build must stop, not ship two numbers.
+# `|| echo skipping` the generators below use: when a fact cannot be computed, the build
+# must stop, not ship an old number.
 node "$SCRIPT_DIR/generate-site-facts.js"
 
 # Docs site data includes the manifest version, synchronized by stamp-counts.

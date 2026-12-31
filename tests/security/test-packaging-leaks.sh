@@ -9,7 +9,7 @@
 # Scans plugins/ for:
 #   - Secret/credential files (.env, .secrets, .key, .pem, .p12, .credentials)
 #   - OS artifacts (.DS_Store, Thumbs.db) that were accidentally git-added
-#   - Stray source maps outside hooks/dist/ and mcp-server/
+#   - Stray source maps outside mcp-server/
 #   - Unexpected file extensions not in the allowlist
 #
 # Test Count: 4
@@ -103,13 +103,13 @@ else
 fi
 
 # --------------------------------------------------------------------------
-# Test 3: No source map files outside hooks/dist/ and mcp-server/
+# Test 3: No source map files outside mcp-server/
 # --------------------------------------------------------------------------
-log_section "Test 3: No stray source maps outside hooks/dist/ and mcp-server/"
+log_section "Test 3: No stray source maps outside mcp-server/"
 
-# .map files in hooks/dist/ and mcp-server/ are expected (esbuild sourcemap: true)
+# .map files in mcp-server/ are expected (esbuild sourcemap: true)
 ALL_MAPS=$(echo "$TRACKED_LIST" | grep -E '\.(map|sourcemap|source-map)$' || true)
-STRAY_MAPS=$(echo "$ALL_MAPS" | grep -v -E '/hooks/dist/.*\.map$' | grep -v -E '/mcp-server/.*\.map$' | sed '/^$/d' || true)
+STRAY_MAPS=$(echo "$ALL_MAPS" | grep -v -E '/mcp-server/.*\.map$' | sed '/^$/d' || true)
 
 if [[ -z "$STRAY_MAPS" ]]; then
     log_pass "No stray source maps found outside allowed directories"
@@ -133,15 +133,11 @@ ALLOWED_REGEX='\.(md|json|mjs|cjs|js|ts|tsx|py|sh|toml|yaml|yml|html|css|tf|map)
 
 # Filter to files with extensions (skip extensionless like Dockerfile)
 FILES_WITH_EXT=$(echo "$TRACKED_LIST" | grep -E '\.[^/]+$' || true)
-# .sql is allowed ONLY in hooks/dist/: SQLite migrations are runtime assets the
-# hook bundle reads via readFileSync (esbuild can't inline them; see #2008),
-# and hooks/dist ships in git since #2360. Scoped here instead of ALLOWED_REGEX
-# so stray .sql anywhere else in plugins/ still fails.
 # .mdc is allowed ONLY in .cursor-plugin/rules/: it is Cursor's rules extension
 # (its loader accepts .md, .mdc and .markdown there, measured on cursor-agent
-# 2026.09.02). Scoped like .sql above instead of widened into ALLOWED_REGEX, so a
+# 2026.09.02). Scoped here instead of widened into ALLOWED_REGEX, so a
 # stray .mdc anywhere else in plugins/ still fails. #4003
-UNEXPECTED=$(echo "$FILES_WITH_EXT" | grep -v -E "$ALLOWED_REGEX" | grep -v -E '/hooks/dist/[^/]+\.sql$' | grep -v -E '/\.cursor-plugin/rules/[^/]+\.mdc$' | sed '/^$/d' || true)
+UNEXPECTED=$(echo "$FILES_WITH_EXT" | grep -v -E "$ALLOWED_REGEX" | grep -v -E '/\.cursor-plugin/rules/[^/]+\.mdc$' | sed '/^$/d' || true)
 # The Claude listing uses .claude-plugin/icon.png, the Claude
 # plugin directory listing icon, named by `icon` in plugin.json and copied from
 # design/plugin-icon/ by build-plugins.sh. The one Codex logo is handled below.

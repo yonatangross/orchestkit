@@ -87,10 +87,10 @@ describe("anchorFor", () => {
 	});
 
 	it("links a real docs heading to its rendered id", () => {
-		const page = SEARCH_SUGGEST_INDEX.find((entry) => entry.url === "/docs/hooks/writing-hooks")!;
-		const heading = "The HookInput / HookResult Types";
+		const page = SEARCH_SUGGEST_INDEX.find((entry) => entry.url === "/docs/getting-started/navigating")!;
+		const heading = "DevOps / Platform";
 		expect(page.headings).toContain(heading);
-		expect(suggestCompletions("hookinput hookresult types", [page])[0].url).toBe(`${page.url}#the-hookinput--hookresult-types`);
+		expect(suggestCompletions("devops platform", [page])[0].url).toBe(`${page.url}#devops--platform`);
 	});
 
 	it("preserves inline code in the autocomplete index and heading href", () => {

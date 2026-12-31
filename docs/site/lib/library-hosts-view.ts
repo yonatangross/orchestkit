@@ -20,17 +20,12 @@ function ships(set: string[] | "all" | null, name: string): boolean {
 }
 
 /**
- * Hosts a list row is on, from the manifests. Hooks run in Claude Code only:
- * Devin's partial hook overlap is surfaced in hostLine, not on a hook's badge.
+ * Hosts a list row is on, from the manifests.
  */
 export function onHosts(item: LibraryItem): string[] {
   const names: string[] = [];
   for (const id of HOST_ORDER) {
     const sets: LibraryHostSets = LIBRARY_HOSTS[id];
-    if (item.kind === "hook") {
-      if (sets.hooks === "claude") names.push(HOST_NAME[id]);
-      continue;
-    }
     const set = item.kind === "skill" ? sets.skills : sets.agents;
     if (ships(set, item.name)) names.push(HOST_NAME[id]);
   }
@@ -39,7 +34,6 @@ export function onHosts(item: LibraryItem): string[] {
 
 const RUN_SKILLS = RUN.filter((l) => l.kind === "skill").map((l) => l.name);
 const RUN_AGENTS = RUN.filter((l) => l.kind === "agent").map((l) => l.name);
-const RUN_HOOKS = RUN.filter((l) => l.kind === "hook").length;
 
 function count(shipped: number, total: number, noun: string): string {
   if (total > 0 && shipped === total) return `all ${total} ${noun}`;
@@ -78,8 +72,6 @@ export function hostLine(id: HostKey): string | null {
       parts.push(agents.length === 0 ? "no agents" : `${agents.length} of ${RUN_AGENTS.length} agents`);
     }
   }
-  if (sets.hooks === "none") parts.push(`this run's ${RUN_HOOKS} hooks do not load on ${name}`);
-  if (sets.hooks === "partial") parts.push(`only some of this run's ${RUN_HOOKS} hooks run on ${name}`);
   return `On ${name}: ${parts.join("; ")}.`;
 }
 

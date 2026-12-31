@@ -49,7 +49,7 @@
  *
  * Ratchet: every skill in allowed-tools-baseline.json is grandfathered. The gate
  * fails on a NEW offender, and on a baseline entry that no longer offends
- * (delete it; the list only shrinks). Same shape as fh-ready-check.mjs.
+ * (delete it; the list only shrinks).
  */
 import { readFileSync, readdirSync, existsSync, statSync } from 'node:fs';
 import { join, dirname, relative } from 'node:path';

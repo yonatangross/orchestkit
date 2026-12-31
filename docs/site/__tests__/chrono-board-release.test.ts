@@ -37,14 +37,14 @@ describe("buildReleaseChronoCards", () => {
   it("leads with live catalog counts and follows with product changelog items", () => {
     const cards = buildReleaseChronoCards({
       entries: ENTRIES,
-      counts: { skills: 107, agents: 36, hooks: 172 },
+      counts: { skills: 107, agents: 36 },
       latestVersion: "10.0.0-beta.12",
       itemLimit: 3,
     });
 
     expect(cards[0]).toMatchObject({
       title: "OrchestKit 10.0.0-beta.12 live",
-      description: "107 skills · 36 agents · 172 hooks",
+      description: "107 skills · 36 agents",
       status: "Latest",
       tone: "live",
       active: true,
@@ -65,7 +65,7 @@ describe("buildReleaseChronoCards", () => {
   it("returns only the live card when there are no changelog entries", () => {
     const cards = buildReleaseChronoCards({
       entries: [],
-      counts: { skills: 1, agents: 1, hooks: 1 },
+      counts: { skills: 1, agents: 1 },
       latestVersion: "10.0.0-beta.12",
     });
     expect(cards).toHaveLength(1);
@@ -76,7 +76,7 @@ describe("buildReleaseChronoCards", () => {
   it("skips plumbing-only bullets when picking product cards", () => {
     const cards = buildReleaseChronoCards({
       entries: ENTRIES,
-      counts: { skills: 1, agents: 1, hooks: 1 },
+      counts: { skills: 1, agents: 1 },
       latestVersion: "10.0.0-beta.12",
     });
     expect(cards.map((card) => card.title)).not.toContain("stamp manifests");
@@ -85,18 +85,18 @@ describe("buildReleaseChronoCards", () => {
   it("names the Claude Code floor on the live card when one is given, and only then", () => {
     const withFloor = buildReleaseChronoCards({
       entries: ENTRIES,
-      counts: { skills: 58, agents: 29, hooks: 6 },
+      counts: { skills: 58, agents: 29 },
       latestVersion: "11.0.0",
       itemLimit: 3,
       floor: "2.1.336",
     });
-    expect(withFloor[0]?.description).toBe("58 skills · 29 agents · 6 hooks · Claude Code 2.1.336+");
+    expect(withFloor[0]?.description).toBe("58 skills · 29 agents · Claude Code 2.1.336+");
     const without = buildReleaseChronoCards({
       entries: ENTRIES,
-      counts: { skills: 58, agents: 29, hooks: 6 },
+      counts: { skills: 58, agents: 29 },
       latestVersion: "11.0.0",
       itemLimit: 3,
     });
-    expect(without[0]?.description).toBe("58 skills · 29 agents · 6 hooks");
+    expect(without[0]?.description).toBe("58 skills · 29 agents");
   });
 });

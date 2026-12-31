@@ -27,7 +27,7 @@ echo ""
 
 FAILED=0
 IDS="$REPO_ROOT/tests/ci/claude-model-ids.txt"
-VOCAB="$REPO_ROOT/src/hooks/src/lib/models.vocab.json"
+VOCAB="$REPO_ROOT/scripts/lib/models.vocab.json"
 
 # Before 2.1.354 the Sonnet alias depended on the provider.
 if ! grep -Eq '^\| v12\.3\.x \|.*`sonnet`.*5\.5 on the Anthropic API.*older Sonnet on Amazon Bedrock and Claude Platform on AWS' \

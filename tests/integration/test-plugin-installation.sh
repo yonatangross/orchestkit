@@ -52,12 +52,6 @@ else
   fail "src/skills directory missing"
 fi
 
-if [[ -d "$SRC_ROOT/hooks" ]]; then
-  pass "src/hooks directory exists"
-else
-  fail "src/hooks directory missing"
-fi
-
 if [[ -d "$SRC_ROOT/agents" ]]; then
   pass "src/agents directory exists"
 else
@@ -104,43 +98,14 @@ fi
 echo ""
 
 # =============================================================================
-# Test 3: Hook paths are valid in hooks/hooks.json (Claude Code plugin standard)
+# Test 3: No hooks ship (retired in 13.0.0)
 # =============================================================================
-echo "--- Test 3: Hook paths validation ---"
+echo "--- Test 3: No hooks ---"
 
-# Claude Code expects hooks in hooks/hooks.json (not inline in plugin.json)
-# This is the correct architecture for Claude Code plugins
-# With build system, hooks.json is in src/hooks/ (source) or plugins/ork/hooks/ (built)
-HOOKS_CONFIG="$SRC_ROOT/hooks/hooks.json"
-if [[ -f "$HOOKS_CONFIG" ]]; then
-  # Check that hooks configuration exists
-  if jq -e '.hooks' "$HOOKS_CONFIG" > /dev/null 2>&1; then
-    pass "hooks/hooks.json has hooks configuration"
-  else
-    fail "hooks/hooks.json missing hooks configuration"
-  fi
-
-  # Check hooks use CLAUDE_PLUGIN_ROOT (required for installed plugins)
-  if grep -q 'CLAUDE_PLUGIN_ROOT' "$HOOKS_CONFIG"; then
-    pass "hooks/hooks.json uses CLAUDE_PLUGIN_ROOT paths"
-  else
-    fail "hooks/hooks.json hook paths should use CLAUDE_PLUGIN_ROOT"
-  fi
-
-  # Verify at least PreToolUse and PostToolUse hooks exist
-  if jq -e '.hooks.PreToolUse' "$HOOKS_CONFIG" > /dev/null 2>&1; then
-    pass "hooks/hooks.json has PreToolUse hooks"
-  else
-    fail "hooks/hooks.json missing PreToolUse hooks"
-  fi
-
-  if jq -e '.hooks.PostToolUse' "$HOOKS_CONFIG" > /dev/null 2>&1; then
-    pass "hooks/hooks.json has PostToolUse hooks"
-  else
-    fail "hooks/hooks.json missing PostToolUse hooks"
-  fi
+if NO_HOOKS=$(bash "$SRC_ROOT/../scripts/ci/check-no-hooks.sh" 2>&1); then
+  pass "no plugin, skill or agent carries hooks"
 else
-  fail "hooks/hooks.json not found (Claude Code expects hooks here, not in plugin.json)"
+  fail "a hook came back: $NO_HOOKS"
 fi
 echo ""
 
@@ -170,64 +135,6 @@ for skill in commit setup review-pr implement verify; do  # configure and explor
     fail "Core skill '$skill' missing"
   fi
 done
-
-echo ""
-
-# =============================================================================
-# Test 5: Hooks are executable
-# =============================================================================
-echo "--- Test 5: Hook executability ---"
-
-HOOK_COUNT=0
-NON_EXEC_COUNT=0
-
-while IFS= read -r hook; do
-  HOOK_COUNT=$((HOOK_COUNT + 1))
-  if [[ ! -x "$hook" ]]; then
-    NON_EXEC_COUNT=$((NON_EXEC_COUNT + 1))
-    warn "Hook not executable: $(basename "$hook")"
-  fi
-done < <(find -L "$SRC_ROOT/hooks" -name "*.sh" -type f 2>/dev/null)
-
-if [[ "$NON_EXEC_COUNT" -eq 0 ]]; then
-  pass "All $HOOK_COUNT hooks are executable"
-else
-  fail "$NON_EXEC_COUNT of $HOOK_COUNT hooks are not executable"
-fi
-
-echo ""
-
-# =============================================================================
-# Test 6: Common library plugin compatibility (TypeScript or Bash)
-# =============================================================================
-echo "--- Test 6: common.sh plugin compatibility ---"
-
-# Since v5.1.0, common.sh was migrated to TypeScript
-COMMON_TS="$SRC_ROOT/hooks/src/lib/common.ts"
-COMMON_SH="$SRC_ROOT/hooks/_lib/common.sh"
-
-if [[ -f "$COMMON_TS" ]]; then
-  # TypeScript version - check for project dir functions
-  if grep -qE "getProjectDir|CLAUDE_PROJECT_DIR|CLAUDE_PLUGIN_ROOT" "$COMMON_TS"; then
-    pass "common.ts (TypeScript) has plugin path handling"
-  else
-    fail "common.ts missing plugin path handling"
-  fi
-elif [[ -f "$COMMON_SH" ]]; then
-  if grep -q 'PLUGIN_ROOT=' "$COMMON_SH"; then
-    pass "common.sh defines PLUGIN_ROOT variable"
-  else
-    fail "common.sh missing PLUGIN_ROOT definition"
-  fi
-
-  if grep -q 'CLAUDE_PLUGIN_ROOT' "$COMMON_SH"; then
-    pass "common.sh references CLAUDE_PLUGIN_ROOT"
-  else
-    fail "common.sh does not reference CLAUDE_PLUGIN_ROOT"
-  fi
-else
-  fail "Neither hooks/src/lib/common.ts nor hooks/_lib/common.sh found"
-fi
 
 echo ""
 

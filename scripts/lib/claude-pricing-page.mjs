@@ -28,7 +28,7 @@ export const EXPECTED_HEADER = [
 ];
 
 /**
- * Display name on the page -> model id in src/hooks/src/lib/models.vocab.json.
+ * Display name on the page -> model id in scripts/lib/models.vocab.json.
  * Explicit on purpose: ids carry date suffixes the display name does not
  * (Sonnet 4.5, Haiku 4.5), so a derived mapping would guess. `null` means the
  * page lists the model and the vocab deliberately prices nothing for it. A

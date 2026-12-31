@@ -9,7 +9,6 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$HERE/../../.." && pwd)"
 PLUGIN_DIR="${1:-$REPO_ROOT/plugins/ork}"
 CLAUDE_BIN="${CLAUDE_BIN:-claude}"
-EXPECTED="$HERE/expected-hook-failures.txt"
 
 [ -f "$PLUGIN_DIR/.claude-plugin/plugin.json" ] || { echo "FAIL: no plugin at $PLUGIN_DIR"; exit 2; }
 command -v "$CLAUDE_BIN" >/dev/null || { echo "FAIL: $CLAUDE_BIN not on PATH"; exit 2; }
@@ -31,18 +30,18 @@ cleanup() {
 trap cleanup EXIT
 
 # 1. stub API: zero spend, logs every request
-# The model asks to Read a file once, so the plugin's PostToolUse secret masker has a
-# call to run on: with only 3 hooks left, a tool-free reply fires none of them.
+# The model asks to Read a file once, so the run goes through a real tool call.
+# STUB_GREP marks requests that name an ork skill, the proof the plugin was loaded.
 STUB_TOOL_USE="{\"name\":\"Read\",\"input\":{\"file_path\":\"$REPO_ROOT/LICENSE\"}}" \
-STUB_LOG="$SCRATCH/requests.jsonl" STUB_PORT_FILE="$SCRATCH/port" \
+STUB_GREP="(^|[^a-z])ork:review-pr" STUB_LOG="$SCRATCH/requests.jsonl" STUB_PORT_FILE="$SCRATCH/port" \
   node "$HERE/stub-anthropic-api.mjs" > "$SCRATCH/stub.log" 2>&1 &
 STUB_PID=$!
 for _ in $(seq 1 50); do [ -s "$SCRATCH/port" ] && break; sleep 0.1; done
 [ -s "$SCRATCH/port" ] || { echo "FAIL: stub did not start"; cat "$SCRATCH/stub.log"; exit 2; }
 PORT="$(cat "$SCRATCH/port")"
 
-# 2. a private HOME: the hooks runner writes analytics under $HOME/.claude, so a
-#    fresh HOME makes the hook enumeration exact (no other session can write here),
+# 2. a private HOME: older releases wrote analytics under $HOME/.claude, so a fresh
+#    HOME shows whether this one still does (no other session can write here),
 #    and --restricted ignores user settings anyway. Auth is the stub key.
 FAKE_HOME="$SCRATCH/home"; mkdir -p "$FAKE_HOME"
 version=$(node "$HERE/../../fixtures/run-timed.mjs" 30 "restricted smoke version" "$CLAUDE_BIN" --version) || {
@@ -66,7 +65,7 @@ if [[ "$RC" == 124 || "$RC" == 127 ]]; then
   cat "$SCRATCH/stderr.txt" "$SCRATCH/result.json" >&2
   exit 2
 fi
-# Stop/SessionEnd hooks flush asynchronously after the process exits.
+# A hook that came back could write after the process exits; give it the time.
 sleep 3
 
 FAILS=0
@@ -100,32 +99,17 @@ if [ "${N_MAIN:-0}" -eq 0 ]; then fail "stub saw no /v1/messages request with th
 elif [ "${N_BAD:-0}" -gt 0 ]; then fail "$N_BAD of $N_TOOLED tool-bearing requests offer Bash/WebFetch: $(tail -n +2 "$TOOLS_REPORT" | tr '\n' ' ')"
 else pass "restricted proven: none of $N_TOOLED tool-bearing requests offers Bash/WebFetch"; fi
 
-# Assertion 3 + 4: plugin hooks fired, and the failing set matches the accepted list
+# Assertion 3: the plugin was loaded. Its skills are named in what CC sent, either in
+# the system text or in the messages.
+if node -e '
+const L=require("fs").readFileSync(process.argv[1],"utf8").trim().split("\n").map(l=>JSON.parse(l));
+process.exit(L.some(r=>r.mentions_ork_skills===true||r.grep_hit===true)?0:1);
+' "$SCRATCH/requests.jsonl"; then pass "plugin loaded: a request names an ork skill"
+else fail "no request names an ork skill: the plugin did not load under --restricted"; fi
+
+# Assertion 4: no hook ran. None ship since 13.0.0; the old runner left a timing file.
 TIMING="$FAKE_HOME/.claude/analytics/hook-timing.jsonl"
-if [ ! -s "$TIMING" ]; then fail "no plugin hook wrote $TIMING: hooks did not run under --restricted"; else
-  node - "$TIMING" "$EXPECTED" <<'JS'
-const fs = require('fs');
-const [timing, expectedFile] = process.argv.slice(2);
-const rows = fs.readFileSync(timing, 'utf8').trim().split('\n').map((l) => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean);
-const ran = [...new Set(rows.map((r) => r.hook))].sort();
-const failed = [...new Set(rows.filter((r) => r.ok === false).map((r) => r.hook))].sort();
-const expected = fs.readFileSync(expectedFile, 'utf8').split('\n').map((s) => s.trim()).filter((s) => s && !s.startsWith('#')).sort();
-// A timing file that is non-empty in bytes but has zero parseable rows passed
-// the -s guard above and then matched the (empty) expected set. Zero hooks
-// fired means the plugin did not load, which is never a pass
-// (gate-fault-arm audit 2026-09-06, guard added unexercised: see the audit).
-// The Read above must have fired the kept PostToolUse hook, by name. Counting rows
-// is not enough: any one hook's row would pass it.
-if (!ran.includes('posttool/secret-handler')) { console.log(`FAIL: posttool/secret-handler did not run after the scripted Read; ran: ${ran.join(' ')}`); process.exit(1); }
-if (ran.length === 0) { console.log('FAIL: zero plugin hooks parsed from hook-timing.jsonl; the plugin did not load or the log is corrupt'); process.exit(1); }
-console.log(`PASS: ${ran.length} distinct plugin hooks fired under --restricted (${rows.length} entries)`);
-console.log('hooks: ' + ran.join(' '));
-const same = JSON.stringify(failed) === JSON.stringify(expected);
-if (same) { console.log(`PASS: failing-hook set matches expected-hook-failures.txt (${failed.length})`); }
-else { console.log(`FAIL: failing hooks ${JSON.stringify(failed)} != expected ${JSON.stringify(expected)}`); process.exit(1); }
-JS
-  [ $? -eq 0 ] || FAILS=$((FAILS + 1))
-fi
+if [ -e "$TIMING" ]; then fail "a plugin hook ran and wrote $TIMING"; else pass "no plugin hook left a timing file"; fi
 
 echo "requests seen by stub: $(wc -l < "$SCRATCH/requests.jsonl" | tr -d ' ')"
 if [ "$FAILS" -gt 0 ]; then echo "restricted smoke: $FAILS assertion(s) failed"; exit 1; fi

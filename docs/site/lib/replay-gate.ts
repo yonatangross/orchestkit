@@ -3,7 +3,7 @@
 
 // Session replay path gate for the docs site.
 //
-// Replay is enabled for ONE reason: skill and hook reference pages bounce at
+// Replay is enabled for ONE reason: skill reference pages bounce at
 // about 100%, and the numbers alone cannot say why. So recording is allowed on
 // /docs/reference/* and nowhere else. This module is that rule, kept free of
 // posthog-js and of window so it can be unit-tested; instrumentation-client.ts

@@ -40,14 +40,12 @@ git -C "$REPO_ROOT" archive --format=tar HEAD -- \
   docs/site/lib/slug-acronyms.json \
   src/skills/commit \
   src/agents/code-quality-reviewer.md \
-  src/hooks/hooks.json \
-  src/hooks/src/lib/models.vocab.json \
-  src/hooks/src/lib/cc-version-matrix.ts \
   | tar -xf - -C "$FIXTURE"
 
 # Overlay the script under test so local runs can exercise an uncommitted fix
 # (or an intentionally unfixed copy for fail-first demos).
 cp "$GENERATE_DOCS_DATA" "$FIXTURE/scripts/generate-docs-data.js"
+cp -R "$REPO_ROOT/scripts/lib/." "$FIXTURE/scripts/lib/"
 mkdir -p "$FIXTURE/docs/site/lib/generated"
 
 SKILLS_DATA="$FIXTURE/docs/site/lib/generated/skills-data.ts"

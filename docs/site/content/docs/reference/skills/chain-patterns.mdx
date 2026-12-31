@@ -245,7 +245,7 @@ Agent(subagent_type="ork:backend-system-architect",
 - The main loop needs each raw result anyway (nesting hides intermediates)
 - You're tempted past depth 3, each level multiplies latency and token cost; CC now defaults to a 3-level cap (`CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH`, CC 2.1.219+)
 
-**Depth budget:** treat 3 as the practical ceiling. CC sends no `parent_agent_id` at SubagentStart (live-verified 2026-06-11), so the validator's depth ≥ 4 warning cannot fire until upstream exposes agent context in hook payloads (anthropics/claude-code#16424). Parent and depth are recorded only after the agent stops, as `source: "lineage"` rows in `.claude/logs/subagent-spawns.jsonl` (read from CC's undocumented meta file, so rows can be missing). The budget is therefore enforced by THIS guidance, not by hooks. Respect it (see the CC 2.1.219 note below for the mechanical backstop; doctor Check 16 offers the pin, `skills/doctor/references/settings-posture.md`).
+**Depth budget:** treat 3 as the practical ceiling. CC sends no `parent_agent_id` at SubagentStart (live-verified 2026-06-11), and nothing in ork checks or records the depth. The budget rests on this guidance alone. Respect it (see the CC 2.1.219 note below for the mechanical backstop; doctor Check 16 offers the pin, `skills/doctor/references/settings-posture.md`).
 
 CC 2.1.224 removed the 200-subagent-per-session spawn cap (CHANGELOG verbatim: "Removed the 200-subagent-per-session spawn cap"), so ork budgets, the depth-3 ceiling and the refuter spawn cap, are now the only brake; respect them.
 
@@ -1262,25 +1262,13 @@ Fork C: [cached prefix] + "Scope: check test coverage..." (~10% new)
 | implement | 3 parallel | ✗ | Worktree isolation required |
 | fix-issue | 1-5 parallel | ✗ | Worktree isolation for RCA agents |
 
-## Context Stager Behavior
+## Context
 
-There is no fork branch. This section used to say the SubagentStart stager
-detects forks via `input.is_fork` and skips heavy context injection for them.
-Neither half was true: no hook has ever read `is_fork`, and CC does not send
-it (#3321 claim 3). Every subagent gets the same staging path.
+OrchestKit injects nothing into a forked or a fresh subagent. Put what the agent needs in its prompt.
 
-## Analytics
+## Measuring cache savings
 
-`subagent-quality.jsonl` carries no fork or cache columns. It used to log
-`is_fork` and `cache_hit_pct`, computed from three SubagentStop payload fields
-CC never sends, verified against the 2.1.228 payload builder and measured
-across 11,020 real rows (`cache_hit_pct` present in 0, `is_fork:true` in 0).
-Both columns were removed in #3321 rather than left reporting a constant.
-
-To measure fork cache savings you need a source that exists. Nothing in the
-hook payload provides one today; the per-turn `usage` block in the session
-transcript is the only place CC reports cache tokens (see
-`src/hooks/src/lib/transcript-context.ts` for the read pattern).
+The per-turn `usage` block in the session transcript is the only place Claude Code reports cache tokens. OrchestKit records none of it.
 
 ## Fallback Strategy
 
@@ -1542,7 +1530,7 @@ The new type is functionally a free dispatch, same overhead as the model invokin
 
 ## Tier Compatibility
 
-The new type is enforced at hook registration time (CC ≥ 2.1.118). For older CC versions, hook registration is rejected with `unsupported hook type: "mcp_tool"`. OrchestKit floors at 2.1.118 as of 7.70.0, see `src/hooks/src/lib/cc-version-matrix.ts`.
+The new type is enforced at hook registration time (CC ≥ 2.1.118). For older CC versions, hook registration is rejected with `unsupported hook type: "mcp_tool"`. OrchestKit requires a newer version, and ships no hooks itself: this page is for hooks you write.
 
 ## Related
 
@@ -1655,7 +1643,7 @@ Foreground `Bash` is simpler and faster for short commands.
 
 ## Graceful fallback
 
-`Monitor` requires CC ≥ 2.1.98. The version matrix in `src/hooks/src/lib/cc-version-matrix.ts` gates it. Skills that reference `Monitor` should not silently fail on older clients: either (a) the MIN_CC_VERSION guard (currently 2.1.117) makes fallback moot, or (b) document the final-read path for the client version in the skill itself (`Read` on the task output file on 2.1.277+, `TaskOutput(task_id)` below it).
+`Monitor` requires CC ≥ 2.1.98. Skills that reference `Monitor` should not silently fail on older clients: either (a) the supported floor makes fallback moot, or (b) document the final-read path for the client version in the skill itself (`Read` on the task output file on 2.1.277+, `TaskOutput(task_id)` below it).
 
 ## Related
 
@@ -1789,7 +1777,7 @@ Skills that previously assumed `github.com`:
 - `src/skills/fix-issue/SKILL.md`: branch from issue/MR (host-aware)
 
 Each skill should:
-1. Parse the URL with the host-detector helper (`src/hooks/src/lib/pr-host-parser.ts`).
+1. Detect the host family from the URL with the table above.
 2. Branch on `host_family` for host-specific behaviors:
    - GitHub: `gh pr view/edit/checks` (existing path)
    - GitLab: `glab mr view/edit` (or REST `/projects/:id/merge_requests/:iid`)
@@ -1812,35 +1800,16 @@ When set, skills should consult this template before constructing PR/MR URLs. Do
 
 | Don't | Do |
 |---|---|
-| Hardcode `github.com` in skill copy | Parameterize via the host-detector helper |
+| Hardcode `github.com` in skill copy | Detect the host family from the URL |
 | Assume `gh` CLI is available for non-GitHub | Fall back to REST or document the dependency |
 | Crash on unrecognized URL | Default to `github.com` parsing + warn |
 | Mix branch detection (push-side) with PR detection (review-side) | Keep them in separate parsers |
-
-## Reference Implementation
-
-`src/hooks/src/lib/pr-host-parser.ts` exports:
-
-```ts
-export interface PrHostInfo {
-  host: string;
-  family: 'github' | 'github-enterprise' | 'gitlab' | 'gitlab-self' | 'bitbucket' | 'unknown';
-  owner: string;
-  repo: string;
-  pr_id: number;
-}
-
-export function parsePrUrl(url: string): PrHostInfo | null;
-```
-
-Tests in `src/hooks/src/__tests__/pr-host-parser.test.ts` cover all 5 host families with real-world URL fixtures.
 
 ## Migration Checklist
 
 When converting a skill from github.com-only to multi-host:
 
-- [ ] Import `parsePrUrl` from `src/hooks/src/lib/pr-host-parser.ts`
-- [ ] Replace `github.com` regex with parser call
+- [ ] Replace the `github.com` regex with the host table above
 - [ ] Branch on `family` for any CLI/REST calls
 - [ ] Document `prUrlTemplate` in the skill's configuration section
 - [ ] Add fixture tests for at least 3 host families
@@ -2052,19 +2021,12 @@ Agent(
 3. On completion, agent's changes are on a separate branch
 4. Parent skill merges the branches back
 
-## Hooks That Fire
+## Hooks
 
-- `SubagentStart`, `SubagentStop`, `WorktreeRemove` → no ork hook
-
-**ork registers nothing on `WorktreeCreate`, deliberately (#3366).** CC treats
-that event as all-or-nothing: if *any* hook is registered on it, CC hands the
-whole of provisioning to the hook and its own native branch never runs. ork used
-to register `worktree/worktree-provisioner` there, which silently disabled
-`.worktreeinclude`, `worktree.baseRef`, `settings.local.json` propagation,
-PR-based worktrees and branch cleanup. Those hooks (`worktree-provisioner`,
-`exit-finalizer`, `worktree-lifecycle-logger`) are deleted; CC provisions
-worktrees natively again. Do not re-register anything on `WorktreeCreate`,
-`hooks-json-wiring.test.ts` asserts the event stays empty.
+OrchestKit registers no hooks, so Claude Code provisions worktrees natively. Be careful with your own
+`WorktreeCreate` hook: if any hook is registered on that event, Claude Code hands the whole of provisioning
+to it, and `.worktreeinclude`, `worktree.baseRef`, `settings.local.json` propagation and branch cleanup stop
+working.
 
 ## Required Setting (CC ≥ 2.1.133)
 
@@ -2081,8 +2043,6 @@ CC 2.1.133 reintroduced a `worktree.baseRef` setting whose default `"fresh"` bra
 Add this to `.claude/settings.json` (project) or `~/.claude/settings.json` (user). Without it, agents spawned via `Agent(... isolation: "worktree")` start from origin and miss every unpushed local commit, `tsc` will fail with "cannot find module" for code you just wrote, and tests will run against stale source.
 
 **This is operator-owned, and unset by default.** ork does not ship it and cannot: a plugin's bundled `settings.json` only supplies the `agent` and `subagentStatusLine` keys, so `worktree.baseRef` declared there would be inert. Any skill that claims ork sets it is wrong, check the two files above and, if the key is absent, the effective value is CC's default `"fresh"`. Nothing in `ork:doctor` flags a missing `baseRef` today, so this is a manual check.
-
-> **Only effective since #3366.** Before that, ork registered its own hook on `WorktreeCreate`, which replaced CC's native provisioning wholesale and made `worktree.baseRef` inert *even when the operator had set it correctly*. On any ork build carrying `worktree/worktree-provisioner`, setting `"head"` changed nothing. Since #3366 removed that hook, CC provisions natively and the setting takes effect as documented.
 
 ## Branch base (CC 2.1.128-2.1.132 default, CC 2.1.133+ with `baseRef: "head"`)
 

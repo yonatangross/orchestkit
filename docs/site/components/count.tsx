@@ -6,8 +6,8 @@ import {
 
 // Every count a page states renders from the generated facts (scripts/lib/site-facts.js),
 // never from a typed number. scripts/check-docs-facts.mjs fails a governed page that types one.
-// Keys: the short legacy names (skills, agents, hooks, commands, references, ork)
-// and the dotted ones, e.g. "agents.byModel.sonnet", "mcpGrant.context7", "hooks.byEvent.Stop".
+// Keys: the short legacy names (skills, agents, commands, references, ork)
+// and the dotted ones, e.g. "agents.byModel.sonnet", "mcpGrant.context7".
 export function Count({ k }: { k: FactKey }) {
 	return <>{FACT_VALUES[k]}</>;
 }

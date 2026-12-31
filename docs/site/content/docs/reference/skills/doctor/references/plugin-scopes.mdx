@@ -1,5 +1,5 @@
 ---
-title: "Doctor: Plugin scopes and editions (Check 0)"
+title: "Doctor: Plugin scopes (Check 0)"
 description: "Script: scripts/check-plugin-scopes.cjs."
 ---
 
@@ -37,6 +37,12 @@ In a linked worktree both `.claude/settings.local.json` files count. Per key, th
 
 The script prints `claude plugin update` only. It never prints a ready uninstall command: removing the last copy of a plugin can delete its saved data and options ([CLI reference](https://code.claude.com/docs/en/plugins/cli-reference)). Versions are ordered by SemVer 2.0.0. When the order is not certain (not SemVer, or two strings that differ only in build metadata), it prints an update for each copy and says so.
 
-## Editions
+## Shared name
 
-The marketplace names distinguish the two editions. Both use the internal name `ork`. The doctor reports install records that apply here, even for a disabled plugin. Keep only one enabled. With both on, Claude Code may leave out the ork guards. Disable the current edition in `/plugin` before enabling another one. The review gate and automatic handoff belong to the full edition.
+`ork` and `ork-alpha` are two marketplace names for a plugin called `ork`, so both answer to `/ork:` commands. `WARN shared-name` means that both are installed for this folder and that neither is known to be off.
+
+## What OK means
+
+OK is printed only for what the files read here prove. Anything else is `WARN` or `UNOBSERVABLE`. It does not prove that the plugin loads in a session: folder trust, load errors, server-managed settings and launch flags are not read.
+
+A settings level that cannot be read, including managed drop-in files the script does not merge, is never skipped to reach a lower one.

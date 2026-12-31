@@ -6,10 +6,8 @@
  * index-budget.mjs - Budget report and rule-based demotion for a memory index (#3741)
  *
  * MEMORY.md is loaded every session, so its size is a permanent per-session cost.
- * dream already trims entry hooks to a byte target, and a PreToolUse guard asks
- * before an over-budget write, but that guard is skipped in bypass mode, which is
- * the population that writes MEMORY.md most, and nothing ever proposed moving old
- * entries out. This script answers "is the index within budget" as a reviewable
+ * dream already trims the line of each entry to a byte target, but nothing ever
+ * proposed moving old entries out. This script answers "is the index within budget" as a reviewable
  * pass: it reports size by section, names the entries that should move to
  * MEMORY-ARCHIVE.md BY RULE (age + class, never judgement), and keeps the two-file
  * invariant: every memory file is indexed exactly once across MEMORY.md and
@@ -33,9 +31,8 @@
  *     within 7 days
  *   Oldest first within each class, handoffs first, until the projected size <= ceiling.
  *
- * Ceiling: --ceiling, else ORK_CONTEXT_FILE_BUDGET_BYTES, else 17408 (the same
- * figure the PreToolUse guard reads; the "~24 KB hard read limit" failed to
- * reproduce twice and is not used here).
+ * Ceiling: --ceiling, else ORK_CONTEXT_FILE_BUDGET_BYTES, else 17408
+ * (the "~24 KB hard read limit" failed to reproduce twice and is not used here).
  *
  * Exit codes: 0 ok · 1 invariant failed after --apply · 2 usage
  */

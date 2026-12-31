@@ -26,13 +26,12 @@ Budget: at most one AskUserQuestion per step and 11 steps; stop and report at th
 
 Use AskUserQuestion:
 
-| Preset | Skills | Agents | Hooks | Description |
-|--------|--------|--------|-------|-------------|
-| **Complete** | all | all | all | Everything |
-| **Standard** | all | 0 | all | Skills, no agents |
-| **Lite** | 8 | 0 | all | Essential only (commit, implement, verify, fix-issue, create-pr, review-pr, memory, help) |
-| **Hooks-only** | 0 | 0 | all | Safety, productivity and team coordination hooks |
-| **Monorepo** | all | all | all | Complete + monorepo detection |
+| Preset | Skills | Agents |
+|--------|--------|--------|
+| **Complete** | all | all |
+| **Standard** | all | none |
+| **Lite** | commit, implement, verify, fix-issue, create-pr, review-pr, memory, help | none |
+| **Monorepo** | all | all |
 
 Run `claude plugin details ork` for the installed skill and agent counts. Full preset definitions: `Read("${CLAUDE_SKILL_DIR}/references/presets.md")`.
 
@@ -44,14 +43,9 @@ Choose categories that match the project. For example, select backend for API de
 
 Use `claude agents` to check the installed roster. For example, choose `backend-system-architect` for an API change, `test-generator` for coverage, or `ci-cd-engineer` for a pipeline change.
 
-## Step 4: Configure Hooks
+## Step 4: Permissions
 
-**Safety (Always On):**
-- operator `permissions.deny` rules (written by `/ork:setup`, enforced by Claude Code)
-- network guard (denies running fetched content and `nc -e`; does not guard uploads)
-- secret handler (PostToolUse; redacts known secret formats by default, `ORK_SECRET_HOOK=AUDIT` to only log, `OFF` to disable)
-
-**Other hooks:** there are no per-category toggles; the earlier auto-approve, logging, quality gate, lock and notification hooks were removed. Besides the above: the PreToolUse secret and destructive guards, the elicitation guard, MCP output redaction and the session handoff (`ORK_HANDOFF=0` turns it off).
+`ork` has no hooks and no command guards since 13.0.0. Protection comes from Claude Code's own permission rules and sandbox. Phase 3.6 of `/ork:setup` can write deny rules after a clear yes. The sandbox settings are under Operator-Scope Settings below.
 
 > **Plugin permission settings:** OrchestKit ships no plugin `settings.json`. Claude Code does not apply a `permissions` block from a plugin (measured on 2.1.345: neither a plugin `allow` nor a plugin `deny` rule had any effect). Set permission rules in your user, project or managed settings; `/ork:setup` can write the operator deny rules there.
 
@@ -71,7 +65,7 @@ Use `claude agents` to check the installed roster. For example, choose `backend-
 
 > **CC 2.1.166 — `fallbackModel` setting (up to 3 models):** the `fallbackModel` setting now accepts up to three models, tried in order when the primary is overloaded or unavailable, and `--fallback-model` now also applies to **interactive** sessions (not just headless). Set it for long `ork:implement` / `ork:brainstorm` runs so an overloaded primary degrades to the next model instead of stalling the run. Extends the 2.1.152 fallback note in `references/cc-version-settings.md`.
 
-> **CC 2.1.181 — `/config key=value` for one-off settings:** set any single setting straight from the prompt — `/config thinking=false`, `/config model=opus` — without opening the `/config` menu or hand-editing a settings file. Works in interactive, `-p`, and Remote Control. This is the fast path for a **one-off, ad-hoc** setting change. It does **not** replace durable automation: a "whenever X, do Y" behavior still requires a **hook in `settings.json`** (the harness executes hooks; `/config` only writes a setting value). Use `/config key=value` to flip a setting now; use this skill's hook flow when the change must fire automatically every session. See `references/cc-version-settings.md` § CC 2.1.181.
+> **CC 2.1.181 — `/config key=value` for one-off settings:** set any single setting straight from the prompt — `/config thinking=false`, `/config model=opus` — without opening the `/config` menu or hand-editing a settings file. Works in interactive, `-p`, and Remote Control. This is the fast path for a **one-off, ad-hoc** setting change. It does **not** replace durable automation: a "whenever X, do Y" behavior still requires a **hook in `settings.json`** (the harness executes hooks; `/config` only writes a setting value). Use `/config key=value` to flip a setting now; review the host hook documentation before adding automation. See `references/cc-version-settings.md` § CC 2.1.181.
 
 ## Step 5: Configure MCPs (Optional)
 
@@ -101,7 +95,20 @@ Add to your shell profile (`~/.zshrc` or `~/.bashrc`) to persist across sessions
 
 Load details: `Read("${CLAUDE_SKILL_DIR}/references/configure/references/cc-version-settings.md")` for full configuration options.
 
-Covers CC 2.1.7 (MCP deferral threshold, effective context window), CC 2.1.20 (task deletion, PR enrichment, agent permissions, monorepo detection, team distribution), CC 2.1.23 (spinner verbs customization), and CC 2.1.79 (turn duration display).
+Covers CC 2.1.7 (MCP deferral threshold, effective context window), CC 2.1.20 (team distribution, monorepo packages), CC 2.1.23 (spinner verbs customization), and CC 2.1.79 (turn duration display).
+
+### Env vars Claude Code reads
+
+Offer these only when the user has a reason for one. Merge into the `env` block of `.claude/settings.json` (this project) or `~/.claude/settings.json` (every project), and keep the keys that are already there.
+
+| Env Var | Default | Values | Effect |
+|---------|---------|--------|--------|
+| `ENABLE_TOOL_SEARCH` | `auto:5` | `auto:N` \| `off` | MCP tool discovery limit |
+| `CLAUDE_CODE_SCRIPT_CAPS` | (unset) | integer | Limit per-session script invocations (CC 2.1.98). Recommended for production. |
+| `CLAUDE_CODE_SUBPROCESS_ENV_SCRUB` | (unset) | `1` | Strip credentials from subprocess env vars (CC 2.1.98). Enables PID namespace isolation on Linux. |
+| `CLAUDE_CODE_PERFORCE_MODE` | (unset) | `1` | Edit/Write fail on read-only files with `p4 edit` hint (CC 2.1.98). For Perforce workflows. |
+| `CLAUDE_CODE_NO_FLICKER` | (unset) | `1` | Flicker-free alt-screen rendering (CC 2.1.88). |
+| `CLAUDE_CODE_CERT_STORE` | `system` | `system` \| `bundled` | CA certificate store (CC 2.1.101). Default `system` trusts OS CA store for enterprise TLS proxies. Set `bundled` to use only bundled CAs. |
 
 ### CC 2.1.119: `prUrlTemplate` (M122)
 
@@ -117,7 +124,7 @@ Tokens: `{host}`, `{owner}`, `{repo}`, `{n}`. See `src/skills/chain-patterns/ref
 
 ## Step 10: Webhook Telemetry (removed)
 
-OrchestKit 11.0 removed webhook telemetry: no hook reads `webhookUrl` or `ORCHESTKIT_HOOK_TOKEN`, and nothing sends session events anywhere. Skip this step. For leftover entries from an older install, see `Read("${CLAUDE_SKILL_DIR}/references/configure/references/http-hooks.md")`.
+OrchestKit 11.0 removed webhook telemetry. Nothing reads `webhookUrl` or `ORCHESTKIT_HOOK_TOKEN`, and nothing sends session events anywhere. Skip this step. For leftover entries from an older install, see `Read("${CLAUDE_SKILL_DIR}/references/configure/references/http-hooks.md")`.
 
 ## Step 10b: Record Skill Results (Optional, Off By Default)
 
@@ -137,7 +144,6 @@ Save to: `~/.claude/plugins/orchestkit/config.json`
   "preset": "complete",
   "skills": { "ai_ml": true, "backend": true, ... },
   "agents": { "product": true, "technical": true },
-  "hooks": { "safety": true, "productivity": true, ... },
   "mcps": { "context7": false, ... }
 }
 ```

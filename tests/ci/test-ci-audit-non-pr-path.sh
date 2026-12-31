@@ -8,7 +8,7 @@
 # paths. On a pull request it runs audit-gate.sh, which discovers trees from the
 # tracked lockfiles. On nightly, manual and merge-queue runs it runs one
 # `npm-audit-with-retry.sh <dir>` step per tree it names BY HAND. When
-# src/hooks moved to bun.lock that hand-named step kept pointing at a tree with
+# the hook tree moved to bun.lock that hand-named step kept pointing at a tree with
 # no package-lock.json, so the exact CI command exited 1 with ENOLOCK on the
 # non-PR path, and stopped before the OSV scan. PR CI stayed green because the PR
 # path never ran that step. This test closes that gap on the PR path too.
@@ -144,7 +144,7 @@ if [ "$REAL_FAILS" -eq 0 ]; then
 
     # the stale step comes back: a tree with no package-lock.json is audited by npm
     GUARD_STEP='      - name: Lockfile coverage guard \(bun\.lock, Renovate, handover from package-lock\.json\)'
-    for dir in . src/hooks no/such/tree; do
+    for dir in . docs/site no/such/tree; do
         run_mutant "audit-${dir//\//-}" "s#^(${GUARD_STEP})\$#      - name: Audit a tree\\
         if: github.event_name != 'pull_request'\\
         run: bash .github/scripts/npm-audit-with-retry.sh ${dir}\\

@@ -7,12 +7,11 @@ export const TOTALS: Totals = {
   "plugins": 1,
   "skills": 35,
   "agents": 30,
-  "hooks": 10,
   "commands": 28,
   "compositions": 10
 };
 
-// Extracted from src/hooks/src/lib/cc-version-matrix.ts
+// Extracted from scripts/lib/cc-version-matrix.ts
 export const MIN_CC_VERSION = "2.1.350";
 
 export const AGENTS: AgentSummary[] = [

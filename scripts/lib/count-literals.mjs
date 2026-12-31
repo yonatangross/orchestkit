@@ -21,7 +21,7 @@
  * - model versions (Sonnet 5, Opus 4+, Claude 4) and hyphen adjectives (3-tier), while
  *   "36-agent" is still a literal;
  * - link targets, URLs and href/src attribute values;
- * - a noun that is part of a path or file name (hooks.json, src/hooks/, agent_id).
+ * - a noun that is part of a path or file name (hooks.json, src/agents/, agent_id).
  *
  * A bare `docs-facts-ignore` with no reason is itself reported: every exemption says why.
  *
@@ -121,7 +121,7 @@ function tokenize(line) {
       toks.push({ kind: 'num', text, start, end, skip });
     } else {
       const lower = text.toLowerCase();
-      // A noun inside a path or file name is not a count noun: hooks.json, src/hooks/, agent_id.
+      // A noun inside a path or file name is not a count noun: hooks.json, src/agents/, agent_id.
       const inPath = /[/._]/.test(before) || /^[/_]|^\.[A-Za-z]/.test(line.slice(end, end + 2));
       toks.push({ kind: 'word', text, lower, start, end, inPath });
     }
@@ -379,7 +379,6 @@ function clauseAround(line, start, end) {
 }
 
 const MODEL_WORDS = ['opus', 'sonnet', 'haiku', 'inherit'];
-const HOOK_EVENT = /^hooks\.byEvent\.(.+)$/;
 
 /**
  * The words that name a subset, per fact key. A subtotal is accepted only when one of these
@@ -396,14 +395,6 @@ export function qualifiersFor(flat) {
     else if ((m = key.match(/^agents\.byModel\.(\w+)$/))) out.push({ key, families: ['agent'], re: new RegExp(`\\b${esc(m[1])}\\b`, 'i') });
     else if ((m = key.match(/^mcpGrant\.(.+)$/))) out.push({ key, families: ['agent'], re: new RegExp(`(?<![\\w-])${esc(m[1])}(?![\\w-])`, 'i') });
     else if ((m = key.match(/^mcpOnly\.(.+)$/))) out.push({ key, families: ['agent'], re: new RegExp(`\\bonly\\b.{0,40}(?<![\\w-])${esc(m[1])}(?![\\w-])|(?<![\\w-])${esc(m[1])}(?![\\w-]).{0,40}\\bonly\\b`, 'i') });
-    else if (key === 'hooks.global') out.push({ key, families: ['hook'], re: /\bglobal\b/i });
-    else if (key === 'hooks.shipped') out.push({ key, families: ['hook'], re: /\bshipped\b|\bin hooks\.json\b/i });
-    else if (key === 'hooks.skill') out.push({ key, families: ['hook'], re: /\bskill-scoped\b|\bskill frontmatter\b/i });
-    else if (key === 'hooks.async') out.push({ key, families: ['hook'], re: /\basync\b/i });
-    else if (key === 'hooks.http') out.push({ key, families: ['hook'], re: /\bhttp\b/i });
-    else if (key === 'hooks.agent') out.push({ key, families: ['hook'], re: /\bagent-type\b|\btype:\s*agent\b/i });
-    else if (key === 'hooks.once') out.push({ key, families: ['hook'], re: /\bonce:\s*true\b/i });
-    else if ((m = key.match(HOOK_EVENT))) out.push({ key, families: ['hook'], re: new RegExp(`\\b${esc(m[1])}\\b`) });
   }
   return out;
 }
@@ -526,7 +517,10 @@ const STARTER_PATTERNS = [
   /\bstarter\b[^\n.]{0,24}?\b(\d+)\s+skills\b/gi,
 ];
 
-const TOTALS = { skill: 'skills', agent: 'agents', hook: 'hooks', command: 'commands', rule: 'rules' };
+const TOTALS = { skill: 'skills', agent: 'agents', command: 'commands', rule: 'rules' };
+// The plugin ships no hooks since 13.0.0, so the facts module has no hook key and the only true
+// hook total is 0. The noun stays scanned: a page that still says "14 hooks" is stale.
+const HOOK_TOTAL = 0;
 
 /** Replace what can hold a number that is not a claim. */
 function scrubClaims(line) {
@@ -568,6 +562,7 @@ export function plainText(line) {
 /** Facts to compare against: the totals, the named subsets, the starter size. */
 export function expectedFrom(flat, starterSize) {
   const totals = Object.fromEntries(Object.entries(TOTALS).map(([n, k]) => [n, flat[k]]));
+  totals.hook = HOOK_TOTAL;
   return { totals, qualifiers: qualifiersFor(flat), flat, starter: starterSize };
 }
 
@@ -582,9 +577,13 @@ export function starterSizeOf(root) {
 /** The verdict on one claim: null when true, else the value the text should state. */
 function judge(expect, family, value, inner, context) {
   const named = expect.qualifiers.filter((q) => q.families.includes(family) && (inner ? q.re.test(inner) : q.re.test(context)));
+  // "14 agent hooks": hooks of a kind (see the caller), not a count of what the plugin ships.
+  if (family === 'hook' && inner && CATALOG_NOUN.test(inner)) return null;
+  // No subset of the hooks exists either, so "8 global hooks" is as stale as "14 hooks".
+  if (family === 'hook') return value === expect.totals.hook ? null : { want: expect.totals.hook };
   if (inner) {
     // "18 sonnet agents": the qualifier IS the subset; compare with it only.
-    if (named.length === 0) return null; // a qualifier word that names no fact of this noun (no sonnet hooks)
+    if (named.length === 0) return null; // a qualifier word that names no fact of this noun
     return named.some((q) => expect.flat[q.key] === value) ? null : { want: expect.flat[named[0].key], subset: named[0].key };
   }
   if (value === expect.totals[family]) return null;

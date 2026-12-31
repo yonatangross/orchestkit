@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { COUNTS, SITE } from "@/lib/constants";
-import { HOOKS_LIMIT, HOST_SUPPORT } from "@/lib/host-support";
+import { HOST_SUPPORT } from "@/lib/host-support";
 
 // Answer-first section for the question an answer engine is asked (SEO PR-F,
 // AEO probe 15.11.2026). The direct answer sits in the first paragraph under a
@@ -16,8 +16,7 @@ export function HostAnswer() {
 				<p className="mt-3 leading-7 text-fd-muted-foreground">
 					{SITE.name} does. It is a free, open-source (MIT) library of {COUNTS.skills} skills and{" "}
 					{COUNTS.agents} agents that installs into Claude Code, Cursor and Codex, and into{" "}
-					{HOST_SUPPORT.length - 3} more agent hosts. Claude Code gets the full plugin, lifecycle
-					hooks included; the other hosts get the parts their formats load.
+					{HOST_SUPPORT.length - 3} more agent hosts. Claude Code gets the full plugin; the other hosts get the parts their formats load.
 				</p>
 				<ul className="mt-4 space-y-1.5 text-sm leading-6 text-fd-muted-foreground">
 					{HOST_SUPPORT.map((h) => (
@@ -27,7 +26,7 @@ export function HostAnswer() {
 					))}
 				</ul>
 				<p className="mt-4 text-sm leading-6 text-fd-muted-foreground">
-					{HOOKS_LIMIT} Install steps per host:{" "}
+					Install steps per host:{" "}
 					<Link href="/docs/getting-started/hosts" className="text-fd-primary underline underline-offset-2">
 						Hosts
 					</Link>

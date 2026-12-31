@@ -46,7 +46,6 @@ jobs:
     timeout-minutes: 3
     outputs:
       deps: ${{ steps.scope.outputs.deps }}
-      hooks: ${{ steps.scope.outputs.hooks }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -79,7 +78,7 @@ jobs:
               script="${RUNNER_TEMP}/heavy-scope.sh"
             else
               echo "::notice::The base branch has no heavy-scope.sh yet; every gate is owed."
-              printf 'deps=true\nhooks=true\n' > scope.txt
+              printf 'deps=true\n' > scope.txt
               cat scope.txt
               cat scope.txt >> "$GITHUB_OUTPUT"
               exit 0
@@ -110,7 +109,6 @@ jobs:
         with:
           build-plugins: 'true'
           run-ci-setup: 'false'
-          install-hooks-deps: 'true'  # #2003: install src/hooks deps BEFORE build so hook dist is rebuilt into the shared artifact
 
       - name: Validate no symlinks
         run: |
@@ -129,17 +127,15 @@ jobs:
       - name: Validate passive indexes
         run: bash tests/indexes/test-index-generation.sh
 
-      # Drift gate covers BOTH committed dist copies (#2360): the setup step
-      # above installs src/hooks deps, so build-plugins.sh rebuilds the hook
-      # bundles from source before this diff — a stale committed lifecycle.mjs
-      # (src/hooks/dist OR plugins/ork/hooks/dist) now fails here, including on
-      # push to main (cross-PR staleness, the #2360 incident class).
+      # Drift gate: the setup step above rebuilt plugins/ from src/, so a stale
+      # committed copy fails here, including on push to main (cross-PR
+      # staleness, the #2360 incident class).
       #
       # README.md and docs/site/lib/generated/ were ADDED to this list after
       # v9.3.0 shipped with all three stale. `npm run build` also runs
       # stamp-whats-new.mjs (README what's-new block) and the docs-site codegen
       # (changelog-data.ts, skills-data.ts, skill-graph-data.ts), but the gate
-      # only diffed plugins/ and src/hooks/dist/, so those outputs could sit
+      # only diffed plugins/, so those outputs could sit
       # stale indefinitely. They surfaced only because an unrelated change
       # forced a local rebuild. Same failure shape as #2360, wider blast radius.
       #
@@ -151,17 +147,6 @@ jobs:
       # the very next release because neither this roster nor release-please
       # extra-files knew the file existed. A generated file outside this list is
       # a file CI rewrites and never diffs.
-      #
-      # Hook bundles are RELEASE-OWNED (#3578): src/hooks/dist/ and
-      # plugins/ork/hooks/dist/ are excluded from this roster on purpose. Every
-      # hooks PR used to commit the regenerated bundles, and because a bundle is
-      # a whole-file rewrite, two PRs touching any two hooks conflicted on the
-      # same four files; a conflicting PR has no merge ref and therefore gets no
-      # `pull_request` CI at all (measured on #3570: 14 runs, then 0). The
-      # bundles are now rebuilt only on the release-please branch
-      # (release-please.yml "Rebuild hook bundles on the release PR"), so
-      # feature PRs never touch them and never conflict on them. The next step
-      # enforces the other half: a feature PR must not carry a dist change.
       #
       # docs/site/lib/generated/related-graph.ts and search-suggest-index.ts are
       # written by docs/site's prebuild (gen-related-graph, gen-search-suggest-index),
@@ -182,7 +167,7 @@ jobs:
           # owns that directory as a pure function of the fragments (it deletes
           # an orphan copy on rebuild), so a page edited without a rebuild, or a
           # copy left behind by a removed fragment, is drift like any other.
-          GENERATED=(plugins/ ':!plugins/ork/hooks/dist' README.md docs/site/lib/generated/ docs/site/public/lab/ plugin.json)
+          GENERATED=(plugins/ README.md docs/site/lib/generated/ docs/site/public/lab/ plugin.json)
           # `git diff` does not error on a pathspec that matches nothing, so a
           # roster entry naming a moved or deleted path contributed nothing and
           # the gate stayed green (gate-fault-arm audit 2026-09-06). Every
@@ -224,12 +209,6 @@ jobs:
             exit 1
           fi
 
-      # The other half of #3578. HEAD here is the PR's merge ref (base + PR).
-      # Feature PR: the committed bundles must equal the base's bundles, so
-      # `git diff BASE HEAD -- dist` must be empty. Release-please PR: the
-      # bundles must equal a fresh build (the step above just built one), the
-      # one place they are allowed, and required, to change. Pushes to main are
-      # not gated: main's bundles are stale by design between releases.
       # The Lab aggregate is generated from one fragment per entry
       # (docs/site/lab-manifest/<slug>.json, #4049). The drift step above
       # already proves lab-data.ts equals a fresh build; this one is the SET
@@ -257,115 +236,10 @@ jobs:
           npm run --workspace=@orchestkit/hook-contract build
           bash scripts/ci/npm-published-install.sh
 
-      - name: Check hook bundles are release-owned (#3578)
-        if: github.event_name == 'pull_request'
-        env:
-          HEAD_REF: ${{ github.head_ref }}
-          BASE_REF: ${{ github.base_ref }}
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -uo pipefail
-          DIST=(src/hooks/dist plugins/ork/hooks/dist)
-          # Both bundle dirs must exist: an unmatched pathspec makes every diff
-          # below empty, which read as "bundles untouched" (gate-fault-arm
-          # audit 2026-09-06).
-          for d in "${DIST[@]}"; do
-            if [[ ! -d "$d" ]]; then
-              echo "::error::Hook bundle directory missing: $d (the build step above should have produced it)"
-              exit 1
-            fi
-          done
-          if [[ "$HEAD_REF" == release-please--* ]]; then
-            if ! git diff --quiet -- "${DIST[@]}"; then
-              # Observed fact only. A diff here is either a rebuild that has
-              # not landed yet, or a rebuild the release-owned-bundle guard
-              # refused. Re-running this job, or dispatching release-please,
-              # is the remedy for exactly one of those, and this step cannot
-              # tell which. Link the latest run so the reader checks.
-              RP_URL=""
-              if command -v gh >/dev/null 2>&1; then
-                RP_URL="$(gh run list --workflow=release-please.yml --limit 1 --json url --jq '.[0].url' 2>/dev/null || true)"
-              fi
-              if [[ -z "${RP_URL}" ]]; then
-                RP_URL="https://github.com/${GITHUB_REPOSITORY:-yonatangross/orchestkit}/actions/workflows/release-please.yml"
-              fi
-              echo "::error::A fresh build of the hook bundles differs from what is committed."
-              echo "::error::Two causes fit that diff: the release-please rebuild has not run on this head yet, or the rebuild was refused by the release-owned-bundle guard. This step cannot tell which."
-              echo "::error::Latest release-please run: ${RP_URL}"
-              git diff --stat -- "${DIST[@]}"
-              exit 1
-            fi
-            echo "Release branch: hook bundles match a fresh build."
-            exit 0
-          fi
-          # One-time exemption: the hook cut changes which handlers hooks.json registers, and
-          # the ork-alpha channel installs plugins/ork straight from main, so the committed
-          # bundles must carry the new handlers in the same merge. This branch may author
-          # dist only if every committed bundle equals a fresh build (a stale or hand-edited
-          # bundle still fails). Remove this block after the PR merges.
-          if [[ "$HEAD_REF" == refactor/brutal-hook-cut ]]; then
-            if ! git diff --quiet -- "${DIST[@]}"; then
-              echo "::error::The committed hook bundles differ from a fresh build of this head."
-              git diff --stat -- "${DIST[@]}"
-              exit 1
-            fi
-            echo "Hook cut: committed bundles match a fresh build (one-time exemption)."
-            exit 0
-          fi
-          # Compare against the CURRENT base tip, not the event's frozen
-          # base.sha: a bundle rebuild landing on main after the PR opened
-          # showed as "the PR changed dist" and red-ed every open hooks PR for
-          # free. HEAD here is the merge ref (base tip + head), so merge-base
-          # resolves to the tip itself; on a head-only checkout it resolves to
-          # the fork point, which is still the right comparison.
-          # This job's checkout is fetch-depth: 1, so the clone is shallow:
-          # unshallow or merge-base exits 1 silently with no common ancestor
-          # (fail-open-by-accident on every PR). FETCH_HEAD names the fetched
-          # base tip even when the shallow fetchspec maps no origin/<base> ref.
-          if [[ "$(git rev-parse --is-shallow-repository)" == true ]]; then
-            git fetch --quiet --unshallow origin "$BASE_REF"
-          else
-            git fetch --quiet origin "$BASE_REF"
-          fi
-          BASE=$(git merge-base FETCH_HEAD HEAD)
-          # NUL-delimited and unquoted: git's display form quotes a non-ASCII or tab
-          # name, and a quoted path then matches nothing and reads as inherited.
-          # --no-renames lists a rename as a delete plus an add, so both sides are checked.
-          CHANGED_FILE=""
-          trap 'if [[ -n "$CHANGED_FILE" ]]; then rm -f -- "$CHANGED_FILE"; fi' EXIT
-          CHANGED_FILE="$(mktemp "${TMPDIR:-/tmp}/ork-dist-changes.XXXXXX")"
-          if ! git -c core.quotePath=false diff -z --no-renames --name-status "$BASE" HEAD -- "${DIST[@]}" > "$CHANGED_FILE"; then
-            echo "::error::Could not list the bundle changes; refusing to pass."
-            exit 1
-          fi
-          # What each side builds. Either list unreadable leaves the exception off.
-          BASE_NAMES="$(bash scripts/ci/hook-bundle-names.sh --rev FETCH_HEAD)" || BASE_NAMES=""
-          HEAD_NAMES="$(bash scripts/ci/hook-bundle-names.sh --rev HEAD)" || HEAD_NAMES=""
-          AUTHORED=()
-          while IFS= read -r -d '' status && IFS= read -r -d '' f; do
-            git diff --quiet FETCH_HEAD HEAD -- ":(literal)$f" && continue
-            # One exception: DELETING a bundle neither the base nor this head builds.
-            # Nothing rebuilds such a file, so no later PR can conflict on it, and the
-            # release rebuild only copies bundles in, it never removes one. The base
-            # list is what protects: a head cannot unprotect a bundle by editing its
-            # own inventory.
-            if [[ "$status" == D && "$f" == *.mjs && ! -e "$f" && -n "$BASE_NAMES" && -n "$HEAD_NAMES" ]]; then
-              name="$(basename "$f" .mjs)"
-              if [[ "$name" =~ ^[A-Za-z0-9_-]+$ ]] \
-                && ! grep -qxF -- "$name" <<< "$BASE_NAMES" && ! grep -qxF -- "$name" <<< "$HEAD_NAMES"; then
-                echo "Orphan bundle removed: $f"
-                continue
-              fi
-            fi
-            AUTHORED+=("$f")
-          done < "$CHANGED_FILE"
-          if [[ ${#AUTHORED[@]} -gt 0 ]]; then
-            echo "::error::This PR changes hook bundles, which are release-owned (#3578). Rebase on or merge origin/$BASE_REF and push so the PR picks up the current bundles."
-            echo "::error::If the diff persists, restore the release-owned copies: git checkout origin/$BASE_REF -- ${DIST[*]} && git commit -m 'chore: drop release-owned hook bundles from PR'"
-            printf '%s\n' "${AUTHORED[@]}"
-            exit 1
-          fi
-          echo "Feature PR: hook bundles untouched."
+      # 13.0.0 removed every hook. Nothing here is release-owned any more, so the
+      # bundle gate (#3578) is gone; this refuses a hook that comes back.
+      - name: Check that no hooks ship
+        run: bash scripts/ci/check-no-hooks.sh
 
       - name: Upload built plugins
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
@@ -459,15 +333,6 @@ jobs:
         with:
           persist-credentials: false
 
-      # Manifest-to-bundle gate. It runs FIRST, on the checked-out files: the next steps
-      # replace plugins/ with a fresh build and rebuild src/hooks/dist, and a fresh
-      # bundle always has every handler. Every handler a hooks.json (or a skill's
-      # frontmatter) registers must exist in the bundle COMMITTED beside it, because
-      # the ork-alpha channel installs plugins/ork straight from main. The bundles
-      # are plain ESM with no dependencies, so no install is needed.
-      - name: Hook manifest matches committed bundles
-        run: node src/hooks/scripts/check-committed-bundles.mjs
-
       - name: Reject client-only names in source and committed plugins
         run: python3 scripts/ci/check-harness-names.py
 
@@ -502,27 +367,6 @@ jobs:
 
       - name: Run lint checks
         run: bash scripts/ci/ratchet-run.sh "Static Analysis Suite" bash tests/ci/lint.sh
-
-      - name: Biome lint
-        run: cd src/hooks && npx biome check src/
-
-      - name: TypeScript typecheck
-        run: cd src/hooks && npx tsc --noEmit -p tsconfig.test.json
-
-      # Registry closure gate (#959 / #2886 bug class): every hook registered in
-      # the entries maps must be reachable from hooks.json, agent/skill
-      # frontmatter, or dispatcher fan-out. Fails on NEW dead hooks (ratchet
-      # baseline in src/hooks/scripts/known-dead-hooks.json only shrinks), on
-      # ghost references, and on count drift in the hooks.json description.
-      - name: Hook registry closure
-        run: cd src/hooks && node scripts/validate-registry.mjs
-
-      # FH-ready handler policy (anthropics/claude-code#91870): new handlers take
-      # their I/O through HookContext or injected deps, never node:fs,
-      # node:child_process or fetch directly. Ratchet baseline in
-      # src/hooks/scripts/fh-ready-baseline.json only shrinks.
-      - name: FH-ready handler policy
-        run: cd src/hooks && node scripts/fh-ready-check.mjs
 
       # The 51 Python scripts shipped under src/skills/**/scripts/ had zero CI
       # coverage: hook-contract-py.yml and orchestkit-py.yml lint only their own
@@ -851,13 +695,6 @@ jobs:
         with:
           node-version: ${{ matrix.node-version }}
           build-plugins: 'false'
-          install-hooks-deps: 'true'
-
-      # The committed hook bundles are release-owned (#3578) and lag the source on
-      # a feature branch; the tests run src/hooks/bin/run-hook.mjs, so build first.
-      - name: Build hook bundles from source
-        working-directory: src/hooks
-        run: npm run build
 
       # tests/unit/test-workflows-open-prs-unarmed.sh runs
       # scripts/ci/check-workflow-self-merge.py, which parses each workflow
@@ -872,9 +709,11 @@ jobs:
           bash scripts/ci/ratchet-run.sh Unit bash scripts/ci/run-tests.sh tests/unit --verbose
 
   # ============================================================================
-  # STAGE 2b: TypeScript Hook Tests (vitest)
-  # Node version matrix
+  # STAGE 2b: TypeScript Tests
   # ============================================================================
+  # The hook suite that ran here went with the hooks in 13.0.0. Branch protection
+  # on main requires the four check names, so the job and its shards stay and
+  # run the check that no hooks ship. Drop the job when the names leave protection.
   hook-typescript-tests:
     name: TypeScript Tests (node ${{ matrix.node-version }}, shard ${{ matrix.shard }})
     permissions:
@@ -882,14 +721,10 @@ jobs:
     needs: [build-plugins, rp-gate]
     if: ${{ !cancelled() && needs.build-plugins.result == 'success' && !(needs.rp-gate.result == 'success' && needs.rp-gate.outputs.skip == 'true') }}
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 5
     strategy:
       fail-fast: false
       matrix:
-        # The hook suite runs on 22 (vitest needs a newer Node than the hooks do). The hooks' own floor is
-        # MIN_NODE_MAJOR in src/hooks/bin/run-hook.mjs (#5682, Node 16): the "Runner smoke on the floor Node"
-        # steps below run the runner on it. The old note here said node:sqlite needed 22.5; the current
-        # bundles import no sqlite.
         node-version: ['22']
         shard: ['1/4', '2/4', '3/4', '4/4']
     steps:
@@ -897,39 +732,8 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Setup environment
-        uses: ./.github/actions/setup
-        with:
-          node-version: ${{ matrix.node-version }}
-          build-plugins: 'false'
-          run-ci-setup: 'false'
-          install-hooks-deps: 'true'
-
-      # The committed bundles are release-owned (#3578) and lag the source on a
-      # feature branch; the runner tests execute them, so build first.
-      - name: Build hook bundles from source
-        shell: bash
-        working-directory: src/hooks
-        run: npm run build
-
-      - name: Run vitest
-        shell: bash
-        working-directory: src/hooks
-        run: npx vitest run --reporter=verbose --shard=${{ matrix.shard }} --reporter=./scripts/vitest-flaky-reporter.mjs --retry 2
-
-      # The hooks run on the user's own Node, not the suite's. Once, on shard 1: install the floor Node and
-      # start the real runner for every registered hook against the bundles built above (no vitest, no
-      # dependency). src/__tests__/bin/run-hook-node-floor.test.ts pins this step's Node to MIN_NODE_MAJOR.
-      - name: Runner smoke on the floor Node (install)
-        if: matrix.shard == '1/4'
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
-        with:
-          node-version: '16'
-
-      - name: Runner smoke on the floor Node (run)
-        if: matrix.shard == '1/4'
-        shell: bash
-        run: node tests/hooks/node-floor-smoke.mjs
+      - name: Check that no hooks ship
+        run: bash scripts/ci/check-no-hooks.sh
 
   # ============================================================================
   # STAGE 3: Security Tests (< 3m)
@@ -957,13 +761,6 @@ jobs:
         uses: ./.github/actions/setup
         with:
           build-plugins: 'false'
-          install-hooks-deps: 'true'
-
-      # The committed hook bundles are release-owned (#3578) and lag the source on
-      # a feature branch; the tests run src/hooks/bin/run-hook.mjs, so build first.
-      - name: Build hook bundles from source
-        working-directory: src/hooks
-        run: npm run build
 
       # No extra installs needed for the npm audit gate: it now audits every tree
       # --package-lock-only, so it reads lockfiles instead of requiring node_modules.
@@ -988,9 +785,9 @@ jobs:
           bash scripts/ci/ratchet-run.sh Security bash scripts/ci/run-tests.sh tests/security --verbose
 
       # A green security suite is not evidence: 47 of 103 functions could not
-      # fail and it stayed green for months. This inverts one deny/ask
-      # expectation per file and demands the file notice. A new security test
-      # must be either mutation-provable or explicitly declared static.
+      # fail and it stayed green for months. This inverts one expectation per
+      # file and demands the file notice. A new security test must be either
+      # mutation-provable or explicitly declared static.
       # Deliberately a step in THIS job, not a job of its own: the runtime is a
       # small fraction of the suite it follows, and integration-tests already
       # `needs: security-tests`, so a separate job would cost a runner and a
@@ -1028,11 +825,6 @@ jobs:
         uses: ./.github/actions/setup
         with:
           build-plugins: 'false'
-          install-hooks-deps: 'true'
-
-      - name: Build hook bundles from source
-        working-directory: src/hooks
-        run: npm run build
 
       - name: Run integration tests
         shell: bash
@@ -1073,11 +865,6 @@ jobs:
         uses: ./.github/actions/setup
         with:
           build-plugins: 'false'
-          install-hooks-deps: 'true'
-
-      - name: Build hook bundles from source
-        working-directory: src/hooks
-        run: npm run build
 
       # The skill-listing gate parses SKILL.md frontmatter with PyYAML and
       # fails closed (exit 2) without it (orchestkit#5044).
@@ -1099,8 +886,8 @@ jobs:
           bash scripts/ci/ratchet-run.sh Performance bash scripts/ci/run-tests.sh tests/performance --verbose
 
   # ============================================================================
-  # STAGE 6: Compliance Tests
-  # Uses dynamic test discovery
+  # STAGE 6: Compliance Tests (the eval-harness guards; tests/compliance held only
+  # hook output tests and went with the hooks in 13.0.0)
   # ============================================================================
   compliance-tests:
     name: Compliance Tests
@@ -1124,12 +911,6 @@ jobs:
         uses: ./.github/actions/setup
         with:
           build-plugins: 'false'
-
-      - name: Run compliance tests
-        shell: bash
-        run: |
-          export CLAUDE_PROJECT_DIR="${{ github.workspace }}"
-          bash scripts/ci/ratchet-run.sh Compliance bash scripts/ci/run-tests.sh tests/compliance --verbose
 
       # tests/evals was never in this list, so its four guards (quality-index,
       # dead-generation #3036, eval-coverage, effective-recall) all passed
@@ -1167,7 +948,6 @@ jobs:
         uses: ./.github/actions/setup
         with:
           build-plugins: 'false'
-          install-hooks-deps: 'true'  # kept: tests/skills (test-test-discovery, test-placeholder-validity) may use src/hooks tooling; drop only after a run proves it
 
       - name: Run agent tests
         shell: bash
@@ -1206,10 +986,9 @@ jobs:
       # category cannot lose its ratchet, and that nothing re-runs the full suite. The scorecard
       # below is advisory in the runner too: its failure is only a warning, its count is held.
       # Never set ORK_WARNINGS_BASELINE, ORK_WARNINGS_BASELINES_FILE, ORK_RATCHET_SOURCE,
-      # ORK_SKILLS_CATEGORY_MIN_TESTS, RATCHET_BASE_REF or ORK_VITEST_REAL_HOME in any job: that would
-      # let a workflow raise a baseline, swap the counter, lower the floor, point the down-only check
-      # at the head itself or aim the home dir guard at an empty dir. The last two are also ignored
-      # by their own code on a CI runner (test-warnings-baselines-down-only.mjs, home-guard.ts).
+      # ORK_SKILLS_CATEGORY_MIN_TESTS, or RATCHET_BASE_REF in any job: that would let a
+      # workflow raise a baseline, swap the counter, lower the floor or point the down-only check at
+      # the head itself. The last one is also ignored by its own code on a CI runner (test-warnings-baselines-down-only.mjs).
       - name: Run skill efficiency scorecard (advisory)
         shell: bash
         run: |
@@ -1217,7 +996,7 @@ jobs:
           bash scripts/ci/ratchet-run.sh --advisory "Skill Efficiency Scorecard (advisory)" bash tests/skills/functional/skill-efficiency-scorecard.sh
 
   # ============================================================================
-  # STAGE 7b: Manifest, Schema & Hook Compliance
+  # STAGE 7b: Manifest & Schema
   # Tests not previously covered in CI
   # ============================================================================
   manifest-schema-tests:
@@ -1225,12 +1004,9 @@ jobs:
     permissions:
       contents: read
     # No `needs: [build-plugins]` and no artifact download (#2036): this job BUILDS
-    # plugins fresh from its OWN checkout so src/ and the compiled dist/ are
-    # guaranteed in sync. Trusting the built-plugins artifact let a stale dist
-    # (built from a commit predating a src change) fail tests/hooks
-    # test-run-hook-dispatcher.sh 7c DETERMINISTICALLY — the recurring family
-    # #1794/#1797/#1990/#2003. (The old comment here blamed a better-sqlite3 static
-    # import; that was the pre-#2003 failure mode, not this src↔dist divergence.)
+    # plugins fresh from its OWN checkout so src/ and plugins/ are
+    # guaranteed in sync. Trusting the built-plugins artifact let a stale build
+    # (from a commit predating a src change) fail here (#1794/#1797/#1990/#2003).
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -1243,16 +1019,12 @@ jobs:
         with:
           build-plugins: 'true'   # rebuild plugins/ from this checkout's src/ (not a stale artifact)
           run-ci-setup: 'false'
-          install-hooks-deps: 'true'  # bun install in src/hooks BEFORE build → src/hooks/dist rebuilt from src
 
       - name: Run manifest tests
         run: bash scripts/ci/ratchet-run.sh Manifests bash scripts/ci/run-tests.sh tests/manifests --verbose
 
       - name: Run schema tests
         run: bash scripts/ci/ratchet-run.sh Schemas bash scripts/ci/run-tests.sh tests/schemas --verbose
-
-      - name: Run hook compliance tests
-        run: bash scripts/ci/ratchet-run.sh "Hook Structure" bash scripts/ci/run-tests.sh tests/hooks --verbose
 
       - name: Run index tests
         run: bash scripts/ci/ratchet-run.sh Indexes bash scripts/ci/run-tests.sh tests/indexes --verbose
@@ -1310,7 +1082,6 @@ jobs:
         with:
           build-plugins: 'true'   # rebuild plugins/ from this checkout's src/ (not a stale artifact)
           run-ci-setup: 'false'
-          install-hooks-deps: 'true'  # bun install in src/hooks BEFORE build → src/hooks/dist rebuilt from src
 
       # The workflow issue-text scanner (#4747) parses each workflow with a
       # YAML safe loader; without PyYAML it refuses every file (exit 2).
@@ -1434,75 +1205,23 @@ jobs:
 
 
   # ============================================================================
-  # STAGE 9: Coverage Report
+  # STAGE 9: Hook Coverage
   # ============================================================================
+  # Nothing to measure since 13.0.0 removed the hooks. The job keeps its check name
+  # and runs the check that no hooks ship.
   coverage-report:
     name: Hook Coverage
     permissions:
       contents: read
-    needs: [unit-tests, security-tests, heavy-scope]
-    # Release PRs, hooks-touching PRs, nightly and dispatch (lean-ci).
-    # Deliberately NOT exempted by rp-gate: that gate skips Unit Tests on the
-    # release PR, so a skipped unit-tests is accepted here and coverage runs.
-    if: ${{ !cancelled() && (needs.unit-tests.result == 'success' || needs.unit-tests.result == 'skipped') && needs.security-tests.result == 'success' && !(needs.heavy-scope.result == 'success' && needs.heavy-scope.outputs.hooks == 'false') }}
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
 
-      - name: Download built plugins
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
-        with:
-          name: built-plugins
-          path: plugins/
-
-      - name: Setup environment
-        uses: ./.github/actions/setup
-        with:
-          build-plugins: 'false'
-          install-hooks-deps: 'true'  # vitest coverage run below needs src/hooks/node_modules
-
-      # The committed bundles are release-owned (#3578) and lag the source on a
-      # feature branch; the runner tests execute them, so build first.
-      - name: Build hook bundles from source
-        shell: bash
-        working-directory: src/hooks
-        run: npm run build
-
-      # Produce coverage/coverage-summary.json so hook-coverage-report.sh takes
-      # its real-JSON path instead of silently falling back to the filename-grep
-      # heuristic (which measured "a test file mentions the hook", not coverage).
-      # This run also enforces the vitest.config.ts coverage thresholds
-      # (lines 70 / functions 72 / branches 65 / statements 70).
-      - name: Run vitest with coverage
-        shell: bash
-        working-directory: src/hooks
-        run: npx vitest run --coverage
-
-      - name: Generate hook coverage report
-        shell: bash
-        run: |
-          set -o pipefail  # tee must not mask the report script's exit code
-          export CLAUDE_PROJECT_DIR="${{ github.workspace }}"
-          # Gates on REAL vitest line coverage now that the step above writes
-          # coverage-summary.json (real lines ≈84% as of 2026-07; the ~73% note
-          # in vitest.config.ts is stale). Stricter than vitest thresholds.lines=70.
-          export COVERAGE_THRESHOLD=75
-          # The step above must have written coverage-summary.json; without it
-          # the report silently swaps to a name-match heuristic that scored 96%
-          # on an 88% tree (gate-fault-arm audit 2026-09-06). Refuse to degrade.
-          export ORK_COVERAGE_REQUIRE_JSON=1
-          bash tests/coverage/hook-coverage-report.sh | tee coverage-report.txt
-
-      - name: Upload coverage report
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
-        with:
-          name: hook-coverage-report
-          path: coverage-report.txt
-          retention-days: 30
-
+      - name: Check that no hooks ship
+        run: bash scripts/ci/check-no-hooks.sh
 
   # ============================================================================
   # Final Summary
@@ -1525,7 +1244,6 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
           HEAVY_SCOPE: ${{ needs.heavy-scope.result }}
           OWES_DEPS: ${{ needs.heavy-scope.outputs.deps }}
-          OWES_HOOKS: ${{ needs.heavy-scope.outputs.hooks }}
           BUILD: ${{ needs.build-plugins.result }}
           MODS: ${{ needs.mods-validation.result }}
           PLAYGROUND: ${{ needs.playground-check.result }}
@@ -1573,7 +1291,7 @@ jobs:
           if [[ "$HEAVY_SCOPE" != "success" ]]; then
             echo "::error::heavy-scope result is ${HEAVY_SCOPE}, not success: the heavy gate scope was not decided"
             FAILED=1
-          elif [[ "$OWES_DEPS" != "true" && "$OWES_DEPS" != "false" ]] || [[ "$OWES_HOOKS" != "true" && "$OWES_HOOKS" != "false" ]]; then
+          elif [[ "$OWES_DEPS" != "true" && "$OWES_DEPS" != "false" ]]; then
             echo "::error::heavy-scope printed something other than true or false"
             FAILED=1
           fi
@@ -1584,10 +1302,9 @@ jobs:
           fi
           # Jobs with no job-level `if` run on every event: skipped is as bad as
           # failed for them. Only the jobs with a declared scope (Dependency
-          # Audit, Hook Coverage, and the ones the release-please diff gate
-          # skips) may report skipped, and the two checks below cover the first
-          # two of those.
-          for name in BUILD MODS LINT SECURITY_TESTS COMPLIANCE AGENTS_SKILLS MANIFESTS BUILD_CI; do
+          # Audit and the ones the release-please diff gate skips) may report
+          # skipped, and the check below covers the first of those.
+          for name in BUILD MODS LINT SECURITY_TESTS COMPLIANCE AGENTS_SKILLS MANIFESTS BUILD_CI COVERAGE; do
             if [[ "${!name}" != "success" ]]; then
               echo "::error::${name} ended ${!name}; it has no scope condition and must succeed on every run"
               FAILED=1
@@ -1617,10 +1334,6 @@ jobs:
           # A gate this run owes must have RUN, not merely not failed.
           if [[ "$OWES_DEPS" == "true" && "$DEPENDENCY_AUDIT" != "success" ]]; then
             echo "::error::Dependency Audit was owed and ended ${DEPENDENCY_AUDIT}"
-            FAILED=1
-          fi
-          if [[ "$OWES_HOOKS" == "true" && "$COVERAGE" != "success" ]]; then
-            echo "::error::Hook Coverage was owed and ended ${COVERAGE}"
             FAILED=1
           fi
           for name in "${RESULTS[@]}"; do

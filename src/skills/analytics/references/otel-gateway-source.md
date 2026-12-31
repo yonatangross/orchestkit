@@ -73,8 +73,7 @@ sum by (tool_name) (count_over_time(<verified-stream-selector> | json | event_na
 
 Hook latency, when traces are on (`CLAUDE_CODE_ENHANCED_TELEMETRY_BETA=1`): read
 the `claude_code.hook` spans in the trace store (for example Langfuse or Tempo).
-It carries `hook_name` and `duration_ms` for every hook, not just the ones the
-local `hook-timing.jsonl` sampled.
+It carries `hook_name` and `duration_ms` for every hook.
 
 ## Output
 

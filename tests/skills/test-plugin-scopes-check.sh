@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Fixture tests for src/skills/doctor/scripts/check-plugin-scopes.cjs
-# (#5955, #5956). Every case runs in a throwaway HOME; the real ~/.claude is
+# (#5955). Every case runs in a throwaway HOME; the real ~/.claude is
 # never read.
 
 set -euo pipefail
@@ -76,11 +76,6 @@ records() {
   ' "$CFG" "$TMP" "$@"
 }
 
-marketplace() { # autoUpdate value
-  printf '{"orchestkit":{"source":{"source":"github","repo":"yonatangross/orchestkit"},"autoUpdate":%s}}\n' "$1" \
-    > "$CFG/plugins/known_marketplaces.json"
-}
-
 # run [FOLDER] [VAR=VALUE]...
 run() {
   local dir="${1:-$PROJ}"
@@ -91,9 +86,15 @@ run() {
   set -e
 }
 
+worktree() { # linked worktree of PROJ at $TMP/wt
+  mkdir -p "$PROJ/.git/worktrees/wt" "$TMP/wt/.claude"
+  printf 'gitdir: %s\n' "$PROJ/.git/worktrees/wt" > "$TMP/wt/.git"
+  printf '../..\n' > "$PROJ/.git/worktrees/wt/commondir"
+}
+
 echo "plugin scopes (#5955)"
 
-fresh; marketplace false
+fresh
 records ork@orchestkit project:12.2.1:proj user:12.3.0
 run
 expect "older project copy first: warns and names it" 1 \
@@ -104,35 +105,86 @@ expect "older project copy first: warns and names it" 1 \
   "-claude plugin uninstall ork" \
   "-update ork@orchestkit --scope user"
 
-fresh; marketplace false
+fresh
 records ork@orchestkit user:12.3.0 project:12.2.1:proj
 run
 expect "user record first: the user copy loads, the older project copy gets the command" 1 \
   "+selects 12.3.0 (user)" \
   "+claude plugin update ork@orchestkit --scope project"
 
-fresh; marketplace false
+fresh
 records hq@mk local:1.0.0:proj user:2.0.0
 run
 expect "any plugin, local scope" 1 "+selects 1.0.0 (local)" \
   "+claude plugin update hq@mk --scope local"
 
-fresh; marketplace false
+fresh
 records ork@orchestkit user:12.4.0 project:12.4.0:proj
 run
 expect "same version at two scopes: info only" 0 "+INFO plugin-scopes ork@orchestkit" "-WARN" "-claude plugin"
 
-fresh; marketplace false
+fresh
 records ork@orchestkit project:12.2.1:elsewhere user:12.3.0
 run
 expect "a record for another project does not count" 0 "+OK plugin-scopes" "-WARN"
 
-fresh; marketplace false
+fresh
 records ork@orchestkit project:12.2.1:proj user:12.3.0
 run "$PROJ/sub"
 expect "git subfolder: the project copy still applies" 1 "+selects 12.2.1 (project)"
 
-fresh; marketplace false
+# The root's shared project file does not reach a session in a subfolder.
+UNDECIDED_PROJECT="+could not check (the project settings could not be resolved)"
+UNDECIDED_LOCAL="+could not check (the local settings could not be resolved)"
+for pair in false:true true:false; do
+  if [[ "$pair" == false:true ]]; then DECIDED="+selects 12.3.0 (user)"; else DECIDED="+no copy loads, the plugin is disabled by"; fi
+  fresh
+  records ork@orchestkit user:12.3.0 user:12.4.0
+  settings "$CFG/settings.json" "\"ork@orchestkit\":${pair%:*}"
+  settings "$PROJ/.claude/settings.json" "\"ork@orchestkit\":${pair#*:}"
+  run "$PROJ/sub"
+  expect "git subfolder, user:root $pair: the root project file decides nothing" 1 "$UNDECIDED_PROJECT" "-selects" "-no copy loads"
+  run
+  expect "same files at the repo root, $pair: the project file decides" 1 "$DECIDED"
+  mv "$PROJ/.claude/settings.json" "$PROJ/.claude/settings.local.json"
+  run "$PROJ/sub"
+  expect "git subfolder, user:root local $pair: not decided" 1 "$UNDECIDED_LOCAL" "-selects" "-no copy loads"
+  run
+  expect "same local file at the root, $pair: decides" 1 "$DECIDED"
+
+  # A linked worktree and a repo at home do not pass the root local file down.
+  worktree
+  mkdir -p "$TMP/wt/a/b" "$TMP/home/.git" "$TMP/home/a/b"
+  mv "$PROJ/.claude/settings.local.json" "$TMP/wt/.claude/settings.local.json"
+  run "$TMP/wt/a/b"
+  expect "linked worktree subfolder, user:root local $pair: not decided" 1 "$UNDECIDED_LOCAL" "-selects" "-no copy loads"
+  mv "$TMP/wt/.claude/settings.local.json" "$CFG/settings.local.json"
+  run "$TMP/home/a/b"
+  expect "home repo subfolder, user:root local $pair: not decided" 1 "$UNDECIDED_LOCAL" "-selects" "-no copy loads"
+  rm "$CFG/settings.local.json"
+  mkdir -p "$PROJ/sub/mid/deep" "$PROJ/sub/mid/.claude"
+  settings "$PROJ/sub/mid/.claude/settings.json" "\"ork@orchestkit\":${pair#*:}"
+  run "$PROJ/sub/mid/deep"
+  expect "a folder between root and here, $pair: not decided" 1 "$UNDECIDED_PROJECT" "-selects" "-no copy loads"
+done
+
+fresh
+records ork@orchestkit user:12.3.0 user:12.4.0
+settings "$PROJ/.claude/settings.json" '"hq@mk":true'
+run "$PROJ/sub"
+expect "git subfolder: a root project file without a relevant key changes nothing" 1 "+selects 12.3.0 (user)"
+
+# Home is the repo root: its project file is the user file, the subfolder's is not.
+fresh
+records ork@orchestkit user:12.3.0 user:12.4.0
+mkdir -p "$TMP/home/.git" "$TMP/home/code/.claude"
+run "$TMP/home/code"
+expect "home is the repo: the user file still decides" 1 "+selects 12.3.0 (user)"
+settings "$TMP/home/code/.claude/settings.json" '"ork@orchestkit":false'
+run "$TMP/home/code"
+expect "home is the repo: the subfolder's own project file decides nothing" 1 "$UNDECIDED_PROJECT" "-selects" "-no copy loads"
+
+fresh
 records ork@orchestkit project:12.2.1:proj user:12.3.0
 mkdir -p "$PROJ/.git/worktrees/wt" "$TMP/wt"
 printf 'gitdir: %s\n' "$PROJ/.git/worktrees/wt" > "$TMP/wt/.git"
@@ -143,24 +195,24 @@ expect "linked worktree: the main checkout's project copy applies" 1 "+selects 1
 run "$TMP/other"
 expect "unrelated folder: only the user copy applies" 0 "+OK plugin-scopes"
 
-fresh; marketplace false
+fresh
 records ork@orchestkit project:12.2.1:proj user:12.3.0
 settings "$PROJ/.claude/settings.local.json" '"ork@orchestkit":false'
 run
 expect "disabled plugin: says no copy loads" 1 "+no copy loads, the plugin is disabled by local settings"
 
-fresh; marketplace false
+fresh
 records ork@orchestkit managed:12.0.0 user:12.3.0
 run
 expect "managed copy: does not guess which loads" 1 "+could not check (a managed copy" "+ask them to update it"
 
-fresh; marketplace false
+fresh
 records ork@orchestkit project:12.2.1:proj user:12.3.0
 rm -rf "$CFG/plugins/cache/ork-orchestkit/12.2.1"
 run
 expect "missing cache folder: does not guess" 1 "+could not check (the project copy's folder is missing"
 
-fresh; marketplace false
+fresh
 records ork@orchestkit project:12.2.1:proj user:12.3.0
 mkdir -p "$CFG/plugins/cache/ork-orchestkit/12.3.0/skills/doctor/scripts"
 cp "$CHECK" "$CFG/plugins/cache/ork-orchestkit/12.3.0/skills/doctor/scripts/"
@@ -170,20 +222,20 @@ run
 CHECK="$CHECK_SRC"
 expect "session still on another copy: says so" 1 "+selects 12.2.1 (project)" "+this session runs 12.3.0 (user)"
 
-fresh; marketplace false
+fresh
 records ork@orchestkit project:12.2.1:proj user:12.3.0
 settings "$CFG/settings.json" '"hq@mk":true'
 run
 expect "no enablement entry: no copy loads" 1 "+no copy loads, no settings level enables" "-selects"
 
-fresh; marketplace false
+fresh
 records ork@orchestkit project:12.2.1:proj user:12.3.0
 printf '{"enabledPlugins":' > "$PROJ/.claude/settings.local.json"
 run
 expect "broken local settings, two copies: could not check, no copy named" 1 \
   "+could not check (the local settings could not be resolved)" "-selects" "-claude plugin uninstall ork"
 
-fresh; marketplace false
+fresh
 records ork@orchestkit project:12.2.1:proj user:12.3.0
 settings "$PROJ/.claude/settings.json" '"ork@orchestkit":false'
 settings "$PROJ/.claude/settings.local.json" "$ORK_ON"
@@ -212,7 +264,7 @@ settings "$PROJ/.claude/settings.local.json" "$ORK_ON"
 run "$TMP/wt"
 expect "main overrides the worktree per key" 1 "+selects 12.2.1 (project)"
 
-fresh; marketplace false
+fresh
 records ork@orchestkit user:12.3.0 local:12.2.1:proj
 run
 expect "older local copy: update names the local scope" 1 \
@@ -220,7 +272,7 @@ expect "older local copy: update names the local scope" 1 \
 
 for pair in "12.2.1+build.1 12.4.0 project" "12.4.0-rc.1 12.4.0-rc.2 project" "12.4.0-rc.10 12.4.0-rc.9 user" "12.4.0 12.4.0-rc.1 user"; do
   read -r a b older <<< "$pair"
-  fresh; marketplace false
+  fresh
   records ork@orchestkit "project:$a:proj" "user:$b"
   run
   other=user; [[ "$older" == user ]] && other=project
@@ -230,7 +282,7 @@ done
 
 for pair in "12.4.0+a 12.4.0+b" "abc123 12.4.0"; do
   read -r a b <<< "$pair"
-  fresh; marketplace false
+  fresh
   records ork@orchestkit "project:$a:proj" "user:$b"
   run
   expect "uncertain order $a vs $b: update each copy and say so" 1 \
@@ -238,104 +290,24 @@ for pair in "12.4.0+a 12.4.0+b" "abc123 12.4.0"; do
     "+update ork@orchestkit --scope user" "-claude plugin uninstall ork"
 done
 
-echo "editions (#5956)"
-fresh; marketplace true
-records ork@orchestkit user:12.5.0
-run
-expect "ork keeps guards through updates" 0 "+ork@orchestkit is installed here (full edition, guards not verified)" "+Not checked: hook files" "-includes guards" "-auto-update" "-13.0.0"
-records ork-lite@orchestkit user:12.5.0 and ork@orchestkit project:12.5.0:elsewhere
-run
-expect "only lite applies here" 0 "+ork-lite@orchestkit is installed here (no built-in guards)" "-WARN"
-records ork-lite@orchestkit user:12.5.0 and ork@orchestkit project:12.5.0:proj
-settings "$CFG/settings.json" '"ork@orchestkit":false,"ork-lite@orchestkit":true'
-run
-expect "disabled the old edition" 0 "+INFO editions: ork@orchestkit is installed here (guards off)" "+INFO editions: ork-lite" "-WARN"
-settings "$CFG/settings.json" '"ork@orchestkit":true,"ork-lite@orchestkit":true'
-run
-expect "both editions" 1 "+WARN editions: ork and ork-lite are installed here" "+may leave out the ork guards"
 fresh
-records ork@orchestkit user:12.5.0
-settings "$CFG/settings.json" '"ork@orchestkit":false'
+records ork@orchestkit user:13.0.0
 run
-expect "disabled ork" 0 "+guards off" "-includes guards"
-settings "$CFG/settings.json" "$ORK_ON" '"disableAllHooks":true'
-run
-expect "hooks disabled" 0 "+guards off" "-includes guards"
-settings "$CFG/settings.json" '"ork-alpha@orchestkit":true,"ork-lite@orchestkit":true'
-records ork-alpha@orchestkit user:12.5.0 and ork-lite@orchestkit user:12.5.0
-run
-expect "alpha shares the name" 1 "+WARN editions: ork-alpha and ork-lite" "+ork-alpha@orchestkit is installed here (full edition, guards not verified)" "+may leave out the ork guards"
-settings "$CFG/settings.json" '"ork-alpha@orchestkit":true,"ork@orchestkit":true'
-records ork-alpha@orchestkit user:12.5.0 and ork@orchestkit user:12.5.0
-run
-expect "two full editions" 1 "+WARN editions:" "-may leave out the ork guards"
-settings "$CFG/settings.json" '"ork@orchestkit":true,"ork-alpha@orchestkit":null'
-run
-expect "unresolved second edition" 1 "+WARN editions:" "+guard settings unknown"
+expect "ork 13 alone: clean, no word about guards" 0 "+OK plugin-scopes" "-WARN" "-guard"
+
+echo "shared name"
 fresh
-records ork@orchestkit user:12.5.0
-settings "$MANAGED" "" '"allowManagedHooksOnly":true'
+records ork@orchestkit user:12.4.0 and ork-alpha@orchestkit user:12.5.0
+settings "$CFG/settings.json" '"ork@orchestkit":true,"ork-alpha@orchestkit":true'
 run
-expect "managed hooks only: could not check" 2 "+guard settings unknown" "+UNOBSERVABLE editions: the managed hook policy" "-includes guards"
-for f in "$MANAGED" "$CFG/settings.json" "$PROJ/.claude/settings.json" "$PROJ/.claude/settings.local.json"; do
-  fresh
-  records ork@orchestkit user:12.5.0
-  settings "$f" "$ORK_ON" '"disableAllHooks":true'
-  run
-  expect "winning disableAllHooks in $f" 0 "+guards off" "-includes guards"
-done
-for lower in true '"yes"' broken; do
-  fresh
-  records ork@orchestkit user:12.5.0
-  settings "$CFG/settings.json" "$ORK_ON" "\"disableAllHooks\":$lower"
-  if [[ "$lower" == broken ]]; then printf '{' > "$CFG/settings.json"; fi
-  settings "$PROJ/.claude/settings.json" "$ORK_ON" '"disableAllHooks":false'
-  run
-  expect "lower $lower below false" 2 "+guard settings unknown" "+UNOBSERVABLE editions:" "-includes guards"
-  settings "$MANAGED" "" '"disableAllHooks":true'
-  run
-  expect "winning true above $lower" 0 "+guards off" "-includes guards"
-done
-fresh
-records ork@orchestkit user:12.5.0
-settings "$MANAGED" "" '"disableAllHooks":"yes"'
+expect "ork and ork-alpha both on: warns" 1 "+WARN shared-name: ork and ork-alpha"
+settings "$CFG/settings.json" '"ork@orchestkit":true,"ork-alpha@orchestkit":false'
 run
-expect "invalid managed disableAllHooks" 2 "+guard settings unknown" "+UNOBSERVABLE editions:"
-fresh
-records ork@orchestkit user:12.5.0
-cache="$CFG/plugins/cache/ork-orchestkit/12.5.0"
-rm "$cache/.claude-plugin/plugin.json"
-run
-expect "no manifest" 2 "+copy could not be checked" "-includes guards"
-rmdir "$cache/.claude-plugin" "$cache"
-run
-expect "single cache missing" 2 "+copy could not be checked" "-includes guards"
-printf x > "$cache"
-run
-expect "single cache is a file" 2 "+copy could not be checked" "-includes guards"
-fresh
-records ork@orchestkit project:12.2.1:proj user:12.3.0
-cache="$CFG/plugins/cache/ork-orchestkit/12.2.1"
-mv "$cache" "$cache.saved"
-printf x > "$cache"
-run
-expect "selected copy path is a file" 1 "+could not check (the project copy" "-selects" "-includes guards"
-# A readable manifest proves the copy, never that a guard can run.
-fresh
-records ork@orchestkit user:12.5.0
-printf '{"name":"ork","version":"12.5.0"}' > "$CFG/plugins/cache/ork-orchestkit/12.5.0/.claude-plugin/plugin.json"
-run
-expect "full manifest without hooks makes no guard claim" 0 "+guards not verified" "+Not checked: hook files" "-includes guards"
-for policy in '"strictKnownMarketplaces":[]' '"blockedMarketplaces":[{"source":"github","repo":"yonatangross/orchestkit"}]'; do
-  fresh
-  records ork@orchestkit user:12.5.0
-  settings "$MANAGED" "" "$policy"
-  run
-  expect "marketplace policy ${policy%%:*} makes no guard claim" 0 "+guards not verified" "+marketplace policy" "-includes guards"
-done
+expect "ork-alpha off: no warning" 0 "-shared-name"
+
 echo "fail closed and no secrets"
 
-fresh; marketplace true
+fresh
 run
 expect "no plugin records: could not check, never OK" 2 "+UNOBSERVABLE plugin records are missing" "-OK "
 
@@ -344,37 +316,50 @@ run
 expect "broken plugin records" 2 "+UNOBSERVABLE plugin records are not readable" "-OK "
 
 fresh
-records ork@orchestkit user:12.4.0
-run
-expect "marketplace data unnecessary" 0 "+ork@orchestkit is installed"
-
-fresh; marketplace false
-records ork@orchestkit user:12.4.0
+records ork@orchestkit user:12.3.0 user:12.4.0
 printf '{"env":{"API_TOKEN":"sk-fixture-secret"},' > "$CFG/settings.json"
 run
-expect "broken settings: could not check, content not echoed" 2 \
-  "+the user settings could not be resolved" "-sk-fixture-secret"
+expect "broken settings: could not check, content not echoed" 1 \
+  "+the user settings could not be resolved" "-selects" "-sk-fixture-secret"
 
-fresh; marketplace true
-records ork@orchestkit user:12.4.0
+fresh
+records ork@orchestkit user:12.3.0 user:12.4.0
 printf '{"env":{"API_TOKEN":"sk-fixture-secret"}}\n' > "$CFG/settings.json"
 run
-expect "settings values are never printed" 0 "-sk-fixture-secret" "-API_TOKEN"
+expect "settings values are never printed" 1 "-sk-fixture-secret" "-API_TOKEN"
 
-fresh; marketplace false
+fresh
 # shellcheck disable=SC2016 # the hostile id must stay literal
 records 'x$(id)@mk' user:1.0.0
 run
 expect "an id that is not a plain name is not echoed" 2 "+unexpected shape" '-x$(id)'
 
-fresh; marketplace false; records ork@orchestkit user:12.4.0
+echo "round 3: OK must be proven"
+
+fresh
+records ork@orchestkit project:12.2.1:proj user:12.3.0
+settings "$CFG/settings.json" '"ork@orchestkit":"false"'
+run
+expect "enablement that is not a boolean: could not check" 1 "+the user settings could not be resolved" "-selects"
+
+fresh
+records ork@orchestkit project:12.2.1:proj user:12.3.0
+printf '{' > "$MANAGED"
+run
+expect "broken managed settings: could not check" 1 "+the managed settings could not be resolved" "-selects"
+
+fresh
+records ork@orchestkit project:12.2.1:proj user:12.3.0
+rm -rf "${CFG:?}/plugins/cache/ork-orchestkit/12.2.1"; printf 'x' > "$CFG/plugins/cache/ork-orchestkit/12.2.1"; run
+expect "selected copy path is a file" 1 "+could not check (the project copy" "-selects"
+
+fresh; records ork@orchestkit user:12.4.0
 mkdir -p "$PROJ/sub/deeper"; records ork@orchestkit project:12.2.1:proj/sub user:12.3.0; run "$PROJ/sub/deeper"
 expect "a record for a parent folder inside the repo is unclear" 2 "+UNOBSERVABLE" "-OK plugin-scopes"
-fresh; marketplace false; records ork@orchestkit user:12.4.0
+fresh; records ork@orchestkit user:12.4.0
 node -e 'const fs=require("fs"),f=process.argv[1],d=JSON.parse(fs.readFileSync(f));d.version=3;fs.writeFileSync(f,JSON.stringify(d))' "$CFG/plugins/installed_plugins.json"; run
 expect "an unknown records format" 2 "+UNOBSERVABLE" "-OK "
-
-fresh; marketplace true
+fresh
 records ork@orchestkit project:12.2.1:proj user:12.3.0
 for f in "$CFG/settings.json" "$PROJ/.claude/settings.json" "$PROJ/.claude/settings.local.json" "$MANAGED"; do
   settings "$f" "$ORK_ON" "$SECRET"
@@ -386,7 +371,7 @@ STRAY="$(printf '%s\n' "$OUT" | grep -vE '^(WARN|INFO|OK|UNOBSERVABLE) |^  ' || 
 if [[ -z "$STRAY" ]]; then ok "only finding lines are printed"; else bad "stray output: $STRAY"; fi
 
 # Read only: the config dir is unchanged by a run.
-fresh; marketplace true
+fresh
 records ork@orchestkit project:12.2.1:proj user:12.3.0
 BEFORE="$(find "$CFG" "$PROJ" -type f -exec shasum {} + | sort)"
 run

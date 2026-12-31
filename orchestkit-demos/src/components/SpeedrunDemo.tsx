@@ -394,7 +394,6 @@ const SuccessScene: React.FC<SceneProps> = ({
   const stats = [
     { value: ORCHESTKIT_STATS.SKILLS, label: "SKILLS", color: primaryColor! },
     { value: ORCHESTKIT_STATS.AGENTS, label: "AGENTS", color: secondaryColor! },
-    { value: ORCHESTKIT_STATS.HOOKS, label: "HOOKS", color: accentColor! },
   ];
 
   // Flash effect

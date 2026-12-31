@@ -24,7 +24,7 @@ Detailed procedures for each health check category in `/ork:doctor`.
 **Correct:**
 ```
 ✓ Skills: <skills>/<skills> valid (frontmatter, token budget, links)
-✗ Hooks: dist/pretool.mjs missing - run: cd src/hooks && npm run build
+✗ Build: plugins/ork is older than src/ - run: npm run build
 ✓ Agents: <agents>/<agents> valid
 ```
 
@@ -70,21 +70,6 @@ Validates agents in installed plugins:
 # - Model validation (opus, sonnet, haiku only)
 # - Skills references exist in src/skills/
 # - Tools are valid CC tools
-```
-
----
-
-## 3. Hook Health
-
-Verifies hooks are properly configured:
-
-```bash
-# Checks performed:
-# - hooks.json schema valid
-# - Bundle files exist (pretool.mjs, posttool.mjs and skill.mjs)
-# - Async hooks use fire-and-forget pattern (9 async)
-# - Background hook metrics health (Issue #243)
-# - Windows-safe spawning (PR #645)
 ```
 
 ---
@@ -199,8 +184,8 @@ else
   echo "agent-browser: NOT INSTALLED (optional — install via vercel-labs/agent-browser ≥ 0.26)"
 fi
 
-# Peer skills from other marketplaces (#4233): the TypeSafe agent skill that the
-# Jev routing seam (ORK_ROUTE_JEV) and the session category provider build on.
+# Peer skills from other marketplaces (#4233): the TypeSafe agent skill,
+# used by the optional Jev step of the expect skill.
 # Local files only (known_marketplaces.json, installed_plugins.json, the
 # marketplace clone's manifest); no network. Five named verdicts, exit 1 when
 # a fix applies, and the fix text is the vendor's own install or update command:
@@ -244,7 +229,7 @@ python3 "${CLAUDE_PLUGIN_ROOT}/skills/doctor/scripts/check-peer-skill.py" --plug
 
 ## 13. Plugin Validate (CC >= 2.1.77)
 
-Runs `claude plugin validate` for official CC validation of frontmatter and hooks.json. This complements OrchestKit's custom checks (categories 1-3) with CC's built-in validator.
+Runs `claude plugin validate` for official CC validation of frontmatter. This complements OrchestKit's custom checks (categories 1 and 2) with CC's built-in validator.
 
 ```bash
 # Check CC version supports plugin validate (>= 2.1.77)
@@ -255,12 +240,10 @@ claude plugin validate
 
 # Checks performed by CC:
 # - SKILL.md frontmatter schema (required fields, types, allowed values)
-# - hooks.json schema (event types, matchers, command paths)
 # - Agent frontmatter schema (model, tools, skills fields)
-# - File path resolution (command paths in hooks exist)
 ```
 
-**Relationship to OrchestKit checks:** `claude plugin validate` performs structural/schema validation at the CC level. OrchestKit's categories 1-3 perform deeper semantic checks (token budgets, cross-references, async patterns) that CC does not cover. Both should pass for a fully healthy plugin.
+**Relationship to OrchestKit checks:** `claude plugin validate` performs structural/schema validation at the CC level. OrchestKit's categories 1 and 2 perform deeper semantic checks (token budgets, cross-references) that CC does not cover. Both should pass for a fully healthy plugin.
 
 ---
 

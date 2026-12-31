@@ -4,11 +4,8 @@ import { readFileSync, readdirSync } from "node:fs";
 import assert from "node:assert/strict";
 import test from "node:test";
 
-// Hook files are outside the example roots. Keep their exclusions explicit
-// if the scan expands to include hooks. Never exempt an entire skill.
+// Files that run, not examples. Never exempt an entire skill.
 const live = new Set([
-  "src/hooks/bin/run-hook.mjs",
-  "src/hooks/src/skill/review-post-gate.ts",
   "src/skills/analytics/scripts/outcomes.mjs",
 ]);
 // These workflow templates teach the actual login step. Keep the exception

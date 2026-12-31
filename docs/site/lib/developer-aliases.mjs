@@ -31,5 +31,5 @@ export const DEVELOPER_ALIASES = [
 	// Reference indexes.
 	["/docs/skills-reference", "/docs/reference/skills"],
 	["/docs/agents-reference", "/docs/reference/agents"],
-	["/docs/hooks-reference", "/docs/reference/hooks"],
+	["/docs/hooks-reference", "/docs/hooks"],
 ];

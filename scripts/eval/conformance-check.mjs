@@ -8,7 +8,7 @@
  *   C1  stale model-ID     — Opus 4.6-and-older used as a CURRENT model in bodies
  *                            (scans SKILL.md + agents/*.md only — references/ carry
  *                            intentional historical model mentions)
- *   C2  hook-count drift   — a hardcoded "N hooks" disagreeing with hooks.json
+ *   C2  hook-count drift   — a hardcoded "N hooks" total (the plugin ships none)
  *                            (scans SKILL.md + every skill references/*.md + agents)
  *   C3  install-path       : absolute /Users/ paths, hardcoded plugins/ork/skills/
  *                            paths, ${CLAUDE_SKILL_DIR} in Read/link shapes, and
@@ -36,12 +36,6 @@ const SKILLS_DIR = join(ROOT, 'src', 'skills');
 const AGENTS_DIR = join(ROOT, 'src', 'agents');
 const STALE_OPUS_MAX = 6; // flag Opus 4.6 and older (4.7 is one-back; too historical to flag)
 
-function realHookCount() {
-  try {
-    return (readFileSync(join(ROOT, 'src', 'hooks', 'hooks.json'), 'utf8').match(/"type"\s*:/g) || []).length || null;
-  } catch { return null; }
-}
-const HOOK_COUNT = realHookCount();
 
 // ── File enumeration ──────────────────────────────────────────────────────
 function walkMd(dir, acc) {
@@ -120,15 +114,15 @@ for (const t of all) {
       }
     }
 
-    // C2 — hook-count drift vs hooks.json (prose only), all docs.
+    // C2 — hook-count drift (prose only): the plugin ships no hooks since 13.0.0, all docs.
     // Requires OrchestKit-hook context so React/library "N hooks" don't false-positive.
-    if (!inFence && HOOK_COUNT && !/\breact\b/i.test(line)) {
+    if (!inFence && !/\breact\b/i.test(line)) {
       const orkHookContext =
         /global hooks?|orchestkit|hooks?\.json|hook entries|hooks? across|across \d+ event|event types|\d+\s+skills?,?\s+\d+\s+agents?/i.test(line);
       const m = line.match(/\b(\d{2,3})\s+(?:global\s+)?hooks?\b/i);
-      if (orkHookContext && m && Number(m[1]) !== HOOK_COUNT &&
+      if (orkHookContext && m && Number(m[1]) !== 0 &&
           !/~|about|roughly|approx|planned|future|up to|last release|added|removed/i.test(line)) {
-        add('C2-hook-count', t, lineno, `states "${m[1]} hooks" but hooks.json has ${HOOK_COUNT}`);
+        add('C2-hook-count', t, lineno, `states "${m[1]} hooks" but the plugin ships none`);
       }
     }
 
@@ -191,7 +185,6 @@ for (const t of all) {
 const byCheck = findings.reduce((a, f) => ((a[f.check] = (a[f.check] || 0) + 1), a), {});
 const result = {
   generated_for: 'cc-idiom-conformance (#2193)',
-  real_hook_count: HOOK_COUNT,
   scanned_files: all.length,
   total_findings: findings.length,
   by_check: byCheck,
@@ -202,7 +195,7 @@ try { mkdirSync(outDir, { recursive: true }); } catch {}
 writeFileSync(join(outDir, 'conformance.json'), JSON.stringify(result, null, 2) + '\n');
 
 const log = (s) => process.stderr.write(s + '\n');
-log(`CC-idiom conformance — scanned ${all.length} docs · ${HOOK_COUNT} hooks (hooks.json)`);
+log(`CC-idiom conformance — scanned ${all.length} docs`);
 if (!findings.length) {
   log('✓ No stale-idiom drift detected.');
 } else {

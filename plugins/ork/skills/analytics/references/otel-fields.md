@@ -75,7 +75,7 @@ New in CC 2.1.214; older data lacks them, so queries must null-check before grou
 
 | Field | Event | Values | Purpose |
 |---|---|---|---|
-| (event) | `claude_code.safety_event` | one per tool call | Emitted on 2.1.307 through 2.1.311 for each tool call that a permission rule, auto mode, a safety check, a hook or the sandbox stopped, prompted or sent back. CC 2.1.312 stopped sending it, so a panel built on it reads zero from 2.1.312 on; count ork guard denials from hook logs instead. |
+| (event) | `claude_code.safety_event` | one per tool call | Emitted on 2.1.307 through 2.1.311 for each tool call that a permission rule, auto mode, a safety check, a hook or the sandbox stopped, prompted or sent back. CC 2.1.312 stopped sending it, so a panel built on it reads zero from 2.1.312 on. |
 
 ### From 2.1.317 (`anthropic.*` attributes)
 
@@ -267,4 +267,3 @@ Include these panels in `summary` when **any** of the three OTEL files are prese
 - `src/skills/analytics/references/jq-queries.md` — base queries for non-OTEL JSONL sources.
 - `src/skills/analytics/references/otel-gateway-source.md`: the remote source (Loki + Prometheus) for the same panels, plus per-lane and per-harness splits.
 - `src/skills/analytics/references/cost-estimation.md` — per-model pricing; combines with Panel 2 for dollar-denominated breakdowns.
-- `src/hooks/src/lib/cc-version-matrix.ts` — `otel_command_attrs` entry gates these fields behind `MIN_CC_VERSION = 2.1.117`.

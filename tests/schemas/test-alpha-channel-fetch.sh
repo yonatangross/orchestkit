@@ -42,7 +42,7 @@ check_clone() {
     if [[ "$shallow" == false ]]; then
         [[ $(git -C "$dir" merge-base HEAD "$base") == "$base" ]]
     fi
-    (cd "$dir" && CLAUDE_PROJECT_DIR="$dir" bash "$here/test-alpha-channel.sh") >"$dir.log" || {
+    (cd "$dir" && CLAUDE_PROJECT_DIR="$dir" bash "$here/test-alpha-channel.sh" --skip-writer) >"$dir.log" || {
         cat "$dir.log"
         return 1
     }

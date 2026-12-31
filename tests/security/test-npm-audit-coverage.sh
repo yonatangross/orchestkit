@@ -6,7 +6,7 @@
 #
 # Why this exists: the audit gate spent its whole life auditing 2 of the 4 trees
 # it claimed to cover — a missing node_modules returned 0 (pass), and CI installed
-# only root + src/hooks, so docs/site and src/mcp-server were silently skipped and
+# only the root and the hook tree, so docs/site and src/mcp-server were silently skipped and
 # 5 high advisories were never reported (#3088). #3090 fixed it by auditing
 # --package-lock-only (reads the lockfile, needs no install) and making a missing
 # lockfile a hard failure. That fix has no test of its own; this is it.

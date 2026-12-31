@@ -16,7 +16,6 @@ description: "Doctor Report Format for the Doctor skill."
 +===================================================================+
 | Skills           | 67/67 valid                                    |
 | Agents           | 37/37 valid                                    |
-| Hooks            | 87/87 entries (10 bundles)                     |
 | Memory           | Memory files indexed, index within budget      |
 | MCP              | context7 ✓  tavily ○                           |
 | Permissions      | 12/12 reachable                                |
@@ -26,7 +25,7 @@ description: "Doctor Report Format for the Doctor skill."
 | CC Version       | {cc_version} (OK)                              |
 | Plugin Validate  | PASSED (0 errors)                                |
 +===================================================================+
-| Status: HEALTHY (11/11 checks passed)                             |
+| Status: HEALTHY (10/10 checks passed)                             |
 +===================================================================+
 ```
 
@@ -51,7 +50,6 @@ description: "Doctor Report Format for the Doctor skill."
   "checks": {
     "skills": {"passed": true, "count": 67, "perPlugin": {"ork": 67}},
     "agents": {"passed": true, "count": 37, "perPlugin": {"ork": 37}},
-    "hooks": {"passed": true, "entries": 87, "bundles": 12, "source": "ork"},
     "memory": {"passed": true, "available": ["graph"]},
     "mcp": {"passed": true, "servers": {"context7": "enabled", "memory": "enabled", "sequential-thinking": "disabled", "tavily": "disabled"}},
     "permissions": {"passed": true, "count": 12},

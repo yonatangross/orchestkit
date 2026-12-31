@@ -10,9 +10,11 @@ import { LazySetupWizard } from '@/components/lazy';
 import { Count, MinCC } from '@/components/count';
 import { HostInstall } from '@/components/host-install';
 
-Claude Code is the full plugin: <Count k="skills" /> skills, <Count k="agents" /> agents, and <Count k="hooks" /> hooks.
+Claude Code gets the full plugin: <Count k="skills" /> skills and <Count k="agents" /> agents.
 
 <HostInstall host="claude" />
+
+13.0.0 removed the command guards that OrchestKit ran until now, and every other hook. Nothing replaces them. If you use Claude Code in bypass mode, switch back to regular permissions before you update. Use Claude Code's own [permission rules](https://code.claude.com/docs/en/permissions) and [sandbox](https://code.claude.com/docs/en/sandboxing). [What changed](/docs/hooks).
 
 Slash-command equivalent, typed inside a Claude Code session:
 
@@ -22,7 +24,7 @@ Slash-command equivalent, typed inside a Claude Code session:
 
 Claude Code also runs four optional mods, installed separately: see [Claude Code extras: mods](/docs/getting-started/claude-code/mods).
 
-`/ork:setup` scans the repo, recommends skills, and writes MCP config. Project settings such as the hook log level live in [Configuration](/docs/getting-started/configuration#project-settings-wizard).
+`/ork:setup` scans the repo, recommends skills, and writes MCP config. Optional settings live in [Configuration](/docs/getting-started/configuration#project-settings-wizard).
 
 ## Interactive install picker
 
@@ -36,7 +38,7 @@ This browser wizard picks a host, then optionally a stack hint, and copies that 
 /ork:doctor
 ```
 
-A healthy report shows the **installed** plugin version (not a docs pin) and loaded counts matching <Count k="skills" /> skills, <Count k="agents" /> agents, and <Count k="hooks" /> hooks:
+A healthy report shows the **installed** plugin version (not a docs pin) and loaded counts matching <Count k="skills" /> skills and <Count k="agents" /> agents:
 
 ```
 OrchestKit Health Check
@@ -44,7 +46,6 @@ OrchestKit Health Check
 Plugin:     ork <version from `claude plugins`>
 Skills:     loaded (commands + reference)
 Agents:     registered
-Hooks:      active (global / agent / skill-scoped)
 Memory:     CC Native ✓
 MCP:        context7 ✓  tavily ○
 
@@ -58,7 +59,6 @@ Status: Healthy
 | Status | Meaning | Fix |
 |---|---|---|
 | `✗ Memory: CC Native ✗` | Native memory directory missing or not writable | Run `/ork:memory status` to see the directory it resolved, then `/ork:memory remember` once to create it |
-| `✗ Hooks: 0 active` | Hook compilation failed | Run `node --version` (must be >= 22.5). If OK, reinstall (assumes the marketplace is already added): `claude plugin uninstall ork && claude plugin install ork@orchestkit` |
 | `✗ Skills: 0 loaded` | Plugin not found by Claude Code | Check `claude plugins` shows `ork`. Try closing and reopening Claude Code |
 | `○ tavily ○` | **Not an error**. Tavily is optional | See Tavily below if you want web research |
 
@@ -135,7 +135,6 @@ Without Tavily, web research falls back to WebFetch then agent-browser.
 ## Requirements
 
 - **Claude Code** >= <MinCC />
-- **Node.js** >= 22.5 (for hooks)
 - **Git** (for commit/PR workflows)
 
 ## Next steps

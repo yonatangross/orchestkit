@@ -8,7 +8,6 @@ import { type HostId, HostMark } from "@/components/host-marks";
 import { ScrollTable } from "@/components/scroll-table";
 import { COMPAT_ROWS, type CompatRow } from "@/lib/generated/compat-data";
 
-const ISSUES = "https://github.com/yonatangross/orchestkit/issues";
 const CAPTION = "Compatibility: what OrchestKit runs in, per host. Generated from the pack manifests.";
 const ISSUES_NOTE =
 	"Open issues are counted once each host's issues are labelled; until then the column shows ?.";
@@ -29,29 +28,6 @@ function count(v: number | "none" | string | null) {
 
 function agents(r: CompatRow) {
 	return r.roles ? `${r.roles} roles` : count(r.agents);
-}
-
-function hooks(r: CompatRow) {
-	if (r.hooks === "not yet") {
-		return (
-			<>
-				not yet
-				{r.hooksIssue ? (
-					<>
-						{", tracked in "}
-						<a
-							href={`${ISSUES}/${r.hooksIssue}`}
-							// A 44 px tap target from an invisible hit area, so the line keeps the card's rhythm.
-							className="relative underline underline-offset-2 before:absolute before:-inset-x-2 before:-inset-y-[13px] before:content-[''] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fd-primary"
-						>
-							#{r.hooksIssue}
-						</a>
-					</>
-				) : null}
-			</>
-		);
-	}
-	return count(r.hooks);
 }
 
 function issues(r: CompatRow) {
@@ -86,7 +62,6 @@ export function CompatTable() {
 						<p className="mt-1">
 							Skills {count(r.skills)} · Agents {agents(r)}
 						</p>
-						<p>Hooks {hooks(r)}</p>
 						<p className="text-fd-muted-foreground">
 							Install: {r.route} · Open issues {issues(r)}
 						</p>
@@ -99,7 +74,7 @@ export function CompatTable() {
 					<caption className="sr-only">{CAPTION}</caption>
 					<thead>
 						<tr>
-							{["Host", "Skills", "Agents", "Hooks", "Install", "Open issues"].map((h) => (
+							{["Host", "Skills", "Agents", "Install", "Open issues"].map((h) => (
 								<th key={h} scope="col">
 									{h}
 								</th>
@@ -119,7 +94,6 @@ export function CompatTable() {
 								</th>
 								<td>{count(r.skills)}</td>
 								<td>{agents(r)}</td>
-								<td>{hooks(r)}</td>
 								<td>{r.route}</td>
 								<td>{issues(r)}</td>
 							</tr>

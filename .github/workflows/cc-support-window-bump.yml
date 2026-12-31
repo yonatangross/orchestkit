@@ -8,7 +8,7 @@ on:
   push:
     branches: [main]
     paths:
-      - 'src/hooks/src/lib/cc-version-matrix.ts'
+      - 'scripts/lib/cc-version-matrix.ts'
       - 'shared/cc-support.json'
   workflow_dispatch:
 
@@ -53,7 +53,7 @@ jobs:
           # Read the LATEST_KNOWN_CC constant (the #2229 successor to the 478-row feature
           # catalogue — the catalogue was removed; this single constant is the latest version
           # ork's adoption covers).
-          LATEST=$(grep -oE "LATEST_KNOWN_CC = '[0-9]+\.[0-9]+\.[0-9]+'" src/hooks/src/lib/cc-version-matrix.ts \
+          LATEST=$(grep -oE "LATEST_KNOWN_CC = '[0-9]+\.[0-9]+\.[0-9]+'" scripts/lib/cc-version-matrix.ts \
             | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' \
             | head -1)
           if [ -z "$LATEST" ]; then
@@ -141,13 +141,9 @@ jobs:
         if: steps.compute.outputs.skip != 'true'
         run: |
           bun install --frozen-lockfile --ignore-scripts
-          (cd src/hooks && bun install --frozen-lockfile --ignore-scripts)
           npm run build
           node docs/site/scripts/gen-related-graph.mjs
           node docs/site/scripts/gen-search-suggest-index.mjs
-          # Release builds own the hook bundles.
-          git restore --worktree -- src/hooks/dist plugins/ork/hooks/dist
-          git clean -fdq -- src/hooks/dist plugins/ork/hooks/dist
 
       - name: Open bump PR
         if: steps.compute.outputs.skip != 'true'
@@ -171,12 +167,11 @@ jobs:
             ## What this PR contains
 
             - `shared/cc-support.json` — updated source of truth
-            - Stamped derivations: `CLAUDE.md`, `src/hooks/src/lib/cc-version-matrix.ts` (`MIN_CC_VERSION`), `src/skills/doctor/references/version-compatibility.md`
+            - Stamped derivations: `CLAUDE.md`, `scripts/lib/cc-version-matrix.ts` (`MIN_CC_VERSION`), `src/skills/doctor/references/version-compatibility.md`
 
             ## Reviewer checklist
 
             - [ ] Manually update the CLI pins in `.github/workflows/` to `${{ steps.compute.outputs.new_floor }}` in `claude-health.yml`, `claude-release-watch.yml`, `claude-triage.yml`, `skill-eval.yml` and `ultrareview.yml`.
-            - [ ] Manually update the literal floor in the test name and assertion in `src/hooks/src/__tests__/lib/cc-version-matrix.test.ts`.
             - [ ] Test suite passes against new floor
             - [ ] No active enterprise customers below `${{ steps.compute.outputs.new_floor }}` (else add `manual_override` to cc-support.json before merging)
             - [ ] Open a follow-up "M{n} migration" issue if this drops a feature still in use

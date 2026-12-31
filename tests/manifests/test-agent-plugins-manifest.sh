@@ -4,7 +4,7 @@
 
 # test-agent-plugins-manifest.sh — Agent Plugins 1.0.0 manifest invariants.
 #
-# Each multi-host plugin carries TWO manifests, and the whole point is that they are
+# Each built plugin carries TWO manifests, and the whole point is that they are
 # two files rather than one:
 #
 #   .claude-plugin/plugin.json   Claude Code. Carries skills/commands/workflows
@@ -73,13 +73,6 @@ for plugin_dir in "$PLUGINS_DIR"/*/; do
 
   # Only plugins Claude Code recognizes are in scope; a stray directory is not.
   [[ -f "$cc_manifest" ]] || continue
-  # Lite is a Claude marketplace edition. Only ork publishes the portable mirror.
-  if [[ "$plugin_name" == ork-lite ]]; then
-    if [[ -e "$ap_manifest" || -e "$plugin_dir.cursor-plugin" ]]; then
-      fail "ork-lite must not publish a second host manifest"
-    fi
-    continue
-  fi
   PLUGIN_COUNT=$((PLUGIN_COUNT + 1))
 
   # 1. Exists and parses. jq's stderr is captured and reported, never dropped:

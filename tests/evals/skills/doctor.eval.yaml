@@ -12,7 +12,7 @@ trigger_evals:
     should_trigger: true
   - prompt: "check if my orchestkit installation is healthy"
     should_trigger: true
-  - prompt: "are my hooks configured correctly"
+  - prompt: "diagnose my ork agents and permission rules"
     should_trigger: true
   # Should trigger — casual/indirect phrasing
   - prompt: "something feels broken with ork, can you diagnose it"

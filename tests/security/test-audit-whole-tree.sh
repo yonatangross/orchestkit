@@ -449,14 +449,14 @@ check "...and runs no gh command"                    "$(wc -l < "$GH_LOG" | tr -
 check "a missing summary is refused with 2"         "$(run_opener "$TMP/absent.json")" "2"
 
 # Registry text with a newline, an @mention and an HTML tag must stay inside code spans, on ONE table row.
-jq -n --arg title $'first line\n@someone ping\n<img src=x>' --arg name $'pkg\n@evil' --arg dir $'src/hooks\n@dir' '
+jq -n --arg title $'first line\n@someone ping\n<img src=x>' --arg name $'pkg\n@evil' --arg dir $'docs/site\n@dir' '
   {level: "moderate", examined: 9, dirs: ["(root)"], allowlisted: [], errors: [],
    hits: [{dir: $dir, id: "333", severity: "moderate", name: $name, title: $title}]}' > "$TMP/s-newline.json"
 echo '[]' > "$GH_LIST"
 reset_gh
 check "a newline in registry text: the run exits 0"  "$(run_opener "$TMP/s-newline.json")" "0"
 sed 's/`[^`]*`//g' "$GH_BODY_COPY" > "$TMP/body-nl-outside.md"
-check "...the table row is one line, every field in a code span" "$(count_lines "$GH_BODY_COPY" '| `src/hooks @dir` | 333 | moderate | `pkg @evil` | `first line @someone ping <img src=x>` |')" "1"
+check "...the table row is one line, every field in a code span" "$(count_lines "$GH_BODY_COPY" '| `docs/site @dir` | 333 | moderate | `pkg @evil` | `first line @someone ping <img src=x>` |')" "1"
 check "...no @ outside a code span"                  "$(count_lines "$TMP/body-nl-outside.md" '@')" "0"
 check "...no HTML tag outside a code span"           "$(count_lines "$TMP/body-nl-outside.md" '<img')" "0"
 jq -n '{level: "moderate", examined: 9, dirs: ["(root)"], allowlisted: [], errors: [],
@@ -469,7 +469,7 @@ check "...none of it reaches the body as a mention"  "$(count_lines "$TMP/body-i
 # A red run that is not an advisory hit opens ONE distinct item, with its own title key.
 jq -n --arg msg $'npm audit produced no usable JSON report (exit 1): first\n@someone `tick` <img src=x>' '
   {level: "moderate", examined: 0, dirs: [], allowlisted: [], hits: [], fixture: null,
-   errors: [{dir: "src/hooks", message: $msg}]}' > "$TMP/s-cannot.json"
+   errors: [{dir: "docs/site", message: $msg}]}' > "$TMP/s-cannot.json"
 echo '[]' > "$GH_LIST"
 reset_gh
 check "cannot-audit dry run exits 0"                 "$(run_opener "$TMP/s-cannot.json" --mode cannot-audit --dry-run)" "0"
@@ -482,7 +482,7 @@ check "...titled with the [cannot-audit] key"        "$(count_lines "$GH_LOG" '[
 check "...never with an advisory set key"            "$(count_lines "$GH_LOG" '[set ')" "0"
 check "...the body has the cannot-audit marker"      "$(count_lines "$GH_BODY_COPY" '<!-- npm-audit-cannot-audit -->')" "1"
 check "...the body gives the reason"                 "$(count_lines "$GH_BODY_COPY" '- Reason: the audit did not complete (status 2)')" "1"
-check "...the body has the error, on one line, in a code span" "$(count_lines "$GH_BODY_COPY" '- `src/hooks`: `npm audit produced no usable JSON report (exit 1): first @someone ’tick’ <img src=x>`')" "1"
+check "...the body has the error, on one line, in a code span" "$(count_lines "$GH_BODY_COPY" '- `docs/site`: `npm audit produced no usable JSON report (exit 1): first @someone ’tick’ <img src=x>`')" "1"
 check "...the body never claims an advisory"         "$(count_lines "$GH_BODY_COPY" 'npm-audit-set')" "0"
 sed 's/`[^`]*`//g' "$GH_BODY_COPY" > "$TMP/body-cannot-outside.md"
 check "...no @ outside a code span"                  "$(count_lines "$TMP/body-cannot-outside.md" '@')" "0"

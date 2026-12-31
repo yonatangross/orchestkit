@@ -180,28 +180,9 @@ export default function PrivacyPage() {
 
 			<h3>What it keeps on your machine</h3>
 			<p>
-				The plugin&apos;s hooks write only the files below, all on your machine.
-				The plugin does not store your operating system user name. The two MCP
-				options, <code>mcp_output_redaction</code> and{" "}
-				<code>mcp_keep_secret_results</code>, are off by default: with the first
-				off, the MCP hook exits before it reads any MCP tool output. You can turn
-				them on in Claude Code&apos;s <code>/config</code> panel.
-			</p>
-			<p>
-				Redaction has a size limit. The hook runner reads at most 512 KiB of
-				hook input, and the limit applies to the whole encoded hook input, not
-				to the tool result alone: JSON escaping and the other fields of the
-				call add to it, so a result smaller than 512 KiB can still exceed it.
-				When the input crosses the limit, the runner stops reading, keeps the
-				whole chunk that crossed it and tries to parse what it read. If that
-				is the complete call, the MCP hook still sees the result; if it is
-				cut short, the hook runs with empty input and the result passes to
-				Claude Code unredacted. So a result over the limit may pass
-				unredacted.
-			</p>
-			<p>
-				Version 12.5.x may have left an empty <code>guards-notice-13</code> file
-				in the plugin data folder, which you can safely delete.
+				OrchestKit has no hooks since 13.0.0, so nothing of it runs or
+				writes on its own. Some skills keep files on your machine when you
+				use them:
 			</p>
 			<ul>
 				{PLUGIN_LOCAL_FILES.files.map((f) => (
@@ -211,13 +192,21 @@ export default function PrivacyPage() {
 					</li>
 				))}
 			</ul>
-			<p>To remove them, disable the plugin and delete those files.</p>
+			<p>
+				You can delete any of them. A skill can also write the files you ask
+				it for, such as code, a report or a commit. Logs that hooks of an
+				older version left under <code>~/.claude/analytics/</code>,{" "}
+				<code>~/.claude/logs/ork/</code> and your projects&apos;{" "}
+				<code>.claude/</code> folders are no longer used, and you can delete
+				them too.
+			</p>
 
 			<h3>What reaches the network</h3>
 			<p>
-				Nothing from the plugin's hooks. They make no network call, run no model
-				and send no telemetry. The plugin ships no MCP servers, and no
-				analytics, crash reporting or update checks of its own.
+				The plugin ships no MCP servers, and no telemetry, analytics, crash
+				reporting or update checks of its own. A skill can use tools you
+				already have, such as <code>git</code>, <code>gh</code> or web
+				search, under Claude Code&apos;s permissions.
 			</p>
 
 			<h2>Cookies and tracking</h2>

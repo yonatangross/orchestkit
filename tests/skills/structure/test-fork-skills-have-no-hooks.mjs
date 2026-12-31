@@ -14,7 +14,7 @@
 //   An inline skill's hooks stay registered for the rest of the session, so an
 //   inline skill may only declare `once: true` hooks.
 //
-//   The 2026-12-08 hook cut removed every skill hook and every loader hook, so
+//   OrchestKit ships no hooks since 13.0.0 (scripts/ci/check-no-hooks.sh), so
 //   no skill body may call `run-hook.mjs skill/<name>`: nothing answers it.
 //
 //   Load-time shell injection (a line starting with !`) aborts the whole skill
@@ -82,8 +82,6 @@ const hookFailures = (name, text) => {
     out.push(`src/skills/${name}/SKILL.md: context: fork with a hooks: block; a fork never runs them (#4683)`);
   } else if (block !== null) {
     for (const h of commandHooks(block)) {
-      // The post gate must run on every write; this exception grants no loader.
-      if (name === 'review-pr' && h.command.includes('run-hook.mjs skill/review-post-gate')) continue;
       if (!h.once) out.push(`src/skills/${name}/SKILL.md: inline hook without once: true stays live for the session: ${h.command}`);
     }
   }

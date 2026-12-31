@@ -19,9 +19,12 @@ const rules = siteRedirects().filter((rule) => !("has" in rule));
 const find = (source: string) => rules.find((rule) => rule.source === source);
 
 const GONE = [
-	...["config-change", "post-tool-batch", "elicitation-result", "stop-failure", "user-prompt-expansion"].map(
-		(name) => `/docs/reference/hooks/${name}`,
-	),
+	"/docs/hooks/overview",
+	"/docs/hooks/safety-hooks",
+	"/docs/hooks/guard-scorecard",
+	"/docs/hooks/writing-hooks",
+	"/docs/troubleshooting/hook-debugging",
+	"/docs/reference/hooks",
 	"/docs/reference/skills/issue-progress-tracking",
 	"/docs/reference/skills/task-dependency-patterns",
 	"/docs/reference/skills/doctor/references/version-compatibility/03-prompt-caching-recommendation",

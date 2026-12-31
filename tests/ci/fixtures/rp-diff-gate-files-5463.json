@@ -45,27 +45,6 @@
     "filename": "plugins/ork/.cursor-plugin/plugin.json"
   },
   {
-    "filename": "plugins/ork/hooks/dist/bundle-stats.json"
-  },
-  {
-    "filename": "plugins/ork/hooks/dist/lifecycle.mjs"
-  },
-  {
-    "filename": "plugins/ork/hooks/dist/posttool.mjs"
-  },
-  {
-    "filename": "plugins/ork/hooks/dist/pretool.mjs"
-  },
-  {
-    "filename": "plugins/ork/hooks/dist/prompt.mjs"
-  },
-  {
-    "filename": "plugins/ork/hooks/dist/stop.mjs"
-  },
-  {
-    "filename": "plugins/ork/hooks/dist/subagent.mjs"
-  },
-  {
     "filename": "plugins/ork/plugin.json"
   },
   {
@@ -76,27 +55,6 @@
   },
   {
     "filename": "src/codex/ork-codex/.codex-plugin/plugin.json"
-  },
-  {
-    "filename": "src/hooks/dist/bundle-stats.json"
-  },
-  {
-    "filename": "src/hooks/dist/lifecycle.mjs"
-  },
-  {
-    "filename": "src/hooks/dist/posttool.mjs"
-  },
-  {
-    "filename": "src/hooks/dist/pretool.mjs"
-  },
-  {
-    "filename": "src/hooks/dist/prompt.mjs"
-  },
-  {
-    "filename": "src/hooks/dist/stop.mjs"
-  },
-  {
-    "filename": "src/hooks/dist/subagent.mjs"
   },
   {
     "filename": "version.txt"

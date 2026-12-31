@@ -33,7 +33,7 @@ function absolute(href: string): string {
 }
 
 const ABOUT_TITLE = `About ${SITE.name}`;
-const ABOUT_LEAD = `${SITE.name} is ${PRODUCT_LINE}: a curated toolkit of skills, agents, and quality-gate hooks that adds AI-assisted development best practices out of the box.`;
+const ABOUT_LEAD = `${SITE.name} is ${PRODUCT_LINE}: a curated toolkit of skills and agents that adds AI-assisted development best practices.`;
 
 type Contributor = {
 	login: string;
@@ -61,7 +61,7 @@ function aboutMarkdown(): string {
 		"",
 		"## What OrchestKit is",
 		"",
-		`OrchestKit is a plugin for [Claude Code](https://www.anthropic.com/claude-code), Anthropic's agentic command-line coding tool. It packages ${COUNTS.skills} reusable skills, ${COUNTS.agents} specialized agents, and ${COUNTS.hooks} lifecycle hooks into a single install. The skills encode patterns for authentication, database migrations, API design, testing, and review; the agents are task-specific personas such as security auditors and backend architects; the hooks enforce security and quality gates automatically as you work.`,
+		`OrchestKit is a plugin for [Claude Code](https://www.anthropic.com/claude-code), Anthropic's agentic command-line coding tool. It packages ${COUNTS.skills} reusable skills and ${COUNTS.agents} specialized agents into a single install. The skills encode patterns for authentication, database migrations, API design, testing, and review; the agents are task-specific personas such as security auditors and backend architects.`,
 		"",
 		"It is not a hosted service and not a general-purpose editor assistant. It is infrastructure that runs inside Claude Code to make the agent more capable, consistent, and safe.",
 		"",
@@ -71,7 +71,7 @@ function aboutMarkdown(): string {
 		"",
 		"## Who builds it",
 		"",
-		`OrchestKit is built and maintained by [${PERSON.name}](${PERSON.url}) as an open-source project under the MIT license. Development happens publicly on [GitHub](${SITE.github}), where every skill, agent, and hook is version-controlled and reviewed. Issues, discussions, and pull requests are welcome; the fastest way to reach the maintainer is to [open an issue](${SITE.github}/issues).`,
+		`OrchestKit is built and maintained by [${PERSON.name}](${PERSON.url}) as an open-source project under the MIT license. Development happens publicly on [GitHub](${SITE.github}), where every skill and agent is version-controlled and reviewed. Issues, discussions, and pull requests are welcome; the fastest way to reach the maintainer is to [open an issue](${SITE.github}/issues).`,
 		"",
 		"## Contributors",
 		"",
@@ -119,7 +119,7 @@ function developersMarkdown(): string {
 		"",
 		"## Publisher",
 		"",
-		`Yonyon is an independent software studio building developer tooling for AI-assisted engineering; ${SITE.name} is its flagship product (${COUNTS.skills} skills, ${COUNTS.agents} agents, ${COUNTS.hooks} lifecycle hooks). It is unrelated to the musician of the same name, see ${SITE.domain}/yonyon.`,
+		`Yonyon is an independent software studio building developer tooling for AI-assisted engineering; ${SITE.name} is its flagship product (${COUNTS.skills} skills, ${COUNTS.agents} agents). It is unrelated to the musician of the same name, see ${SITE.domain}/yonyon.`,
 		"",
 	].join("\n");
 }
@@ -137,7 +137,7 @@ function yonyonMarkdown(): string {
 		"",
 		"## The product",
 		"",
-		`${SITE.name} bundles ${COUNTS.skills} skills, ${COUNTS.agents} agents, and ${COUNTS.hooks} lifecycle hooks into one MIT-licensed package. Install it from a terminal (Claude Code ${SITE.ccVersion}) with \`${SITE.installCommand}\`.`,
+		`${SITE.name} bundles ${COUNTS.skills} skills and ${COUNTS.agents} agents into one MIT-licensed package. Install it from a terminal (Claude Code ${SITE.ccVersion}) with \`${SITE.installCommand}\`.`,
 		"",
 		"## Developer resources",
 		"",

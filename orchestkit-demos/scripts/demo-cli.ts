@@ -50,7 +50,6 @@ $ /ork:verify
   stats: {
     skills: ORCHESTKIT_STATS.skills,
     agents: ORCHESTKIT_STATS.agents,
-    hooks: ORCHESTKIT_STATS.hooks,
   },
 
   // CTA Section (11.5-15s)

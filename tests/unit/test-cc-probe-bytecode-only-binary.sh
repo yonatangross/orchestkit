@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # The CC contract probe went CANNOT-OBSERVE every day from 2026-12-11: the
 # Claude Code binary now ships its CLI module as Bun bytecode with the source
-# text stripped. The literals both binary checks read (hookEventName:<f>("X")
-# and pricing_tiers:{...}) no longer exist as text, only as string atoms.
+# text stripped. The literal the binary check reads (pricing_tiers:{...}) no
+# longer exists as text, only as string atoms. (The output-key probe that shared
+# this test left with the hook code in 13.0.0.)
 #
-# Both scripts must:
+# check-model-pricing-tiers.mjs must:
 #   1. still exit 2 (CANNOT-OBSERVE) on such a binary, never pass;
 #   2. name the cause (a Bun bytecode module, source stripped), so the red run
 #      is read as "needs a new evidence source", not "fix the regex";
@@ -12,7 +13,7 @@
 #   4. still read a source-form binary even when a bytecode banner is present,
 #      with DRIFT (1) and UNKNOWN-TIER (3) winning over the bytecode message
 #      once at least one model was compared;
-#   5. (pricing) say which part was missing when only the tier table is
+#   5. say which part was missing when only the tier table is
 #      readable, and exit 2, not 0, when nothing in the vocab was compared.
 #
 # Every fixture below is synthetic text written for this test, shaped like the
@@ -20,13 +21,12 @@
 set -euo pipefail
 
 # The bytecode messages belong to the binary evidence source, which is no
-# longer the default for either script.
+# longer the default.
 export CC_PROBE_SOURCE=binary
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-DERIVE="$REPO_ROOT/scripts/derive-cc-output-keys.mjs"
 PRICING="$REPO_ROOT/scripts/check-model-pricing-tiers.mjs"
-VOCAB="$REPO_ROOT/src/hooks/src/lib/models.vocab.json"
+VOCAB="$REPO_ROOT/scripts/lib/models.vocab.json"
 
 FIX="$(mktemp -d "${TMPDIR:-/tmp}/ork-cc-bytecode.XXXXXX")"
 cleanup() { rm -rf "$FIX"; }
@@ -65,12 +65,6 @@ write_plain_empty() {
   } > "$path"
 }
 
-run_derive() {
-  local bin="$1" out="$2"
-  ( cd "$REPO_ROOT" && HOME="$FIX/home-empty" CC_OUTPUT_KEYS_BINARY="$bin" \
-      node "$DERIVE" "$CHECK_FLAG" >"$out" 2>&1 )
-}
-
 # check-model-pricing-tiers.mjs has no override; it reads the newest file in
 # $HOME/.local/share/claude/versions first.
 run_pricing() {
@@ -81,77 +75,8 @@ run_pricing() {
       node "$PRICING" "$CHECK_FLAG" >"$out" 2>&1 )
 }
 
-mkdir -p "$FIX/home-empty"
 write_bytecode_only "$FIX/bytecode-only"
 write_plain_empty "$FIX/plain-empty"
-
-echo "derive-cc-output-keys.mjs"
-
-rc=0; run_derive "$FIX/bytecode-only" "$FIX/d1.out" || rc=$?
-if [[ "$rc" -eq 2 ]] && grep -q "$REASON" "$FIX/d1.out"; then
-  ok "bytecode-only binary: exit 2 and names the bytecode cause"
-else
-  bad "bytecode-only binary: want exit 2 + '$REASON', got rc=$rc"; sed 's/^/    /' "$FIX/d1.out"
-fi
-
-rc=0; run_derive "$FIX/plain-empty" "$FIX/d2.out" || rc=$?
-if [[ "$rc" -eq 2 ]] && ! grep -q "$REASON" "$FIX/d2.out"; then
-  ok "no literals and no banner: exit 2 without the bytecode cause"
-else
-  bad "no literals and no banner: want exit 2 and no '$REASON', got rc=$rc"; sed 's/^/    /' "$FIX/d2.out"
-fi
-
-# Source-form derive fixture behind a bytecode banner, built from the
-# committed generated module (same shape as the control in
-# test-derive-cc-output-keys-hook-event-name.sh). "clean" corroborates every
-# asserted event and must exit 0; "unreviewed" drops one hookEventName literal
-# so the generated set asserts an event the binary does not name: exit 3.
-# Neither may print the bytecode note, which belongs to the found-nothing path.
-write_derive_fixture() {
-  local mode="$1" path="$2"
-  {
-    printf '// @bun @bytecode\n'
-    printf 'hookSpecificOutput fixture binary\n'
-    node -e '
-      import(process.argv[1]).then((m) => {
-        const acSchema = m.ADDITIONAL_CONTEXT_SCHEMA_ACCEPTED instanceof Set ? m.ADDITIONAL_CONTEXT_SCHEMA_ACCEPTED : new Set();
-        const henReviewed = m.HOOK_EVENT_NAME_REVIEWED_EXCEPTIONS instanceof Set ? m.HOOK_EVENT_NAME_REVIEWED_EXCEPTIONS : new Set();
-        for (const e of m.EVENTS_WITH_ADDITIONAL_CONTEXT) {
-          if (acSchema.has(e)) continue;
-          console.log(`Hook-specific output for the ${e} event. additionalContext is non-error feedback delivered to the model.`);
-        }
-        if (m.EVENTS_WITH_ADDITIONAL_CONTEXT.has("PostToolBatch")) {
-          console.log("Return additionalContext via hookSpecificOutput to inject context once for the whole batch.");
-        }
-        const plain = [...m.EVENTS_WITH_HOOK_EVENT_NAME].filter((e) => !henReviewed.has(e) && !acSchema.has(e));
-        const dropped = process.argv[2] === "unreviewed" ? plain[0] : null;
-        for (const e of m.EVENTS_WITH_HOOK_EVENT_NAME) {
-          if (henReviewed.has(e) || e === dropped) continue;
-          const ac = acSchema.has(e) ? ",additionalContext:o().optional()" : "";
-          console.log(`({hookEventName:A("${e}")${ac}})`);
-        }
-        if (dropped) console.error(dropped);
-      });
-    ' "$REPO_ROOT/src/hooks/bin/cc-output-keys.generated.mjs" "$mode" 2>"$path.dropped"
-  } > "$path"
-}
-
-write_derive_fixture clean "$FIX/derive-clean"
-rc=0; run_derive "$FIX/derive-clean" "$FIX/d3.out" || rc=$?
-if [[ "$rc" -eq 0 ]] && ! grep -q "$REASON" "$FIX/d3.out"; then
-  ok "banner + full source-form schema: exit 0, no bytecode cause"
-else
-  bad "banner + full source-form schema: want exit 0 and no '$REASON', got rc=$rc"; sed 's/^/    /' "$FIX/d3.out"
-fi
-
-write_derive_fixture unreviewed "$FIX/derive-unreviewed"
-dropped="$(cat "$FIX/derive-unreviewed.dropped")"
-rc=0; run_derive "$FIX/derive-unreviewed" "$FIX/d4.out" || rc=$?
-if [[ "$rc" -eq 3 ]] && [[ -n "$dropped" ]] && grep -q "^  ${dropped}\$" "$FIX/d4.out" && ! grep -q "$REASON" "$FIX/d4.out"; then
-  ok "banner + schema missing one asserted event ($dropped): UNREVIEWED (exit 3) wins, no bytecode cause"
-else
-  bad "banner + schema missing one asserted event: want exit 3 naming '$dropped' and no '$REASON', got rc=$rc"; sed 's/^/    /' "$FIX/d4.out"
-fi
 
 echo "check-model-pricing-tiers.mjs"
 
@@ -242,27 +167,6 @@ fi
 expect_pricing nomatch 2 'nothing was compared' "table + rows, no vocab model matched: exit 2, never OK"
 out="$LAST_OUT"
 grep -q '^OK:' "$out" && bad "nomatch fixture printed OK" || ok "nomatch fixture: no OK line"
-
-# Report mode is not a way round rule 1: blind is exit 2 there too.
-rc=0
-( cd "$REPO_ROOT" && HOME="$FIX/home-empty" CC_OUTPUT_KEYS_BINARY="$FIX/bytecode-only" \
-    node "$DERIVE" >"$FIX/report-blind.out" 2>&1 ) || rc=$?
-if [[ "$rc" -eq 2 ]] && grep -q "$REASON" "$FIX/report-blind.out"; then
-  ok "derive report mode on a bytecode-only binary exits 2"
-else
-  bad "derive report mode exited $rc (want 2)"
-fi
-
-# Report mode still compares: it prints the finding and does not fail on it.
-printf '%s\n' 'hookSpecificOutput fixture' '({hookEventName:R("PlantedEvent")})' > "$FIX/planted"
-rc=0
-( cd "$REPO_ROOT" && HOME="$FIX/home-empty" CC_OUTPUT_KEYS_BINARY="$FIX/planted" \
-    node "$DERIVE" >"$FIX/report-planted.out" 2>&1 ) || rc=$?
-if [[ "$rc" -eq 0 ]] && grep -q '^DRIFT \[EVENTS_WITH_HOOK_EVENT_NAME' "$FIX/report-planted.out" && grep -qx '  PlantedEvent' "$FIX/report-planted.out" && ! grep -q '^OK:' "$FIX/report-planted.out"; then
-  ok "derive report mode on a readable binary prints DRIFT and exits 0"
-else
-  bad "derive report mode on a planted event: exit $rc, want 0 with a DRIFT line"; sed 's/^/    /' "$FIX/report-planted.out"
-fi
 
 echo
 echo "cc-probe bytecode-only: $pass passed, $fail failed"

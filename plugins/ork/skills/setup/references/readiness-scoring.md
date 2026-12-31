@@ -1,31 +1,29 @@
 # Readiness Scoring
 
-Computes a composite readiness score (0-10) from 6 dimensions.
+Score each applicable dimension out of ten. Divide the weighted sum by the sum of applicable weights. Never divide by zero.
 
 ## Dimensions
 
 | Dimension | Weight | Calculation |
 |-----------|--------|-------------|
-| **Stack Coverage** | 25% | matched_skills / relevant_skills_for_detected_stack |
-| **Hook Protection** | 20% | hooks_active / total_hooks (from /ork:doctor logic) |
-| **MCP Enhancement** | 15% | installed_mcps / recommended_mcps |
-| **Memory Depth** | 15% | memory file count from `/ork:memory status` (target: 20+) |
-| **Custom Skills** | 15% | custom_skills_created / suggested_customs |
+| **Stack Coverage** | 30% | matched_skills / relevant_skills_for_detected_stack |
+| **MCP Enhancement** | 20% | installed_mcps / recommended_mcps |
+| **Memory Depth** | 20% | memory file count from `/ork:memory status` (target: 20+) |
+| **Custom Skills** | 20% | custom_skills_created / suggested_customs |
 | **Agent Utilization** | 10% | 1.0 if agents accessible, 0.5 if no MCPs limit capability |
 
 ## Score Presentation
 
 ```
-OrchestKit Readiness Score: 7.2 / 10  (stable channel, v7.0.0)
+OrchestKit Readiness Score: 6.1 / 10
 
   Stack Coverage  ████████░░  9/10  Python + React fully covered
-  Hook Protection ████████░░  8/10  10 hooks active
-  MCP Enhancement ██████░░░░  6/10  2/3 recommended MCPs active
+  MCP Enhancement ██████░░░░  6/10  3/5 recommended MCPs active
   Memory Depth    ████░░░░░░  4/10  8 files (target: 20+)
-  Custom Skills   ██░░░░░░░░  2/10  0/3 suggested skills created
-  Agent Utilization ████████░░  8/10  30 agents available
+  Custom Skills   ██░░░░░░░░  2/10  1/5 suggested skills created
+  Agent Utilization ████████░░  10/10  Agents available
 
-  Top improvement: Add /ork:memory remember patterns → +1.5 points
+  Top improvement: Add /ork:memory remember patterns → +1.2 points
 ```
 
 ## Memory Integration
@@ -37,7 +35,7 @@ Store the score for tracking over time:
 AskUserQuestion(questions=[{"question": "Save the readiness score as a memory file?", "header": "Memory", "multiSelect": False,
   "options": [{"label": "Save", "description": "Write one memory file plus its MEMORY.md line"}, {"label": "Skip", "description": "Keep nothing"}]}])
 # On Save only:
-Bash(command='node "${CLAUDE_PLUGIN_ROOT}/skills/memory/scripts/native-memory.mjs" remember --type project --name "setup score 2026-02-26" --description "OrchestKit setup score 7.2/10 on 2026-02-26. Stack: Python + React + Next.js. Gap: memory depth (8/20 files), custom skills (0/3)"')
+Bash(command='node "${CLAUDE_PLUGIN_ROOT}/skills/memory/scripts/native-memory.mjs" remember --type project --name "setup score 2026-02-26" --description "OrchestKit setup score 6.1/10 on 2026-02-26. Stack: Python + React + Next.js. Gap: memory depth (8/20 files), custom skills (0/3)"')
 ```
 
 ## Improvement Plan Template

@@ -116,7 +116,7 @@ try {
   const lines = readFileSync(path.join(root, 'tests/warnings-baselines.txt'), 'utf8')
     .split('\n').map(l => l.trim()).filter(l => l && !l.startsWith('#'));
   const real = lines.map(l => { const i = l.lastIndexOf('='); return [l.slice(0, i), Number(l.slice(i + 1))]; });
-  assert.ok(real.length >= 25, `expected the 25 category lines, got ${real.length}`);
+  assert.ok(real.length >= 23, `expected the 23 category lines, got ${real.length}`);
   const realFile = path.join(root, 'tests/warnings-baselines.txt');
   check(`B1 each of the ${real.length} real categories: at its line passes, one above fails, one below fails`, () => {
     for (const [label, base] of real) {
@@ -144,7 +144,7 @@ try {
   }
   const categories = [...runner.matchAll(/^\s+(?:ORK_[A-Z_]+=\S+ )?run_dir "([^"]+)" "([^"]+)"$/gm)].map(m => ({ label: m[1], dir: m[2] }));
   const scripts = [...runner.matchAll(/^\s+run_script "([^"]+)" /gm)].map(m => m[1]);
-  assert.ok(categories.length >= 22, `expected the run_dir categories, got ${categories.length}`);
+  assert.ok(categories.length >= 21, `expected the run_dir categories, got ${categories.length}`);
 
   check('C1 every run_dir category is wrapped in exactly one ci.yml step, on its own directory', () => {
     for (const { label, dir } of categories) {

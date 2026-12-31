@@ -243,11 +243,6 @@ const CLAUDE_CALL_TIMEOUT_MS = 180_000;
 // terminate the span. A candidate that opens but does not parse (prose like
 // `the [first] item`) is skipped and scanning resumes at the next opener.
 //
-// Same tolerance parseIdentityOutput() already applies to `claude -p` stdout
-// in src/hooks/src/lib/session-identity.ts:294 ("Tolerates fences/prose around
-// the JSON"), extended to arrays and made string-aware. The repo knew about
-// this failure mode in one place; cc-triage never got the same treatment.
-//
 // Deliberately PRESERVED failures: a fenced `[]` still parses to `[]` and
 // still trips the M134 empty-array guard, a fenced OBJECT still fails the
 // `result is not array` check, and genuinely non-JSON output still throws and

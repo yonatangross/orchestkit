@@ -30,7 +30,7 @@ import { GeorgeDivider } from "@/components/world/george";
 import { SkillDossier } from "@/components/world/skill-dossier";
 import { SkillFlow } from "@/components/world/skill-flow";
 import { getSectionGlyph } from "@/components/world/station-glyphs";
-import { DocsTable, HookEventTable } from "@/components/hook-event-table";
+import { ScrollTable } from "@/components/scroll-table";
 import { createTrackedPre } from "@/lib/code-region-name";
 import { RelatedPages } from "@/components/related-pages";
 import { getRelatedPages } from "@/lib/related-pages";
@@ -60,7 +60,7 @@ export default async function Page(props: {
   // `footer={{ children }}` override silently dropped prev/next site-wide.
   const neighbours = findNeighbour(source.pageTree, page.url);
 
-  // Build-time "Related" block on skill/agent/hook reference pages:
+  // Build-time "Related" block on skill and agent reference pages:
   // deterministic scorer over the link graph (lib/related-pages), optional
   // Jev re-rank behind ORK_SITE_JEV_RERANK. Empty for non-reference pages.
   const related = await getRelatedPages({
@@ -181,9 +181,8 @@ export default async function Page(props: {
             h1: ContentH1,
             // A fresh factory per page render: it numbers repeated code blocks.
             pre: createTrackedPre(),
-            table: DocsTable,
+            table: ScrollTable,
             th: ColumnHeader,
-            HookEventTable,
             ContextualSkillSidebar: LazyContextualSkillSidebar,
             SkillDependencyGraph: LazySkillDependencyGraph,
             SkillRecommender: LazySkillRecommender,

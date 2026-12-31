@@ -43,8 +43,8 @@ describe("agents block, look 05 scoreboard", () => {
 		const t = text();
 		expect(html()).toContain('id="agents-heading"');
 		expect(t).toContain("Built for AI agents, too");
-		expect(t).toContain("Skills and agents work in Claude Code, Codex, Cursor and other harnesses");
-		expect(t).toContain("hooks currently need Claude Code");
+		expect(t).toContain("They work in Claude Code, Codex, Cursor and other harnesses");
+		expect(t).not.toMatch(/hooks/i);
 		expect(t).not.toMatch(/Claude Code only/i);
 	});
 

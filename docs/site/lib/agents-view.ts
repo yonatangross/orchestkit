@@ -12,7 +12,7 @@ import { TAKE_SKILLS, skillSourceUrl } from "@/lib/agent-take";
 import { COUNTS, SITE } from "@/lib/constants";
 import { HOME_RECIPES } from "@/lib/home-recipes";
 import { HOST_INSTALL_BY_ID } from "@/lib/host-installs";
-import { HOOKS_LIMIT, HOST_SUPPORT, hostSummary } from "@/lib/host-support";
+import { HOST_SUPPORT, hostSummary } from "@/lib/host-support";
 
 export const AGENTS_VIEW_MAX_BYTES = 8 * 1024;
 
@@ -32,7 +32,7 @@ export function buildAgentsViewMarkdown(host: HostId = "claude"): string {
 		"---",
 		"",
 		`# ${SITE.name}`,
-		`Free, open-source skill and agent library for ${hostSummary()}: ${COUNTS.skills} skills, ${COUNTS.agents} agents, ${COUNTS.hooks} hooks. MIT, no account.`,
+		`Free, open-source skill and agent library for ${hostSummary()}: ${COUNTS.skills} skills and ${COUNTS.agents} agents. MIT, no account.`,
 		"",
 		`## Install (${picked.name})`,
 		// Claude Code's command speaks for itself; the others need the place.
@@ -63,7 +63,6 @@ export function buildAgentsViewMarkdown(host: HostId = "claude"): string {
 		`- Search: ${SITE.domain}/api/search?query=...`,
 		"",
 		"## Constraints",
-		`- ${HOOKS_LIMIT}`,
 		`- On Claude Code: version ${SITE.ccVersion}.`,
 		"",
 		"## More",

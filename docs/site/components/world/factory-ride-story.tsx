@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, BadgeCheck, Ban } from "lucide-react";
+import { ArrowRight, BadgeCheck } from "lucide-react";
 import { CopyInstallButton } from "@/app/(home)/copy-button";
 import { COUNTS } from "@/lib/constants";
 import { GeorgeMark } from "@/components/world/george";
@@ -52,11 +52,6 @@ export function FactoryRideStory() {
               <span className="text-[var(--yy-george-cool)]">{COUNTS.agents}</span>{" "}
               <span className="text-[oklch(0.95_0.008_270)]">agents</span>
             </span>
-            <span className="mx-1.5 opacity-40">·</span>
-            <span className="whitespace-nowrap font-mono text-[0.92em] font-medium">
-              <span className="text-[oklch(0.74_0.14_290)]">{COUNTS.hooks}</span>{" "}
-              <span className="text-[oklch(0.95_0.008_270)]">hooks</span>
-            </span>
             <span className="mt-1 block text-[0.9em]">
               The full text loads when a skill opens.
             </span>
@@ -75,34 +70,29 @@ export function FactoryRideStory() {
         </div>
       }
       cards={[
-        <div className="fr-card" key="hooks">
+        <div className="fr-card" key="commands">
           <div className="font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--yy-george-cool)]">
-            The intake scanners
+            The intake desk
           </div>
           <div className="mt-2.5 text-[44px] font-bold leading-none tracking-[-0.02em] tabular-nums text-[oklch(0.95_0.008_270)]">
-            {COUNTS.hooks}
+            {COUNTS.commands}
             <span className="ml-2 text-base font-medium tracking-normal text-[oklch(0.86_0.015_264)]">
-              hooks
+              commands
             </span>
           </div>
           <h2 className="mt-1.5 text-xl font-semibold tracking-[-0.01em] text-[oklch(0.93_0.012_270)]">
-            Every action, inspected
+            Say it in one line
           </h2>
           <p className="mt-2.5 text-sm leading-[1.6] text-[oklch(0.86_0.015_264)]">
-            TypeScript lifecycle hooks gate each tool call: dangerous commands blocked,
-            context injected, security enforced. Non-blocking by design.
+            Type a slash command, or describe the goal and let /ork:auto pick the skill that
+            fits.
           </p>
-          <div className="mt-3.5 inline-flex items-center gap-2 rounded-[9px] border border-[oklch(0.63_0.2_25/0.35)] bg-[oklch(0.63_0.2_25/0.12)] px-3 py-2 font-mono text-xs text-[oklch(0.86_0.07_20)]">
-            <Ban className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            <span>rm -rf /</span>
-            <span className="opacity-60">→ diverted before execution</span>
-          </div>
           <div className="mt-4">
             <Link
-              href="/docs/reference/hooks"
+              href="/docs/commands"
               className="inline-flex items-center gap-1.5 font-mono text-[12.5px] font-semibold text-[oklch(0.76_0.11_270)] hover:underline"
             >
-              /docs/reference/hooks
+              /docs/commands
               <ArrowRight className="h-3 w-3" aria-hidden="true" />
             </Link>
           </div>

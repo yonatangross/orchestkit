@@ -1,8 +1,4 @@
-/**
- * The generated plugin copies this one dependency-free module verbatim and pins
- * its byte hash. Keep it free of local imports so another harness can pin the
- * exact same artifact instead of reimplementing the sink.
- */
+/** Shared offline journal format and validation. */
 import { createHash, randomUUID } from 'node:crypto';
 import { constants } from 'node:fs';
 import { lstat, mkdir, open, readFile, realpath, rm } from 'node:fs/promises';

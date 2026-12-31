@@ -499,7 +499,8 @@ run_anchor() {
 }
 
 # ---- Anchor A (#2992): the REAL 2.1.214 sessionstart fork-source feature MUST
-# evaluate hit — its surface is src/hooks/src/lifecycle/sync-session-dispatcher.ts.
+# evaluate hit: the skills tree documents SessionStart. (It used to hit the hook source,
+# which left in 13.0.0.)
 REAL_REF='Changed SessionStart hooks to report source `"fork"` when a session begins as a fork instead of `"resume"`'
 GAPS=$(jq -nc --arg ref "$REAL_REF" \
   '[{version: "2.1.214", features: [{feature_slug: "sessionstart_fork_source", gap_score: 5, description: "SessionStart hooks report source fork on a forked session", category: "new_field", reference_changelog_line: $ref, affected_skills: []}]}]')

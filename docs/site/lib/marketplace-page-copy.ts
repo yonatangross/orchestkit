@@ -22,7 +22,7 @@ export const MODS_PAGE = "/docs/getting-started/claude-code/mods";
 const editions = MARKETPLACE.plugins.filter((p) => p.kind === "plugin").map((p) => p.name);
 const inventory = `${editions.join(", ")} and ${MODS.length} mods`;
 
-export const DESCRIPTION = `Add the OrchestKit plugin marketplace to Claude Code with one command. Explore ${inventory} and see how each plugin is pinned or updated.`;
+export const DESCRIPTION = `Add the OrchestKit plugin marketplace to Claude Code with one command. Explore ${inventory} and see how each plugin is pinned.`;
 
 // The answer block: under 60 words, no "it depends".
 export const MARKETPLACE_ANSWER = `${SITE.name} runs its own Claude Code plugin marketplace from the GitHub repository ${REPO}. Add it with one command, then install ork@${MARKETPLACE.name}. It lists ${inventory}. Anthropic's official marketplace is a separate catalog that Claude Code adds by itself.`;

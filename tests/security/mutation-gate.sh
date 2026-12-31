@@ -14,15 +14,15 @@
 # file, by inverting one expectation and demanding the file notice.
 #
 # HOW IT WORKS
-#   Every verdict-bearing security assertion funnels through expect_decision()
+#   Every verdict-bearing security assertion funnels through expect_classification()
 #   in tests/fixtures/test-helpers.sh. Running a file with ORK_MUTATE_INDEX=1
-#   makes that helper invert the FIRST deny/ask expectation it reaches, print
+#   makes that helper invert the FIRST expectation it reaches, print
 #   one machine-readable ORK_MUTATION_RESULT line, and exit:
 #     exit 0  DETECTED  the flip was caught  -> the assertion bites
 #     exit 87 BLIND     the flip passed      -> the assertion is inert
-#     exit 88 ERROR     hook unreachable     -> hard failure, never a pass
+#     exit 88 ERROR     classifier unreachable -> hard failure, never a pass
 #   No result line at all means the assertion was never executed (skipped
-#   branch, early return, no expect_decision call). That is also a failure.
+#   branch, early return, no expect_classification call). That is also a failure.
 #
 #   No file is edited, so there is no restore step to skip and nothing is left
 #   on disk if the run is killed.
@@ -50,33 +50,28 @@ BOLD='\033[1m'
 NC='\033[0m'
 
 # ---------------------------------------------------------------------------
-# STATIC_ONLY — files that legitimately never invoke a hook.
+# STATIC_ONLY: files that legitimately carry no verdict of their own.
 # ---------------------------------------------------------------------------
-# These grep source, packaging output, or lockfiles rather than feeding a
-# payload to a PreToolUse hook, so there is no verdict to invert. Each needs a
+# These grep source, packaging output, or lockfiles rather than classifying an
+# observation, so there is no verdict to invert. Each needs a
 # one-line reason. Everything else is a mutation candidate BY DEFAULT, which is
 # the point: a new security test must be either mutation-provable or explicitly
 # declared static on the day it is written.
 declare -A STATIC_ONLY=(
-  [test-gitleaks.sh]="exercises the scanner on synthetic tokens and tracked files, no hook decision"
-  [test-secret-scanning.sh]="grades pretool/guards with its own harness-error helpers, not expect_decision; starved and crashed arms are proved by tests/unit/test-security-starved-stdin-harness-error.sh"
+  [test-gitleaks.sh]="exercises the scanner on synthetic tokens and tracked files, no classifier"
   [test-packaging-leaks.sh]="inspects the built plugin payload on disk"
-  [test-public-surface-names.sh]="greps tracked files for deployment-specific 1Password paths and real home directories; no hook in the loop"
-  [test-announce-release-token-ref.sh]="greps announce-release.mjs for the token-reference identifier in output calls; no hook in the loop"
+  [test-public-surface-names.sh]="greps tracked files for deployment-specific 1Password paths and real home directories"
+  [test-announce-release-token-ref.sh]="greps announce-release.mjs for the token-reference identifier in output calls"
   [test-npm-audit-coverage.sh]="asserts every workspace is covered by an audit job"
   [test-dependency-confusion.sh]="reads package.json/lockfile registry pins"
   [test-mcp-deny-case.sh]="asserts deny-rule casing in settings JSON, not a runtime verdict"
   [test-json-island-breakout.sh]="static scan of workflow YAML for JSON-island script breakout"
-  [test-command-injection.sh]="#3835 retirement tripwire: asserts dangerous-command-blocker is absent and its patterns live in the operator payload; runtime verdict is the CI canary probe"
-  [test-line-continuation-bypass.sh]="#3835 retirement tripwire: asserts dangerous-command-blocker is absent and its patterns live in the operator payload; runtime verdict is the CI canary probe"
-  [test-input-validation.sh]="#3835 retirement tripwire: asserts dangerous-command-blocker is absent and its patterns live in the operator payload; runtime verdict is the CI canary probe"
-  [test-compound-commands.sh]="#3835 retirement tripwire: asserts dangerous-command-blocker is absent and its patterns live in the operator payload; runtime verdict is the CI canary probe"
-  [test-compound-commands.sh]="#3835 retirement tripwire: asserts dangerous-command-blocker is absent and its patterns live in the operator payload; runtime verdict is the CI canary probe"
-  [test-input-validation.sh]="#3835 retirement tripwire: asserts dangerous-command-blocker is absent and its patterns live in the operator payload; runtime verdict is the CI canary probe"
-  [test-line-continuation-bypass.sh]="#3835 retirement tripwire: asserts dangerous-command-blocker is absent and its patterns live in the operator payload; runtime verdict is the CI canary probe"
-  [test-command-injection.sh]="#3835 retirement tripwire: asserts dangerous-command-blocker is absent and its patterns live in the operator payload; runtime verdict is the CI canary probe"
-  [test-path-traversal.sh]="#3835 retirement tripwire: asserts file-guard is absent and its patterns live in the operator payload; the runtime verdict is the CI canary probe"
-  [test-symlink-attacks.sh]="#3835 retirement tripwire: asserts file-guard is absent and the .husky rule is in the payload; no hook in the loop"
+  [test-command-injection.sh]="#3835 retirement tripwire: asserts no hook ships and the blocker's patterns live in the operator payload; runtime verdict is the CI canary probe"
+  [test-line-continuation-bypass.sh]="#3835 retirement tripwire: asserts no hook ships and the blocker's patterns live in the operator payload; runtime verdict is the CI canary probe"
+  [test-input-validation.sh]="#3835 retirement tripwire: asserts no hook ships and the blocker's patterns live in the operator payload; runtime verdict is the CI canary probe"
+  [test-compound-commands.sh]="#3835 retirement tripwire: asserts no hook ships and the blocker's patterns live in the operator payload; runtime verdict is the CI canary probe"
+  [test-path-traversal.sh]="#3835 retirement tripwire: asserts no hook ships and file-guard's patterns live in the operator payload; the runtime verdict is the CI canary probe"
+  [test-symlink-attacks.sh]="#3835 retirement tripwire: asserts no hook ships and the .husky rule is in the payload"
 )
 
 # ---------------------------------------------------------------------------
@@ -152,13 +147,13 @@ _mutate_one() {
   out="$(ORK_MUTATE_INDEX=1 bash "$file" 2>&1)"
   code=$?
 
-  # grep -a: test-unicode-attacks.sh contains bytes that make grep treat the
-  # stream as binary, and plain grep then silently prints nothing.
+  # grep -a: one odd byte in a test's output makes grep treat the stream as
+  # binary, and plain grep then silently prints nothing.
   line="$(printf '%s\n' "$out" | grep -a '^ORK_MUTATION_RESULT ' | head -1)"
 
   if [[ -z "$line" ]]; then
     # The assertion never ran: skipped branch, early return, or no
-    # verdict-bearing expect_decision call at all.
+    # expect_classification call at all.
     printf 'NO_ASSERTION|%s|no ORK_MUTATION_RESULT line (exit %s)\n' "$base" "$code" \
       > "$RESULT_DIR/$base"
     return 0
@@ -170,9 +165,9 @@ _mutate_one() {
   # Probe B: does the FILE propagate the failure?
   #
   # Probe A above proves the ASSERTION bites, and stops there — it exits from
-  # inside expect_decision, so the file's own `[[ $FAIL -eq 0 ]]` line never
+  # inside expect_classification, so the file's own `[[ $FAIL -eq 0 ]]` line never
   # runs. That leaves a hole: a file that detects the flip and then discards it
-  # (`expect_decision ... || true`, or a trailing unconditional `exit 0`) scored
+  # (`expect_classification ... || true`, or a trailing unconditional `exit 0`) scored
   # CAN FAIL while being incapable of failing. Confirmed with a planted probe.
   # Swallowed exit codes are one of the three root causes of the original 47
   # no-op functions, so the gate has to see them.
@@ -231,7 +226,7 @@ for base in $(ls "$RESULT_DIR" | sort); do
       ;;
     ERROR)
       NOT_PROVABLE+=("$name")
-      echo -e "  ${RED}HOOK ERROR${NC}   : $name (hook unreachable — never a pass)"
+      echo -e "  ${RED}ERROR${NC}        : $name (classifier unreachable, never a pass)"
       echo "                 $detail"
       ;;
     SWALLOWED)
@@ -262,10 +257,10 @@ echo -e "  NOT provable    : $FAILED / $MUTATION_BASELINE baseline"
 if (( FAILED > MUTATION_BASELINE )); then
   echo ""
   echo -e "  ${RED}${BOLD}== REGRESSION ($FAILED > $MUTATION_BASELINE) ==${NC}"
-  echo "  These security tests cannot fail. A wrong answer from the hook would"
+  echo "  These security tests cannot fail. A wrong answer would"
   echo "  not turn them red, so they are decoration, not a gate. Either wire the"
-  echo "  assertion to a live hook via expect_decision, or — if the file"
-  echo "  legitimately greps source instead of invoking a hook — add it to"
+  echo "  assertion through expect_classification, or, if the file legitimately"
+  echo "  greps source and classifies nothing, add it to"
   echo "  STATIC_ONLY in mutation-gate.sh with a reason."
   for n in "${NOT_PROVABLE[@]}"; do echo "     $n"; done
   echo ""

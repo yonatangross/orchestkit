@@ -92,7 +92,7 @@ const UI_RESOURCES = [
 		uri: UI_HOST_SUPPORT,
 		name: "OrchestKit on your host",
 		description:
-			"Renders what each supported agent host gets, whether hooks run there, and its install command with a copy button.",
+			"Renders what each supported agent host gets and its install command with a copy button.",
 		mimeType: "text/html;profile=mcp-app",
 		text: HOST_SUPPORT_HTML,
 		ui: CARD_UI,
@@ -308,7 +308,7 @@ const TOOLS = [
 	{
 		name: "orchestkit_host_support",
 		title: "Compare supported hosts",
-		description: `Shows whether OrchestKit works in a given tool and what it gives on each agent host (${HOST_INSTALLS.map((h) => h.name).join(", ")}): what loads, whether hooks run, and the install command or repository URL. Input: an optional host id to preselect.`,
+		description: `Shows whether OrchestKit works in a given tool and what it gives on each agent host (${HOST_INSTALLS.map((h) => h.name).join(", ")}): what loads and the install command or repository URL. Input: an optional host id to preselect.`,
 		inputSchema: {
 			type: "object",
 			properties: {
@@ -331,14 +331,13 @@ const TOOLS = [
 							id: { type: "string" },
 							name: { type: "string" },
 							gets: { type: "string" },
-							hooks: { type: "boolean" },
 							where: { type: "string" },
 							commands: { type: "array", items: { type: "string" } },
 							prompt: { type: "boolean" },
 							copyLabel: { type: "string" },
 							docsUrl: { type: "string" },
 						},
-						required: ["id", "name", "gets", "hooks", "commands"],
+						required: ["id", "name", "gets", "commands"],
 					},
 				},
 				counts: {
@@ -346,19 +345,17 @@ const TOOLS = [
 					properties: {
 						skills: { type: "number" },
 						agents: { type: "number" },
-						hooks: { type: "number" },
 					},
 				},
-				hooksLimit: { type: "string" },
 			},
-			required: ["selected", "hosts", "hooksLimit"],
+			required: ["selected", "hosts"],
 		},
 		uiResource: UI_HOST_SUPPORT,
 		listed: false,
 		run: (args: Record<string, unknown>): ToolResult => {
 			const support = buildHostSupport(args.host);
 			return {
-				content: [{ type: "text", text: hostSupportText(support) }],
+				content: [{ type: "text", text: hostSupportText() }],
 				structuredContent: support,
 				_meta: { ui: { resourceUri: UI_HOST_SUPPORT } },
 			};

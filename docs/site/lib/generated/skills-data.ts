@@ -6,18 +6,14 @@ import type { SkillMeta } from "./types";
 export const SKILLS: Record<string, SkillMeta> = {
   "analytics": {
     "name": "analytics",
-    "description": "OrchestKit usage analytics: agents, skills, hook timing, session replay. Use when reviewing usage, performance or costs.",
+    "description": "Local usage analytics: model tokens, cost, trends, session replay, skill outcomes. Use when reviewing usage, performance or costs.",
     "version": "2.1.0",
-    "sha256": "5ea0ccd0e1a1b97a4158c4006f5ba9bc87a93dade1e03de9297bb8d517e43168",
+    "sha256": "f558560f478b442e6238728cad61514fb84e5d584a7cc5a15214189682c69ad1",
     "author": "OrchestKit",
     "tags": [
       "analytics",
       "metrics",
       "usage",
-      "teams",
-      "agents",
-      "skills",
-      "hooks",
       "data-visualization",
       "dashboard",
       "recharts",
@@ -49,11 +45,9 @@ export const SKILLS: Record<string, SkillMeta> = {
         "otel-gateway-source.md",
         "outcomes.md",
         "session-replay.md",
-        "telemetry-inspect",
         "trends-analysis.md"
       ],
       "scripts": [
-        "coordination-history.sh",
         "outcomes.mjs"
       ]
     },
@@ -191,7 +185,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "auto",
     "description": "Front door for development goals: routes to the right skill. Use for do this, figure out, I want, help me, fix, build, improve. Not for browsing skills (use help).",
     "version": "1.0.0",
-    "sha256": "c724e591facbb694d590fe3ef7363477188ad26063e8ea8715031bd8d2baaefc",
+    "sha256": "e36feb68ae5299fc405b72d1f103b6c97607b03b8dee4bb4c41a3484109c198d",
     "author": "OrchestKit",
     "tags": [
       "router",
@@ -377,7 +371,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "chain-patterns",
     "description": "Multi-phase pipelines: handoff files, checkpoint-resume, worktree agents. Use when building or debugging a pipeline skill.",
     "version": "1.0.0",
-    "sha256": "98cf31f9f7f187d9efb529c33da7f8017a4e547546def2c196eaec7998864cb9",
+    "sha256": "ec9b22934cba34db0ba9d241dc8baed48a7e5cb0044d74ea59942982126482f8",
     "author": "OrchestKit",
     "tags": [
       "pipeline",
@@ -933,16 +927,15 @@ export const SKILLS: Record<string, SkillMeta> = {
   },
   "doctor": {
     "name": "doctor",
-    "description": "Health check of OrchestKit and the project: hooks, skills, MCP, permissions. Use for doctor checks or pre-release health. Not CC's built-in /doctor.",
-    "version": "3.4.0",
-    "sha256": "c65b34ea3f1ba8db0774835a4f06389150792b6b188731e0c1a37773475da347",
+    "description": "Health check of OrchestKit and the project: skills, agents, MCP, permissions. Use for doctor checks or pre-release health. Not CC's built-in /doctor.",
+    "version": "3.5.0",
+    "sha256": "8e338b2154f50503d9040b6affe7a7f74f827cc6cea28aea346c1b159279d146",
     "author": "OrchestKit",
     "tags": [
       "health-check",
       "diagnostics",
       "validation",
       "permissions",
-      "hooks",
       "skills",
       "agents",
       "memory"
@@ -966,7 +959,6 @@ export const SKILLS: Record<string, SkillMeta> = {
         "agents-validation.md",
         "claude-code.md",
         "health-check-outputs.md",
-        "hook-validation.md",
         "mcp-pinning-check.md",
         "mcp-version-matrix.md",
         "memory-health.md",
@@ -1005,7 +997,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "expect",
     "description": "Browser-tests the pages your git diff touches. Use before merging UI changes. Not for writing tests (use cover), grading a suite (use verify) or unit tests.",
     "version": "1.2.0",
-    "sha256": "0067f19e345f1bd54693d6672e0e83b2877d2d0f2393ea4f42ff2b64bd0511d4",
+    "sha256": "299440dc672b371afd3620a581e0f34187020e6321bff041f561e1dfa1464048",
     "author": "OrchestKit",
     "tags": [
       "testing",
@@ -1081,7 +1073,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "fix-issue",
     "description": "Fixes a GitHub issue by number or URL: root cause and culprit (stack trace, blame), fix with tests, linked PR. Use for issue #N or a URL; it stops without one.",
     "version": "2.6.0",
-    "sha256": "d4859fc69278db135e09ea7d3d46ecbe13a498ff9dfa37c0e882c73ae25329fe",
+    "sha256": "7f7f552497137852c823431e8dd4bd99ecf89aa1a1301bb9557d160a03135bd0",
     "author": "OrchestKit",
     "tags": [
       "issue",
@@ -1314,7 +1306,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "memory",
     "description": "Remember, search, dream, handoff and resume. Use to store, recall or clean up memory and decisions.",
     "version": "3.0.0",
-    "sha256": "eece3bbff963d78a0b0c36c497a4079ffd3793ffef28ef29c5a6280a609fdcff",
+    "sha256": "714a95c2e6f74ffc4572b501c1800a40d4abeb5419a4c365fd4bbc9809fa9590",
     "author": "OrchestKit",
     "tags": [
       "memory",
@@ -1353,6 +1345,7 @@ export const SKILLS: Record<string, SkillMeta> = {
         "verb-handoff.md"
       ],
       "scripts": [
+        "handoff-file.mjs",
         "handoff.mjs",
         "index-budget.mjs",
         "native-memory.mjs"
@@ -1475,7 +1468,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "review-pr",
     "description": "Call this first when the user asks for a review of a PR, branch or diff before merging ('review this branch'). It gives approve or request changes with findings. Not for design scores (use assess).",
     "version": "1.9.0",
-    "sha256": "806a29ec94d4b5eed12a68a7ebe3fb53dfc4f0b7e09538e384af300777ece38d",
+    "sha256": "2a707ed34c7aeebfff5caa7a49b45b27f6bca5ac652aadbb4c2872eb84c00974",
     "author": "OrchestKit",
     "tags": [
       "code-review",
@@ -1540,7 +1533,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "security-patterns",
     "description": "Auth, input validation, OWASP Top 10, prompt-injection defense, PII masking. Use when implementing auth or security.",
     "version": "2.0.0",
-    "sha256": "6c4de5069ac58dc462a10dc8c060278eac1d1a94f8ef18c5bbce81940e4154c1",
+    "sha256": "a85c08ed676be177e5a1ed50a425cfb32c669f328d20d702ff4e228c2fd79378",
     "author": "OrchestKit",
     "tags": [
       "security",
@@ -1612,7 +1605,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "setup",
     "description": "Onboarding wizard: recommends skills and MCP servers. Use when setting up OrchestKit in a project or rescanning after big changes.",
     "version": "2.1.0",
-    "sha256": "9f9bf6e5ab33f634e04321e290fe2232a3a07fc03e6e61770e78d11432634750",
+    "sha256": "04adebff46b5d49cbd861b2d8ef92dcd7b8cdc7c0286d2688ae17ed8241385a8",
     "author": "OrchestKit",
     "tags": [
       "onboarding",
@@ -1646,7 +1639,6 @@ export const SKILLS: Record<string, SkillMeta> = {
       "references": [
         "claude-md-health.md",
         "configure",
-        "configure-wizard.md",
         "integrations.md",
         "operator-permissions.json",
         "presets.md",

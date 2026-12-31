@@ -4,7 +4,7 @@
 // cross-harness facts and the same skill count.
 //  1. /best-claude-code-plugins opens with a short answer (25 to 60 words)
 //     before the disclosure and the lists.
-//  2. /docs/hooks opens with what the hooks library is and where it runs.
+//  2. /docs/hooks opens with the fact that OrchestKit ships no hooks.
 //  3. The home description, the Yonyon FAQ and the banner say Claude Code,
 //     Cursor and Codex, and give one skill total.
 
@@ -24,14 +24,14 @@ function namesHosts(text: string, where: string) {
 }
 
 describe("AEO 1: the best-plugins page answers first", () => {
-	it("the answer is short, disclosed and honest about hooks", () => {
+	it("the answer is short, disclosed and makes no hooks claim", () => {
 		const n = words(BEST_PLUGINS_ANSWER);
 		expect(n).toBeGreaterThanOrEqual(25);
 		expect(n).toBeLessThanOrEqual(60);
 		expect(BEST_PLUGINS_ANSWER).toContain("claude-plugins-official");
 		expect(BEST_PLUGINS_ANSWER).toContain("we maintain");
 		namesHosts(BEST_PLUGINS_ANSWER, "best-plugins answer");
-		expect(BEST_PLUGINS_ANSWER).toMatch(/hooks run (only )?(in|on) Claude Code/i);
+		expect(BEST_PLUGINS_ANSWER).not.toMatch(/hooks/i);
 		expect(BEST_PLUGINS_ANSWER).not.toMatch(/\bbest\b/i);
 	});
 
@@ -45,7 +45,7 @@ describe("AEO 1: the best-plugins page answers first", () => {
 });
 
 describe("AEO 2: the hooks docs index answers first", () => {
-	it("the first paragraph says what the hooks are and where they run", () => {
+	it("the first paragraph says that there are none and what to use", () => {
 		const body = src("content", "docs", "hooks", "index.mdx").split("---")[2];
 		const first = body
 			.split("\n\n")
@@ -53,7 +53,7 @@ describe("AEO 2: the hooks docs index answers first", () => {
 			.find((b) => b && !b.startsWith("import"));
 		expect(first).toBe(HOOKS_ANSWER);
 		expect(words(HOOKS_ANSWER)).toBeLessThanOrEqual(60);
-		expect(HOOKS_ANSWER).toMatch(/^OrchestKit's hooks are /);
+		expect(HOOKS_ANSWER).toMatch(/^OrchestKit ships no hooks\./);
 		namesHosts(HOOKS_ANSWER, "hooks answer");
 	});
 });

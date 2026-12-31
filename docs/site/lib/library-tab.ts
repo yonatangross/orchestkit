@@ -1,10 +1,10 @@
-export type LibraryTab = "skills" | "agents" | "hooks";
+export type LibraryTab = "skills" | "agents";
 
 export function parseLibraryTab(
   value: string | string[] | undefined,
 ): LibraryTab {
   const raw = Array.isArray(value) ? value[0] : value;
-  if (raw === "agents" || raw === "hooks") return raw;
+  if (raw === "agents") return raw;
   return "skills";
 }
 

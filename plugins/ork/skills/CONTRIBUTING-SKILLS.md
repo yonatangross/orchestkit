@@ -161,50 +161,9 @@ keep-coding-instructions: true   # CC 2.1.94+: for plugin output styles only —
 - `disable-model-invocation: true` (default): Claude Code only loads the skill via `/ork:name`. Use for workflow skills that orchestrate subagents (implement, verify, review-pr).
 - `disable-model-invocation: false`: CC auto-selects the skill when the user's prompt matches the `description`. Use for knowledge/reference skills (api-design, security-patterns, testing-unit) that should activate contextually without requiring a slash command. Descriptions may keep `/ork:` for CC slash routing; the body must not require it.
 
-### Skill-Scoped Hooks
+### No hooks
 
-Skills can declare hooks in frontmatter. Claude Code registers them when the skill is invoked and keeps them for the rest of the session (see Lifetime below):
-
-```yaml
-hooks:
-  PreToolUse:
-    - matcher: "Read"
-      command: "${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs skill/my-handler"
-      once: true   # CC 2.1.69: runs once then auto-removes (context loaders)
-```
-
-Use `once: true` for one-shot setup (context loading, env detection, precondition checks). Omit `once` for guards that must run on every tool call (security, pattern enforcement).
-
-Lifetime: Claude Code registers a skill's hooks when the skill is invoked and keeps running them for the rest of the session, not only during the skill's own turn (https://code.claude.com/docs/en/hooks, "Hooks in skills and agents"). That is what makes an on-demand guard possible: a skill registers a PreToolUse hook that stays on once the operator invokes it. A guard like that ships as a self-contained script in the skill's own `scripts/` (Node stdlib, deny with exit 2 and the reason on stderr, fail closed on unreadable input) and uses the documented nested shape:
-
-```yaml
-hooks:
-  PreToolUse:
-    - matcher: "Bash"
-      hooks:
-        - type: command
-          command: 'node "${CLAUDE_PLUGIN_ROOT}/skills/<name>/scripts/guard.mjs"'
-```
-
-It does not go through `run-hook.mjs`, which fails open on a bundle error and depends on the release-built `hooks/dist`.
-
-> **CC 2.1.94 unlock**: Before CC 2.1.94, plugin skill hooks declared in YAML frontmatter were **silently ignored** — the commands were never executed. CC 2.1.94 fixed this, activating the context loaders across OrchestKit skills (assess, implement, verify, brainstorm, review-pr, fix-issue, doctor, explore, cover, setup, commit, visualize-plan). These previously-dead hooks now fire on every skill invocation.
->
-> **Handler requirement**: Every `skill/<name>` reference must be registered in `src/hooks/src/entries/skill.ts`. `src/hooks/src/__tests__/registry.test.ts` checks the review gate's reference against the entry maps, and `src/hooks/scripts/check-committed-bundles.mjs` (CI) fails on any skill frontmatter reference that the shipped bundles have no handler for.
-
-> **Fail closed on a bundle mismatch**: `skill/*` handlers load from `dist/skill.mjs`, then `dist/pretool.mjs`. When both are present and their build ids differ (or either id line is present but unreadable), `bin/run-hook.mjs` exits 2 for every `skill/*` hook, whatever the event. That is right for the one handler registered today, `skill/review-post-gate` (PreToolUse, a security gate). It is wrong for an advisory handler: on UserPromptSubmit or Stop, exit 2 blocks the prompt or the stop. A non-security handler therefore does not belong under `skill/*`. Give it a script in the skill's own `scripts/` (see Lifetime above), or change the runner so the mismatch check applies per handler, in the same PR.
-
-### Invocation Hooks (CC 2.1.89+)
-
-Shell commands that run when a skill activates — before the skill body is loaded. Use for precondition checks and setup:
-
-```yaml
-invocation_hooks:
-  - "command -v vitest >/dev/null || npm install -D vitest"   # install if missing
-  - "test -f playwright.config.ts || echo 'Warning: no Playwright config'"
-```
-
-Keep commands fast (<2s) and idempotent. They run in the user's shell, not in a sandbox.
+Skills and agents ship without hooks. Do not add a `hooks:` block to skill or agent frontmatter. Write a rule the model must follow as an instruction, and never claim that something enforces it.
 
 ### Referencing Supporting Files
 
@@ -215,7 +174,7 @@ A SKILL.md body is loaded by more than Claude Code: pi, the Claude Skills API ex
 | Bare relative (preferred) | `Read("references/x.md")`, `[rule](rules/area-name.md)`, `bash scripts/x.sh` | The skill's own files. Resolved against the SKILL.md directory. |
 | Portable cross-skill / shared | `Read("../verify/SKILL.md")`, `Read("../../shared/rules/verification-gate.md")` | Another skill or `shared/`. From `skills/<name>/`, `../<other>/` and `../../shared/` resolve on every host that loads SKILL.md from that directory (CC, pi, Agent Skills). |
 | `${CLAUDE_SKILL_DIR}` | `python3 ${CLAUDE_SKILL_DIR}/scripts/x.py` | Exec shapes in Claude Code only bodies where the cwd is unknown. Put these in `references/claude-code.md` when the skill body must stay portable. |
-| `${CLAUDE_PLUGIN_ROOT}` | hook `command:` lines in YAML frontmatter | Claude-adapter only. YAML hooks that CC executes. Never required in a skill body: pi prints the placeholder as a literal. |
+| `${CLAUDE_PLUGIN_ROOT}` | `Read("${CLAUDE_PLUGIN_ROOT}/shared/...")` in `references/claude-code.md` | Claude-adapter only. Never required in a skill body: pi prints the placeholder as a literal. |
 
 What each consumer does with the form (measured 2026-08-30 on CC 2.1.251 with a throwaway plugin and three nonces, run from `/tmp` and from the skill dir; pi 0.84.4):
 
@@ -523,7 +482,7 @@ Prompt caching works by prefix matching: static system prompt, then tools, then 
 
 6. **MCP tool descriptions and server instructions are each capped at 4,096 characters by default** (CC 2.1.296; it was 2,048 from CC 2.1.84 to 2.1.295; descriptions loaded through tool search are cut at 16,384 since CC 2.1.295; adjustable per session with `CLAUDE_CODE_MAX_MCP_DESCRIPTION_LENGTH` since CC 2.1.280). OpenAPI-generated MCP servers with verbose descriptions will be truncated. Keep tool descriptions and server instructions concise. Local MCP config wins over claude.ai connectors when both define the same server.
 
-7. **Prefer `additionalContext` in messages over system prompt changes.** Hooks and skills should inject dynamic information via `<system-reminder>` tags in user messages, never by modifying the system prompt.
+7. **Prefer `additionalContext` in messages over system prompt changes.** Skills should inject dynamic information via `<system-reminder>` tags in user messages, never by modifying the system prompt.
 
 ### Reference
 
@@ -574,7 +533,7 @@ CC 2.1.77 kills background bash tasks if their output exceeds **5GB**. This prev
 
 ### Effort-Aware Skill Design (CC 2.1.76)
 
-Skills with multi-phase workflows should include an **effort-scaling table** that maps `/effort` levels to reduced phases and agent counts. This is soft guidance — Claude reads the table and adapts, but it's not enforced in code. The hook layer handles token budget scaling separately.
+Skills with multi-phase workflows should include an **effort-scaling table** that maps `/effort` levels to reduced phases and agent counts. This is soft guidance — Claude reads the table and adapts, but it's not enforced in code.
 
 **Reference pattern** (from brainstorm STEP 0c):
 

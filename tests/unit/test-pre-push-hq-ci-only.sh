@@ -194,10 +194,9 @@ targeted_control "targeted control, HQ_CI_ONLY unset" -u HQ_CI_ONLY
 targeted_control "targeted control, HQ_CI_ONLY=0" HQ_CI_ONLY=0
 targeted_control "targeted control, HQ_CI_ONLY empty" HQ_CI_ONLY=
 
-# Arms 7 to 9: with HQ_CI_ONLY=1 the slot may be skipped only when nothing
-# else runs either. Security on, the src stages on (tsc, build), or a diff
-# under src/hooks/ (the hook vitest suite) must each still take the slot
-# (#4758 review).
+# Arms 7 and 8: with HQ_CI_ONLY=1 the slot may be skipped only when nothing
+# else runs either. Security on or the build stage on must each still take
+# the slot (#4758 review).
 slot_arm() {
   local label="$1"; shift
   local rc=0 arm_ok=1
@@ -214,16 +213,7 @@ slot_arm "targeted + HQ_CI_ONLY=1 + security on" FIX_WANT_SECURITY=1
 ran security-ran || fail "targeted + HQ_CI_ONLY=1 + security on: security stage did not run"
 slot_arm "targeted + HQ_CI_ONLY=1 + src stages on" FIX_WANT_SRC=1
 
-# A diff under src/hooks/ makes the hook vitest stage run. Add one commit for
-# this arm only, then drop it so later arms see the original diff.
-mkdir -p "$FIX/src/hooks"
-printf 'x\n' > "$FIX/src/hooks/touched.txt"
-git -C "$FIX" add -A
-git -C "$FIX" commit -qm hooks
-slot_arm "targeted + HQ_CI_ONLY=1 + src/hooks change"
-git -C "$FIX" reset -q --hard HEAD~1
-
-# Arms 10 and 11: the exit cleanup under set -u. The skipped unit tier never
+# The last arms: the exit cleanup under set -u. The skipped unit tier never
 # sets its folder, and an unbound name in the trap drops the rest of it: the
 # temp log and the slot stay behind.
 cleanup_arm() {

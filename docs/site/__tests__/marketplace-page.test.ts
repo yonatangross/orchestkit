@@ -33,11 +33,12 @@ describe("/claude-code-plugins-marketplace data", () => {
 		expect(names).toContain("ork-alpha");
 	});
 
-	it("covers every entry and reserves only ork-lite before its first release", () => {
-		const names = MARKETPLACE.plugins.map((p) => p.name);
-		if (!names.includes("ork-lite")) names.push("ork-lite");
-		names.sort();
-		expect(Object.keys(PLUGIN_BLURBS).sort()).toEqual(names);
+	it("has a plain line for every listed entry and none for a missing one", () => {
+		const listed = MARKETPLACE.plugins.map((p) => p.name);
+		expect(new Set(listed).size, "a name is listed twice").toBe(listed.length);
+		// The 13.0.0 pin removes ork-lite. No other name may differ, either way.
+		const names = new Set([...listed, "ork-lite"]);
+		expect(Object.keys(PLUGIN_BLURBS).sort()).toEqual([...names].sort());
 	});
 
 	it("reads the stable pin as a release tag and counts the mods", () => {

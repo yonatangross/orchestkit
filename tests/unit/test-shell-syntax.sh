@@ -1,6 +1,6 @@
 #!/bin/bash
 # Shell Script Syntax Validator
-# Validates all .sh files in the hooks directory for syntax errors
+# Validates every .sh file under bin/, scripts/, shared/ and src/ for syntax errors
 #
 # Usage: ./test-shell-syntax.sh [--verbose]
 # Exit codes: 0 = all pass, 1 = failures found
@@ -9,7 +9,6 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
-HOOKS_DIR="$PROJECT_ROOT/src/hooks"
 
 VERBOSE="${1:-}"
 FAILED=0
@@ -43,14 +42,17 @@ while IFS= read -r -d '' script; do
         echo -e "${RED}✗${NC} $relative_path"
         echo "  Error: $output"
     fi
-done < <(find "$HOOKS_DIR" -name "*.sh" -type f -print0 2>/dev/null)
+done < <(find "$PROJECT_ROOT/bin" "$PROJECT_ROOT/scripts" "$PROJECT_ROOT/shared" "$PROJECT_ROOT/src" -name "*.sh" -type f ! -path "*/node_modules/*" -print0)
 
 echo ""
 echo "=========================================="
 echo "  Results: $PASSED/$TOTAL passed"
 echo "=========================================="
 
-if [[ $FAILED -gt 0 ]]; then
+if [[ $TOTAL -eq 0 ]]; then
+    echo -e "${RED}FAILED: no shell script found, nothing was checked${NC}"
+    exit 1
+elif [[ $FAILED -gt 0 ]]; then
     echo -e "${RED}FAILED: $FAILED scripts have syntax errors${NC}"
     exit 1
 else

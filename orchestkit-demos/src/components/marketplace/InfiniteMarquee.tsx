@@ -149,7 +149,6 @@ export const InfiniteMarquee: React.FC<InfiniteMarqueeProps> = ({ frame, fps }) 
         {[
           { value: ORCHESTKIT_STATS.skills, label: "SKILLS", color: "#a855f7" },
           { value: ORCHESTKIT_STATS.agents, label: "AGENTS", color: "#06b6d4" },
-          { value: ORCHESTKIT_STATS.hooks, label: "HOOKS", color: "#22c55e" },
         ].map((stat, idx) => (
           <div key={idx} style={{ textAlign: "center" }}>
             <div

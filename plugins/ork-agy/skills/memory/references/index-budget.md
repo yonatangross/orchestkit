@@ -10,17 +10,16 @@ tags: [dream, memory, budget, archive]
 ## Why a script
 
 MEMORY.md is loaded every session, so its size is a permanent per-session cost. The rebuild
-step keeps the index consistent with the files; nothing kept it within budget. A PreToolUse
-guard asks before an over-budget write, but it was silent in bypass mode, the population that
-writes MEMORY.md most (#3741: six projects at or over 17,408 B; this repo 22,234 B). A
+step keeps the index consistent with the files; nothing kept it within budget (#3741: six
+projects at or over 17,408 B; this repo 22,234 B). A
 deterministic pass makes the budget a reviewable number and the demotions a rule that binds
 every author equally, which is defensible where demoting another session's entry on judgement
 is not.
 
 ## The report
 
-Bytes vs ceiling (`--ceiling`, else `ORK_CONTEXT_FILE_BUDGET_BYTES`, else 17,408 B, the same
-figure the guard reads; the often-quoted "~24 KB hard read limit" failed to reproduce twice and
+Bytes vs ceiling (`--ceiling`, else `ORK_CONTEXT_FILE_BUDGET_BYTES`, else 17,408 B;
+the often-quoted "~24 KB hard read limit" failed to reproduce twice and
 is not used), entries and bytes per section, entries over 400 chars, overhead bytes, and the
 two-file invariant: `indexed(MEMORY.md) + indexed(MEMORY-ARCHIVE.md) == files_on_disk`, disjoint,
 every link target present with exact-case name, exactly one trailer line.

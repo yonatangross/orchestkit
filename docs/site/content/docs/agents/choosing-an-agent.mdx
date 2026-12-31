@@ -49,7 +49,7 @@ Run `security-auditor` for OWASP Top 10 and dependency scanning. Add `code-quali
 
 ## Read-Only vs Read-Write Agents
 
-Some agents are intentionally restricted to read-only operations using agent-scoped hooks that block Write and Edit tools:
+Some agents are intentionally restricted to read-only operations: their `tools` list leaves out Write and Edit:
 
 | Read-Only Agents | Why |
 |-----------------|-----|

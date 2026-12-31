@@ -91,7 +91,7 @@ const server = http.createServer((req, res) => {
       model: parsed && parsed.model, stream: parsed && parsed.stream,
       tools: parsed && Array.isArray(parsed.tools) ? parsed.tools.map((t) => t.name) : undefined,
       system_chars: sysText.length,
-      mentions_ork_skills: /ork:[a-z-]+/.test(sysText),
+      mentions_ork_skills: /(^|[^a-z])ork:review-pr/.test(sysText),
       messages: parsed && Array.isArray(parsed.messages) ? parsed.messages.length : undefined,
     };
     if (GREP && parsed && Array.isArray(parsed.messages)) {

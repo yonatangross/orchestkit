@@ -23,7 +23,6 @@ LONGRUN="$ROOT/src/shared/rules/long-run-protocol.md"
 GUIDE_DIR="$ROOT/docs/site/content/docs/guides/output-modes"
 GUIDE="$GUIDE_DIR/index.mdx"
 DATA="$GUIDE_DIR/data.json"
-HOOKS_SRC="$ROOT/src/hooks/src"
 
 FLAGS=(--chat --ask --page --eli5 --decide --signoff)
 LABELS=("Accept done" "Show me the evidence" "Not satisfied")
@@ -81,18 +80,17 @@ else
   bad "glyph does not point --signoff at done-signoff"
 fi
 
-# Output modes guide: env var table matches the hook sources.
+# Output modes guide: no hook reads an env var any more, so the guide documents none.
 if [[ -f "$GUIDE" ]]; then
-  mapfile -t vars < <(grep -oE '^\| `(ORK|ORCHESTKIT)_[A-Z_]+' "$GUIDE" | tr -d '|` ' | sort -u)
-  # 16 -> 5: the 2026-12-08 hook cut removed the display hooks; these are the
-  # variables the three remaining hooks and their logger read.
-  if [[ "${#vars[@]}" -eq 5 ]]; then ok "guide lists 5 hook env vars"; else bad "guide lists ${#vars[@]} hook env vars, want 5"; fi
+  mapfile -t vars < <(grep -oE '^\| `(ORK|ORCHESTKIT)_[A-Z_]+' "$GUIDE" | tr -d '|` ' | LC_ALL=C sort -u)
+  if [[ "${#vars[@]}" -eq 0 ]]; then
+    ok "guide documents no hook env var"
+  else
+    bad "the guide documents env vars nothing reads: ${vars[*]}"
+  fi
   # A skill must not name a dial that no hook reads any more.
   for f in "$DIALS" "$SIGNOFF" "$GLYPH"; do
     if grep -qE 'ORK_(ASK_FALLBACK|VISUAL_STYLE)' "$f"; then bad "${f#"$ROOT"/} names a removed env dial"; else ok "${f#"$ROOT"/} names no removed env dial"; fi
-  done
-  for v in "${vars[@]}"; do
-    if grep -rqF --include='*.ts' -- "$v" "$HOOKS_SRC"; then ok "$v is read by a hook"; else bad "$v is not read by any hook in src/hooks/src"; fi
   done
 else
   bad "docs/site/content/docs/guides/output-modes/index.mdx missing"

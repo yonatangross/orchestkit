@@ -111,8 +111,7 @@ export default function MarketplacePage() {
 			<p>
 				Read from the repository&apos;s <code>marketplace.json</code> when the
 				site is built. The <code>ork</code> plugin carries {COUNTS.skills}{" "}
-				skills, {COUNTS.agents} agents and {COUNTS.hooks} hooks; the hooks run
-				on Claude Code.
+				skills and {COUNTS.agents} agents, and no hooks since 13.0.0.
 			</p>
 			<table>
 				<thead>
