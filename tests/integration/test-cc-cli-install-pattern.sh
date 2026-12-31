@@ -31,7 +31,7 @@ cd "$PROJECT_ROOT"
 shopt -s nullglob
 # Only count uncommented `npm install ... @anthropic-ai/claude-code ... --ignore-scripts`
 # command lines. Avoids false positives where a comment line documents why
-# --ignore-scripts is intentionally NOT used (see ultrareview.yml:46-49).
+# --ignore-scripts needs a separate native installer (see claude-release-watch.yml).
 INSTALL_CMD_RE='^[[:space:]]*[^#]*npm install.*@anthropic-ai/claude-code.*--ignore-scripts'
 
 for wf in .github/workflows/*.yml .github/workflows/*.yaml; do
