@@ -97,11 +97,21 @@ Modern Python asyncio patterns using structured concurrency, TaskGroup, and Pyth
 
 ## FastAPI
 
-Use Python 3.11+ for FastAPI 0.168.1+. Keep the engine in the application
-lifespan and open one session per request. For a session factory shared with
-scripts, pass the `@asynccontextmanager` function to `Depends` and use
-`async with get_db()` in the script. A plain yield dependency also works
-when only FastAPI calls it.
+Use Python 3.11+ for FastAPI 0.168.1+.
+Keep the engine in the application lifespan and open one session per request.
+For a session factory shared with scripts, pass the `@asynccontextmanager`
+function to `Depends` and use `async with get_db()` in the script. A plain
+yield dependency also works when only FastAPI calls it.
+
+`app.mcp()` (0.169+, `fastapi[mcp]` extra) serves FastMCP tools at `/mcp`.
+FastAPI dependencies, global ones included, do not run for those tools, so an
+auth dependency on a route leaves the matching tool open. Pass a FastMCP
+provider with `app.mcp(auth=...)`. Never declare a tool parameter with only
+FastAPI's `Depends()`: the client could supply its value.
+
+A `HEAD` request without its own route runs the `GET` handler and its
+dependencies (0.170+) and sends no body. Only a handler that streams with
+`yield` is not started. Keep side effects out of `GET`.
 
 ### Key Patterns
 
@@ -120,6 +130,7 @@ when only FastAPI calls it.
 | Settings | Pydantic Settings with .env |
 | Response | Declare a return type or `response_model`; Pydantic serializes to JSON bytes (ORJSONResponse is deprecated) |
 | Health | Check all critical dependencies |
+| MCP tools | `app.mcp(auth=...)`; route dependencies do not protect tools |
 
 ## SQLAlchemy
 
