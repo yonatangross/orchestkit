@@ -222,9 +222,24 @@ for i in $(seq 0 $((plugin_count - 1))); do
     # below instead.
     if [[ "$(jq -r --argjson i "$i" '.plugins[$i].source | type' "$MARKETPLACE_FILE")" != "string" ]]; then
         subpath=$(jq -r --argjson i "$i" '.plugins[$i].source.path // ""' "$MARKETPLACE_FILE")
-        if [[ -n "$subpath" && ! -d "${ROOT_DIR}/${subpath}" ]]; then
-            log_error "Plugin '$plugin_name' git-subdir path '$subpath' does not exist in this repo"
+        ref=$(jq -r --argjson i "$i" '.plugins[$i].source.ref // ""' "$MARKETPLACE_FILE")
+        if [[ -z "$subpath" || -d "${ROOT_DIR}/${subpath}" ]]; then
+            continue
         fi
+        # An entry pinned to a release tag is fetched from that tag, so a folder
+        # that this tree has removed since is looked up there. CI clones without
+        # tags: then the lookup is named as not done, not passed.
+        if [[ "$ref" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            if ! git -C "$ROOT_DIR" rev-parse -q --verify "refs/tags/${ref}^{commit}" >/dev/null; then
+                log_info "Plugin '$plugin_name' is pinned to $ref, which this clone does not have: '$subpath' not checked"
+            elif git -C "$ROOT_DIR" cat-file -e "refs/tags/${ref}:${subpath}"; then
+                log_success "Plugin '$plugin_name' path '$subpath' exists at $ref"
+            else
+                log_error "Plugin '$plugin_name' git-subdir path '$subpath' does not exist at $ref"
+            fi
+            continue
+        fi
+        log_error "Plugin '$plugin_name' git-subdir path '$subpath' does not exist in this repo"
         continue
     fi
 

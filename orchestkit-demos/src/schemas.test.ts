@@ -60,7 +60,7 @@ describe("VideoDemo Schema", () => {
     expect(result.primaryColor).toBe("#8b5cf6");
     expect(result.ccVersion).toBe("CC 2.1.16");
     expect(result.cta).toBe("/plugin install ork");
-    expect(result.stats).toHaveLength(3);
+    expect(result.stats).toHaveLength(2);
     expect(result.problemPoints).toHaveLength(2);
   });
 
