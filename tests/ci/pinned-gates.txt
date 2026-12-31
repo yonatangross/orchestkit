@@ -5,9 +5,6 @@
 tests/ci/test-warnings-baselines-down-only.mjs | a PR cannot raise a line in tests/warnings-baselines.txt (or the total)
 tests/ci/test-pinned-gates.mjs | this wiring test
 tests/ci/pinned-gates.txt | this list
-src/hooks/src/__tests__/helpers/home-guard.ts | the real-home snapshot and compare behind the hook test home guard
-src/hooks/src/__tests__/helpers/home-guard-global-setup.ts | fails a vitest run that changed the real ~/.claude
-src/hooks/src/__tests__/home-guard.test.ts | proves the guard sees what it must and tolerates what it must
-src/hooks/vitest.setup.ts | points HOME at a temp dir for every hook test file
-src/hooks/vitest.config.ts | registers the global setup and the test include
 tests/ci/test-dist-package-pins.mjs | rejects floating package commands in Claude directory content
+scripts/ci/check-no-hooks.sh | refuses a hook that comes back (none ship since 13.0.0)
+tests/plugins/test-no-hooks-shipped.sh | proves that check can fail

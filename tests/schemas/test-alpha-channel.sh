@@ -326,7 +326,7 @@ else
     fixture="$fixture_dir/marketplace.json"
     # An inherited Git location would put the fixture tag in the real repository.
     unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_PREFIX GIT_COMMON_DIR GIT_OBJECT_DIRECTORY
-    bash "$(dirname "$BUMP_SCRIPT")/../tests/unit/guard-tag-fixture.sh" "$fixture_dir/release.git" 99.0.0
+    bash "$SCRIPT_DIR/../unit/release-tag-fixture.sh" "$fixture_dir" 99.0.0
 
     # The real file, so the writer is exercised against the shape that actually
     # ships rather than a hand-built stub that can drift away from it.
@@ -334,7 +334,7 @@ else
 
     # --- GA: both fields move, together, on the PINNED entry ---
     rc=0
-    GIT_DIR="$fixture_dir/release.git" "$BUMP_SCRIPT" 99.0.0 "$fixture" >/dev/null 2>&1 || rc=$?
+    "$BUMP_SCRIPT" 99.0.0 "$fixture" >/dev/null 2>&1 || rc=$?
     if [[ "$rc" -ne 0 ]]; then
         bad "GA bump exited $rc (expected 0) — the writer refused a plain GA version"
     else
@@ -358,6 +358,13 @@ else
             bad "GA bump touched the tracking channel: version='$alpha_ver' ref='$alpha_ref'"
         fi
 
+        # From 13.0.0 ork alone is pinned. ork-lite may be listed until that pin.
+        others=$(jq -r '[.plugins[] | select(.source.ref == "v99.0.0") | .name] | join(",")' "$fixture")
+        if [[ "$others" == "ork" ]] && jq -e 'all(.plugins[]; .name != "ork-lite") and .renames["ork-lite"] == "ork"' "$fixture" >/dev/null; then
+            ok "GA bump pins ork alone and ork-lite is renamed to ork"
+        else
+            bad "GA bump pinned '$others', or ork-lite is still listed or not renamed"
+        fi
     fi
 
     # --- Prerelease: refuses, and changes nothing ---
@@ -379,12 +386,12 @@ else
 
     # --- Idempotence: re-running a tag's workflow must not re-commit ---
     rc=0
-    GIT_DIR="$fixture_dir/release.git" "$BUMP_SCRIPT" 99.0.0 "$fixture" >/dev/null 2>&1 || rc=$?
+    "$BUMP_SCRIPT" 99.0.0 "$fixture" >/dev/null 2>&1 || rc=$?
     if [[ "$rc" -ne 0 ]]; then
         bad "idempotence setup: first bump exited $rc, expected 0"
     fi
     rc=0
-    GIT_DIR="$fixture_dir/release.git" "$BUMP_SCRIPT" 99.0.0 "$fixture" >/dev/null 2>&1 || rc=$?
+    "$BUMP_SCRIPT" 99.0.0 "$fixture" >/dev/null 2>&1 || rc=$?
     if [[ "$rc" -eq 3 ]]; then
         ok "re-running an already-applied bump is a no-op (exit 3)"
     else

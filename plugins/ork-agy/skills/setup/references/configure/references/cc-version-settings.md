@@ -33,42 +33,6 @@ When enabled:
 
 ## Step 7: CC 2.1.20 Settings
 
-Configure CC 2.1.20-specific features:
-
-### Task Deletion Support
-
-```
-Enable task deletion (status: "deleted")? [Y/n]: y
-```
-
-Enables orphan detection and automatic cleanup of blocked tasks.
-
-### PR Status Enrichment
-
-```
-Enable PR status enrichment at session start? [Y/n]: y
-```
-
-Detects open PRs on current branch and sets `ORCHESTKIT_PR_URL` / `ORCHESTKIT_PR_STATE` env vars.
-
-### Background Agent Permission Pre-Mapping
-
-```
-Enable permission profile suggestions for agents? [Y/n]: y
-```
-
-Shows recommended permission profiles when spawning agents.
-
-### Monorepo Multi-Directory Detection
-
-```
-Enable monorepo detection? [Y/n]: y
-```
-
-Detects monorepo indicators and suggests `--add-dir` usage.
-
-> **CC 2.1.47**: When `added_dirs` are already active, the monorepo detector automatically skips the `--add-dir` suggestion. The `added_dirs` field is now available in hook inputs for multi-directory awareness.
-
 ### Team Plugin Distribution (CC 2.1.45+)
 
 Share OrchestKit across a team using a shared directory:
@@ -88,15 +52,7 @@ CC 2.1.45+ supports `plugin_hot_reload` — team members get updates without res
 
 > **`enabledPlugins` vs `added_dirs`**: `enabledPlugins` is a CC-internal concept and is NOT exposed to hooks. The hook-accessible field for multi-directory awareness is `added_dirs` (available in `HookInput` since CC 2.1.47). Hooks can read `input.added_dirs` to detect which additional directories are active — useful for adapting behavior in multi-repo workspaces.
 
-### Monorepo Package Context (CC 2.1.49)
-
-When `added_dirs` are active, OrchestKit's monorepo detector surfaces package names from each directory as session context. This helps agents understand which packages are in scope:
-
-```
-Multi-directory context active (3 dirs)
-Packages: @myapp/api, @myapp/web, @myapp/shared
-Each directory may have its own CLAUDE.md with targeted instructions.
-```
+### Monorepo Packages
 
 Use `claude --add-dir ./packages/api --add-dir ./packages/web` to include specific packages.
 
@@ -306,7 +262,7 @@ MCP servers can now declare large results (up to 500K chars) that should not be 
 }
 ```
 
-Use this for results like database schemas, API specs, or code analysis that lose meaning when truncated. With the optional ork-guards plugin and its MCP redaction on, the `mcp-output-transform` hook leaves such results at their length.
+Use this for results like database schemas, API specs, or code analysis that lose meaning when truncated.
 
 ### Disable Skill Shell Execution
 
@@ -318,7 +274,7 @@ New `disableSkillShellExecution` setting prevents inline shell commands in skill
 }
 ```
 
-Useful for enterprise environments where skills should only provide guidance, not execute commands. OrchestKit skills with `invocation_hooks` (cover, expect, commit, devops-deployment) will have their shell preconditions skipped when this is enabled.
+Useful for enterprise environments where skills should only provide guidance, not execute commands. Shell commands that a skill embeds in its text are skipped when this is enabled.
 
 ### Plugin Executables (bin/)
 
@@ -383,11 +339,9 @@ CC 2.1.116 closes a prior escape where sandbox auto-allow could bypass the dange
 
 ### Agent Frontmatter `hooks:` Fire in `--agent` Main-Thread Mode
 
-Before 2.1.116, agent-scoped hooks (defined in `src/agents/<name>.md` frontmatter) only fired when the agent ran as a subagent via the `Task` tool. As of 2.1.116, they also fire when a user invokes the agent as their main thread via `claude --agent <name>`.
+Before 2.1.116, agent-scoped hooks (defined in the agent file's frontmatter) only fired when the agent ran as a subagent via the `Task` tool. As of 2.1.116, they also fire when a user invokes the agent as their main thread via `claude --agent <name>`.
 
-**Impact for OrchestKit** (as of 2.1.116; #3461 later removed every agent-scoped hook, and dangerous-command-blocker was removed in #3841): All 14 agent hooks in OrchestKit were defensive `PreToolUse`/`PostToolUse` blockers (dangerous-command-blocker, ci-safety-check, deployment-safety-check, migration-safety-check, etc.). Main-thread firing was a **net positive**: users who picked an OrchestKit agent as their default get the same safety rails that subagent runs get.
-
-**No action required.** The audit in PR "chore(compat): CC 2.1.116 adoption" confirmed all existing agent hooks are main-thread safe.
+**Impact for OrchestKit**: none. OrchestKit agents declare no hooks.
 
 ### Other Quality-of-Life Changes
 
@@ -432,7 +386,7 @@ OTEL_SERVICE_NAME=my-app \
   python -m my_app
 ```
 
-**Action for OrchestKit**: None. OrchestKit hooks don't rely on inherited OTEL env. If you've been using `OTEL_EXPORTER_OTLP_ENDPOINT` to debug an MCP server by piggy-backing on the CLI's collector, switch to the explicit-env pattern above. Affected children: **Bash, hooks, MCP servers (stdio + Streamable HTTP), LSP**.
+**Action for OrchestKit**: None. OrchestKit doesn't rely on inherited OTEL env. If you've been using `OTEL_EXPORTER_OTLP_ENDPOINT` to debug an MCP server by piggy-backing on the CLI's collector, switch to the explicit-env pattern above. Affected children: **Bash, hooks, MCP servers (stdio + Streamable HTTP), LSP**.
 
 **Managed endpoint governs all signals (CC 2.1.217)**: when a *managed* settings file sets `OTEL_EXPORTER_OTLP_ENDPOINT`, it now governs every signal — lower-scope signal-specific overrides (`OTEL_EXPORTER_OTLP_TRACES_ENDPOINT`, `..._METRICS_ENDPOINT`, `..._LOGS_ENDPOINT` in user/project settings) can no longer redirect telemetry away from the managed endpoint. Pre-2.1.217, a per-signal override in a lower scope silently won, which let a workstation route (say) traces to a private collector while the org believed all telemetry landed centrally. **Action for OrchestKit**: none — ork ships no managed OTEL endpoint; documented for operators running managed fleets who point Claude Code telemetry at Langfuse or a central collector (#3066).
 
@@ -536,7 +490,7 @@ The `claude_code.pull_request.count` OTel metric counted PRs/MRs created via the
 
 **Counter labels**: The metric still emits the same labels (`provider`, `result`); MCP-filed PRs are not specially labeled. If you need to distinguish MCP-vs-shell origins, add a derived metric in your collector that joins on tool-name from a separate `claude_code.tool.use` event stream.
 
-**Action for OrchestKit**: None on the plugin side. The analytics telemetry check (`skills/analytics/references/telemetry-inspect/guide.md`) enumerates this metric.
+**Action for OrchestKit**: None on the plugin side.
 
 ## CC 2.1.132 Settings
 
@@ -734,7 +688,7 @@ else
 fi
 ```
 
-**Impact for OrchestKit**: `ork` ships no hooks, and no ork-guards check depends on the effort level. For your own hooks and for skills:
+**Impact for OrchestKit**: `ork` ships no hooks. For your own hooks and for skills:
 
 - **`ci-debug`**, **`assess`**, and **`verify`** chains can scale the number of parallel agents spawned with effort level.
 - Your own **`pre-commit`** style hooks can downgrade strict checks to advisory at `low` and enforce blocking at `high`.
@@ -1076,7 +1030,7 @@ export CLAUDE_CODE_SUBAGENT_MODEL=sonnet CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1
 6 opus) remain the authoring policy and are still validated, but they are inert while FORCE is set.
 Do not set FORCE without `CLAUDE_CODE_SUBAGENT_MODEL`: with a Fable main model that routes every
 haiku-tier agent to Fable. No ork hook prompts on an explicit fable pin that
-CC would ignore under FORCE; a short-circuit is tracked as a follow-up.
+CC would ignore under FORCE.
 
 ### `defaultMode: "bypassPermissions"` no longer honored in project settings
 
@@ -1248,8 +1202,7 @@ CC 2.1.295 adds `onFailure: "block"` to command and HTTP hook entries. A hook th
 times out, or exits with an unexpected code then blocks the action. Without the key the old
 behaviour stays: a failed hook lets the action through.
 
-**Action for OrchestKit**: none of the ork-guards hook entries set it. A guard that cannot start gives a notice at
-most, and Claude Code continues under its own permissions.
+**Action for OrchestKit**: none. OrchestKit ships no hooks. Set the key on your own blocking hooks.
 
 ### `CLAUDE_CODE_WORKFLOW_SUBAGENT_MODEL`, one model for workflow agents (2.1.296)
 
@@ -1274,8 +1227,7 @@ unconfirmed; measure that before adding it to any agent.
 CC 2.1.296 adds an `allow_large` option to the Read tool, so Claude can read a text file past the
 usual size limits in one call when it needs the whole file and the context has room.
 
-**Action for OrchestKit**: none in settings. ork ships no Read hook that injects a
-summary on such a read; skipping it is a hook change tracked outside this adoption.
+**Action for OrchestKit**: none in settings. OrchestKit ships no hooks.
 
 ## CC 2.1.299 to 2.1.309 Settings
 

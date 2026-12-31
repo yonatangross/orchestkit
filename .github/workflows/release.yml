@@ -266,7 +266,7 @@ jobs:
           # Deliberately NO `Closes #3350`. This PR is opened on every GA tag;
           # the issue is closed once, by the PR that adds this automation.
           printf '%s\n\n%s\n' \
-            "Advances both stable marketplace entries (\`ork\` and \`ork-guards\`) to version \`$VERSION\` with \`source.ref\` \`$TAG\`, both fields in one write, so CC's load-time agreement check holds." \
+            "Advances the stable marketplace channel to version \`$VERSION\` with \`source.ref\` \`$TAG\`, all fields in one write, so CC's load-time agreement check holds. The first pin of 13.0.0 or newer also takes \`ork-lite\` off the list and renames it to \`ork\`." \
             "Opened automatically by \`.github/workflows/release.yml\` on the \`$TAG\` tag. \`ork-alpha\` is untouched: it tracks \`main\`." \
             > /tmp/pin-pr-body.md
 

@@ -65,46 +65,6 @@ test_deferral_threshold
 log_section "Test 3: Context budget monitor (removed — dead code cleanup)"
 log_skip "context-budget-monitor removed — CC 2.1.49 has native context management"
 
-log_section "Test 4: Common library has permission feedback functions"
-test_common_has_permission_feedback() {
-  local common_lib="$PROJECT_ROOT/src/hooks/_lib/common.sh"
-  local ts_lib="$PROJECT_ROOT/src/hooks/src/lib/common.ts"
-
-  # Since v5.1.0, common.sh has been migrated to TypeScript
-  if [[ -f "$ts_lib" ]]; then
-    if grep -qiE "feedback|permission|allow" "$ts_lib"; then
-      log_pass "Common library (TypeScript) has CC 2.1.7 permission feedback functions"
-      return 0
-    fi
-    # TypeScript handles this internally
-    log_pass "Common library migrated to TypeScript (CC 2.1.7 features handled internally)"
-    return 0
-  fi
-
-  if [[ ! -f "$common_lib" ]]; then
-    log_skip "Common library not found"
-    return 0
-  fi
-
-  local has_feedback=false
-  local has_logging=false
-
-  if grep -q "output_silent_allow_with_feedback" "$common_lib"; then
-    has_feedback=true
-  fi
-
-  if grep -q "log_permission_feedback" "$common_lib"; then
-    has_logging=true
-  fi
-
-  if [[ "$has_feedback" == "true" ]] && [[ "$has_logging" == "true" ]]; then
-    log_pass "Common library has CC 2.1.7 permission feedback functions"
-  else
-    log_fail "Missing permission feedback: feedback=$has_feedback, logging=$has_logging"
-  fi
-}
-test_common_has_permission_feedback
-
 log_section "Test 5: Plugin version and CC requirement documented"
 test_plugin_version_requirement() {
   local plugin_json="$PROJECT_ROOT/.claude-plugin/plugin.json"
@@ -135,21 +95,6 @@ test_plugin_version_requirement() {
   fi
 }
 test_plugin_version_requirement
-
-log_section "Test 6: Compound command validator retired (#3835 wave 1)"
-test_compound_validator_retired() {
-  # Deleted 2026-08-31: CC decomposes compound commands per segment itself.
-  # Assert the ABSENCE so a silent revival fails here; the runner must remain.
-  local ts_validator="$PROJECT_ROOT/src/hooks/src/pretool/bash/compound-command-validator.ts"
-  local runner="$PROJECT_ROOT/src/hooks/bin/run-hook.mjs"
-
-  if [[ ! -e "$ts_validator" ]] && [[ -f "$runner" ]]; then
-    log_pass "Compound command validator retired; runner present"
-  else
-    log_fail "Compound command validator revived, or runner missing"
-  fi
-}
-test_compound_validator_retired
 
 # ============================================================================
 # SUMMARY

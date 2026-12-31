@@ -37,7 +37,7 @@ it("keeps public component counts consistent with generated site facts", async (
 	} finally {
 		vi.unstubAllGlobals();
 	}
-	// The library walkthrough reports one run and separately counts global hooks.
+	// The library walkthrough reports one run, not the catalog.
 	home.querySelector("#library")?.remove();
 	const cardRequest = (path: string) => new Request("https://orchestkit.dev/api/mcp/" + path);
 	const surfaces = {
@@ -53,7 +53,7 @@ it("keeps public component counts consistent with generated site facts", async (
 		"ai-catalog": await catalog().text(),
 		"ard.json": await ard().text(),
 	};
-	const all = ["skills", "agents", "hooks"];
+	const all = ["skills", "agents"];
 	const required: Record<string, string[]> = {
 		home: all, metadata: all, "llms.txt": all, "pricing.md": all, "agent-card": all,
 		"legacy docs MCP": ["skills", "agents"],
@@ -66,7 +66,7 @@ it("keeps public component counts consistent with generated site facts", async (
 		expect.soft(surfaces[name], name).toMatch(/"entries":\s*\[\s*\{/);
 	}
 	for (const [name, text] of Object.entries(surfaces)) {
-		for (const noun of ["skills", "agents", "hooks"] as const) {
+		for (const noun of ["skills", "agents"] as const) {
 			const claim = new RegExp(
 				String.raw`\b(\d+)\s+(?:(?:reusable|specialist|lifecycle|Claude Code|OrchestKit)\s+)?${noun}\b`,
 				"gi",

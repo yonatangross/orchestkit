@@ -23,7 +23,7 @@ function botDigestLine(): string {
 
 const ROOM_ROWS = [
 	{ Icon: Bot, title: "Release notes", body: "The bot posts what shipped in the latest release." },
-	{ Icon: MessageCircle, title: "Questions and fixes", body: "Ask about a skill, a hook, or a host setup." },
+	{ Icon: MessageCircle, title: "Questions and fixes", body: "Ask about a skill, an agent, or a host setup." },
 	{ Icon: Trophy, title: "Wins", body: "Shipped something with OrchestKit? Tell the room." },
 ] as const;
 

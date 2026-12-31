@@ -49,7 +49,6 @@ export function readMarketplace(
  * __tests__/marketplace-page.test.ts instead of shipping with a blank cell. */
 export const PLUGIN_BLURBS: Readonly<Record<string, string>> = {
 	ork: "The stable plugin: skills and agents, pinned to a release tag.",
-	"ork-guards": "Optional guards for Claude Code: command checks and output masking.",
 	// The 13.0.0 pin takes ork-lite off the list and renames it to ork.
 	"ork-lite": "ork without hooks. The 13.0.0 release moves its users to ork.",
 	"ork-alpha": "Prerelease channel. It tracks main, ahead of the stable plugin.",

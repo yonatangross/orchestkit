@@ -129,8 +129,8 @@ const referenced = buildReferencedSet();
 // run-tests.sh invocations in .github/workflows/ci.yml. tests/fixtures is
 // deliberately absent on both surfaces (sourced library, not tests).
 const GLOBBED_DIRS = new Set([
-  'agents', 'build', 'ci', 'compliance', 'config', 'e2e', 'evals',
-  'external', 'feedback', 'hooks', 'indexes', 'integration', 'manifests',
+  'agents', 'build', 'ci', 'config', 'e2e', 'evals',
+  'external', 'feedback', 'indexes', 'integration', 'manifests',
   'orphans', 'performance', 'plugins', 'quality', 'schemas', 'security',
   'skills', 'subagents', 'unit', 'worktree',
 ]);

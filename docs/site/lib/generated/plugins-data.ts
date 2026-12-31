@@ -7,12 +7,11 @@ export const PLUGINS: Plugin[] = [
   {
     "name": "ork",
     "description": "35 skills and 30 agents for Claude Code. Review code, run tests and save handoffs on demand. No hooks.",
-    "fullDescription": "Skills and agents for Claude Code. No hooks run with this install.",
+    "fullDescription": "Skills and agents for Claude Code. No hooks.",
     "category": "development",
     "version": "12.6.0", // x-release-please-version
     "skillCount": 35,
     "agentCount": 30,
-    "hooks": 0,
     "commandCount": 28,
     "color": "#06b6d4",
     "required": false,
@@ -105,22 +104,5 @@ export const PLUGINS: Plugin[] = [
       "visualize-plan",
       "write-prd"
     ]
-  },
-  {
-    "name": "ork-guards",
-    "description": "Optional Claude Code checks for commands, file edits, review posts and tool results. Choose each check in /config.",
-    "fullDescription": "Optional checks for Claude Code. Choose individual guards in /config.",
-    "category": "security",
-    "version": "12.6.0", // x-release-please-version
-    "skillCount": 0,
-    "agentCount": 0,
-    "hooks": 8,
-    "commandCount": 0,
-    "color": "#08745d",
-    "required": false,
-    "recommended": false,
-    "skills": [],
-    "agents": [],
-    "commands": []
   }
 ];

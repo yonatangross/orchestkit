@@ -387,7 +387,6 @@ const StatsScene: React.FC<SceneProps> = ({
     { value: ALL_COMMANDS.length, label: "Commands", color: primaryColor! },
     { value: ORCHESTKIT_STATS.skills, label: "Skills", color: secondaryColor! },
     { value: ORCHESTKIT_STATS.agents, label: "Agents", color: accentColor! },
-    { value: ORCHESTKIT_STATS.hooks, label: "Hooks", color: "#f59e0b" },
   ];
 
   // Card entrance with spring overshoot (AnimStats pop)
@@ -1044,7 +1043,7 @@ const CTAScene: React.FC<SceneProps> = ({
           gap: 14,
         }}
       >
-        {[`${ORCHESTKIT_STATS.skills} Skills`, `${ORCHESTKIT_STATS.agents} Agents`, `${ORCHESTKIT_STATS.hooks} Hooks`].map((text, i) => {
+        {[`${ORCHESTKIT_STATS.skills} Skills`, `${ORCHESTKIT_STATS.agents} Agents`].map((text, i) => {
           const pillProgress = pillsProgress(i);
           return (
             <span

@@ -3,8 +3,8 @@
 # Codegen reads this and emits npm + (future) PyPI hook-contract output.
 # CI parity gate fails if either side drifts from this file.
 #
-# Payload field shapes (M141-2 step 3) are sourced from
-# src/hooks/src/types.ts. Fields already on the envelope (event, timestamp,
+# Payload field shapes (M141-2 step 3) came from the hook types OrchestKit
+# shipped until 13.0.0. This file is their only source now. Fields already on the envelope (event, timestamp,
 # session_id, cwd) are NOT repeated in payload — only event-specific fields.
 # Supported payload field types (see scripts/codegen.mjs): string, number,
 # boolean, object, string[], unknown.

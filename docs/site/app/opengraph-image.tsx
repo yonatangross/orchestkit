@@ -10,7 +10,7 @@ import { SITE, COUNTS } from "@/lib/constants";
 import layout from "@/assets/og/card-layout.json";
 
 export const size = { width: 1200, height: 630 };
-export const alt = `${SITE.name}: ${COUNTS.skills} skills, ${COUNTS.agents} agents and ${COUNTS.hooks} hooks, for Claude Code and more coding agents`;
+export const alt = `${SITE.name}: ${COUNTS.skills} skills and ${COUNTS.agents} agents for Claude Code and more coding agents`;
 export const contentType = "image/png";
 
 const asset = (name: string) => readFile(join(process.cwd(), "assets", "og", name));
@@ -22,7 +22,7 @@ export default async function OGImage() {
 		asset("Geist-Medium.ttf"),
 	]);
 	const { statRow, numberSize, wordSize, wordGap, baseline, words, colors } = layout;
-	const stats = [COUNTS.skills, COUNTS.agents, COUNTS.hooks].map((n, i) => [n, words[i]] as const);
+	const stats = [COUNTS.skills, COUNTS.agents].map((n, i) => [n, words[i]] as const);
 
 	return new ImageResponse(
 		(

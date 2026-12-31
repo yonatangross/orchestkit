@@ -19,14 +19,14 @@ const ROUTES = [
 	"/accessibility",
 	"/docs/foundations/overview",
 	// Different templates: a Cards index (heading order), a page of code
-	// blocks and a table, and the hook reference list.
+	// blocks and a table, and the agent reference list.
 	"/docs/agents",
 	"/docs/getting-started/first-10-minutes",
-	"/docs/reference/hooks",
+	"/docs/reference/agents",
 ];
 
 // The dark theme shares no color values with the light one.
-const DARK_ROUTES = ["/", "/docs/foundations/overview", "/docs/agents", "/docs/reference/hooks"];
+const DARK_ROUTES = ["/", "/docs/foundations/overview", "/docs/agents", "/docs/reference/agents"];
 
 async function blockingViolations(page: Page, path: string, colorScheme: "light" | "dark" = "light") {
 	// Entrance animations hold text at partial opacity; reduced motion shows

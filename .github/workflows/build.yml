@@ -34,7 +34,6 @@ jobs:
       - name: Build plugins from source
         uses: ./.github/actions/setup
         with:
-          install-hooks-deps: 'true'
           build-plugins: 'true'
           run-ci-setup: 'false'
 
@@ -76,7 +75,6 @@ jobs:
       - name: Build plugins from source
         uses: ./.github/actions/setup
         with:
-          install-hooks-deps: 'true'
           build-plugins: 'true'
           run-ci-setup: 'false'
 

@@ -100,7 +100,7 @@ Foreground `Bash` is simpler and faster for short commands.
 
 ## Graceful fallback
 
-`Monitor` requires CC ≥ 2.1.98. The version matrix in `src/hooks/src/lib/cc-version-matrix.ts` gates it. Skills that reference `Monitor` should not silently fail on older clients: either (a) the MIN_CC_VERSION guard (currently 2.1.117) makes fallback moot, or (b) document the final-read path for the client version in the skill itself (`Read` on the task output file on 2.1.277+, `TaskOutput(task_id)` below it).
+`Monitor` requires CC ≥ 2.1.98. Skills that reference `Monitor` should not silently fail on older clients: either (a) the supported floor makes fallback moot, or (b) document the final-read path for the client version in the skill itself (`Read` on the task output file on 2.1.277+, `TaskOutput(task_id)` below it).
 
 ## Related
 

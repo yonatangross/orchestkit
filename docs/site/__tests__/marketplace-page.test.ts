@@ -36,8 +36,8 @@ describe("/claude-code-plugins-marketplace data", () => {
 	it("has a plain line for every listed entry and none for a missing one", () => {
 		const listed = MARKETPLACE.plugins.map((p) => p.name);
 		expect(new Set(listed).size, "a name is listed twice").toBe(listed.length);
-		// The 13.0.0 pin adds ork-guards and removes ork-lite. No other name may differ, either way.
-		const names = new Set([...listed, "ork-guards", "ork-lite"]);
+		// The 13.0.0 pin removes ork-lite. No other name may differ, either way.
+		const names = new Set([...listed, "ork-lite"]);
 		expect(Object.keys(PLUGIN_BLURBS).sort()).toEqual([...names].sort());
 	});
 

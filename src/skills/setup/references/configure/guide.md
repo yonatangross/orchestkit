@@ -31,9 +31,7 @@ Use AskUserQuestion:
 | **Complete** | all | all |
 | **Standard** | all | none |
 | **Lite** | commit, implement, verify, fix-issue, create-pr, review-pr, memory, help | none |
-| **Monorepo** | all with monorepo detection | all |
-
-Presets never enable hooks. For a hooks-only request, show Step 4.
+| **Monorepo** | all | all |
 
 Run `claude plugin details ork` for the installed skill and agent counts. Full preset definitions: `Read("${CLAUDE_SKILL_DIR}/references/presets.md")`.
 
@@ -45,9 +43,9 @@ Choose categories that match the project. For example, select backend for API de
 
 Use `claude agents` to check the installed roster. For example, choose `backend-system-architect` for an API change, `test-generator` for coverage, or `ci-cd-engineer` for a pipeline change.
 
-## Step 4: Offer optional guards
+## Step 4: Permissions
 
-Explain that `ork` includes no hooks. Show the checks in the setup guide and offer `/plugin install ork-guards@orchestkit`. Install only after a clear yes. Individual checks are in `/config`. The MCP redaction and credential retention options start off. Use `/ork:memory handoff` for session notes.
+`ork` has no hooks and no command guards since 13.0.0. Protection comes from Claude Code's own permission rules and sandbox. Phase 3.6 of `/ork:setup` can write deny rules after a clear yes. The sandbox settings are under Operator-Scope Settings below.
 
 > **Plugin permission settings:** OrchestKit ships no plugin `settings.json`. Claude Code does not apply a `permissions` block from a plugin (measured on 2.1.345: neither a plugin `allow` nor a plugin `deny` rule had any effect). Set permission rules in your user, project or managed settings; `/ork:setup` can write the operator deny rules there.
 
@@ -97,7 +95,20 @@ Add to your shell profile (`~/.zshrc` or `~/.bashrc`) to persist across sessions
 
 Load details: `Read("${CLAUDE_SKILL_DIR}/references/configure/references/cc-version-settings.md")` for full configuration options.
 
-Covers CC 2.1.7 (MCP deferral threshold, effective context window), CC 2.1.20 (task deletion, PR enrichment, agent permissions, monorepo detection, team distribution), CC 2.1.23 (spinner verbs customization), and CC 2.1.79 (turn duration display).
+Covers CC 2.1.7 (MCP deferral threshold, effective context window), CC 2.1.20 (team distribution, monorepo packages), CC 2.1.23 (spinner verbs customization), and CC 2.1.79 (turn duration display).
+
+### Env vars Claude Code reads
+
+Offer these only when the user has a reason for one. Merge into the `env` block of `.claude/settings.json` (this project) or `~/.claude/settings.json` (every project), and keep the keys that are already there.
+
+| Env Var | Default | Values | Effect |
+|---------|---------|--------|--------|
+| `ENABLE_TOOL_SEARCH` | `auto:5` | `auto:N` \| `off` | MCP tool discovery limit |
+| `CLAUDE_CODE_SCRIPT_CAPS` | (unset) | integer | Limit per-session script invocations (CC 2.1.98). Recommended for production. |
+| `CLAUDE_CODE_SUBPROCESS_ENV_SCRUB` | (unset) | `1` | Strip credentials from subprocess env vars (CC 2.1.98). Enables PID namespace isolation on Linux. |
+| `CLAUDE_CODE_PERFORCE_MODE` | (unset) | `1` | Edit/Write fail on read-only files with `p4 edit` hint (CC 2.1.98). For Perforce workflows. |
+| `CLAUDE_CODE_NO_FLICKER` | (unset) | `1` | Flicker-free alt-screen rendering (CC 2.1.88). |
+| `CLAUDE_CODE_CERT_STORE` | `system` | `system` \| `bundled` | CA certificate store (CC 2.1.101). Default `system` trusts OS CA store for enterprise TLS proxies. Set `bundled` to use only bundled CAs. |
 
 ### CC 2.1.119: `prUrlTemplate` (M122)
 
@@ -113,7 +124,7 @@ Tokens: `{host}`, `{owner}`, `{repo}`, `{n}`. See `src/skills/chain-patterns/ref
 
 ## Step 10: Webhook Telemetry (removed)
 
-OrchestKit 11.0 removed webhook telemetry: no hook reads `webhookUrl` or `ORCHESTKIT_HOOK_TOKEN`, and nothing sends session events anywhere. Skip this step. For leftover entries from an older install, see `Read("${CLAUDE_SKILL_DIR}/references/configure/references/http-hooks.md")`.
+OrchestKit 11.0 removed webhook telemetry. Nothing reads `webhookUrl` or `ORCHESTKIT_HOOK_TOKEN`, and nothing sends session events anywhere. Skip this step. For leftover entries from an older install, see `Read("${CLAUDE_SKILL_DIR}/references/configure/references/http-hooks.md")`.
 
 ## Step 10b: Record Skill Results (Optional, Off By Default)
 

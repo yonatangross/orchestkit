@@ -1,6 +1,6 @@
 # orchestkit architecture
 
-> **History:** this page describes OrchestKit before releases 11.0 to 13.0 removed most of its hooks. From 13.0.0 `ork` has no hooks; the remaining ones are in the optional `ork-guards` plugin.
+> **History:** this page describes OrchestKit before releases 11.0 to 13.0 removed its hooks. Since 13.0.0 OrchestKit ships no hooks.
 
 Read at: `yonatangross/orchestkit@d21e50af2957818c3919901faf2f507b7f8e997d` (main, release 10.10.1) on 2026-11-06 · Last verified: 2026-11-06 by an architecture docs pass
 

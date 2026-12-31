@@ -29,25 +29,6 @@ export const SITE_FACTS = {
     "context7": 20,
     "tavily": 2
   },
-  "hooks": {
-    "total": 8,
-    "global": 8,
-    "agent": 0,
-    "skill": 0,
-    "events": 5,
-    "http": 0,
-    "async": 0,
-    "once": 0,
-    "shipped": 8,
-    "shippedEvents": 5,
-    "byEvent": {
-      "PreToolUse": 3,
-      "PreSkillShellCommand": 1,
-      "Elicitation": 1,
-      "PostToolUse": 2,
-      "UserPromptSubmit": 1
-    }
-  },
   "cc": {
     "floor": "2.1.350",
     "latest": "2.1.354"
@@ -63,22 +44,6 @@ export const FACT_VALUES = {
   "agents.byModel.sonnet": 18,
   "agents.total": 30,
   "commands": 28,
-  "hooks": 8,
-  "hooks.agent": 0,
-  "hooks.async": 0,
-  "hooks.byEvent.Elicitation": 1,
-  "hooks.byEvent.PostToolUse": 2,
-  "hooks.byEvent.PreSkillShellCommand": 1,
-  "hooks.byEvent.PreToolUse": 3,
-  "hooks.byEvent.UserPromptSubmit": 1,
-  "hooks.events": 5,
-  "hooks.global": 8,
-  "hooks.http": 0,
-  "hooks.once": 0,
-  "hooks.shipped": 8,
-  "hooks.shippedEvents": 5,
-  "hooks.skill": 0,
-  "hooks.total": 8,
   "mcpGrant.21st-dev-magic": 2,
   "mcpGrant.context7": 25,
   "mcpGrant.stitch": 1,

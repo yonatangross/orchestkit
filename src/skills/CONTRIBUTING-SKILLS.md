@@ -161,11 +161,9 @@ keep-coding-instructions: true   # CC 2.1.94+: for plugin output styles only —
 - `disable-model-invocation: true` (default): Claude Code only loads the skill via `/ork:name`. Use for workflow skills that orchestrate subagents (implement, verify, review-pr).
 - `disable-model-invocation: false`: CC auto-selects the skill when the user's prompt matches the `description`. Use for knowledge/reference skills (api-design, security-patterns, testing-unit) that should activate contextually without requiring a slash command. Descriptions may keep `/ork:` for CC slash routing; the body must not require it.
 
-### Optional hooks
+### No hooks
 
-Keep hook registrations out of skill and agent frontmatter. The base packages must work without a hook runtime. Register checks only in `src/hooks/hooks.json` and the matching entry map under `src/hooks/src/entries/`. Add an option in `manifests/ork-guards.json` and test both states.
-
-Use an explicit denial for a guard decision. If a guard cannot start, Claude Code continues under its own permissions. Do not rely on a failed module load to block a call.
+Skills and agents ship without hooks. Do not add a `hooks:` block to skill or agent frontmatter. Write a rule the model must follow as an instruction, and never claim that something enforces it.
 
 ### Referencing Supporting Files
 
@@ -176,7 +174,7 @@ A SKILL.md body is loaded by more than Claude Code: pi, the Claude Skills API ex
 | Bare relative (preferred) | `Read("references/x.md")`, `[rule](rules/area-name.md)`, `bash scripts/x.sh` | The skill's own files. Resolved against the SKILL.md directory. |
 | Portable cross-skill / shared | `Read("../verify/SKILL.md")`, `Read("../../shared/rules/verification-gate.md")` | Another skill or `shared/`. From `skills/<name>/`, `../<other>/` and `../../shared/` resolve on every host that loads SKILL.md from that directory (CC, pi, Agent Skills). |
 | `${CLAUDE_SKILL_DIR}` | `python3 ${CLAUDE_SKILL_DIR}/scripts/x.py` | Exec shapes in Claude Code only bodies where the cwd is unknown. Put these in `references/claude-code.md` when the skill body must stay portable. |
-| `${CLAUDE_PLUGIN_ROOT}` | hook `command:` lines in YAML frontmatter | Claude-adapter only. YAML hooks that CC executes. Never required in a skill body: pi prints the placeholder as a literal. |
+| `${CLAUDE_PLUGIN_ROOT}` | `Read("${CLAUDE_PLUGIN_ROOT}/shared/...")` in `references/claude-code.md` | Claude-adapter only. Never required in a skill body: pi prints the placeholder as a literal. |
 
 What each consumer does with the form (measured 2026-08-30 on CC 2.1.251 with a throwaway plugin and three nonces, run from `/tmp` and from the skill dir; pi 0.84.4):
 
@@ -484,7 +482,7 @@ Prompt caching works by prefix matching: static system prompt, then tools, then 
 
 6. **MCP tool descriptions and server instructions are each capped at 4,096 characters by default** (CC 2.1.296; it was 2,048 from CC 2.1.84 to 2.1.295; descriptions loaded through tool search are cut at 16,384 since CC 2.1.295; adjustable per session with `CLAUDE_CODE_MAX_MCP_DESCRIPTION_LENGTH` since CC 2.1.280). OpenAPI-generated MCP servers with verbose descriptions will be truncated. Keep tool descriptions and server instructions concise. Local MCP config wins over claude.ai connectors when both define the same server.
 
-7. **Prefer `additionalContext` in messages over system prompt changes.** Hooks and skills should inject dynamic information via `<system-reminder>` tags in user messages, never by modifying the system prompt.
+7. **Prefer `additionalContext` in messages over system prompt changes.** Skills should inject dynamic information via `<system-reminder>` tags in user messages, never by modifying the system prompt.
 
 ### Reference
 
@@ -535,7 +533,7 @@ CC 2.1.77 kills background bash tasks if their output exceeds **5GB**. This prev
 
 ### Effort-Aware Skill Design (CC 2.1.76)
 
-Skills with multi-phase workflows should include an **effort-scaling table** that maps `/effort` levels to reduced phases and agent counts. This is soft guidance — Claude reads the table and adapts, but it's not enforced in code. The hook layer handles token budget scaling separately.
+Skills with multi-phase workflows should include an **effort-scaling table** that maps `/effort` levels to reduced phases and agent counts. This is soft guidance — Claude reads the table and adapts, but it's not enforced in code.
 
 **Reference pattern** (from brainstorm STEP 0c):
 

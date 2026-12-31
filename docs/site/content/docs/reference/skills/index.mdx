@@ -13,7 +13,7 @@ OrchestKit includes **35 skills**, reusable knowledge modules that provide patte
 
 | Skill | Type | Complexity | Description |
 |-------|------|------------|-------------|
-| [Analytics](/docs/reference/skills/analytics) | Reference | low | OrchestKit usage analytics: agents, skills, hook timing, session replay. Use when reviewing usage, performance or costs. |
+| [Analytics](/docs/reference/skills/analytics) | Reference | low | Local usage analytics: model tokens, cost, trends, session replay, skill outcomes. Use when reviewing usage, performance or costs. |
 | [API Design](/docs/reference/skills/api-design) | Command | medium | REST and GraphQL API contracts, versioning, errors, OpenAPI. Use to design endpoints. Not for runtime code (use python-backend). |
 | [Assess](/docs/reference/skills/assess) | Command | high | Rates code quality, designs or approaches 0-10 with pros, cons and fixes. Use to evaluate or compare. Not for fixing or building (use implement), PR review (use review-pr) or tests (use verify). |
 | [Auto](/docs/reference/skills/auto) | Command | medium | Front door for development goals: routes to the right skill. Use for do this, figure out, I want, help me, fix, build, improve. Not for browsing skills (use help). |
@@ -31,7 +31,7 @@ OrchestKit includes **35 skills**, reusable knowledge modules that provide patte
 | [Dev](/docs/reference/skills/dev) | Command | medium | Dev loop: server, portless URL, API mocks and browser per git branch. Use when starting, switching or resuming a branch. |
 | [Devops Deployment](/docs/reference/skills/devops-deployment) | Command | medium | GitHub Actions, Docker, Kubernetes, Helm, Terraform. Use to set up CI/CD pipelines or deployments. |
 | [Disk Cleanup](/docs/reference/skills/disk-cleanup) | Command | low | Frees disk space: agent caches, merged worktrees, Docker build cache, old logs; dry run first. Use when the disk is nearly full. Never deletes branches. |
-| [Doctor](/docs/reference/skills/doctor) | Command | low | Health check of OrchestKit and the project: hooks, skills, MCP, permissions. Use for doctor checks or pre-release health. Not CC's built-in /doctor. |
+| [Doctor](/docs/reference/skills/doctor) | Command | low | Health check of OrchestKit and the project: skills, agents, MCP, permissions. Use for doctor checks or pre-release health. Not CC's built-in /doctor. |
 | [Expect](/docs/reference/skills/expect) | Command | high | Browser-tests the pages your git diff touches. Use before merging UI changes. Not for writing tests (use cover), grading a suite (use verify) or unit tests. |
 | [Fix Issue](/docs/reference/skills/fix-issue) | Command | medium | Fixes a GitHub issue by number or URL: root cause and culprit (stack trace, blame), fix with tests, linked PR. Use for issue #N or a URL; it stops without one. |
 | [Glyph](/docs/reference/skills/glyph) | Command | low | Answers as inline ASCII and emoji art. Use for status, inventories, comparisons, rankings, pipelines or show-me-visually asks. Not for definitions. Full plan view: visualize-plan. |

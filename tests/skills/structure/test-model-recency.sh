@@ -125,7 +125,7 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(cd "$SCRIPT_DIR/../../.." && pwd)"
 BASELINE="$SCRIPT_DIR/model-recency-baseline.json"
-VOCAB_FILE="$PROJECT_ROOT/src/hooks/src/lib/models.vocab.json"
+VOCAB_FILE="$PROJECT_ROOT/scripts/lib/models.vocab.json"
 cd "$PROJECT_ROOT"
 
 RED=$'\033[0;31m'; GREEN=$'\033[0;32m'; YELLOW=$'\033[1;33m'

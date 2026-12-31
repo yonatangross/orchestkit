@@ -20,14 +20,13 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const CHANGELOG_PATH = resolve(__dirname, "..", "CHANGELOG.md");
 const MANIFEST_PATH = resolve(__dirname, "..", "manifests", "ork.json");
-const COUNT_HOOKS = resolve(__dirname, "..", "bin", "count-hooks.sh");
 
 // ---------- Component counts ----------
 
 /**
  * Current component counts. The ork manifest description states the skills and
  * agents, and CI checks both against the tree (scripts/stamp-counts.sh --check).
- * The hooks ship in ork-guards, so bin/count-hooks.sh counts them.
+ * No hooks ship since 13.0.0, so that count is a real zero, not an unread one.
  *
  * Why not the changelog: statsBefore/statsAfter used to default to {0,0,0} and
  * were only ever populated by a `Skill count: 197 → 199` regex that
@@ -42,15 +41,14 @@ const COUNT_HOOKS = resolve(__dirname, "..", "bin", "count-hooks.sh");
 function readDeclaredCounts() {
   try {
     const { description = "" } = JSON.parse(readFileSync(MANIFEST_PATH, "utf8"));
-    const hookCount = execFileSync("bash", [COUNT_HOOKS], { encoding: "utf8" });
-    const grab = (re, text = description) => {
-      const m = text.match(re);
+    const grab = (re) => {
+      const m = description.match(re);
       return m ? parseInt(m[1], 10) : null;
     };
     return {
       skills: grab(/(\d+)\s+skills/i),
       agents: grab(/(\d+)\s+agents/i),
-      hooks: grab(/\bTOTAL=(\d+)/, hookCount),
+      hooks: 0,
     };
   } catch (e) {
     console.error(`[changelog-to-props] component counts unavailable: ${e.message}`);

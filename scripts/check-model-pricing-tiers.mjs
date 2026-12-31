@@ -24,7 +24,7 @@
  * Both compare four numbers per model: input, output, cache_read and
  * cache_write (the vocab's cache_write is the 5-minute write).
  *
- * VERDICTS (exit code), in the shape of scripts/derive-cc-output-keys.mjs:
+ * VERDICTS (exit code):
  *   0 OK               every vocab model with a source row matches, and at
  *                      least one was compared
  *   1 DRIFT            a vocab row disagrees with the source; fix the vocab
@@ -45,8 +45,8 @@
  *                                                        when blind, otherwise 0
  *   node scripts/check-model-pricing-tiers.mjs --check   same, exit non-zero on 1/2/3
  *
- * Reads only. The binary lookup is a copy of derive-cc-output-keys.mjs's (nothing checks they agree; native
- * installer versions dir first, then PATH with symlinks resolved).
+ * Reads only. The binary lookup tries the native installer's versions dir first,
+ * then PATH with symlinks resolved.
  */
 import { existsSync, readFileSync, readdirSync, realpathSync, statSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -65,7 +65,7 @@ import {
 import { fetchCapped, readRegularFile } from './lib/read-evidence.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const VOCAB_PATH = join(ROOT, 'src/hooks/src/lib/models.vocab.json');
+const VOCAB_PATH = join(ROOT, 'scripts/lib/models.vocab.json');
 const CHECK = process.argv.includes('--check');
 const EPS = 1e-6;
 const MAX_PAGE_BYTES = 2 * 1024 * 1024; // the page measured 40 KB
@@ -245,7 +245,7 @@ function mainBinary() {
     return 3;
   }
   if (drift) {
-    console.log(`\nDRIFT: ${drift} vocab row(s) disagree with the binary; update src/hooks/src/lib/models.vocab.json.`);
+    console.log(`\nDRIFT: ${drift} vocab row(s) disagree with the binary; update scripts/lib/models.vocab.json.`);
     return 1;
   }
   console.log(`\nOK: every priced vocab model with a catalog row matches its tier (${compared} compared).`);
@@ -370,7 +370,7 @@ async function mainDocs() {
     return 2;
   }
   if (drift) {
-    console.log(`\nDRIFT: ${drift} vocab row(s) disagree with the pricing page; update src/hooks/src/lib/models.vocab.json.`);
+    console.log(`\nDRIFT: ${drift} vocab row(s) disagree with the pricing page; update scripts/lib/models.vocab.json.`);
     if (unmapped.length) console.log(`  Also UNMAPPED page rows: ${unmapped.join(', ')}`);
     if (unpriced.length) console.log(`  Also UNPRICED page models: ${unpriced.join(', ')}`);
     return 1;
@@ -378,11 +378,11 @@ async function mainDocs() {
   if (unmapped.length) {
     console.log(`\nUNMAPPED: the page lists model(s) the display-name table does not know: ${unmapped.join(', ')}.`);
     console.log('  Add each to DISPLAY_NAME_TO_MODEL_ID in scripts/lib/claude-pricing-page.mjs (null if the vocab');
-    console.log('  prices nothing for it), and price it in the vocab if hooks can run on it.');
+    console.log('  prices nothing for it), and price it in the vocab if we run on it.');
   }
   if (unpriced.length) {
     console.log(`\nUNPRICED: the page prices model(s) the display-name table maps and the vocab does not price: ${unpriced.join(', ')}.`);
-    console.log('  Price each in src/hooks/src/lib/models.vocab.json, or map its display name to null in');
+    console.log('  Price each in scripts/lib/models.vocab.json, or map its display name to null in');
     console.log('  scripts/lib/claude-pricing-page.mjs if the vocab deliberately prices nothing for it.');
   }
   if (unmapped.length || unpriced.length) return 3;

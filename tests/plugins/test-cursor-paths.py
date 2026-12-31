@@ -161,7 +161,7 @@ def test_rules_carry_frontmatter_cursor_reads() -> None:
 def test_repo_local_rules_are_not_shipped() -> None:
     """`.claude/rules/` stays out of the export.
 
-    Those rules are scoped by `paths:` to this repository's own tree (src/hooks,
+    Those rules are scoped by `paths:` to this repository's own tree (src/agents,
     tests, manifests) and tell an agent how to build OrchestKit. A downstream
     Cursor user has no such tree, so shipping them would inject instructions
     about a codebase that is not theirs.

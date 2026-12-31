@@ -109,7 +109,7 @@ if [[ $STAGED_FILES =~ $test_cases_re ]]; then
 fi
 
 # ===== 7. Quick Lint Tests =====
-lint_re=$'(^|\n)(src/hooks/|src/skills/|src/agents/|[^\n]claude-plugin/)'
+lint_re=$'(^|\n)(src/skills/|src/agents/|[^\n]claude-plugin/)'
 if [[ $STAGED_FILES =~ $lint_re ]]; then
   if [[ -x "tests/ci/lint.sh" ]]; then
     echo -n "  Running quick lint tests... "
@@ -172,26 +172,20 @@ if [[ -n "$WORKFLOW_FILES" ]]; then
   fi
 fi
 
-# ===== 9. Release-owned hook bundles (#3578) =====
-# src/hooks/dist/ and plugins/ork-guards/hooks/dist/ are rebuilt on the release-please
-# branch only. A feature commit that carries them re-creates the structural
-# conflict #3578 describes (every hooks PR rewriting the same four files) and
-# fails ci.yml's "release-owned" gate. Keep the locally built bundles on disk
-# for tests; just do not stage them. Release automation sets ORK_DIST_COMMIT=1.
-if [[ "${ORK_DIST_COMMIT:-0}" != "1" ]]; then
-  # The helper prints nothing when no release-owned bundle is staged.
-  if DIST_STAGED=$(bash "$PROJECT_ROOT/bin/git-hooks/release-dist-paths.sh" 2>&1); then
-    if [[ -n "$DIST_STAGED" ]]; then
-      echo "  Hook bundles are release-owned (#3578) and must not be committed from a feature branch:"
-      echo "$DIST_STAGED" | sed 's/^/    /'
-      echo "    Unstage them: git restore --staged src/hooks/dist plugins/ork-guards/hooks/dist"
-      ERRORS=$((ERRORS + 1))
-    fi
-  else
-    DIST_GUARD_STATUS=$?
-    echo "  Release-owned hook bundle check FAILED (release-dist-paths.sh exited $DIST_GUARD_STATUS)"
-    [[ -n "$DIST_STAGED" ]] && echo "$DIST_STAGED" | sed 's/^/    /'
+# ===== 9. No hooks =====
+# OrchestKit ships no hooks since 13.0.0. The release-owned bundle gate that
+# stood here (#3578) guarded src/hooks/dist, which is gone with the hook code.
+# scripts/ci/check-no-hooks.sh, the same check ci.yml runs, refuses a hook that
+# comes back. A missing script is a failure, not a skip.
+hook_re=$'(^|\n)(src/hooks/|src/skills/|src/agents/|manifests/|plugins/)'
+if [[ $STAGED_FILES =~ $hook_re ]]; then
+  echo -n "  Checking that no hooks ship... "
+  if ! NO_HOOKS_OUT=$(bash "$PROJECT_ROOT/scripts/ci/check-no-hooks.sh" 2>&1); then
+    echo "FAILED"
+    echo "$NO_HOOKS_OUT" | sed 's/^/    /'
     ERRORS=$((ERRORS + 1))
+  else
+    echo "OK"
   fi
 fi
 

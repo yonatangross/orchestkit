@@ -35,7 +35,7 @@ cd "$PROJECT_ROOT"
 
 ORIG_SUPPORT=$(cat shared/cc-support.json)
 ORIG_CLAUDE_MD=$(cat CLAUDE.md)
-ORIG_MATRIX=$(cat src/hooks/src/lib/cc-version-matrix.ts)
+ORIG_MATRIX=$(cat scripts/lib/cc-version-matrix.ts)
 ORIG_DOC=$(cat src/skills/doctor/references/version-compatibility.md)
 # Every stamp target must be snapshotted, or a bumped-floor test run leaves
 # fixture values (2.1.999) in the working tree — README.md was missing here
@@ -168,13 +168,13 @@ else
   log_fail "CLAUDE.md propagation" "expected '>= 2.1.999' in Version section"
 fi
 
-if grep -q "MIN_CC_VERSION = '2.1.999'" src/hooks/src/lib/cc-version-matrix.ts; then
+if grep -q "MIN_CC_VERSION = '2.1.999'" scripts/lib/cc-version-matrix.ts; then
   log_pass "cc-version-matrix.ts MIN_CC_VERSION updated"
 else
   log_fail "cc-version-matrix.ts propagation" "expected MIN_CC_VERSION = '2.1.999'"
 fi
 
-if grep -q "LATEST_KNOWN_CC = '2.2.0'" src/hooks/src/lib/cc-version-matrix.ts; then
+if grep -q "LATEST_KNOWN_CC = '2.2.0'" scripts/lib/cc-version-matrix.ts; then
   log_pass "cc-version-matrix.ts LATEST_KNOWN_CC updated (independent of floor)"
 else
   log_fail "cc-version-matrix.ts LATEST_KNOWN_CC propagation" "expected LATEST_KNOWN_CC = '2.2.0'"
@@ -207,7 +207,7 @@ fi
 # Restore originals first (Test 2 left matrix at 2.1.999), then attempt to
 # downgrade via SoT and verify stamper exits non-zero.
 # ============================================================================
-echo "$ORIG_MATRIX" > src/hooks/src/lib/cc-version-matrix.ts
+echo "$ORIG_MATRIX" > scripts/lib/cc-version-matrix.ts
 echo "$ORIG_CLAUDE_MD" > CLAUDE.md
 echo "$ORIG_DOC" > src/skills/doctor/references/version-compatibility.md
 # Force SoT to a value strictly below the current MIN_CC_VERSION ($ORIG_FLOOR).
@@ -225,7 +225,7 @@ else
 fi
 
 # Verify nothing was written despite the failure.
-if grep -q "MIN_CC_VERSION = '$ORIG_FLOOR'" src/hooks/src/lib/cc-version-matrix.ts; then
+if grep -q "MIN_CC_VERSION = '$ORIG_FLOOR'" scripts/lib/cc-version-matrix.ts; then
   log_pass "Monotonic guard: matrix.ts left untouched after refusal"
 else
   log_fail "Monotonic guard atomicity" "matrix.ts was modified despite stamper rejection (expected $ORIG_FLOOR)"
@@ -236,8 +236,8 @@ fi
 # against future refactors that might split the constant in two.
 # ============================================================================
 # Inject a second assignment that matches the locator regex.
-echo "$ORIG_MATRIX" > src/hooks/src/lib/cc-version-matrix.ts
-printf "\nexport const MIN_CC_VERSION = '2.1.0';\n" >> src/hooks/src/lib/cc-version-matrix.ts
+echo "$ORIG_MATRIX" > scripts/lib/cc-version-matrix.ts
+printf "\nexport const MIN_CC_VERSION = '2.1.0';\n" >> scripts/lib/cc-version-matrix.ts
 # Restore the SoT to match current to avoid confusing the monotonic check.
 echo "$ORIG_SUPPORT" > shared/cc-support.json
 
@@ -252,7 +252,7 @@ else
 fi
 
 # Restore originals before next test.
-echo "$ORIG_MATRIX" > src/hooks/src/lib/cc-version-matrix.ts
+echo "$ORIG_MATRIX" > scripts/lib/cc-version-matrix.ts
 echo "$ORIG_SUPPORT" > shared/cc-support.json
 
 # ============================================================================

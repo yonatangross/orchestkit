@@ -20,8 +20,7 @@
 //   - when the body file has a second hard link, or the opened file is not
 //     the file the checked path names (dev and inode differ), so a link to a
 //     file outside the temp root, or a swapped parent dir, is never posted.
-// Exit 1 is a usage error, also for a flag given twice. The skill's PreToolUse gate (skill/review-post-gate)
-// also checks that the user typed the flags this call passes.
+// Exit 1 is a usage error, also for a flag given twice. Check user consent and flags before invoking this script.
 
 import { execFileSync } from 'node:child_process';
 import { resolveGh } from './gh-read.mjs';
@@ -103,7 +102,7 @@ const argv = process.argv.slice(2);
 const given = new Set();
 for (let i = 0; i < argv.length; i += 1) {
   const a = argv[i];
-  // One value per flag: the gate reads the first, so a second could differ.
+  // One value per flag: avoid conflicting values.
   if (a.startsWith('--')) {
     if (given.has(a)) usage(`${a} is given twice`);
     given.add(a);
@@ -125,9 +124,7 @@ for (let i = 0; i < argv.length; i += 1) {
 
 if (!opts.pr) usage('--pr is required');
 // gh takes --pr as written, so only a number or a full github.com pull URL.
-// gh resolves a bare number against the cwd's repo; the gate checks the PR
-// equals what the user typed and, for a number, that the shell is at the
-// session project root.
+// gh resolves a bare number against the cwd's repo. Verify the PR and project root before posting.
 if (!/^\d+$/.test(opts.pr) && !/^https:\/\/github\.com\/[^/\s]+\/[^/\s]+\/pull\/\d+$/.test(opts.pr)) {
   usage(`--pr must be a PR number or a https://github.com/<owner>/<repo>/pull/<n> URL, not ${opts.pr}`);
 }
@@ -206,7 +203,7 @@ const args =
     : ['pr', 'comment', opts.pr, '--body-file', '-'];
 
 // A review session runs with GH_CONFIG_DIR at an empty dir, so nothing it starts
-// holds a login (#4677; the post gate refuses a session that does). This is the
+// holds a login. This is the
 // one process that may post, and only after --post, so its gh gets the user's login
 // back, bound explicitly: the launcher records the dir the user had in
 // ORK_POST_GH_CONFIG_DIR (an absolute plain path), and gh gets exactly that as

@@ -35,7 +35,6 @@ const state = read('src/skills/conduct/references/templates/STATE.md');
 const chain = read('src/skills/chain-patterns/SKILL.md');
 const cron = read('src/skills/chain-patterns/references/cron-monitoring.md');
 const doctor = read('src/skills/doctor/references/version-compatibility.md');
-const hooks = JSON.parse(read('src/hooks/hooks.json'));
 
 // 1. conduct: completion is an event.
 const sec = skill.split('### Completion is an event, not a beat')[1]?.split(/\n### /)[0] ?? '';
@@ -188,7 +187,6 @@ need(!existsSync(join(ROOT, 'src/skills/conduct/scripts/run-ledger.mjs')), 'cond
 need(!/runs\.jsonl|run-ledger|Handled runs/.test(skill + method + state), 'conduct: text still points at a local ledger');
 
 // 4. chain-patterns and doctor: no false claim of an ork completion hook.
-need(!('Notification' in hooks.hooks), 'hooks.json registers Notification again: update chain-patterns and this test');
 need(!/ork's notification hooks surface both/.test(chain), 'chain-patterns: still claims ork notification hooks surface agent_completed');
 need(/Not for learning that delegated work finished/.test(chain), 'chain-patterns Pattern 5: no warning against cron for completion');
 need(/## When NOT to use cron/.test(cron), 'cron-monitoring.md: no "When NOT to use cron" section');

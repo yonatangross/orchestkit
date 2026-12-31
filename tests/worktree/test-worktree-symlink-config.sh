@@ -63,7 +63,7 @@ EXEMPT=$("$CONFIG_SCRIPT" --exempt)
 
 # The symlink list holds node_modules paths; reduce to the workspace root that
 # owns each one so it can be compared against package.json locations.
-_roots=${SYMLINKED//\/node_modules/}   # "src/hooks/node_modules" -> "src/hooks"
+_roots=${SYMLINKED//\/node_modules/}   # "docs/site/node_modules" -> "docs/site"
 _roots=${_roots//node_modules/.}       # the bare repo-root entry -> "."
 SYMLINK_ROOTS=$(sort -u <<< "$_roots")
 

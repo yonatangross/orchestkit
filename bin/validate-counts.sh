@@ -3,8 +3,7 @@
 # Usage: validate-counts.sh
 #
 # Architecture: Single source of truth = filesystem
-# Declared skills and agents come from the .claude-plugin/plugin.json description,
-# hooks from the built ork-guards registry
+# Declared skills and agents come from the .claude-plugin/plugin.json description
 # Actual counts come from counting actual files
 #
 # Note: Commands were migrated to skills in v4.7.0, so command validation
@@ -26,9 +25,6 @@ PROJECT_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 # =============================================================================
 ACTUAL_SKILLS=$(find "$PROJECT_ROOT/src/skills" -name "SKILL.md" -type f 2>/dev/null | wc -l | tr -d ' ')
 ACTUAL_AGENTS=$(find "$PROJECT_ROOT/src/agents" -maxdepth 1 -name "*.md" -type f 2>/dev/null | grep -viE '/(README|INDEX|CONTRIBUTING)\.md$' | wc -l | tr -d ' ')
-# Hook counting — delegate to single source of truth
-eval "$("$PROJECT_ROOT/bin/count-hooks.sh")"
-ACTUAL_HOOKS=$TOTAL
 
 # =============================================================================
 # DECLARED COUNTS (plugin.json and marketplace.json descriptions)
@@ -44,7 +40,7 @@ if [[ ! -f "$PLUGIN_JSON" ]]; then
 fi
 
 # Extract description and parse counts from it
-# Format: "... with N skills (K knowledge + M commands), N agents, N hooks..."
+# Format: "... with N skills (K knowledge + M commands), N agents..."
 DESCRIPTION=$(jq -r '.description' "$PLUGIN_JSON")
 
 # Parse counts from description using regex
@@ -52,10 +48,6 @@ DESCRIPTION=$(jq -r '.description' "$PLUGIN_JSON")
 DECLARED_SKILLS=$(echo "$DESCRIPTION" | grep -oE '[0-9]+ skills' | head -1 | grep -oE '[0-9]+' || echo "0")
 # Agents: "N agents"
 DECLARED_AGENTS=$(echo "$DESCRIPTION" | grep -oE '[0-9]+ agents' | head -1 | grep -oE '[0-9]+' || echo "0")
-# The marketplace may still describe a previous release. Compare the
-# current build with its own shipped registry.
-DECLARED_HOOKS=$(jq -r '.description | capture("= (?<n>[0-9]+) total hooks").n' \
-    "$PROJECT_ROOT/plugins/ork-guards/hooks/hooks.json" 2>/dev/null || echo "0")
 
 # =============================================================================
 # VALIDATION
@@ -63,7 +55,7 @@ DECLARED_HOOKS=$(jq -r '.description | capture("= (?<n>[0-9]+) total hooks").n' 
 ERRORS=0
 
 echo "Validating component counts..."
-echo "Source: plugin.json description (skills, agents), ork-guards registry (hooks)"
+echo "Source: plugin.json description (skills, agents)"
 echo ""
 
 if [[ "$ACTUAL_SKILLS" != "$DECLARED_SKILLS" ]]; then
@@ -78,13 +70,6 @@ if [[ "$ACTUAL_AGENTS" != "$DECLARED_AGENTS" ]]; then
     ERRORS=$((ERRORS + 1))
 else
     echo "✓ Agents: $ACTUAL_AGENTS"
-fi
-
-if [[ "$ACTUAL_HOOKS" != "$DECLARED_HOOKS" ]]; then
-    echo "❌ Hooks: declared $DECLARED_HOOKS, actual $ACTUAL_HOOKS"
-    ERRORS=$((ERRORS + 1))
-else
-    echo "✓ Hooks: $ACTUAL_HOOKS"
 fi
 
 echo ""
@@ -118,9 +103,6 @@ EXPECTED_VERSION=$(jq -r '.version' "$PROJECT_ROOT/package.json")
 # package.json said 10.0.0-alpha.8x; scripts/stamp-counts.sh sync_versions()
 # now stamps all of them and this gate refuses a tree where any disagrees.
 HARNESS_MANIFESTS=(
-    manifests/ork-guards.json
-    plugins/ork-guards/.claude-plugin/plugin.json
-    plugins/ork-guards/plugin.json
     manifests/codex/ork-codex.json
     src/codex/ork-codex/.codex-plugin/plugin.json
     plugins/ork-codex/.codex-plugin/plugin.json
@@ -186,7 +168,7 @@ echo ""
 if [[ $ERRORS -gt 0 ]]; then
     echo "Validation FAILED: $ERRORS mismatches found"
     echo ""
-    echo "To fix: Update the plugin description or hook registry to match actual counts,"
+    echo "To fix: Update the plugin description to match actual counts,"
     echo "        or run 'npm run build' to re-propagate the version from package.json."
     exit 1
 else

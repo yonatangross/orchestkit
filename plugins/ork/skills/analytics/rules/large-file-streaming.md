@@ -11,29 +11,21 @@ Handle large JSONL files (>50MB) with streaming queries and rotation-aware patte
 
 **Incorrect — slurping large files into memory:**
 ```bash
-# WRONG: -s loads entire file into memory — OOM on 500MB file
-jq -s 'map(select(.agent != "unknown")) | group_by(.agent) | map({agent: .[0].agent, count: length})' ~/.claude/analytics/agent-usage.jsonl
+# WRONG: -s loads the entire session log into memory
+jq -s 'map(.message.usage // empty | .output_tokens) | add' "$SESSION_FILE"
 ```
 
 **Correct — streaming without slurp:**
 ```bash
-# RIGHT: stream-process line by line, then aggregate
-jq -r 'select(.agent != "unknown") | .agent' ~/.claude/analytics/agent-usage.jsonl | sort | uniq -c | sort -rn
+# RIGHT: process line by line, then aggregate
+jq -r '.message.usage // empty | .output_tokens' "$SESSION_FILE" | awk '{ n += $1 } END { print n+0 }'
 
 # RIGHT: for complex aggregations, use reduce
-jq -n '[inputs | select(.agent != "unknown") | .agent] | group_by(.) | map({agent: .[0], count: length}) | sort_by(-.count)' ~/.claude/analytics/agent-usage.jsonl
-```
-
-**Including rotated files for historical queries:**
-```bash
-# Rotated files follow pattern: <name>.<YYYY-MM>.jsonl
-# Include all months for full history
-jq -r 'select(.agent != "unknown") | .agent' ~/.claude/analytics/agent-usage.*.jsonl ~/.claude/analytics/agent-usage.jsonl 2>/dev/null | sort | uniq -c | sort -rn
+jq -n 'reduce (inputs | .message.usage // empty) as $u (0; . + $u.output_tokens)' "$SESSION_FILE"
 ```
 
 **Key rules:**
 - Check file size before querying: `ls -lh` the target file
 - Files >50MB: use streaming `jq` without `-s` (slurp) flag
 - Files <50MB: `-s` is fine for `group_by` operations
-- Include rotated files (`*.YYYY-MM.jsonl`) when user asks for historical data
-- For date-range queries, filter by `ts` field before aggregating
+- For date-range queries, filter by the `timestamp` field before aggregating

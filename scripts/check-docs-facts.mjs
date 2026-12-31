@@ -9,8 +9,7 @@
  * <Count k="..." /> on the site, or a stamped <!--ork:KEY-->N<!--/ork--> marker in README.md.
  *
  * Checks, in order:
- *  1. The facts compute (bin/count-hooks.sh, the hooks.json description and the per-event
- *     entries agree) and the generated copy docs/site/lib/generated/site-facts.ts is current.
+ *  1. The facts compute and the generated copy docs/site/lib/generated/site-facts.ts is current.
  *  2. GOVERNED files: no count literal at all (scripts/lib/count-literals.mjs: a bare integer
  *     within three words before, or two after, of skill/agent/hook/event, or before a model
  *     tier). Exempt: code fences, inline code digits, stamped markers, and a line carrying
@@ -21,7 +20,8 @@
  *  4. README.md stamped markers hold the fact value.
  *  5. Two prose patterns survive, on every hand-written page, because no lexical ban can
  *     cover them: the Claude Code floor (a version appears legitimately in history, so only
- *     the floor-claim shapes are checked) and the "N skills, M agents, K hooks" triple.
+ *     the floor-claim shapes are checked) and the "N skills, M agents" claim. The plugin ships no hooks since 13.0.0, so any
+ *     nonzero hook total is wrong.
  *  6. The marketplace description names no commands (the plugin ships none).
  *
  *  Exempt from 2 and 5: findings on the lines of the README.md What's New block, and only when
@@ -65,9 +65,6 @@ const BASELINE_REL = 'configs/docs-facts-baseline.json';
 export const GOVERNED = [
   `${DOCS_REL}/agents/overview.mdx`,
   `${DOCS_REL}/agents/writing-agents.mdx`,
-  `${DOCS_REL}/hooks/overview.mdx`,
-  `${DOCS_REL}/hooks/lifecycle-hooks.mdx`,
-  `${DOCS_REL}/hooks/spotlights/unified-dispatchers.mdx`,
   `${DOCS_REL}/foundations/mcp-servers.mdx`,
   `${DOCS_REL}/troubleshooting/faq.mdx`,
   `${DOCS_REL}/getting-started/claude-code/index.mdx`,
@@ -189,8 +186,7 @@ const nonTotals = {
   'skills/spotlights/implement': ['14 parallel agents', 'agents across 10', '5 Parallel Agents', '5 Parallel Agents', '4 Agents'],
   'skills/spotlights/review-pr': ['2: Skill', '19, hooks'],
   'skills/spotlights/verify': ['5 parallel agents', 'agents, nuanced 0', 'agents, nuanced 0-10', '5 agents', '2: Parallel Agent', '5 Agents'],
-  'troubleshooting/hook-debugging': ['1: Verify Hooks', '3: Run the Hook'],
-  'troubleshooting/index': ['2. Hooks', '3. Skills', '5. Agent', '7. Pre-Push Hook', 'Skills: declared 113'],
+  'troubleshooting/index': ['3. Skills', '5. Agent', '7. Pre-Push Hook', 'Skills: declared 113'],
   'whats-new-v10': ['54). Install the skills', 'skills (beta.31', '171). The agents'],
 };
 for (const rel of handWritten) {
@@ -208,7 +204,7 @@ for (const rel of handWritten) {
       continue;
     }
     const key = l.noun.replace(/s?$/, 's');
-    let expected = flat[key];
+    let expected = key === 'hooks' ? 0 : flat[key];
     if (key === 'skills') {
       if (page === 'skills/command-skills') expected = /Reference Skills/.test(l.snippet) ? flat.references : flat.commands;
       if (page === 'skills/reference-skills') expected = flat.references;
@@ -279,7 +275,7 @@ for (const rel of [
 
 // ── 4. README stamped markers ─────────────────────────────────────────────────
 // Short marker names used before the facts module existed.
-const LEGACY = { 'hooks-global': 'hooks.global', 'hooks-agent': 'hooks.agent', 'hooks-skill': 'hooks.skill', invocable: 'skills.invocable', events: 'hooks.events' };
+const LEGACY = { invocable: 'skills.invocable' };
 if (existsSync(path.join(ROOT, 'README.md'))) {
   const cursorCount = (dir, ext) => readdirSync(path.join(ROOT, 'plugins/ork/.cursor-plugin', dir))
     .filter((name) => name.endsWith(ext)).length;
@@ -323,7 +319,7 @@ if (existsSync(path.join(ROOT, 'README.md'))) {
 // The floor: versions are legitimately historical everywhere ("added in 2.1.200"), so only the
 // floor-claim shapes are read, never every version.
 const FLOOR_PATTERNS = [/(?:>=|≥)\s*(2\.\d+\.\d+)/g, /Claude Code (2\.\d+\.\d+) or later/g, /below (2\.\d+\.\d+)/g];
-// "N skills, M agents[, and K hooks]" is always a totals claim.
+// "N skills, M agents[, and K hooks]" is always a totals claim, and K can only be 0.
 const TRIPLE = /(\d+)\s+skills?,\s*(\d+)\s+agents?(?:,\s*(?:and\s+)?(\d+)\s+hooks?)?/g;
 for (const rel of [...handWritten, 'README.md']) {
   if (!existsSync(path.join(ROOT, rel))) continue;
@@ -337,8 +333,8 @@ for (const rel of [...handWritten, 'README.md']) {
     if (rel === 'README.md') return;
     for (const m of line.matchAll(TRIPLE)) {
       const [s, a, h] = [Number(m[1]), Number(m[2]), m[3] === undefined ? null : Number(m[3])];
-      if (s !== facts.skills.total || a !== facts.agents.total || (h !== null && h !== facts.hooks.total)) {
-        fail(`${rel}:${i + 1}: states "${m[0]}"; the tree has ${facts.skills.total} skills, ${facts.agents.total} agents, ${facts.hooks.total} hooks`);
+      if (s !== facts.skills.total || a !== facts.agents.total || (h !== null && h !== 0)) {
+        fail(`${rel}:${i + 1}: states "${m[0]}"; the tree has ${facts.skills.total} skills, ${facts.agents.total} agents and no hooks`);
       }
     }
   });
@@ -355,8 +351,8 @@ for (const rel of [...handWritten, 'README.md']) {
   if (counts.length === 0) fail(`${MANIFEST} description states no "N skills and M agents" count`);
   for (const m of counts) {
     const [s, a, h] = [Number(m[1]), Number(m[2]), m[3] === undefined ? null : Number(m[3])];
-    if (s !== facts.skills.total || a !== facts.agents.total || (h !== null && h !== facts.hooks.total)) {
-      fail(`${MANIFEST} description states "${m[0]}"; the tree has ${facts.skills.total} skills, ${facts.agents.total} agents, ${facts.hooks.total} hooks`);
+    if (s !== facts.skills.total || a !== facts.agents.total || (h !== null && h !== 0)) {
+      fail(`${MANIFEST} description states "${m[0]}"; the tree has ${facts.skills.total} skills, ${facts.agents.total} agents and no hooks`);
     }
   }
 }
@@ -366,8 +362,7 @@ const MARKETPLACE = '.claude-plugin/marketplace.json';
 if (existsSync(path.join(ROOT, MARKETPLACE))) {
   const desc = JSON.parse(read(MARKETPLACE)).description ?? '';
   const hooks = desc.match(/(\d+)\s+hooks?/);
-  // Stable and alpha can carry different hook sets until the marketplace pin moves.
-  if (hooks && Number(hooks[1]) !== facts.hooks.total) fail(`${MARKETPLACE} description states "${hooks[0]}"; the tree has ${facts.hooks.total} hooks`);
+  if (hooks && Number(hooks[1]) !== 0) fail(`${MARKETPLACE} description states "${hooks[0]}"; the plugin ships none`);
   const cmd = desc.match(/\d+\s+commands?/);
   if (cmd) fail(`${MARKETPLACE} description states "${cmd[0]}"; the plugin ships no commands`);
 }

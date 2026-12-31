@@ -1,7 +1,7 @@
 # HTTP Hooks and Webhook Telemetry (removed)
 
-OrchestKit 11.0 removed webhook telemetry: no hook reads `webhookUrl` or `ORCHESTKIT_HOOK_TOKEN`, and nothing sends session events anywhere. The per-event `type: "http"` generator was deleted in #3867, and the HMAC-signed
-`http-sink` was deleted with the 11.0 hook cut. `hooks.json` ships no `type: "http"` hooks.
+OrchestKit 11.0 removed webhook telemetry. Nothing reads `webhookUrl` or `ORCHESTKIT_HOOK_TOKEN`, and nothing sends session events anywhere. The per-event `type: "http"` generator was deleted in #3867, and the HMAC-signed
+`http-sink` was deleted with the 11.0 hook cut. OrchestKit ships no hooks at all since 13.0.0.
 
 ## Clean up an older install
 

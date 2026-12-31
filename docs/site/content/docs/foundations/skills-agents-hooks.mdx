@@ -1,12 +1,12 @@
 ---
-title: The 3 Building Blocks
-description: Skills are knowledge, agents are specialists, hooks are automation. Here's how they work together.
+title: The Building Blocks
+description: Skills are knowledge, agents are specialists. Here's how they work together.
 ---
 
 import { Steps, Step } from 'fumadocs-ui/components/steps';
 import { Count } from '@/components/count';
 
-OrchestKit has three types of components. Understanding how they connect is the key to using the toolkit effectively.
+OrchestKit has two types of components. Understanding how they connect is the key to using the toolkit effectively.
 
 ## Skills: Reusable Knowledge
 
@@ -85,21 +85,9 @@ Some commands spawn **multiple agents in parallel**. When you run `/ork:review-p
 
 All three run in parallel, then results are synthesized into a single PR review.
 
-## Optional hooks in Claude Code
+## No Hooks
 
-From 13.0.0, `ork` runs no hooks. Install `ork-guards@orchestkit` separately for <Count k="hooks.total" /> hook registrations. Choose individual checks in `/config`.
-
-| Event | What the optional plugin checks |
-|---|---|
-| Before Bash, Write or Edit | Secrets, destructive changes and review restrictions |
-| Before a skill shell command | Bash commands embedded in a skill |
-| Prompt submission or Skill call | Start or end a review in the current session |
-| GitHub MCP call | Restrict tools during a review |
-| MCP elicitation | Decline requests for secrets |
-| After Read, Bash, Grep or Glob | Mask known secret formats in output |
-| After an MCP call | Optionally redact personal data and shorten results |
-
-MCP redaction and retention of credential results both start off. For example, when Claude runs `git push`, Claude Code applies your permission settings. With the optional plugin, the command checks can also stop the push and the result hook can mask secrets in its output.
+OrchestKit has no hooks since 13.0.0. When Claude runs `git push`, only Claude Code's own permission settings decide. See [Hooks](/docs/hooks) for what to use instead of the old command guards.
 
 ## How They Connect
 
@@ -116,11 +104,11 @@ Here's what happens when you say **"Add user auth to the API"**:
   </Step>
   <Step>
     ### Agent writes code
-    Claude Code applies your permissions. If enabled, ork-guards checks Bash, Write and Edit calls.
+    Claude Code applies your permissions to each command and edit.
   </Step>
   <Step>
     ### Save a handoff
-    Run `/ork:memory handoff` to leave a note. Session end no longer writes one automatically.
+    Run `/ork:memory handoff` to leave a note. Nothing writes one automatically.
   </Step>
 </Steps>
 

@@ -82,6 +82,6 @@ describe("audienceUrl", () => {
 
 	it("removes the parameter on the humans view", () => {
 		expect(audienceUrl("https://orchestkit.dev/?view=agents", "humans")).toBe("/");
-		expect(audienceUrl("https://orchestkit.dev/?view=agents&lib=hooks", "humans")).toBe("/?lib=hooks");
+		expect(audienceUrl("https://orchestkit.dev/?view=agents&lib=agents", "humans")).toBe("/?lib=agents");
 	});
 });

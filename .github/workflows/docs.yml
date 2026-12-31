@@ -13,7 +13,6 @@ on:
     paths:
       - "src/skills/**"
       - "src/agents/**"
-      - "src/hooks/hooks.json"
       - "docs/site/**"
       - "docs/stubs/**"
       - "scripts/_build-docs-generate.py"
@@ -26,13 +25,11 @@ on:
       - "scripts/lib/library-hosts.js"
       - "plugins/ork/.cursor-plugin/**"
       - "scripts/stamp-counts.sh"
-      - "bin/count-hooks.sh"
       - "configs/docs-facts-baseline.json"
       - "scripts/lib/parse-frontmatter.js"
       - "scripts/seo/link-graph.mjs"
       - "shared/cc-support.json"
       - "manifests/ork.json"
-      - "manifests/ork-guards.json"
       - "package.json"
       - "README.md"
       - ".claude-plugin/marketplace.json"
@@ -70,7 +67,6 @@ jobs:
             docs:
               - 'src/skills/**'
               - 'src/agents/**'
-              - 'src/hooks/hooks.json'
               - 'docs/site/**'
               - 'docs/stubs/**'
               - 'scripts/_build-docs-generate.py'
@@ -83,13 +79,11 @@ jobs:
               - 'scripts/lib/library-hosts.js'
               - 'plugins/ork/.cursor-plugin/**'
               - 'scripts/stamp-counts.sh'
-              - 'bin/count-hooks.sh'
               - 'configs/docs-facts-baseline.json'
               - 'scripts/lib/parse-frontmatter.js'
               - 'scripts/seo/link-graph.mjs'
               - 'shared/cc-support.json'
               - 'manifests/ork.json'
-              - 'manifests/ork-guards.json'
               - 'package.json'
               - 'README.md'
               - '.claude-plugin/marketplace.json'
@@ -136,16 +130,12 @@ jobs:
         with:
           bun-version: 1.4.5
       - run: bun install --frozen-lockfile --ignore-scripts
-      - name: Install hook dependencies
-        working-directory: src/hooks
-        run: bun install --frozen-lockfile --ignore-scripts
       - run: npm run build
       - name: Check generated docs drift (reference mdx must match src/)
         run: |
           # npm run build (above) regenerates reference mdx from src/skills + src/agents
           # via scripts/build-docs.sh. If the committed mdx is stale, fail — mirrors the
-          # plugins/ drift gate. Scoped to generated docs paths so hooks/dist timestamp
-          # churn does not false-positive.
+          # plugins/ drift gate. Scoped to generated docs paths.
           if ! git diff --quiet -- docs/site/content/docs/reference docs/site/content/docs/skills/by-category; then
             echo "::error::Docs drift detected — generated reference mdx is stale on this branch."
             echo "Fix: run 'npm run build' and commit docs/site/content/docs/reference + docs/site/content/docs/skills/by-category."
@@ -231,10 +221,6 @@ jobs:
           bun-version: 1.4.5
           no-cache: true
       - run: bun install --frozen-lockfile --ignore-scripts
-        if: steps.gate.outputs.run == 'true'
-      - name: Install hook dependencies
-        working-directory: src/hooks
-        run: bun install --frozen-lockfile --ignore-scripts
         if: steps.gate.outputs.run == 'true'
       - run: npm run build
         if: steps.gate.outputs.run == 'true'

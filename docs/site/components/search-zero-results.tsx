@@ -15,7 +15,6 @@ const BROWSE_LINKS: { name: string; url: string }[] = [
 	{ name: "Guides", url: "/docs/guides/cc-adoption" },
 	{ name: "Skills", url: "/docs/skills/overview" },
 	{ name: "Agents", url: "/docs/agents/overview" },
-	{ name: "Hooks", url: "/docs/hooks/overview" },
 ];
 
 export function SearchZeroResults({

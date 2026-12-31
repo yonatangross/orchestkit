@@ -1,5 +1,7 @@
 # Official marketplace submission (OrchestKit)
 
+> **Dated:** this page describes the July 2026 submission. Since 13.0.0 OrchestKit ships no hooks, so do not reuse its hook claims.
+
 Prep work for listing OrchestKit in Anthropic's curated Claude Code plugin
 directory. Everything here is operator-gated: nothing has been submitted.
 

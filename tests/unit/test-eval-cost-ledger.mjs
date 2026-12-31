@@ -32,7 +32,7 @@ import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 
 const pricing = loadVocabPricing();
-const vocab = JSON.parse(readFileSync(new URL("../../src/hooks/src/lib/models.vocab.json", import.meta.url)));
+const vocab = JSON.parse(readFileSync(new URL("../../scripts/lib/models.vocab.json", import.meta.url)));
 for (const [family, input] of [["opus", 4], ["sonnet", 2]]) {
   const current = `claude-${family}-5-6`;
   assert.equal(vocab.aliases[family], current);

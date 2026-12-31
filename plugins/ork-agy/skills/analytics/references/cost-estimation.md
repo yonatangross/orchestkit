@@ -4,7 +4,7 @@ Estimate token costs from CC's `~/.claude/stats-cache.json` using model-specific
 
 ## Pricing Table (Dec 2026)
 
-Authoritative source: `src/hooks/src/lib/models.vocab.json` (`pricing`). Keep in sync.
+Authoritative source: `scripts/lib/models.vocab.json` (`pricing`). Keep in sync.
 
 | Model | Input/MTok | Output/MTok | Cache Read/MTok | Cache Write/MTok |
 |-------|-----------|------------|----------------|-----------------|
@@ -28,7 +28,7 @@ Authoritative source: `src/hooks/src/lib/models.vocab.json` (`pricing`). Keep in
 
 > `claude-sonnet-5` is $2/$10 per MTok. This was the launch rate and was scheduled to rise to $3/$15 on 2026-09-01, so this table carried the higher sticker on purpose. The 2026-08-10 platform release notes cancelled that increase and made $2/$10 standard, so the sticker was wrong from that date until it was corrected on 2026-08-21. Note that `claude-sonnet-4-6` stays at $3/$15; the two Sonnets no longer share a price.
 
-> **Verify before quoting.** Prices here are a mirror of `src/hooks/src/lib/models.vocab.json` (`pricing`), which is authoritative. A dated expiry note used to guard this table, but it guarded the wrong risk: the rate changed by being made permanent, months before the expiry date it was watching. Re-check the vocab rather than trusting a future date to be the only way this can go stale.
+> **Verify before quoting.** Prices here are a mirror of `scripts/lib/models.vocab.json` (`pricing`), which is authoritative. A dated expiry note used to guard this table, but it guarded the wrong risk: the rate changed by being made permanent, months before the expiry date it was watching. Re-check the vocab rather than trusting a future date to be the only way this can go stale.
 
 ## Cost Formula
 
@@ -90,7 +90,7 @@ Note: `dailyModelTokens` only has total tokens per model, not split by type. Est
 
 ## Pricing Source and Overrides
 
-The only price table OrchestKit ships is `pricing` in `src/hooks/src/lib/models.vocab.json`, pinned to the table baked into the Claude Code binary by `scripts/check-model-pricing-tiers.mjs`. Every estimate in this skill is a list-price estimate from that table.
+The only price table OrchestKit ships is `pricing` in `scripts/lib/models.vocab.json`, pinned to the table baked into the Claude Code binary by `scripts/check-model-pricing-tiers.mjs`. Every estimate in this skill is a list-price estimate from that table.
 
 No OrchestKit code reads a user or an organisation override any more (the `cost-estimator.ts` module that did, and `~/.claude/orchestkit-pricing.json` with it, is gone). So an estimate here can differ from what Claude Code itself reports:
 

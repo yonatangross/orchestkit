@@ -221,7 +221,7 @@ const COMPAT = '<!-- compat-table:start (generated) -->\n| Host | Skills |\n|---
 const FILE_CASES = [
   ['F3 probe: a shell comment naming the changelog is not a history heading', '# Generate changelog timeline data\necho "OrchestKit ships 14 skills."', 'scripts/build-plugins.sh', 1],
   ['F3: a changelog-like heading in a .ts file is not markdown', '## Registry changelog\n// 36 agents', 'docs/site/lib/x.ts', 1],
-  ['F3 control: a registry changelog section in a markdown file is history', '## Registry changelog\n\n36 agents then.', 'src/hooks/README.md', 0],
+  ['F3 control: a registry changelog section in a markdown file is history', '## Registry changelog\n\n36 agents then.', 'packages/x/README.md', 0],
   ['F3 compat region in README.md is not read', `${COMPAT}35 skills`, 'README.md', 0],
   ['F3 compat region in the pinned guide is not read', `${COMPAT}35 skills`, 'docs/site/content/docs/guides/orchestkit-on-pi-codex-cursor.mdx', 0],
   ['F3 probe: compat markers anywhere else are read', `${COMPAT}35 skills`, 'docs/site/content/docs/guides/other.mdx', 1],
@@ -349,8 +349,8 @@ for (const [marker, want] of [
 const SCRATCH = mkdtempSync(join(process.env.TMPDIR || tmpdir(), 'ork-stale-counts-'));
 const GATE = join(ROOT, 'scripts/check-docs-facts.mjs');
 const COPY = [
-  'bin/count-hooks.sh', 'src/agents', 'src/skills', 'src/rules', 'src/shared/rules', 'src/hooks/hooks.json', 'manifests/ork.json',
-  'shared/cc-support.json', 'package.json', 'plugins/ork-guards/hooks/hooks.json',
+  'src/agents', 'src/skills', 'src/rules', 'src/shared/rules', 'manifests/ork.json',
+  'shared/cc-support.json', 'package.json',
   'docs/site/content/docs', 'docs/site/lib/generated/site-facts.ts', 'docs/site/lib/host-installs.ts',
   'docs/site/lib/host-support.ts', 'docs/site/components/setup-wizard.tsx', 'plugins/ork/.cursor-plugin',
   'README.md', 'CHANGELOG.md', 'configs/docs-facts-baseline.json', '.claude-plugin/marketplace.json',

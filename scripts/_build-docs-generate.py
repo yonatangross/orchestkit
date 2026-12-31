@@ -3,10 +3,10 @@
 _build-docs-generate.py - Generate all Fumadocs MDX reference pages.
 
 Called by build-docs.sh with env vars:
-  PROJECT_ROOT, SKILLS_SRC, AGENTS_SRC, HOOKS_JSON,
-  DOCS_OUT, SKILLS_OUT, AGENTS_OUT, HOOKS_OUT
+  PROJECT_ROOT, SKILLS_SRC, AGENTS_SRC,
+  DOCS_OUT, SKILLS_OUT, AGENTS_OUT
 
-Generates skills, agents, and hooks reference pages.
+Generates skills and agents reference pages.
 """
 
 import json
@@ -1145,70 +1145,12 @@ def generate_skills(skills_src: str, skills_out: str) -> int:
 # ---------------------------------------------------------------------------
 
 
-def build_agent_hooks_map(project_root: str) -> dict[str, list[dict]]:
-    """Scan src/hooks/src/agent/*.ts and build a mapping of agent_slug -> [hook_info].
-
-    Parses "Used by:" lines in TSDoc to find which agents each hook applies to.
-    Returns e.g. {"debug-investigator": [{"hook": "block-writes", "description": "...", "behavior": "blocks"}], ...}
-    """
-    agent_hooks_dir = Path(project_root) / "src" / "hooks" / "src" / "agent"
-    if not agent_hooks_dir.is_dir():
-        return {}
-
-    agent_map: dict[str, list[dict]] = {}
-
-    for ts_file in sorted(agent_hooks_dir.glob("*.ts")):
-        source = ts_file.read_text(encoding="utf-8")
-        hook_name = ts_file.stem
-
-        # Extract "Used by:" from TSDoc, handling multiline continuation
-        # Matches "Used by: name1, name2,\n *          name3, name4"
-        used_by_match = re.search(
-            r"Used by:\s*(.+?)(?:\n\s*\*\s*\n|\n\s*\*\s*[A-Z]|\*/)",
-            source,
-            re.DOTALL,
-        )
-        if not used_by_match:
-            continue
-
-        # Clean up multiline: remove " * " continuation markers
-        used_by_text = re.sub(r"\n\s*\*\s*", " ", used_by_match.group(1)).strip()
-        # Split by commas and clean up
-        agent_names = []
-        for part in re.split(r",\s*", used_by_text):
-            # Remove trailing "agent", "agents", etc.
-            name = re.sub(r"\s+agents?\s*$", "", part.strip())
-            if name:
-                agent_names.append(name)
-
-        # Extract description from TSDoc
-        description = _extract_jsdoc_description(source)
-
-        # Detect behavior
-        behavior = _detect_behavior(source, "")
-
-        hook_info = {
-            "hook": hook_name,
-            "description": description,
-            "behavior": behavior,
-        }
-
-        for agent_name in agent_names:
-            agent_map.setdefault(agent_name, []).append(hook_info)
-
-    return agent_map
-
-
 def generate_agents(agents_src: str, agents_out: str) -> int:
     """Generate agent MDX pages. Returns count."""
     agents_dir = Path(agents_src)
     out_dir = Path(agents_out)
     index_rows = []
     slugs = []
-
-    # Build agent-scoped hooks mapping
-    project_root = os.environ.get("PROJECT_ROOT", "")
-    agent_hooks_map = build_agent_hooks_map(project_root) if project_root else {}
 
     # Exclude README.md — it documents the agents dir, it is not an agent. Counting
     # it inflates the published agent count (38 vs 37) and emits a bogus README.mdx.
@@ -1318,24 +1260,6 @@ def generate_agents(agents_src: str, agents_out: str) -> int:
                     lines.append(f"- [{sk}](/docs/reference/skills/{sk})")
             lines.append("")
 
-        # Agent-scoped hooks cross-links
-        agent_hooks = agent_hooks_map.get(slug, [])
-        if agent_hooks:
-            lines.append("## Agent-Scoped Hooks")
-            lines.append("")
-            lines.append(
-                "These hooks activate exclusively when this agent runs, "
-                "enforcing safety and compliance boundaries."
-            )
-            lines.append("")
-            lines.append("| Hook | Behavior | Description |")
-            lines.append("|------|----------|-------------|")
-            for ah in agent_hooks:
-                badge = BEHAVIOR_BADGES.get(ah["behavior"], ah["behavior"])
-                desc = _ref_table_cell(ah["description"] or "\u2014")
-                lines.append(f"| `{ah['hook']}` | {badge} | {desc} |")
-            lines.append("")
-
         lines.append(sanitize_mdx_body(body))
 
         # Related agents (#2958): the other agents in this category.
@@ -1386,427 +1310,6 @@ def generate_agents(agents_src: str, agents_out: str) -> int:
 
     print(f"  -> {count} agent pages written to {agents_out}")
     return count
-
-
-# ---------------------------------------------------------------------------
-# HOOKS
-# ---------------------------------------------------------------------------
-
-
-def slug_from_category(cat: str) -> str:
-    """Convert PascalCase to kebab-case: PreToolUse -> pre-tool-use"""
-    return re.sub(r"([A-Z])", r"-\1", cat).strip("-").lower()
-
-
-def hook_invocation(entry: dict) -> str:
-    """Flatten a hooks.json command entry into one string.
-
-    Current CC entries are `{command: "node", args: [run-hook.mjs, id]}`.
-    Older entries stuffed the whole invocation into `command`.
-    """
-    parts = [str(entry.get("command") or "")]
-    parts.extend(str(a) for a in (entry.get("args") or []))
-    return " ".join(p for p in parts if p).strip()
-
-
-def hook_name_from_command(cmd: str) -> tuple[str, str]:
-    """Extract (full_path, short_name) from a run-hook command."""
-    for splitter in ["run-hook.mjs ", "run-hook-silent.mjs "]:
-        if splitter in cmd:
-            hook_path = cmd.split(splitter)[1].strip().split()[0]
-            return hook_path, hook_path.split("/")[-1]
-    name = cmd.split("/")[-1] if "/" in cmd else cmd
-    return name, name
-
-
-def hook_anchor_id(matcher: str, hook_path: str) -> str:
-    """Anchor id of one hook row on its event page.
-
-    Must equal hookAnchorId() in docs/site/lib/library-view.ts: the library
-    section links every hook to this id. Matcher plus script path keeps it
-    unique inside one event page.
-    """
-
-    def part(value: str) -> str:
-        return re.sub(r"[^a-z0-9]+", "-", value.lower()).strip("-")
-
-    return f"hook-{part(matcher)}-{part(hook_path)}"
-
-
-def scope_from_path(hook_path: str) -> str:
-    """Determine scope type from hook path prefix."""
-    if hook_path.startswith("agent/"):
-        return "Agent"
-    if hook_path.startswith("skill/"):
-        return "Skill"
-    return "Global"
-
-
-# Behavior labels. No emoji: Fumadocs/GFM turns some glyphs into <img>
-# that 404, and 🔇/🛑/🔥 are outside the visual-style vocabulary.
-BEHAVIOR_BADGES = {
-    "blocks": "Blocks",
-    "injects": "Injects",
-    "silent": "Silent",
-    "fire-and-forget": "Fire-and-forget",
-}
-
-
-def _find_hook_ts_file(hooks_src_dir: Path, hook_path: str) -> Path | None:
-    """Resolve a hook path (e.g. 'pretool/bash/dangerous-command-blocker') to its .ts source."""
-    ts_file = hooks_src_dir / f"{hook_path}.ts"
-    if ts_file.is_file():
-        return ts_file
-    return None
-
-
-def _is_jsdoc_skip_line(line: str) -> bool:
-    """Headers and stamps that are not the hook's description."""
-    if re.match(r"@\w+", line):
-        return True
-    if re.match(r"CC \d[\d.]*\s+Compliant", line):
-        return True
-    if re.match(r"Hook:", line):
-        return True
-    if re.match(r"Version:", line):
-        return True
-    if re.match(r"Issue #\d+", line):
-        return True
-    if re.match(
-        r"(SECURITY|Purpose|Hooks consolidated|NOT consolidated|Created|Consolidated hooks):",
-        line,
-    ):
-        return True
-    return False
-
-
-def _is_jsdoc_title_line(line: str) -> bool:
-    if re.match(r".+ - .+(Hook|Dispatcher)\b", line, re.IGNORECASE):
-        return True
-    if re.search(r"(Hook|Dispatcher)\b", line, re.IGNORECASE) and (" — " in line or " - " in line):
-        # "Name — SessionEnd Hook" or "Name — Stop Hook (M140 …)"
-        head = re.split(r"\s+[—-]\s+", line, maxsplit=1)[0]
-        return len(head.split()) <= 8
-    if (
-        re.match(r".+(Hook|Dispatcher)$", line, re.IGNORECASE)
-        and " - " not in line
-        and " — " not in line
-    ):
-        # Bare "Foo Hook" / "Foo Dispatcher" titles only, not prose ending in Hook.
-        return len(line.split()) <= 8
-    return False
-
-
-def _trim_jsdoc_sentence(text: str, max_len: int = 280) -> str:
-    text = re.sub(r"\s+", " ", text).strip()
-    if len(text) <= max_len:
-        return text
-    cut = text[:max_len]
-    period = cut.rfind(". ")
-    if period >= 80:
-        return cut[: period + 1]
-    return cut.rstrip(" ,;:") + "…"
-
-
-def _extract_jsdoc_description(source: str) -> str:
-    """First JSDoc paragraph, joining wrapped lines so tables do not cut mid-sentence."""
-    match = re.search(r"/\*\*(.*?)\*/", source, re.DOTALL)
-    if not match:
-        return ""
-
-    raw_lines = [line.strip().lstrip("* ").strip() for line in match.group(1).split("\n")]
-
-    paragraphs: list[list[str]] = []
-    buf: list[str] = []
-    first_content = True
-    for line in raw_lines:
-        if (
-            not line
-            or _is_jsdoc_skip_line(line)
-            or line.startswith("- ")
-            or re.match(r"\d+\.", line)
-        ):
-            if buf:
-                paragraphs.append(buf)
-                buf = []
-            first_content = False
-            continue
-        if _is_jsdoc_title_line(line):
-            title_desc = re.match(r".+ - (.+)", line)
-            if (
-                first_content
-                and title_desc
-                and not re.search(r"(Hook|Dispatcher)$", title_desc.group(1), re.I)
-            ):
-                buf.append(title_desc.group(1))
-            first_content = False
-            continue
-        buf.append(line)
-        first_content = False
-    if buf:
-        paragraphs.append(buf)
-
-    for para in paragraphs:
-        text = _trim_jsdoc_sentence(" ".join(para))
-        if len(text) >= 12:
-            return text
-    return ""
-
-
-def _detect_behavior(source: str, command: str) -> str:
-    """Detect hook behavior type from source code and command string.
-
-    Returns: 'blocks', 'injects', 'silent', or 'fire-and-forget'.
-    """
-    # Explicit TSDoc override: @behavior silent|blocks|injects|fire-and-forget
-    override_match = re.search(r"@behavior\s+(blocks|injects|silent|fire-and-forget)", source)
-    if override_match:
-        return override_match.group(1)
-
-    # Fire-and-forget: uses run-hook-silent.mjs
-    if "run-hook-silent.mjs" in command:
-        return "fire-and-forget"
-
-    # Strip comments before pattern matching to avoid false positives
-    # (e.g., "never produce additionalContext" in a comment)
-    code_only = re.sub(r"/\*\*[\s\S]*?\*/", "", source)  # block comments
-    code_only = re.sub(r"//.*$", "", code_only, flags=re.MULTILINE)  # line comments
-
-    # Blocks: continue:false, a decision block, PreToolUse deny, or one of the
-    # per-event block builders (outputBlock was split by event on 2026-12-05).
-    if (
-        re.search(r"continue\s*:\s*false", code_only)
-        or re.search(r"decision\s*:\s*['\"]block['\"]", code_only)
-        or "outputDeny" in code_only
-        or re.search(r"output(Stop|PostTool|ConfigChange|Elicitation)Block\b", code_only)
-        or "outputStopSession" in code_only
-    ):
-        return "blocks"
-
-    # Injects: produces additionalContext
-    if (
-        "additionalContext" in code_only
-        or "outputPreToolModelHint" in code_only
-        or "outputWithContext" in code_only
-    ):
-        return "injects"
-
-    # Silent: suppressOutput or outputSilentSuccess without blocking/injecting
-    if "suppressOutput" in code_only or "outputSilentSuccess" in code_only:
-        return "silent"
-
-    return "silent"
-
-
-def extract_hook_metadata(hooks_src_dir: Path, hook_path: str, command: str) -> dict:
-    """Extract TSDoc description and behavior type from hook TypeScript source.
-
-    Args:
-        hooks_src_dir: Path to src/hooks/src/
-        hook_path: Hook path like 'pretool/bash/dangerous-command-blocker'
-        command: Full command string from hooks.json
-
-    Returns:
-        {"description": "...", "behavior": "blocks|injects|silent|fire-and-forget"}
-    """
-    ts_file = _find_hook_ts_file(hooks_src_dir, hook_path)
-    if not ts_file:
-        # Fallback: detect behavior from command alone
-        behavior = "fire-and-forget" if "run-hook-silent.mjs" in command else "silent"
-        return {"description": "", "behavior": behavior}
-
-    source = ts_file.read_text(encoding="utf-8")
-    description = _extract_jsdoc_description(source)
-    behavior = _detect_behavior(source, command)
-    return {"description": description, "behavior": behavior}
-
-
-def generate_hooks(hooks_json: str, hooks_out: str, shipped_json: str | None = None) -> int:
-    """Generate hook category MDX pages. Returns total hook count.
-
-    hooks_json is the per-handler registry. shipped_json, when given, is the
-    plugin's built hooks.json: an event the registry has but the shipped file
-    does not register gets a note that its hooks do not run.
-    """
-    print("Generating hook category pages...")
-
-    with open(hooks_json) as f:
-        data = json.load(f)
-
-    shipped_events: set[str] | None = None
-    if shipped_json and Path(shipped_json).is_file():
-        shipped_events = set(json.loads(Path(shipped_json).read_text()).get("hooks", {}))
-
-    hooks_data = data.get("hooks", {})
-    categories = list(hooks_data.keys())
-    total_hooks = 0
-    out_dir = Path(hooks_out)
-
-    # Resolve hooks source directory for TSDoc extraction
-    project_root = os.environ.get("PROJECT_ROOT", "")
-    hooks_src_dir = Path(project_root) / "src" / "hooks" / "src" if project_root else None
-
-    category_pages = {}
-    for cat in categories:
-        matchers = hooks_data[cat]
-        rows = []
-        for m in matchers:
-            matcher_name = m.get("matcher", "*")
-            for h in m.get("hooks", []):
-                cmd = hook_invocation(h)
-                hook_path, hook_name = hook_name_from_command(cmd)
-                scope = scope_from_path(hook_path)
-
-                # Extract TSDoc metadata
-                if hooks_src_dir and hooks_src_dir.is_dir():
-                    meta = extract_hook_metadata(hooks_src_dir, hook_path, cmd)
-                else:
-                    behavior = "fire-and-forget" if "run-hook-silent.mjs" in cmd else "silent"
-                    meta = {"description": "", "behavior": behavior}
-                if h.get("async") and meta["behavior"] == "silent":
-                    meta["behavior"] = "fire-and-forget"
-
-                rows.append(
-                    {
-                        "name": hook_name,
-                        "path": hook_path,
-                        "matcher": matcher_name,
-                        "scope": scope,
-                        "behavior": meta["behavior"],
-                        "description": meta["description"],
-                    }
-                )
-                total_hooks += 1
-        category_pages[cat] = rows
-
-    # Generate one MDX per category
-    cat_slugs = []
-    cat_order = [(slug_from_category(c), c) for c in category_pages]
-    for cat_idx, (cat, rows) in enumerate(category_pages.items()):
-        slug = slug_from_category(cat)
-        cat_slugs.append((slug, cat, len(rows)))
-
-        lines = [
-            "---",
-            f'title: "{cat}"',
-            f'description: "Hooks triggered on {cat} events ({len(rows)} hooks)."',
-            "---",
-            "",
-            '<span className="badge badge-gray">hook event</span>',
-            "",
-            f"# {cat} Hooks",
-            "",
-            f"**{len(rows)} hooks** registered for the `{cat}` lifecycle event.",
-            "",
-            '```text title="Fires on"',
-            f"{cat}",
-            "```",
-            "",
-        ]
-        if shipped_events is not None and cat not in shipped_events:
-            lines += [
-                f"> Not in the shipped plugin: `plugins/ork-guards/hooks/hooks.json` does not register "
-                f"`{cat}`, so these hooks do not run. They stay in the registry "
-                "(`src/hooks/hooks.json`) so the build can ship them again.",
-                "",
-            ]
-
-        if rows:
-            lines.append("| Hook | Matcher | Behavior | Description |")
-            lines.append("|------|---------|----------|-------------|")
-            for r in rows:
-                badge = BEHAVIOR_BADGES.get(r["behavior"], r["behavior"])
-                desc = _ref_table_cell(r["description"]) if r["description"] else "\u2014"
-                matcher_escaped = r["matcher"].replace("|", "\\|")
-                anchor = hook_anchor_id(r["matcher"], r["path"])
-                lines.append(
-                    f'| <span id="{anchor}"></span>`{r["name"]}` | `{matcher_escaped}` | {badge} | {desc} |'
-                )
-        else:
-            lines.append("*No hooks registered for this event.*")
-        lines.append("")
-
-        # Prev/next within kind (#2958).
-        nav = []
-        if cat_idx > 0:
-            ps, pc = cat_order[cat_idx - 1]
-            nav.append(f"Previous: [{pc}](/docs/reference/hooks/{ps})")
-        if cat_idx < len(cat_order) - 1:
-            ns, nc = cat_order[cat_idx + 1]
-            nav.append(f"Next: [{nc}](/docs/reference/hooks/{ns})")
-        if nav:
-            lines.append(" | ".join(nav))
-            lines.append("")
-
-        (out_dir / f"{slug}.mdx").write_text("\n".join(lines), encoding="utf-8")
-
-    # Index page
-    index_lines = [
-        "---",
-        "title: OrchestKit Hooks Reference",
-        f'description: "Complete reference for all {total_hooks} global lifecycle '
-        f'hook entries across {len(categories)} event categories."',
-        "---",
-        "",
-        "# OrchestKit Hooks Reference",
-        "",
-        f"OrchestKit includes **{total_hooks} global lifecycle hook entries** across "
-        f"**{len(categories)} lifecycle event categories**, listed below by event. "
-        "These are the *global* hooks that fire on Claude Code lifecycle events; "
-        "agent- and skill-scoped hooks ship with their respective agents and skills, "
-        "so the plugin's total hook count is higher than the number here.",
-        "",
-        "| Category | Hooks | Description |",
-        "|----------|-------|-------------|",
-    ]
-    for slug, cat, count in cat_slugs:
-        index_lines.append(
-            f"| [{cat}](/docs/reference/hooks/{slug}) | {count} | Hooks for `{cat}` events |"
-        )
-    # Link every spotlight from the reference index, at its canonical URL.
-    spotlight_pages = sorted(
-        (Path(project_root) / "docs" / "site" / "content" / "docs" / "hooks" / "spotlights").glob("*.mdx")
-    )
-    spotlight_links = []
-    for page in spotlight_pages:
-        if page.stem == "index":
-            continue
-        match = re.search(r'^title:\s*"?(.*?)"?\s*$', page.read_text(encoding="utf-8"), re.M)
-        label = match.group(1) if match else page.stem
-        spotlight_links.append(f"- [{label}](/docs/hooks/spotlights/{page.stem})")
-    if spotlight_links:
-        index_lines += ["", "## Spotlights", "", *spotlight_links]
-
-    (out_dir / "index.mdx").write_text("\n".join(index_lines) + "\n", encoding="utf-8")
-
-    # Copy spotlights from docs/hooks/spotlights/ source directory
-    spotlights_dir = out_dir / "spotlights"
-    spotlights_dir.mkdir(parents=True, exist_ok=True)
-    spotlights_src = (
-        Path(project_root) / "docs" / "site" / "content" / "docs" / "hooks" / "spotlights"
-    )
-    if spotlights_src.exists():
-        for src_file in spotlights_src.iterdir():
-            shutil.copy2(src_file, spotlights_dir / src_file.name)
-    else:
-        # Fallback: empty spotlights if source doesn't exist
-        spotlights_meta = {"title": "Spotlights", "pages": []}
-        (spotlights_dir / "meta.json").write_text(
-            json.dumps(spotlights_meta, indent=2) + "\n", encoding="utf-8"
-        )
-
-    # meta.json. Sidebar shows only the index; hook category + spotlight
-    # routes still build from their .mdx files but stay out of the nav.
-    pages = ["index"] + [s for s, _, _ in cat_slugs] + ["spotlights"]
-    (out_dir / "meta.json").write_text(
-        json.dumps({"title": "Hooks", "defaultOpen": False, "pages": pages}, indent=2) + "\n",
-        encoding="utf-8",
-    )
-
-    print(
-        f"  -> {total_hooks} hooks across {len(categories)} category pages written to {hooks_out}"
-    )
-    return total_hooks
 
 
 # ---------------------------------------------------------------------------
@@ -2121,7 +1624,7 @@ def generate_categories(skills_src: str, categories_out: str) -> int:
 # DISPLAY DASHES (house writing rule: no em dash, en dash or prose double hyphen)
 # ---------------------------------------------------------------------------
 
-# Generated pages quote skill, agent and hook sources verbatim, and those
+# Generated pages quote skill and agent sources verbatim, and those
 # sources use em dashes freely (QA finding #19, 2026-09-25). Rather than edit
 # every source file, every generated page gets one display pass on the way
 # out. Code fences and inline code spans are left untouched.
@@ -2604,22 +2107,12 @@ def generate_command_skills(skills_src: str, out_file: str, reference_count: int
 def main():
     skills_src = os.environ["SKILLS_SRC"]
     agents_src = os.environ["AGENTS_SRC"]
-    hooks_json = os.environ["HOOKS_JSON"]
     docs_out = os.environ["DOCS_OUT"]
     skills_out = os.environ["SKILLS_OUT"]
     agents_out = os.environ["AGENTS_OUT"]
-    hooks_out = os.environ["HOOKS_OUT"]
 
     generate_skills(skills_src, skills_out)
     generate_agents(agents_src, agents_out)
-    project_root = os.environ.get("PROJECT_ROOT", "")
-    shipped = (
-        str(Path(project_root) / "plugins" / "ork" / "hooks" / "hooks.json")
-        if project_root
-        else None
-    )
-    generate_hooks(hooks_json, hooks_out, shipped_json=shipped)
-
     # Category index pages (#9003)
     categories_out = os.environ.get("CATEGORIES_OUT", "")
     if categories_out:
@@ -2644,7 +2137,7 @@ def main():
         str(Path(refskills_out).with_name("command-skills.mdx")) if refskills_out else ""
     )
     undashed = undash_generated_pages(
-        skills_out, agents_out, hooks_out, categories_out, refskills_out, cmdskills_out
+        skills_out, agents_out, categories_out, refskills_out, cmdskills_out
     )
     print(f"Normalized display dashes on {undashed} generated pages")
 
@@ -2652,9 +2145,9 @@ def main():
     print("Updating reference meta.json...")
     meta = {
         "title": "Reference",
-        "description": "Generated reference for every skill, agent, and hook",
+        "description": "Generated reference for every skill and agent",
         "root": True,  # own sidebar tab; keeps 192 generated pages out of the main tree
-        "pages": ["index", "skills", "agents", "hooks"],
+        "pages": ["index", "skills", "agents"],
     }
     meta_path = Path(docs_out) / "meta.json"
     meta_path.write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")

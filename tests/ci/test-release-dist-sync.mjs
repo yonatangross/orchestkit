@@ -293,20 +293,10 @@ await check('README is a real description with install, source and 40 words of p
 await check('README describes the default install and manual handoff', async () => {
   const { readmeText } = await import(script);
   const t = readmeText('1.2.3');
-  assert.match(t, /base plugin has no hooks/);
-  assert.match(t, /plugin install ork-guards@orchestkit/);
+  assert.match(t, /The plugin has no hooks\./);
+  assert.doesNotMatch(t, /guard/i, 'names no guards plugin');
   assert.match(t, /ork-handoff.md/);
   assert.doesNotMatch(t, /ORK_HANDOFF=0|hook-timing.jsonl/);
-  const { skillHandlerIds } = await import(join(root, 'src/hooks/scripts/check-committed-bundles.mjs'));
-  assert.deepEqual(skillHandlerIds(join(root, 'plugins/ork/skills')), []);
-});
-
-await check('README discloses local guard data separately from the base package', () => {
-  const readme = readFileSync(join(root, 'README.md'), 'utf8');
-  const section = readme.split('## Optional checks in ork-guards')[1].split('\n## ')[0];
-  for (const item of ['hook-timing.jsonl', 'secret-audit.jsonl', 'session marker', 'enabled retention', 'no telemetry']) {
-    assert.ok(section.includes(item), item);
-  }
 });
 
 await check('re-run for the same tag and tree is a no-op success', async () => {
@@ -673,13 +663,6 @@ await check('--out-dir writes the dist tree locally, applies DIST_EXCLUDE, and n
       'plugins/ork/skills/a/metadata.json': '{}\n',
       'plugins/ork/skills/a/references/kept.md': 'kept\n',
       'plugins/ork/skills/CONTRIBUTING-SKILLS.md': 'guide\n',
-      'plugins/ork/hooks/README.md': 'dev\n',
-      'plugins/ork/hooks/package.json': '{}\n',
-      'plugins/ork/hooks/docs/x.md': 'notes\n',
-      'plugins/ork/hooks/scripts/x.mjs': '//\n',
-      'plugins/ork/hooks/dist/001-initial.sql': '--\n',
-      'plugins/ork/hooks/dist/bundle-stats.json': '{}\n',
-      'plugins/ork/hooks/dist/pretool.mjs': '// stale bundle\n',
     },
   });
   const out = join(tmp('ork-dist-out-'), 'tree');
@@ -701,14 +684,12 @@ await check('--out-dir writes the dist tree locally, applies DIST_EXCLUDE, and n
   assert.match(again.out, /not empty/);
 });
 
-await check('the directory keeps the default plugin and excludes stale hook files', async () => {
+await check('the directory keeps the default plugin and every file it loads', async () => {
   const { isDistExcluded } = await import(script);
   const pj = JSON.parse(readFileSync(join(root, 'plugins/ork/.claude-plugin/plugin.json'), 'utf8'));
   assert.ok(pj.icon);
   assert.ok(!('hooks' in pj));
-  for (const p of ['hooks/dist/pretool.mjs', 'hooks/hooks.json', 'hooks/bin/run-hook.mjs']) {
-    assert.equal(isDistExcluded(p), true, p);
-  }
+  assert.ok(!existsSync(join(root, 'plugins/ork/hooks')), 'plugins/ork has no hooks folder to mirror');
   for (const p of [pj.icon.slice(2), 'skills/memory/scripts/handoff.mjs', 'skills/a/SKILL.md', 'skills/a/references/x.md', 'skills/a/rules/x.md', 'skills/a/scripts/x.py', 'agents/x.md', 'workflows/x.js']) {
     assert.equal(isDistExcluded(p), false, p);
   }

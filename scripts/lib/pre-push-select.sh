@@ -65,7 +65,7 @@ pre_push_select_unit_tests() {
 }
 
 # Whether the diff touches a path the security suite exists to guard:
-# the hook chain itself (src/hooks, bin/), the scripts the hook and the build
+# the git hook chain itself (bin/), the scripts the hook and the build
 # source (scripts/), the security suite and its fault arms (tests/security,
 # tests/ci), the CI definitions (.github), any hooks.json anywhere, and the
 # secret-scan configuration (.gitleaks.toml and friends): the suite's own
@@ -76,7 +76,7 @@ pre_push_select_wants_security() {
   while IFS= read -r f || [[ -n "$f" ]]; do
     [[ -n "$f" ]] || continue
     case "$f" in
-      src/hooks/*|scripts/*|bin/*|tests/security/*|tests/ci/*|.github/*|*hooks.json|\
+      scripts/*|bin/*|tests/security/*|tests/ci/*|.github/*|*hooks.json|\
 .gitleaks.toml|*gitleaks*|.secrets.baseline|.secretlintrc*)
         return 0
         ;;
@@ -85,9 +85,8 @@ pre_push_select_wants_security() {
   return 1
 }
 
-# Whether the diff touches an input of tsc (src/hooks) or of the build
-# (src/, manifests/). Both stages share one answer because a src/ change is
-# the common case for both; skipping either on a docs-only push is the point.
+# Whether the diff touches an input of the build (src/, manifests/).
+# Skipping it on a docs-only push is the point.
 pre_push_select_wants_src_stages() {
   local f
   while IFS= read -r f || [[ -n "$f" ]]; do

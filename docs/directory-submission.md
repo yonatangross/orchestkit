@@ -1,5 +1,7 @@
 # Claude plugin directory submission: field values and reviewer note
 
+> **Dated:** the answers below describe v11.0.1. Since 13.0.0 the plugin has no hooks and writes none of the hook files listed here. Rewrite the data handling answers and the reviewer note before you submit a 13.x version.
+
 Updated 2026-12-11. Submit the dist repository, `yonatangross/orchestkit-plugin`. It holds the plugin at its root and is small enough for the portal. The operator does this with their own login at https://claude.ai/directory/manage. Nothing here has been submitted by this change.
 
 ## Which repository, and why

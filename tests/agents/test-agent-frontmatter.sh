@@ -21,8 +21,8 @@ REQUIRED_FIELDS=(
 )
 
 # Model vocabulary comes from the single source of truth (#2338):
-# src/hooks/src/lib/models.vocab.json — add new models THERE, not here.
-VOCAB_FILE="$REPO_ROOT/src/hooks/src/lib/models.vocab.json"
+# scripts/lib/models.vocab.json — add new models THERE, not here.
+VOCAB_FILE="$REPO_ROOT/scripts/lib/models.vocab.json"
 read -r -a VALID_MODELS <<< "$(node -p "require('$VOCAB_FILE').shortNames.join(' ')")"
 VALID_TASK_TYPES=("build" "review" "debug" "test" "deploy" "design" "research" "document" "optimize" "secure" "plan")
 

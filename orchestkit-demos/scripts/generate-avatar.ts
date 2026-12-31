@@ -27,7 +27,7 @@ Our ${ORCHESTKIT_STATS.agents} AI agents work as your specialized team — from 
 
 <break time="0.5s"/>
 
-And with ${ORCHESTKIT_STATS.hooks} automation hooks, quality gates and best practices are enforced automatically, catching issues before they become problems.
+Reviews and tests run when you ask for them, so you find problems before you merge.
 
 <break time="1s"/>
 

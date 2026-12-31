@@ -1,6 +1,6 @@
 #!/bin/bash
 # Check Plugin Health
-# Validates OrchestKit plugin ecosystem: manifests, skills, hooks, and build output.
+# Validates OrchestKit plugin ecosystem: manifests, skills, agents, and build output.
 #
 # Usage: ./check-plugin-health.sh [OPTIONS]
 #
@@ -59,8 +59,7 @@ while [[ $# -gt 0 ]]; do
             echo "  1. plugins/ directory populated"
             echo "  2. Manifest files are valid JSON"
             echo "  3. Skill count matches manifest expectations"
-            echo "  4. Hook dist/ compiled output exists"
-            echo "  5. Agent definitions present"
+            echo "  4. Agent definitions present"
             echo ""
             echo "Exit codes:"
             echo "  0 = all healthy"
@@ -161,35 +160,7 @@ else
     OVERALL_STATUS=1
 fi
 
-# --- Check 4: Hooks compiled ---
-if [[ -d "$PROJECT_ROOT/src/hooks" ]]; then
-    if [[ -d "$PROJECT_ROOT/src/hooks/dist" ]]; then
-        hook_files=$(find "$PROJECT_ROOT/src/hooks/dist" -name "*.js" -o -name "*.mjs" 2>/dev/null | wc -l | tr -d ' ')
-        if [[ "$hook_files" -gt 0 ]]; then
-            add_result "Hooks compiled" "OK" "$hook_files compiled files in dist/"
-        else
-            add_result "Hooks compiled" "WARN" "dist/ exists but no compiled files found"
-        fi
-    else
-        add_result "Hooks compiled" "WARN" "src/hooks/dist/ not found (run: cd src/hooks && npm run build)"
-    fi
-
-    if [[ -f "$PROJECT_ROOT/src/hooks/hooks.json" ]]; then
-        hook_count=$(python3 -c "
-import json, sys
-with open(sys.argv[1]) as f:
-    data = json.load(f)
-print(len(data.get('hooks', data) if isinstance(data, dict) else data))
-" "$PROJECT_ROOT/src/hooks/hooks.json" 2>/dev/null || echo "?")
-        add_result "hooks.json entries" "OK" "$hook_count hook entries"
-    else
-        add_result "hooks.json entries" "WARN" "hooks.json not found"
-    fi
-else
-    add_result "Hooks directory" "WARN" "src/hooks/ not found"
-fi
-
-# --- Check 5: Agent definitions ---
+# --- Check 4: Agent definitions ---
 if [[ -d "$PROJECT_ROOT/src/agents" ]]; then
     agent_count=$(find "$PROJECT_ROOT/src/agents" -name "*.md" 2>/dev/null | wc -l | tr -d ' ')
     if [[ "$agent_count" -gt 0 ]]; then

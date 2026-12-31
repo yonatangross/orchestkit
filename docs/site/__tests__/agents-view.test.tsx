@@ -46,7 +46,7 @@ describe("agents view document", () => {
 	});
 
 	it("states the same counts, install command, hosts, skills and recipes as the page", () => {
-		expect(markdown).toContain(`${COUNTS.skills} skills, ${COUNTS.agents} agents, ${COUNTS.hooks} hooks`);
+		expect(markdown).toContain(`${COUNTS.skills} skills and ${COUNTS.agents} agents`);
 		expect(markdown).toContain(SITE.installCommand);
 		for (const host of HOST_INSTALLS.slice(1)) expect(markdown).toContain(`- ${host.name}: `);
 		for (const skill of TAKE_SKILLS) expect(markdown).toContain(`- ${skill.id}: ${skill.what}`);

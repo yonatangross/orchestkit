@@ -18,7 +18,7 @@ OrchestKit supports Fable 5, and treats it as a **deliberate spend decision** ra
 | Surface | Behavior |
 |---------|----------|
 | Pricing | `claude-fable-5` (+ `fable` alias and the `[1m]` variant) is priced correctly in cost estimation; previously unknown models silently fell back to sonnet pricing, underbilling by ~70% |
-| Model vocabulary | One source of truth (`src/hooks/src/lib/models.vocab.json`) feeds agent-frontmatter validation, docs generation, the skill content lint, and pricing; `model: fable` is a first-class, CI-validated value |
+| Model vocabulary | One source of truth (`scripts/lib/models.vocab.json`) feeds agent-frontmatter validation, docs generation, the skill content lint, and pricing; `model: fable` is a first-class, CI-validated value |
 | Tier rules | `fable` joins `opus` as a premium tier: CI reserves it for high-complexity agents (security/safety/system-design/event-driven/workflow) |
 
 ## Choosing where Fable 5 runs

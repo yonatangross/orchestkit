@@ -12,7 +12,6 @@ vi.mock("next/link", () => ({
 }));
 
 import { ColumnHeader } from "@/components/column-header";
-import { DocsTable } from "@/components/hook-event-table";
 import { TrackedCodeBlock } from "@/components/tracked-code-block";
 
 afterEach(cleanup);
@@ -31,69 +30,6 @@ describe("ColumnHeader (MDX th)", () => {
 		);
 		const cells = [...container.querySelectorAll("th")].map((th) => th.getAttribute("scope"));
 		expect(cells).toEqual(["col", "row"]);
-	});
-
-	it("still lets the hook index table detect a header row built from ColumnHeader", () => {
-		const { container } = render(
-			<DocsTable>
-				<thead>
-					<tr>
-						<ColumnHeader>Category</ColumnHeader>
-						<ColumnHeader>Hooks</ColumnHeader>
-						<ColumnHeader>Description</ColumnHeader>
-					</tr>
-				</thead>
-				<tbody>
-					<tr>
-						<td>
-							<a href="/docs/reference/hooks/x">Pretool</a>
-						</td>
-						<td>3</td>
-						<td>Runs before tools</td>
-					</tr>
-				</tbody>
-			</DocsTable>,
-		);
-		// Parsed as an index list, not left as a raw table.
-		expect(container.querySelector("table")).toBeNull();
-		expect(container.querySelector("a[href='/docs/reference/hooks/x']")).not.toBeNull();
-	});
-});
-
-describe("hook index list", () => {
-	it("holds only listitems, and no listitem sits inside a link", () => {
-		const { container } = render(
-			<DocsTable>
-				<thead>
-					<tr>
-						<th>Category</th>
-						<th>Hooks</th>
-						<th>Description</th>
-					</tr>
-				</thead>
-				<tbody>
-					<tr>
-						<td>
-							<a href="/docs/reference/hooks/a">A</a>
-						</td>
-						<td>1</td>
-						<td>First</td>
-					</tr>
-					<tr>
-						<td>
-							<a href="/docs/reference/hooks/b">B</a>
-						</td>
-						<td>2</td>
-						<td>Second</td>
-					</tr>
-				</tbody>
-			</DocsTable>,
-		);
-		const list = container.querySelector("[role=list]");
-		expect(list).not.toBeNull();
-		const children = [...(list as Element).children];
-		expect(children.map((c) => c.getAttribute("role"))).toEqual(["listitem", "listitem"]);
-		expect(container.querySelectorAll("a [role=listitem]")).toHaveLength(0);
 	});
 });
 

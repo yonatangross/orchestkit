@@ -12,7 +12,7 @@
 // What lands in the dist tree, and nothing else:
 //   - every file of <source-ref>:plugins/ork, at the dist repo root, except
 //     DIST_EXCLUDE (files Claude Code never reads: other hosts' manifests,
-//     eval fixtures, hook dev docs and CI scripts; each rule names its reason)
+//     eval fixtures and authoring files; each rule names its reason)
 //   - README.md, generated here (says the repo is generated, points home)
 //   - LICENSE, the dist repo's own copy if main has one, else orchestkit's
 //
@@ -115,7 +115,6 @@ export const DIST_EXCLUDE = [
   { re: /^\.claude-plugin\/(skill-indexes\/|agent-index\.md$)/, why: 'generated indexes for the eval suite; Claude Code reads neither' },
   { re: /^skills\/[^/]+\/(test-cases|metadata)\.json$/, why: 'eval fixtures and authoring metadata; no skill loads them' },
   { re: /^skills\/CONTRIBUTING-SKILLS\.md$/, why: 'authoring guide for contributors' },
-  { re: /^hooks\//, why: 'The directory distributes ork alone. Only the separate ork-guards plugin runs hooks.' },
 ];
 
 export const isDistExcluded = (path) => DIST_EXCLUDE.some(({ re }) => re.test(path));
@@ -149,8 +148,8 @@ export function readmeText(version) {
     '## What it runs',
     '',
     '- Skills and agents are instructions that Claude follows. Some of them have Claude use tools you already have, such as `git`, `gh`, web search or a service you configured, under Claude Code\'s permission prompts.',
-    '- The base plugin has no hooks. Install `/plugin install ork-guards@orchestkit` separately for command and output checks.',
-    '- Save a manual note with `/ork:memory handoff`. It writes `ork-handoff.md` in the git directory. No session hook writes it.',
+    '- The plugin has no hooks. Nothing in it runs on its own when you start a session or use a tool.',
+    '- Save a manual note with `/ork:memory handoff`. It writes `ork-handoff.md` in the git directory. Nothing writes it automatically.',
     '',
     '## Links',
     '',

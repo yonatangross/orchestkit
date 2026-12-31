@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // ============================================================================
-// library-data.ts: every skill, agent and hook sits at exactly one workflow station
+// library-data.ts: every skill and agent sits at exactly one workflow station
 // ============================================================================
 // WHAT THIS GUARDS
 //
@@ -8,13 +8,8 @@
 //   Guard, Check, Ship, Remember). scripts/lib/library-stations.js holds the rules and
 //   scripts/generate-docs-data.js writes docs/site/lib/generated/library-data.ts.
 //
-//   The site's TOTALS.hooks counts hooks.json handlers PLUS hook handlers declared inside
-//   skills (and agents). The library lists the hooks.json handlers as items and keeps the
-//   skill-scoped ones with their skill, so its hook count is lower than TOTALS.hooks on
-//   purpose. This test pins that sum, so the two numbers can never drift apart unexplained.
-//
-//   Checks: the committed file is complete and consistent; the sum against TOTALS; a new hook
-//   event with no station fails the build; no station rule names a skill or agent that is gone;
+//   Checks: the committed file is complete and consistent; its counts equal TOTALS; no item
+//   is a hook (none ship since 13.0.0); no station rule names a skill or agent that is gone;
 //   the generator still builds on a partial fixture tree.
 
 import assert from 'node:assert/strict';
@@ -25,7 +20,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const require = createRequire(import.meta.url);
-const { buildLibrary, listHooks, stalePlacements, STATIONS } = require(join(root, 'scripts/lib/library-stations.js'));
+const { buildLibrary, stalePlacements, STATIONS } = require(join(root, 'scripts/lib/library-stations.js'));
 let failed = 0;
 
 function check(name, fn) {
@@ -61,10 +56,10 @@ check('every item has exactly one of the 7 stations and a unique id', () => {
 check('counts match the items, and station counts add up to every item', () => {
   const kind = (k) => items.filter((i) => i.kind === k).length;
   assert.deepEqual(
-    { items: counts.items, skills: counts.skills, agents: counts.agents, hooks: counts.hooks },
-    { items: items.length, skills: kind('skill'), agents: kind('agent'), hooks: kind('hook') },
+    counts,
+    { items: items.length, skills: kind('skill'), agents: kind('agent') },
   );
-  const sum = stations.reduce((n, s) => n + s.skills + s.agents + s.hooks, 0);
+  const sum = stations.reduce((n, s) => n + s.skills + s.agents, 0);
   assert.equal(sum, items.length);
 });
 
@@ -73,25 +68,8 @@ check('every skill and agent the site counts is in the library', () => {
   assert.equal(counts.agents, totals.agents);
 });
 
-check('library hooks + skill-scoped handlers == TOTALS.hooks (no agent declares hooks today)', () => {
-  const scopedOnSkills = items.filter((i) => i.kind === 'skill').reduce((n, i) => n + i.scopedHooks, 0);
-  assert.equal(scopedOnSkills, counts.skillScopedHooks);
-  assert.equal(counts.hooks + counts.skillScopedHooks, totals.hooks,
-    `${counts.hooks} hooks + ${counts.skillScopedHooks} skill-scoped != TOTALS.hooks ${totals.hooks}`);
-});
-
-check('the hook items are exactly the hooks.json handlers', () => {
-  const hooksJson = JSON.parse(readFileSync(join(root, 'src/hooks/hooks.json'), 'utf8'));
-  const fromFile = listHooks(hooksJson).map((h) => `hook:${h.event}:${h.matcher}:${h.script}`).sort();
-  const fromData = items.filter((i) => i.kind === 'hook').map((i) => i.id).sort();
-  assert.deepEqual(fromData, fromFile);
-});
-
-check('a hook event with no station fails the build (never a silent default)', () => {
-  assert.throws(
-    () => buildLibrary({ skills: {}, agents: {}, hooks: [{ event: 'BrandNewEvent', matcher: '', script: 'x/y', name: 'y' }] }),
-    /BrandNewEvent.*has no station/,
-  );
+check('the library holds skills and agents only', () => {
+  assert.deepEqual([...new Set(items.map((i) => i.kind))].sort(), ['agent', 'skill']);
 });
 
 check('every skill and agent named in a station rule exists in the real tree', () => {
@@ -101,7 +79,7 @@ check('every skill and agent named in a station rule exists in the real tree', (
 });
 
 check('the generator still builds on a partial tree (fixture tests run it on one skill)', () => {
-  const lib = buildLibrary({ skills: { commit: { description: 'x' } }, agents: {}, hooks: [] });
+  const lib = buildLibrary({ skills: { commit: { description: 'x' } }, agents: {} });
   assert.equal(lib.items.length, 1);
   assert.equal(lib.items[0].station, 'ship');
 });

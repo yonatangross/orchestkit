@@ -177,13 +177,13 @@ skills: [api-design-framework, unit-testing, memory]
 allowed-tools: "Read Grep Glob Bash"
 ```
 
-**`hooks`**: Skill-scoped hooks that fire only when this skill is active. A Claude Code feature for your own skills; the skills in `ork` ship none.
+**`hooks`**: Skill-scoped hooks that fire only when this skill is active. A Claude Code feature for your own skills. The skills in `ork` ship none, and a skill added to `ork` must not have any.
 
 ```yaml
 hooks:
   PostToolUse:
     - matcher: "Write|Edit"
-      command: "${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs skill/my-validator"
+      command: "$CLAUDE_PROJECT_DIR/.claude/hooks/my-validator.sh"
 ```
 
 **`version`** and **`author`**: Metadata for tracking changes and ownership.

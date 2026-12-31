@@ -1,9 +1,8 @@
 #!/usr/bin/env bash
 # Which heavy gates does this CI run owe? (lean-ci, 2026-12-08)
 #
-# Prints two lines to stdout:
+# Prints one line to stdout:
 #   deps=true|false    Dependency Audit job
-#   hooks=true|false   Hook Coverage job
 #
 # Policy:
 #   push to main       none: the nightly run and the release PR own the heavy gates
@@ -18,7 +17,7 @@
 #
 # Unsure means owe everything: no commit ids, a commit that cannot be fetched or
 # resolved, a diff that fails, an empty list, a list with no real path, or a list
-# at the old API cap of 3000 all print deps=true and hooks=true and exit 0. A broken
+# at the old API cap of 3000 all print deps=true and exit 0. A broken
 # runner (no git, no bash) still fails the job, and every consumer in ci.yml
 # treats a missing answer as "run it".
 #
@@ -27,21 +26,21 @@
 # HEAVY_SCOPE_FILES_NUL names a NUL-delimited one (it wins when both are set).
 set -euo pipefail
 
-emit() { printf 'deps=%s\nhooks=%s\n' "$1" "$2"; }
+emit() { printf 'deps=%s\n' "$1"; }
 all() {
   echo "heavy-scope: $1, running everything" >&2
-  emit true true
+  emit true
   exit 0
 }
 
 case "${EVENT_NAME:?EVENT_NAME is required}" in
-  push) emit false false; exit 0 ;;
+  push) emit false; exit 0 ;;
   pull_request) ;;
-  *) emit true true; exit 0 ;;
+  *) emit true; exit 0 ;;
 esac
 
 if [[ "${HEAD_REF:-}" == release-please--* ]]; then
-  emit true true
+  emit true
   exit 0
 fi
 
@@ -85,7 +84,7 @@ if [[ "$count" -ge 3000 ]]; then
   all "$count changed files"
 fi
 
-deps=false hooks=false
+deps=false
 while IFS= read -r -d '' f; do
   # An empty or whitespace-only record is not a path: unsure, owe everything.
   if [[ "$f" =~ ^[[:space:]]*$ ]]; then
@@ -94,7 +93,7 @@ while IFS= read -r -d '' f; do
   # The gate's own wiring: a change here runs everything it gates.
   case "$f" in
     .github/workflows/ci.yml|.github/actions/*|scripts/ci/*|tests/run-all-tests.sh|tests/warnings-baselines.txt)
-      deps=true hooks=true ;;
+      deps=true ;;
   esac
   case "$f" in
     package.json|*/package.json|*package-lock.json|*npm-shrinkwrap.json|*pnpm-lock.yaml|*yarn.lock|.npmrc|*/.npmrc|*pyproject.toml|*requirements*.txt|*uv.lock|*poetry.lock|.github/scripts/*audit*|.claude/audit-allowlist.json)
@@ -106,9 +105,6 @@ while IFS= read -r -d '' f; do
     bun.lock|*/bun.lock|bun.lockb|*/bun.lockb|bunfig.toml|*/bunfig.toml|renovate.json|.github/scripts/*osv*|.github/scripts/check-lockfile-coverage.sh|tests/security/fixtures/bun-osv-planted/*)
       deps=true ;;
   esac
-  case "$f" in
-    src/hooks/*|tests/coverage/*) hooks=true ;;
-  esac
 done < "$list"
 
-emit "$deps" "$hooks"
+emit "$deps"

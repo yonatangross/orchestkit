@@ -7,7 +7,6 @@
 //   per-host sets         scripts/lib/library-hosts.js (the pack manifests)
 //   Claude Code skills    plugins/ork/skills
 //   Claude Code agents    plugins/ork/agents/*.md
-//   Claude Code hooks     the README's stamped ork:hooks marker (bin/count-hooks.sh via stamp-counts.sh)
 //   minimum version       shared/cc-support.json supported_floor (Claude Code only)
 // An unknown number is null and renders "?", never 0. scripts/stamp-compat-table.js writes the
 // rendered table between the markers below; tests/unit/test-compat-table.mjs fails on drift.
@@ -70,13 +69,8 @@ const size = (set) => (Array.isArray(set) ? set.length : null);
 
 // A cell says "none" only where a host was positively measured and nothing registers.
 // Measured 2026-11-22 (docs/audits/host-support-2026-11-22.md): `muse plugins inspect ork`
-// shows capabilities.hooks: [] and no agents capability at all; `agy plugin list` lists no
-// hooks component for ork (hq-ext shows its 8, so agy does count them); opencode's agent and
-// plugin-hook surfaces take its own formats and the pack ships none. Hooks that a tracked
-// issue will bring are "not yet" with the issue number (approved mockup); every other number
-// no manifest gives is null ("?"). Outside looks review 16.11: "none" read as a measured zero.
-const HOOKS_NOT_YET = { cursor: 4004, pi: 4004 };
-const HOOKS_MEASURED_NONE = new Set(['muse', 'agy', 'opencode', 'codex']);
+// shows no agents capability at all, and opencode's agent surface takes its own format and the
+// pack ships none. Every other number no manifest gives is null ("?"). Outside looks review 16.11: "none" read as a measured zero.
 const AGENTS_MEASURED_NONE = new Set(['muse', 'opencode']);
 // Agents: Cursor's marketplace (ork), Codex's roles, Devin's and Antigravity's
 // claude-code plugin import all come from a pack. Devin is read in its own branch below.
@@ -85,15 +79,14 @@ const AGENTS_READ = new Set(['cursor', 'codex', 'agy']);
 function buildCompatRows(root) {
   const sets = buildLibraryHosts(root);
   return hostOrder(root).map(({ id, name }) => {
-    const s = sets[id] || { skills: null, agents: null, hooks: 'unknown' };
-    const row = { id, name, route: ROUTE[id] || '?', minVersion: null, roles: null, hooksIssue: null };
+    const s = sets[id] || { skills: null, agents: null };
+    const row = { id, name, route: ROUTE[id] || '?', minVersion: null, roles: null };
     if (id === 'claude') {
       row.skills = countDirs(path.join(root, 'plugins/ork/skills'));
       row.agents = countFiles(path.join(root, 'plugins/ork/agents'), '.md');
-      row.hooks = 'none';
       row.minVersion = ccFloor(root);
     } else if (id === 'devin') {
-      // .devin-plugin/plugin.json declares the skills folder; agents and hooks are not declared.
+      // .devin-plugin/plugin.json declares the skills folder; agents are not declared.
       let manifest = null;
       try {
         manifest = JSON.parse(fs.readFileSync(path.join(root, '.devin-plugin/plugin.json'), 'utf8'));
@@ -103,13 +96,10 @@ function buildCompatRows(root) {
       const skillsDir = manifest && typeof manifest.skills === 'string' ? manifest.skills.replace(/^\.\//, '') : null;
       row.skills = skillsDir ? countDirs(path.join(root, skillsDir)) : null;
       row.agents = countFiles(path.join(root, 'plugins/ork/agents'), '.md');
-      row.hooks = 'none';
     } else {
       row.skills = Array.isArray(s.skills) ? s.skills.length : null;
       row.roles = Array.isArray(s.roles) && s.roles.length ? s.roles.length : null;
       row.agents = AGENTS_READ.has(id) && !row.roles ? size(s.agents) : AGENTS_MEASURED_NONE.has(id) ? 'none' : null;
-      row.hooks = HOOKS_NOT_YET[id] ? 'not yet' : HOOKS_MEASURED_NONE.has(id) ? 'none' : null;
-      row.hooksIssue = HOOKS_NOT_YET[id] || null;
     }
     return row;
   });
@@ -120,22 +110,18 @@ function cell(v) {
   return String(v);
 }
 
-function hooksCell(r) {
-  return r.hooks === 'not yet' && r.hooksIssue ? `not yet (#${r.hooksIssue})` : cell(r.hooks);
-}
-
 function renderCompatMarkdown(rows) {
   const lines = [
-    '| Host | Skills | Agents | Hooks | Install | Needs |',
-    '|---|---|---|---|---|---|',
+    '| Host | Skills | Agents | Install | Needs |',
+    '|---|---|---|---|---|',
   ];
   for (const r of rows) {
     const agents = r.roles ? `${r.roles} roles` : cell(r.agents);
     const needs = r.minVersion ? `${r.name} ${r.minVersion} or newer` : '';
-    lines.push(`| ${r.name} | ${cell(r.skills)} | ${agents} | ${hooksCell(r)} | ${r.route} | ${needs} |`);
+    lines.push(`| ${r.name} | ${cell(r.skills)} | ${agents} | ${r.route} | ${needs} |`);
   }
   lines.push('');
-  lines.push('`?` means not measured yet, never zero. `none` is a measured zero: the host was read and the pack registers nothing there. `not yet` means a tracked issue will bring it. Claude Code users can install ork-guards separately.');
+  lines.push('`?` means not measured yet, never zero. `none` is a measured zero: the host was read and the pack registers nothing there.');
   return lines.join('\n');
 }
 

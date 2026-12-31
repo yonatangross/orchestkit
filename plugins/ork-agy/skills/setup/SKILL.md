@@ -37,25 +37,12 @@ setup              # Full 7-phase wizard
 setup --rescan     # Re-scan after changes (skip safety phase)
 setup --score-only # Just show readiness score
 setup --plan-only  # Just show improvement plan
-setup --configure  # Jump directly to Phase 3.5: project configuration wizard
+setup --configure  # Jump directly to configure mode
 ```
 
-## Optional guard checks
+## No command guards
 
-During setup, explain that ork enables no hooks. Check whether the user already has ork-guards before offering it. Show the choices below. Only install after a clear yes. Otherwise leave the setup unchanged. The user can run `/plugin install ork-guards@orchestkit` and change each switch in `/config`.
-
-- **Secrets in commands and files**. Stops commands and edits that expose credentials.
-- **Destructive operations**. Stops irreversible deletes and destructive changes.
-- **Downloaded code**. Stops commands that fetch code and run it directly.
-- **npm clean installs**. Stops npm ci when it would follow a linked dependency tree.
-- **Bun installs**. Stops bun install when it would follow a linked dependency tree.
-- **Pause unattended releases**. Pauses unattended pushes, deployments and releases for human approval.
-- **Skill shell commands**. Checks Bash commands embedded in skills and stops those that need approval.
-- **Secret requests**. Declines MCP forms that ask for credentials.
-- **Secrets in results**. Masks credentials in Read, Bash, Grep and Glob results.
-- **Review posting**. Restricts Bash, Write, Edit and all GitHub MCP calls in the parent review session.
-
-The checks start on after installation. MCP output redaction and keeping credential results are separate options that start off. Warn bypass users that a missing Node executable or broken runner leaves these checks unavailable.
+Since 13.0.0 OrchestKit has no hooks and no command guards, and nothing replaces them. Say this once during setup. For protection, use Claude Code's own permission rules (phase 3.6 can write deny rules) and its sandbox (configure mode has the settings to paste).
 
 ## Argument Resolution
 
@@ -100,11 +87,11 @@ TaskUpdate(taskId="2", status="completed")    # When done
 | 1. Scan | Detect languages, frameworks, infra, existing config | Glob, Grep, Read | Raw scan data |
 | 2. Stack | Classify detected stack, confidence levels | — | Stack profile |
 | 3. Safety | Check existing config, confirm scope (user/project) | Read, AskUserQuestion | Install confirmation |
-| 3.5. Configure | Interactive project configuration wizard → writes env block to per-project settings | Read, Write, AskUserQuestion | Configured settings file |
+| 3.5. Configure | Optional configure mode: presets, MCP servers, Claude Code settings | Read, Write, AskUserQuestion | Saved configuration |
 | 3.6. Protect | Deliver ork's canonical `permissions.deny` payload to an ENFORCING scope (a plugin settings.json is inert: CC reads only `agent`/`subagentStatusLine`, #3835). Run `node ${CLAUDE_SKILL_DIR}/scripts/write-operator-permissions.mjs --scope user --dry-run`, show the additions and the print-only sandbox suggestion, then ONLY on an explicit yes rerun without `--dry-run`. The script backs up the file and prints the one-command rollback. Never write without the dry-run + consent pair. | Bash, AskUserQuestion | Enforced deny rules + rollback line |
 | 4. Skills | Match stack to skills, suggest custom skills | Grep, Glob | Skill recommendations |
 | 5. MCPs | Recommend MCPs based on stack and gaps | Read, Bash | MCP recommendations |
-| 6. Score | Compute readiness score (0-10, 6 dimensions) | All above data | Readiness score |
+| 6. Score | Compute readiness score (0-10, 5 dimensions) | All above data | Readiness score |
 | 7. Plan | Prioritized improvements with runnable commands | — | Action plan |
 
 ---
@@ -144,11 +131,11 @@ Offers three install scopes: User-only (recommended, invisible to teammates), Pr
 
 > **`--dangerously-skip-permissions` policy (CC 2.1.121 + 2.1.126, #1583):** the flag's scope expanded substantially. As of 2.1.126 it bypasses prompts for writes to `.claude/`, `.git/`, `.vscode/`, shell config files (`~/.bashrc`, `~/.zshrc`, etc.), and "other previously-protected paths" — on top of `.claude/skills/`, `.claude/agents/`, `.claude/commands/` already bypassed since 2.1.121. Only catastrophic removal commands (e.g., `rm -rf /`) still prompt. **Recommend against this flag for shared workstations, CI runners, and onboarding sessions.** Suggest narrow `permissions.allow` rules instead: they allow named commands and keep every other prompt. The setup wizard should warn (not block) if the user enables this flag during configure.
 
-## Phase 3.5: Project Configuration Wizard
+## Phase 3.5: Configure
 
-Load details: `Read("references/configure-wizard.md")` for the log-level question and env var reference.
+Ask whether the user wants to customize presets, MCP servers or Claude Code settings now. On yes, run configure mode: `Read("references/configure/guide.md")`. On no, go on to phase 4.
 
-> Also reachable directly via `setup --configure` — skips phases 1-3.
+> Also reachable directly via `setup --configure`, which skips phases 1-3.
 
 ---
 
@@ -166,7 +153,7 @@ Check installed vs recommended MCPs by reading `.mcp.json` and `~/.claude/settin
 
 ## Phase 6: Readiness Score
 
-Compute a score from applicable dimensions only. If optional guards are absent, show Hook Protection as does not apply and divide the remaining weighted sum by 0.80. Load `Read("references/readiness-scoring.md")` for dimension weights, score presentation template, memory integration, and improvement plan template.
+Compute a score from applicable dimensions only. Load `Read("references/readiness-scoring.md")` for dimension weights, score presentation template, memory integration, and improvement plan template.
 
 ## Phase 7: Improvement Plan
 
@@ -194,13 +181,13 @@ If CLAUDE.md > 200 lines and no `.claude/rules/` exist, recommend splitting. Sho
 
 ## Phase 9: Telemetry (removed)
 
-OrchestKit 11.0 removed webhook telemetry: no hook reads `webhookUrl` or `ORCHESTKIT_HOOK_TOKEN`, and nothing sends session events anywhere.
+OrchestKit 11.0 removed webhook telemetry. Nothing reads `webhookUrl` or `ORCHESTKIT_HOOK_TOKEN`, and nothing sends session events anywhere.
 
 ## Phase 10: Optional Integrations
 
 Load details: `Read("references/integrations.md")` for setup steps.
 
-Covers CC version-specific settings (CC 2.1.7 MCP deferral, CC 2.1.20 task deletion, CC 2.1.23 spinner verbs, CC 2.1.79 turn duration display) and monorepo worktree optimization.
+Covers CC version-specific settings (CC 2.1.7 MCP deferral, CC 2.1.20 team distribution, CC 2.1.23 spinner verbs, CC 2.1.79 turn duration display) and monorepo worktree optimization.
 
 ### Monorepo Sparse Paths (CC 2.1.76+)
 
@@ -247,7 +234,7 @@ Both are session-scoped trial paths; for permanent install, use the standard `/p
 |------|----------|
 | (none) | Full wizard (phases 1-10) |
 | `--rescan` | Re-run scan + score, skip safety phase |
-| `--configure` | Jump directly to Phase 3.5: project configuration wizard |
+| `--configure` | Jump directly to Phase 3.5: configure mode |
 | `--score-only` | Show current readiness score (Phase 6 only) |
 | `--plan-only` | Show improvement plan (Phase 7 only) |
 | `--preset` | Apply a preset (complete/standard/lite/monorepo) |
@@ -256,13 +243,13 @@ Both are session-scoped trial paths; for permanent install, use the standard `/p
 
 Apply a preset to quickly configure OrchestKit without the full wizard:
 
-Presets select skills and agents only. No preset enables guards. For a hooks-only request, show the optional install step above.
+Presets select skills and agents only.
 
 Load preset details: `Read("references/presets.md")`
 
 ## Configure mode (was the configure skill)
 
-Interactive wizard for OrchestKit settings: MCP servers, hook permissions, keybindings, presets, operator-scope sandbox settings and CC version settings. Use it when the user wants to customize plugin behavior after setup, or runs `setup --configure`. It writes settings only after a backup and validates after each write (its `rules/backup-before-modify.md` and `rules/validation-after-write.md`).
+Interactive wizard for OrchestKit settings: MCP servers, permissions, keybindings, presets, operator-scope sandbox settings and CC version settings. Use it when the user wants to customize plugin behavior after setup, or runs `setup --configure`. It writes settings only after a backup and validates after each write (its `rules/backup-before-modify.md` and `rules/validation-after-write.md`).
 
 Read it with `Read("references/configure/guide.md")`. A bare path inside that guide (`references/`, `rules/`, `scripts/`, `checklists/`, `examples/`) is relative to `references/configure/`; its `Read()` calls spell out `${CLAUDE_SKILL_DIR}` or `${CLAUDE_PLUGIN_ROOT}`.
 
@@ -274,7 +261,6 @@ Load on demand with `Read("references/<file>")`:
 |------|---------|
 | `scan-phase.md` | Phase 1: 20 parallel Glob probes + pattern detection |
 | `safety-check.md` | Phase 3: Install scope and conflict detection |
-| `configure-wizard.md` | Phase 3.5: log-level setting and env var reference |
 | `claude-md-health.md` | Phase 7b: CLAUDE.md modular structure analysis |
 | `integrations.md` | Phase 10: CC version settings |
 | `presets.md` | The one presets reference: matrix, lite skill list, saved config shape (also read by configure mode) |

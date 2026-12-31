@@ -16,7 +16,7 @@
 #                     it to 1 explicitly so activation is never silent)
 #   EVIDENCE_ROOTS    space-separated paths grepped for surface evidence
 #   TOOL_NOUN_ROOTS   space-separated paths grepped for class-T tool nouns
-#                     (default src/settings/ src/hooks/hooks.json)
+#                     (default src/settings/)
 #   RECALL_MIN        sub-floor recall band lower bound (default 4)
 #   FEATURE_CAP       extractor hard cap for cap-saturation warning (default 20)
 #
@@ -47,11 +47,11 @@ MIN_GAP_SCORE="${MIN_GAP_SCORE:-10}"
 # Roots grepped for codebase evidence that a CC feature touches a surface we
 # actually author. Space-separated; non-existent paths are filtered out at use.
 # Injectable so the hermetic step-3 tests can point it at a controlled fixture.
-EVIDENCE_ROOTS="${EVIDENCE_ROOTS:-src/settings/ manifests/ src/hooks/hooks.json src/hooks/src/ src/skills/ src/agents/}"
+EVIDENCE_ROOTS="${EVIDENCE_ROOTS:-src/settings/ manifests/ src/skills/ src/agents/}"
 # Tool-noun roots are deliberately narrower (#2997): permission rules live only
-# in the settings files and hooks.json, so a `Noun(` token is evidence only
+# in the settings files, so a `Noun(` token is evidence only
 # there, never across the full EVIDENCE_ROOTS. Injectable for hermetic tests.
-TOOL_NOUN_ROOTS="${TOOL_NOUN_ROOTS:-src/settings/ src/hooks/hooks.json}"
+TOOL_NOUN_ROOTS="${TOOL_NOUN_ROOTS:-src/settings/}"
 # ORK_EVIDENCE_GATE defaults to 0 (legacy score-only filing, recall lane skipped)
 # so the gate never activates silently. The nightly workflow sets it to 1
 # explicitly (a visible, one-line-revertible switch). 1 enables both lanes.
@@ -313,7 +313,7 @@ create_issue() {
     ""
     "## Policy"
     ""
-    "Per \`shared/rules/cc-support-policy.md\`, the support floor will auto-bump after this version's matrix entry lands in \`src/hooks/src/lib/cc-version-matrix.ts\`. The follow-up bump PR is opened by \`.github/workflows/cc-support-window-bump.yml\`."
+    "Per \`shared/rules/cc-support-policy.md\`, the support floor will auto-bump after this version's matrix entry lands in \`scripts/lib/cc-version-matrix.ts\`. The follow-up bump PR is opened by \`.github/workflows/cc-support-window-bump.yml\`."
   )
   TITLE="adopt CC $VERSION feature: $SLUG ($CAT)"
   BODY=$(printf '%s\n' "${body[@]}")

@@ -57,7 +57,6 @@ export const videoDemoSchema = z.object({
   })).default([
     { value: String(ORCHESTKIT_STATS.skills), label: "skills", color: "#8b5cf6" },
     { value: String(ORCHESTKIT_STATS.agents), label: "agents", color: "#22c55e" },
-    { value: String(ORCHESTKIT_STATS.hooks), label: "hooks", color: "#f59e0b" },
   ]),
   cta: z.string().default("/plugin install ork"),
   primaryColor: z.string().default("#8b5cf6"),

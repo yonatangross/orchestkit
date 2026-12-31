@@ -33,7 +33,6 @@ Required fields:
 Optional fields:
 - `context` - fork or inherit
 - `color` - Display color
-- `hooks` - Agent-specific hooks
 - `effort` - low, medium, high, xhigh or max. Before CC 2.1.267 it was ignored on models whose default effort is pinned (Opus 4.7, Opus 4.8, Fable 5); from 2.1.267 it takes effect everywhere, and any `maxEffortLevel` setting caps it
 
 ### 2. Model Validation
@@ -123,7 +122,7 @@ fi
 
 ## Model Routing
 
-`docs/model-routing.md` was deleted in #1302; do not look for it. The per-agent assignment is the `model:` field in each `src/agents/*.md` frontmatter (values from `src/hooks/src/lib/models.vocab.json` `shortNames`), pinned in #3872 after CC 2.1.257 made `inherit` resolve to the premium tier. The rationale and the before/after per agent are in the Lab page `docs/chore--agent-routing-2026-09-01/index.html` (published at `/lab/agent-routing-2026-09-01.html`). To list the live assignment:
+`docs/model-routing.md` was deleted in #1302; do not look for it. The per-agent assignment is the `model:` field in each `src/agents/*.md` frontmatter (short names such as `haiku`, `sonnet` and `opus`), pinned in #3872 after CC 2.1.257 made `inherit` resolve to the premium tier. The rationale and the before/after per agent are in the Lab page `docs/chore--agent-routing-2026-09-01/index.html` (published at `/lab/agent-routing-2026-09-01.html`). To list the live assignment:
 
 ```bash
 grep -h '^model:' src/agents/*.md | sort | uniq -c

@@ -23,7 +23,7 @@ Skills that previously assumed `github.com`:
 - `src/skills/fix-issue/SKILL.md` — branch from issue/MR (host-aware)
 
 Each skill should:
-1. Parse the URL with the host-detector helper (`src/hooks/src/lib/pr-host-parser.ts`).
+1. Detect the host family from the URL with the table above.
 2. Branch on `host_family` for host-specific behaviors:
    - GitHub: `gh pr view/edit/checks` (existing path)
    - GitLab: `glab mr view/edit` (or REST `/projects/:id/merge_requests/:iid`)
@@ -46,35 +46,16 @@ When set, skills should consult this template before constructing PR/MR URLs. Do
 
 | Don't | Do |
 |---|---|
-| Hardcode `github.com` in skill copy | Parameterize via the host-detector helper |
+| Hardcode `github.com` in skill copy | Detect the host family from the URL |
 | Assume `gh` CLI is available for non-GitHub | Fall back to REST or document the dependency |
 | Crash on unrecognized URL | Default to `github.com` parsing + warn |
 | Mix branch detection (push-side) with PR detection (review-side) | Keep them in separate parsers |
-
-## Reference Implementation
-
-`src/hooks/src/lib/pr-host-parser.ts` exports:
-
-```ts
-export interface PrHostInfo {
-  host: string;
-  family: 'github' | 'github-enterprise' | 'gitlab' | 'gitlab-self' | 'bitbucket' | 'unknown';
-  owner: string;
-  repo: string;
-  pr_id: number;
-}
-
-export function parsePrUrl(url: string): PrHostInfo | null;
-```
-
-Tests in `src/hooks/src/__tests__/pr-host-parser.test.ts` cover all 5 host families with real-world URL fixtures.
 
 ## Migration Checklist
 
 When converting a skill from github.com-only to multi-host:
 
-- [ ] Import `parsePrUrl` from `src/hooks/src/lib/pr-host-parser.ts`
-- [ ] Replace `github.com` regex with parser call
+- [ ] Replace the `github.com` regex with the host table above
 - [ ] Branch on `family` for any CLI/REST calls
 - [ ] Document `prUrlTemplate` in the skill's configuration section
 - [ ] Add fixture tests for at least 3 host families

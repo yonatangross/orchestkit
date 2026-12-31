@@ -21,7 +21,7 @@ For each new CC capability, ask: "Does OrchestKit have a workaround for this tha
 ```bash
 ## Find version checks, compatibility shims, and CC-specific workarounds
 grep -rn 'minCCVersion\|CC 2\.1\.\|Claude Code 2\.' src/
-grep -rn 'compatibility\|workaround\|shim\|polyfill\|fallback' src/skills/ src/hooks/
+grep -rn 'compatibility\|workaround\|shim\|polyfill\|fallback' src/skills/ src/agents/
 ```
 
 Remove any code gated behind versions older than the new minimum.
@@ -41,31 +41,19 @@ Check if complex multi-phase workflows can be collapsed:
 - Are there intermediate validation steps that the model now handles reliably?
 - Can `complexity: max` skills be downgraded to `high`?
 
-#### 5. Audit hook necessity
-
-```bash
-## List all hooks and their descriptions
-jq '.hooks[] | {event: .matcher.tool_name // .matcher.event, type: .type}' src/hooks/hooks.json
-```
-
-For each hook, ask: "Is this working around a CC bug that's now fixed?"
-
-#### 6. Measure before/after
+#### 5. Measure before/after
 
 | Metric | Before | After |
 |--------|--------|-------|
 | Total lines in `src/skills/` | `find src/skills -name '*.md' \| xargs wc -l` | |
-| Total lines in `src/hooks/` | `find src/hooks/src -name '*.ts' \| xargs wc -l` | |
-| Hook count | Check `hooks.json` | |
 | Skill count | Check `manifests/ork.json` | |
 | Average skill token count | `npm run test:skills` output | |
 
-#### 7. Track deletion as a health metric
+#### 6. Track deletion as a health metric
 
 Include in the release PR description:
 - Lines deleted vs. lines added (target: net negative or neutral)
 - Skills simplified or removed
-- Hooks removed
 - Workarounds eliminated (with CC changelog reference)
 
 A CC version bump PR that only bumps the version number without auditing for deletable code is incomplete.

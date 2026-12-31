@@ -38,7 +38,6 @@
 // ============================================================================
 
 import { readFileSync, readdirSync, existsSync, statSync } from 'node:fs';
-import { execFileSync } from 'node:child_process';
 import { join, relative } from 'node:path';
 
 const ROOT = new URL('../../../', import.meta.url).pathname;
@@ -55,19 +54,10 @@ const agents = new Set(
     .filter((f) => f.endsWith('.md') && f !== 'README.md')
     .map((f) => f.slice(0, -3)),
 );
-// Hook total comes from bin/count-hooks.sh, the same script validate-counts.sh
-// trusts. An earlier revision of this gate skipped `hooks` outright on the
-// grounds that no single src/ path yields the number — that blind spot let
-// "183 hooks" (actual 218) sit uncaught in foundations/skills-agents-hooks.mdx
-// while this test reported SUCCESS.
-let hookTotal = null;
-try {
-  const out = execFileSync('bash', [join(ROOT, 'bin/count-hooks.sh')], { encoding: 'utf8' });
-  const m = out.match(/TOTAL=(\d+)/);
-  if (m) hookTotal = Number(m[1]);
-} catch {
-  /* leave null — reported below rather than silently skipped */
-}
+// No hooks ship since 13.0.0 (scripts/ci/check-no-hooks.sh), so 0 is the only true
+// hook total and any other number on a page is stale. The noun stays checked: a gate
+// that skipped `hooks` once let "183 hooks" sit uncaught while it reported SUCCESS.
+const hookTotal = 0;
 
 // Plugin-shipped dynamic workflows are a THIRD component type that also answers
 // to /ork:<name>, namespaced `${plugin}:${meta.name}` by the CC workflow loader.
@@ -261,7 +251,6 @@ for (const path of files) {
       const n = Number(c[1]);
       // normalise singular attributive forms ("37-agent") to the plural key
       const noun = c[2].toLowerCase().replace(/^(skill|agent|hook)$/, '$1s');
-      if (TRUTH[noun] == null) continue; // count-hooks.sh unavailable; reported below
       if (n !== TRUTH[noun]) {
         staleCounts.push({ rel, line: idx + 1, said: n, noun, actual: TRUTH[noun], text: line.trim().slice(0, 110) });
       }
@@ -282,7 +271,7 @@ for (const path of files) {
 console.log(`Docs-site drift: ${files.length} MDX files`);
 console.log(
   `Ground truth (derived): ${TRUTH.skills} skills, ${TRUTH.agents} agents, ` +
-    `${TRUTH.hooks ?? 'hooks UNAVAILABLE (count-hooks.sh failed)'} hooks; ` +
+    `${TRUTH.hooks} hooks; ` +
     `${TRUTH_SPLIT.commands} commands + ${TRUTH_SPLIT.references} references\n`,
 );
 console.log(

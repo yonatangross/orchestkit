@@ -5,7 +5,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
-// These hooks are gone from hooks.json and src/hooks, but the hand-written docs
+// These hooks are gone, but the hand-written docs
 // kept describing them as live, while hooks/memory-hooks.mdx said they were
 // removed. A reader got both answers (#2735).
 const REMOVED = [
@@ -18,11 +18,8 @@ const REMOVED = [
 
 const ROOT = path.join(process.cwd(), "content/docs");
 
-// The two pages whose job is to say these hooks are gone.
-const STATES_REMOVAL = new Set([
-	"hooks/memory-hooks.mdx",
-	"memory/local-memory.mdx",
-]);
+// The page whose job is to say these hooks are gone.
+const STATES_REMOVAL = new Set(["memory/local-memory.mdx"]);
 
 function pages(dir: string): string[] {
 	return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {

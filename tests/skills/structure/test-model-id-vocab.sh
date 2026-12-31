@@ -9,7 +9,7 @@
 # missing IDs to drift silently. This lint converts that class into a gated
 # one: every `claude-(fable|opus|sonnet|haiku|3)-…` token in src/skills and
 # src/agents must be a known ID in the single source of truth,
-# src/hooks/src/lib/models.vocab.json (fullIds ∪ historicalIds ∪ aliases'
+# scripts/lib/models.vocab.json (fullIds ∪ historicalIds ∪ aliases'
 # targets). Catches retired IDs, typos (claude-fable-5-20260609), and
 # invented variants. Add genuinely new models to the vocab file, not here.
 
@@ -17,7 +17,7 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/../../.." && pwd)"
-VOCAB_FILE="$REPO_ROOT/src/hooks/src/lib/models.vocab.json"
+VOCAB_FILE="$REPO_ROOT/scripts/lib/models.vocab.json"
 
 if [[ ! -f "$VOCAB_FILE" ]]; then
   echo "FAIL: vocab file missing: $VOCAB_FILE"
@@ -60,7 +60,7 @@ echo ""
 echo "Checked $CHECKED model-ID tokens against models.vocab.json"
 
 if [[ $FAILED -eq 1 ]]; then
-  echo "FAIL: unknown model IDs found — add real new models to src/hooks/src/lib/models.vocab.json, fix typos in place"
+  echo "FAIL: unknown model IDs found — add real new models to scripts/lib/models.vocab.json, fix typos in place"
   exit 1
 fi
 

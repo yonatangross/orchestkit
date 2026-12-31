@@ -136,8 +136,7 @@ if [ "$ACTUAL_CALLS" != "$EXPECTED_CALLS" ]; then
   FAILED=1
 fi
 
-# Membership check against the binary. Same two layouts the output-key probe
-# resolves (scripts/derive-cc-output-keys.mjs findBinary): the native installer's
+# Membership check against the binary. Two layouts: the native installer's
 # versions/<x.y.z> file, keyed to the version the CLI just reported so a stale
 # newer or older file cannot answer for it, then the npm package's bin/claude.exe,
 # which is what a GitHub runner has. CANARY_CC_BINARY overrides both, for tests.

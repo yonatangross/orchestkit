@@ -2,7 +2,7 @@
 
 Slash invoke: `/ork:review-pr`
 
-The optional ork-guards plugin watches for this skill in Claude Code. During a review, the gate checks Bash, Write, Edit, NotebookEdit, PowerShell, Monitor, RemoteTrigger and every MCP tool on a server whose name contains GitHub, regardless of case. It does not cover other MCP servers, WebFetch, WebSearch, workflows, agent launches, child sessions or gh invoked through other tools. The skill registers no hooks.
+Nothing in OrchestKit stops a post. Follow the read-only rules in SKILL.md yourself, and post only with explicit consent in this turn.
 
 Session chain files live at `.claude/chain/` (state.json, decisions.json, capabilities.json).
 Other hosts should persist equivalent run state in their own session store.
@@ -12,6 +12,6 @@ Reviewers: every reviewer, refuter and checker is the read-only `ork:review-read
 Lines that still mention a Claude-only path in the body:
 
 ```
-Host-neutral workflow. Invoke by skill name (`review-pr`). Claude Code slash routing, optional review checks, and `.claude/chain` live in `references/claude-code.md`.
+Host-neutral workflow. Invoke by skill name (`review-pr`). Claude Code slash routing and `.claude/chain` live in `references/claude-code.md`.
 Write(".claude/chain/capabilities.json", { memory, timestamp })
 ```

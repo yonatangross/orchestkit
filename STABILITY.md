@@ -1,10 +1,7 @@
 # Stability contract
 
-Starting with 13.0, `ork` and `ork-codex` register no hooks. The separate
-`ork-guards` package owns the guard options and decisions. Adding a default
-hook to either base plugin or removing a guard option requires a major release.
-See [the migration guide](docs/migrating-to-13.md).
-
+Since 13.0.0 OrchestKit ships no hooks and no command guards. Adding a hook to a
+plugin requires a major release. See [the migration guide](docs/migrating-to-13.md).
 
 What OrchestKit promises about versions, and what it does not.
 
@@ -23,9 +20,9 @@ changing anything themselves.
 | Removing an agent, or removing a tool from an agent's grants | MAJOR | Delegation that worked stops working. |
 | Deleting a subsystem (v8.0.0 removed `monitors/`) | MAJOR | No replacement in the same release. |
 | Changing what a model alias resolves to | MAJOR | Silently changes which model runs and what it costs. |
-| Changing a hook from advisory to blocking | MAJOR | Previously-allowed work starts getting denied. |
+| Adding a hook to a plugin | MAJOR | Code starts running on your machine on its own. |
 | Raising the Claude Code support floor | MINOR | The one exception: it needs a newer Claude Code. See below. |
-| Adding a skill, agent, hook, or rule | MINOR | Additive. |
+| Adding a skill, agent, or rule | MINOR | Additive. |
 | Adopting a new CC feature without moving the floor | MINOR | Additive. |
 | Bug fix, doc change, dependency bump, telemetry | PATCH | No surface change. |
 
@@ -65,16 +62,15 @@ version number.
   floor tighter than the policy, with a reason and an expiry; when it expires,
   `.github/workflows/cc-support-window-bump.yml` resumes the policy.
 
-Running below the floor is not blocked. Hooks and skills may no-op or error, and that is not
+Running below the floor is not blocked. Skills may no-op or error, and that is not
 treated as a bug.
 
 ## What is not covered
 
 These carry no stability promise and can change in any release:
 
-- Internal hook module paths under `src/hooks/src/`, and anything in `plugins/` (generated).
-- Telemetry file locations, schemas, and contents under `.claude/state/`.
-- The wording of any hook's advisory output.
+- Anything in `plugins/` (generated).
+- Locations, schemas and contents of files under `.claude/state/`.
 - Skill `references/` and `rules/` file layout. The skill's own name and trigger are covered; how
   it splits its supporting files is not.
 - Anything documented as experimental in the skill or agent body.

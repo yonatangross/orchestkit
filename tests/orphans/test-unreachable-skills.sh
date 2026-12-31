@@ -72,7 +72,7 @@ trap 'rm -rf "$TMP"' EXIT
 
 # Places an inbound reference can legitimately live. docs/ is deliberately out:
 # a docs mention is not a load path.
-SCAN_PATHS=("$AGENTS_DIR" "$SKILLS_DIR" "manifests" "src/hooks/src" "tests" ".github/workflows")
+SCAN_PATHS=("$AGENTS_DIR" "$SKILLS_DIR" "manifests" "tests" ".github/workflows")
 EXISTING_SCAN_PATHS=()
 for p in "${SCAN_PATHS[@]}"; do [[ -e "$p" ]] && EXISTING_SCAN_PATHS+=("$p"); done
 

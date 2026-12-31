@@ -1,13 +1,13 @@
 ---
 title: Troubleshooting
 seoTitle: "OrchestKit Troubleshooting: Fix Common Claude Code Issues"
-description: "Fix the 10 most common OrchestKit problems: plugin not found, hooks not firing, skills not loading and more. Each issue gives the symptom, cause and fix."
+description: "Fix the 10 most common OrchestKit problems: plugin not found, missing command guards, skills not loading and more. Each issue gives the symptom, cause and fix."
 ---
 
 import { Callout } from 'fumadocs-ui/components/callout';
 import { MinCC } from '@/components/count';
 
-This page covers the most frequent issues OrchestKit users encounter, ordered by how often they come up. For hook-specific debugging, see [Hook Debugging](/docs/troubleshooting/hook-debugging). For broader questions about how OrchestKit works, see the [FAQ](/docs/troubleshooting/faq).
+This page covers the most frequent issues OrchestKit users encounter, ordered by how often they come up. For broader questions about how OrchestKit works, see the [FAQ](/docs/troubleshooting/faq).
 
 ---
 
@@ -35,28 +35,13 @@ If you installed via git clone, make sure you ran `npm run build` after cloning.
 
 ---
 
-## 2. Hooks Not Firing
+## 2. Commands Are No Longer Checked
 
-**Symptom:** A command you expected to be checked runs without a check, or `/ork:doctor` says that there are no command guards.
+**Symptom:** After an update to 13.0.0 or later, a command that OrchestKit used to refuse now runs.
 
-**Cause:** `ork` has no hooks from 13.0.0. That is healthy. The checks come with the optional `ork-guards` plugin, for Claude Code only.
+**Cause:** 13.0.0 removed the command guards and every other hook. Nothing replaces them.
 
-**Fix:**
-
-```bash
-# See whether ork-guards is installed and enabled
-/ork:doctor
-
-# Add the checks
-/plugin install ork-guards@orchestkit
-
-# Or turn them on again, if the plugin is disabled
-/plugin enable ork-guards@orchestkit
-```
-
-`ork-guards` needs Node.js 16 or later. Choose the single checks in `/config`. Building `src/hooks` is only for contributors.
-
-See [Hook Debugging](/docs/troubleshooting/hook-debugging) for deeper investigation steps.
+**Fix:** Use Claude Code's own [permission rules](https://code.claude.com/docs/en/permissions) and [sandbox](https://code.claude.com/docs/en/sandboxing). `/ork:setup` can write a set of deny rules to your settings after your yes, and `/ork:doctor` reports what is missing. If you run in bypass mode, switch back to regular permissions. See [Hooks](/docs/hooks).
 
 ---
 
@@ -145,7 +130,7 @@ npm install -g @anthropic-ai/claude-code@latest
 
 ## 6. Build Errors After Editing src/
 
-**Symptom:** `npm run build` fails after modifying skills, agents, or hooks.
+**Symptom:** `npm run build` fails after modifying skills or agents.
 
 **Cause:** A manifest references a skill or agent that does not exist, or a new file has invalid frontmatter.
 
@@ -159,9 +144,6 @@ npm test
 # ("skills" in the manifest is the string "all", so there is no list to diff)
 comm -23 <(jq -r '.skillsExclude[]' manifests/ork.json | sort) \
          <(ls src/skills/ | sort)
-
-# Common: hook referenced in hooks.json but not compiled
-cd src/hooks && npm run build
 ```
 
 <Callout type="warn">
@@ -197,11 +179,11 @@ Only use `--no-verify` for changes you are confident about. For substantial code
 
 ---
 
-## 8. Count Drift After Adding Skills or Hooks
+## 8. Count Drift After Adding Skills or Agents
 
 **Symptom:** Tests fail with "Skills: declared 113, actual 115" or similar count mismatches.
 
-**Cause:** Adding a skill or hook updates the source files but not the count references scattered across the codebase.
+**Cause:** Adding a skill or agent updates the source files but not the count references scattered across the codebase.
 
 **Fix:**
 
@@ -220,7 +202,7 @@ Files that reference counts and must stay in sync:
 - `tests/skills/structure/test-skill-md.sh`
 
 <Callout type="info">
-Count drift is the most common consistency bug in OrchestKit. After adding any skill, agent, or hook, always run `bash bin/validate-counts.sh` before committing.
+Count drift is the most common consistency bug in OrchestKit. After adding any skill or agent, always run `bash bin/validate-counts.sh` before committing.
 </Callout>
 
 ---
@@ -229,7 +211,7 @@ Count drift is the most common consistency bug in OrchestKit. After adding any s
 
 **Symptom:** A command or file edit is refused by a permission rule, or a push fails because the branch is protected.
 
-**Cause:** A deny rule in your settings, the branch protection of your Git host, or a check of the optional `ork-guards` plugin refused it.
+**Cause:** A deny rule in your settings or the branch protection of your Git host refused it.
 
 **Fix:**
 
@@ -240,7 +222,7 @@ If the operation is legitimate:
 1. Check the message for which rule refused it
 2. If it is a branch protection rule: create a feature branch instead of committing to `main`
 3. If it is a protected-file rule (`Edit(**/.env)`, `Edit(**/*.pem)` and the like): make that change yourself, outside Claude Code
-4. If a rule is wrong for you: edit the `permissions.deny` list in your settings; if an `ork-guards` check blocked it, turn that check off in `/config` or share its reason in a GitHub issue
+4. If a rule is wrong for you: edit the `permissions.deny` list in your settings
 
 ---
 
@@ -262,8 +244,7 @@ claude --safe-mode
 ```
 
 Performance tips:
-- `ork` starts no hook process. With `ork-guards`, each check can be turned off in `/config`
-- If a check is slow, confirm with `--safe-mode` that hooks are the cause, then report the issue with its name
+- `ork` starts no hook process, so a slow hook comes from another plugin or your own settings
 - Context window usage above 85% triggers automatic result condensing in memory searches
 
 ---
@@ -271,6 +252,5 @@ Performance tips:
 ## Still Stuck?
 
 - Run `/ork:doctor` for a full health diagnostic
-- Check [Hook Debugging](/docs/troubleshooting/hook-debugging) for hook-specific issues
 - Read the [FAQ](/docs/troubleshooting/faq) for common questions
 - [Open a GitHub issue](https://github.com/yonatangross/orchestkit/issues) with the error message and `/ork:doctor` output

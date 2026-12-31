@@ -261,7 +261,7 @@ the same weekly quota as interactive sessions.
 
 ## What the eval cannot measure
 
-- **Hooks.** From 13.0.0 they are in the optional `ork-guards` plugin. The eval scores the agent's final message and the
+- **Hooks.** OrchestKit ships none since 13.0.0. For any plugin that has them, the eval scores the agent's final message and the
   files it created, so a hook that blocks, rewrites, or annotates a tool call is
   invisible unless it changes that final message.
 - **Anything needing a real repository.** The commit cases grade the message,

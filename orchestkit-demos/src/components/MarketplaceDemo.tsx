@@ -222,7 +222,6 @@ const OutroScene: React.FC<{ frame: number; fps: number }> = ({ frame, fps }) =>
         {[
           { value: ORCHESTKIT_STATS.skills, label: "Skills", icon: "⚡" },
           { value: ORCHESTKIT_STATS.agents, label: "Agents", icon: "🤖" },
-          { value: ORCHESTKIT_STATS.hooks, label: "Hooks", icon: "🔗" },
         ].map((stat, idx) => (
           <div key={idx} style={{ display: "flex", alignItems: "center", gap: 10 }}>
             <span style={{ fontSize: 22 }}>{stat.icon}</span>

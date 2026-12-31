@@ -195,7 +195,7 @@ Format: `EVENT|payload`. Seven events: `STEP_START`, `STEP_DONE`, `ASSERTION_FAI
 
 ### Why these tags exist
 
-`ROUTE|` and `ARIA|` give the lead agent the route and a capped ARIA summary per step. (The snapshot-recorder hook that persisted them per parent commit was removed in the lean cut: nothing read the store.)
+`ROUTE|` and `ARIA|` give the lead agent the route and a capped ARIA summary per step.
 - Step IDs: `{page}-{number}` (e.g., `login-1`, `dashboard-3`)
 - Keep descriptions concise (under 80 chars)
 

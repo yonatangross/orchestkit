@@ -14,7 +14,7 @@ export const MTOK = 1_000_000;
 
 const VOCAB_REL = join(
   dirname(fileURLToPath(import.meta.url)),
-  "../../src/hooks/src/lib/models.vocab.json",
+  "./models.vocab.json",
 );
 
 /**

@@ -43,6 +43,4 @@ the file that says the opposite.
 `components` for most of these phrases (not "mirrors", "same as", "in step with")
 and fails on a claim that does none of 1 to 3. Its `KNOWN_UNENFORCED` backlog only
 shrinks. `src/`, `scripts/` and `bin/` are not scanned: author and reviewer keep
-the rule there. `tests/ci/test-no-retired-hook-names.sh` fails on parity wording
-next to one of the retired hook names it lists, in shipped hook source. Where a
-cheap check fits, a text compare of the two values in a nearby test is enough.
+the rule there. Where a cheap check fits, a text compare of the two values in a nearby test is enough.

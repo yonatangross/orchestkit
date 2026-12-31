@@ -2,7 +2,7 @@
 
 This guide covers the optional cross-model refuter for `assess` (Phase 2.5). Read it alongside the shared engine at `${CLAUDE_PLUGIN_ROOT}/shared/rules/adversarial-refutation.md` and the skill's bindings.
 
-> **Not run by `/ork:review-pr`.** Its transport is a shell command the user configured (`ORK_ALT_MODEL_CMD`), which review-pr's gated Bash allowlist denies, and the review workflow cannot shell out; review-pr has no Agent tool mode to run it in. It stays documented for `assess` (Phase 2.5).
+> **Not run by `/ork:review-pr`.** Its transport is a shell command the user configured (`ORK_ALT_MODEL_CMD`), which you must never run during review-pr, and the review workflow cannot shell out; review-pr has no Agent tool mode to run it in. It stays documented for `assess` (Phase 2.5).
 
 > Pseudocode below is **illustrative prompt-doc**, not a real API — function names (`build_neutral_claim()`, `run()`, etc.) name the steps Claude performs, not symbols to import.
 
@@ -37,7 +37,7 @@ else                   → cross-model UNAVAILABLE. Skip silently with one WARN:
                          "cross-model refuter: no ORK_ALT_MODEL_CMD — same-model lane only".
 ```
 
-House posture (mirrors the network-egress guard #2533): the skill must not own credentials or open egress. It shells out to a user-configured command, exactly like `gh`/`glab`; that command's egress is the user's explicit choice, surfaced once.
+House posture: the skill must not own credentials or open egress. It shells out to a user-configured command, exactly like `gh`/`glab`; that command's egress is the user's explicit choice, surfaced once.
 
 ## Provenance — labeled, but **not** a trust boundary
 

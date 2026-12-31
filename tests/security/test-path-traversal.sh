@@ -34,17 +34,11 @@ section()  { echo; echo "${YELLOW}$1${NC}"; }
 ok()  { echo "  ${GREEN}✓${NC} $1"; PASS=$((PASS + 1)); }
 bad() { echo "  ${RED}✗${NC} $1"; FAIL=$((FAIL + 1)); }
 
-GUARD_TS="$PROJECT_ROOT/src/hooks/src/pretool/write-edit/file-guard.ts"
 PAYLOAD="$PROJECT_ROOT/src/skills/setup/references/operator-permissions.json"
 PROBE="$PROJECT_ROOT/tests/ci/restricted-smoke/probe-permission-deny.sh"
 
 section "1. The hook is retired"
-if [[ ! -e "$GUARD_TS" ]]; then ok "file-guard.ts absent"; else bad "file-guard.ts revived at $GUARD_TS"; fi
-if grep -q "pretool/write-edit/file-guard" "$PROJECT_ROOT/src/hooks/src/entries/pretool.ts"; then
-  bad "file-guard still registered in entries/pretool.ts"
-else
-  ok "file-guard not in the entries map"
-fi
+if NO_HOOKS="$(bash "$PROJECT_ROOT/scripts/ci/check-no-hooks.sh" 2>&1)"; then ok "no hook ships at all, so the file guard stays gone"; else bad "a hook came back: $NO_HOOKS"; fi
 
 section "2. Every pattern file-guard denied is a native deny rule in the payload"
 # Read the deny ARRAY, never the file text: the payload's own changelog quotes rule

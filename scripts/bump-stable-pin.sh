@@ -41,9 +41,10 @@
 #
 # Exit codes (the caller branches on these, not on stdout):
 #   0  pin moved, file rewritten
-#   3  nothing to do — prerelease version, or the pin is already there
-#   1  refused: unusable version, missing file, a stable-set entry missing,
-#      a pinned entry outside the stable set, or stable pins that disagree
+#   3  nothing to do: prerelease version, or the pin is already there
+#   1  refused, file untouched: unusable version, missing file, a tag that cannot
+#      be published, a stable-set entry missing, a pinned entry outside the
+#      stable set, or stable pins that disagree
 
 set -euo pipefail
 
@@ -91,39 +92,82 @@ fi
 # PINNED_JSON keeps the filter defined in exactly one place without putting a
 # shell variable inside the program text.
 #
-# THE STABLE SET (#4936). The stable channel is the entries named below, pinned
-# to one tag in one write. It is a list so a second stable plugin joins by name
-# (passed as data with --argjson, never as program text). Both stable packages move together.
+# THE STABLE SET. From 13.0.0 it is ork alone. The 12.x releases also carry
+# ork-lite (ork without hooks), pinned to the same tag in the same write. The names
+# are passed as data with --argjson, never as program text.
 #
-# Refusals, each exit 1 with the file untouched:
-#   - a stable-set entry is missing from the marketplace (a half pin is skew);
-#   - no stable-set entry is pinned (this is not a stable channel layout);
-#   - an entry OUTSIDE the stable set is pinned (refusing to guess, as before);
-#   - the already-pinned stable entries disagree on their ref.
-STABLE_NAMES='["ork","ork-guards"]'
-
-# ork-lite was ork without hooks. Since 13.0.0 ork itself has none, so the first
-# pin of this layout takes ork-lite off the list and renames it to ork, as
+# Since 13.0.0 ork itself has no hooks, so the first pin of that line takes ork-lite
+# off the list and renames it to ork, as
 # https://code.claude.com/docs/en/plugins/host-marketplace describes for a removed
-# entry. Not earlier: until this pin, ork still points at a 12.x tag with hooks.
-retire_lite=$(jq 'any(.plugins[]; .name == "ork-lite")' "$MARKETPLACE")
+# entry. Not earlier: until that pin, ork still points at a 12.x tag with hooks.
+#
+# Refusals about the marketplace, each exit 1 with the file untouched:
+#   - ork is missing or listed twice, or ork-lite is listed twice;
+#   - ork is not pinned (this is not a stable channel layout);
+#   - an entry OUTSIDE the stable set is pinned (refusing to guess);
+#   - ork and ork-lite are pinned to different refs.
 
-STATE=$(jq -c --argjson names "$STABLE_NAMES" '
+# The release job checks out main with full history. Inspect the target tag, never
+# the working tree.
+repo=$(dirname "$MARKETPLACE")
+tag="refs/tags/v$VERSION"
+if ! git -C "$repo" rev-parse --verify --quiet "$tag^{tree}" >/dev/null; then
+    echo "bump-stable-pin: cannot read $tag, marketplace unchanged" >&2
+    exit 1
+fi
+
+no_hooks_line=false
+has_lite=false
+if (( 10#${VERSION%%.*} >= 13 )); then
+    no_hooks_line=true
+    if ! git -C "$repo" merge-base --is-ancestor "$tag" refs/remotes/origin/main 2>/dev/null; then
+        echo "bump-stable-pin: v$VERSION is not on origin/main, marketplace unchanged" >&2
+        exit 1
+    fi
+    if ! git -C "$repo" show "$tag:plugins/ork/.claude-plugin/plugin.json" 2>/dev/null |
+        jq -es --arg v "$VERSION" 'length == 1 and .[0].name == "ork" and .[0].version == $v' >/dev/null; then
+        echo "bump-stable-pin: plugins/ork at v$VERSION is not version $VERSION, marketplace unchanged" >&2
+        exit 1
+    fi
+    if ! hooks_path=$(git -C "$repo" ls-tree --full-tree --name-only "$tag" -- plugins/ork/hooks); then
+        echo "bump-stable-pin: cannot inspect plugins/ork in v$VERSION, marketplace unchanged" >&2
+        exit 1
+    fi
+    if [[ -n "$hooks_path" ]]; then
+        echo "bump-stable-pin: plugins/ork at v$VERSION still contains a hooks folder, marketplace unchanged" >&2
+        exit 1
+    fi
+    STABLE_NAMES='["ork"]'
+else
+    # A 12.x or older tag. One that carries ork-lite pins both entries; one from
+    # before ork-lite existed gets the ork pin only.
+    if ! lite_path=$(git -C "$repo" ls-tree --full-tree --name-only "$tag" -- plugins/ork-lite); then
+        echo "bump-stable-pin: cannot inspect plugins/ork-lite in $tag, marketplace unchanged" >&2
+        exit 1
+    fi
+    if [[ -n "$lite_path" ]]; then
+        if ! git -C "$repo" show "$tag:plugins/ork-lite/.claude-plugin/plugin.json" |
+            jq -es 'length == 1 and (.[0] | .name == "ork" and (.description | strings | length > 0) and (has("version") | not))' >/dev/null; then
+            echo "bump-stable-pin: invalid ork-lite manifest in $tag, marketplace unchanged" >&2
+            exit 1
+        fi
+        has_lite=true
+    fi
+    STABLE_NAMES='["ork","ork-lite"]'
+fi
+
+STATE=$(jq -c --argjson names "$STABLE_NAMES" --argjson no_hooks_line "$no_hooks_line" '
   def pinned: (.source.ref // "") | (. != "" and . != "main" and . != "HEAD");
-  .plugins |= map(select(.name != "ork-lite"))
+  if $no_hooks_line then .plugins |= map(select(.name != "ork-lite")) else . end
   | {
-    missing: [$names[] as $n | select([.plugins[] | select(.name == $n)] | length != 1) | $n],
+    missing: [$names[] as $n | select([.plugins[] | select(.name == $n)] | length | . > 1 or (. == 0 and $n == "ork")) | $n],
     pinned_stable: [.plugins[] | select((.name as $n | $names | index($n)) and pinned)],
-    pinned_other: [.plugins[] | select((.name as $n | $names | index($n) | not) and pinned) | .name],
-    stable: [.plugins[] | select(.name as $n | $names | index($n))]
+    pinned_other: [.plugins[] | select((.name as $n | $names | index($n) | not) and pinned) | .name]
   }
 ' "$MARKETPLACE")
 
 missing=$(printf '%s' "$STATE" | jq -r '.missing | join(", ")')
-introduce=false
-if [[ "$missing" == "ork-guards" ]] && jq -e 'all(.plugins[]; .name != "ork-guards")' "$MARKETPLACE" >/dev/null; then
-    introduce=true
-elif [[ -n "$missing" ]]; then
+if [[ -n "$missing" ]]; then
     echo "bump-stable-pin: stable-set entries missing or duplicated: ${missing}. Refusing a partial pin." >&2
     exit 1
 fi
@@ -147,59 +191,47 @@ fi
 cur_ref=$(printf '%s' "$STATE" | jq -r '.pinned_stable[0].source.ref')
 cur_ver=$(printf '%s' "$STATE" | jq -r '.pinned_stable[0].version // ""')
 
-at_target=$(printf '%s' "$STATE" | jq --arg v "$VERSION" \
-    '[.stable[] | select(.version == $v and .source.ref == "v" + $v)] | length')
-stable_count=$(printf '%s' "$STATE" | jq '.stable | length')
-if [[ "$introduce" == false && "$retire_lite" == false && "$at_target" == "$stable_count" ]]; then
+# Once stable is on the 13 line, a late 12.x tag must not bring the hooks back.
+if [[ "$no_hooks_line" == false && "${cur_ver%%.*}" =~ ^[0-9]+$ ]] && (( 10#${cur_ver%%.*} >= 13 )); then
+    echo "bump-stable-pin: stable is at $cur_ver, refusing to go back to v$VERSION" >&2
+    exit 1
+fi
+
+# Everything in ONE jq program. Two sequential writes is how the entries end up
+# disagreeing when the second one fails. The ork description changes only when the
+# pin crosses into 13, so a later edit of that text survives the next pin. ork-lite
+# is appended last to keep the alpha stamp at index 1.
+tmp="${MARKETPLACE}.tmp"
+jq --arg v "$VERSION" --argjson lite "$has_lite" --argjson no_hooks_line "$no_hooks_line" '
+  def major: (. // "0") | split(".")[0] | tonumber;
+  any(.plugins[]; .name == "ork-lite") as $had_lite
+  | ([.plugins[] | select(.name == "ork")][0].version | major) as $from
+  | .plugins |= map(select(.name != "ork-lite"))
+  | (.plugins[] | select(.name == "ork")) |= (.version = $v | .source.ref = "v" + $v)
+  | if $no_hooks_line then
+      (if $had_lite then .renames["ork-lite"] = "ork" else . end)
+      | if $from < 13 then
+          (.plugins[] | select(.name == "ork") | .description) =
+            "Skills and agents for development, review, testing and memory. No hooks."
+        else . end
+    elif $lite then
+      .plugins += [.plugins[] | select(.name == "ork")
+        | .name = "ork-lite"
+        | .description = "OrchestKit skills and agents without hooks or command guards."
+        | .source.path = "plugins/ork-lite"]
+      | del(.renames["ork-lite"])
+    else . end
+' "$MARKETPLACE" > "$tmp"
+if ! same=$(jq -s 'if length == 2 then .[0] == .[1] else error("expected two manifests") end' "$MARKETPLACE" "$tmp"); then
+    rm -f "$tmp"
+    echo "bump-stable-pin: cannot compare marketplace files, marketplace unchanged" >&2
+    exit 1
+fi
+if [[ "$same" == true ]]; then
+    rm -f "$tmp"
     echo "bump-stable-pin: stable set is already at v$VERSION, nothing to do."
     exit 3
 fi
-
-# The release job checks out main with full history. Publish only a tagged
-# package that carries its runner and all three release bundles.
-tag="refs/tags/v$VERSION"
-if ! git merge-base --is-ancestor "$tag" refs/remotes/origin/main 2>/dev/null; then
-    echo "bump-stable-pin: v$VERSION is missing or not on origin/main. Refusing to publish it." >&2
-    exit 1
-fi
-for file in .claude-plugin/plugin.json hooks/hooks.json hooks/bin/run-hook.mjs hooks/review-scripts.json \
-            hooks/dist/pretool.mjs hooks/dist/posttool.mjs hooks/dist/skill.mjs; do
-    object="$tag:plugins/ork-guards/$file"
-    if ! size=$(git cat-file -s "$object" 2>/dev/null) || [[ "$size" -eq 0 ]]; then
-        echo "bump-stable-pin: v$VERSION lacks plugins/ork-guards/$file. Refusing to publish incomplete guards." >&2
-        exit 1
-    fi
-done
-node "$SCRIPT_DIR/ci/check-guard-tag.mjs" "$tag" || exit 1
-guard_manifest=$(git show "$tag:plugins/ork-guards/.claude-plugin/plugin.json")
-if ! jq -e --arg v "$VERSION" '.name == "ork-guards" and .version == $v and (.description | type == "string")' <<< "$guard_manifest" >/dev/null; then
-    echo "bump-stable-pin: ork-guards manifest does not match v$VERSION." >&2
-    exit 1
-fi
-
-# Every stable-set entry, both fields, in ONE jq program. Two sequential
-# writes is how they end up disagreeing when the second one fails.
-#
-# --arg / --argjson, never interpolation into the program text: a version
-# and a name list are data. The same rule is enforced on the test side
-# (tests/schemas/test-alpha-channel.sh:77).
-tmp="${MARKETPLACE}.tmp"
-jq --arg v "$VERSION" --argjson names "$STABLE_NAMES" --argjson introduce "$introduce" \
-   --argjson guards "$guard_manifest" --argjson retire_lite "$retire_lite" '
-  if $retire_lite then
-    .plugins |= map(select(.name != "ork-lite"))
-    | .renames["ork-lite"] = "ork"
-  else . end
-  | if $introduce then
-    (.plugins[] | select(.name == "ork")) as $base
-    | .plugins += [ { name: "ork-guards", author: $base.author, category: "security",
-                      description: $guards.description, source: ($base.source + {path: "plugins/ork-guards"}) } ]
-    | .description = "OrchestKit provides skills and agents in ork. Install ork-guards separately for optional checks."
-    | (.plugins[] | select(.name == "ork") | .description) = "Skills and agents for development, review, testing and memory. No hooks."
-  else . end
-  |   (.plugins[] | select(.name as $n | $names | index($n)))
-  |= (.version = $v | .source.ref = "v" + $v)
-' "$MARKETPLACE" > "$tmp"
 mv "$tmp" "$MARKETPLACE"
 
-echo "bump-stable-pin: stable set (ork, ork-guards) ${cur_ver} @ ${cur_ref} -> ${VERSION} @ v${VERSION}"
+echo "bump-stable-pin: ork ${cur_ver} @ ${cur_ref} -> ${VERSION} @ v${VERSION} (ork-lite pinned: $has_lite)"

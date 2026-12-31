@@ -250,7 +250,7 @@ Agent(subagent_type="ork:backend-system-architect",
 - The main loop needs each raw result anyway (nesting hides intermediates)
 - You're tempted past depth 3 — each level multiplies latency and token cost; CC now defaults to a 3-level cap (`CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH`, CC 2.1.219+)
 
-**Depth budget:** treat 3 as the practical ceiling. CC sends no `parent_agent_id` at SubagentStart (live-verified 2026-06-11), and ork has no hook that checks or records the depth. The budget is therefore enforced by THIS guidance, not by hooks. Respect it (see the CC 2.1.219 note below for the mechanical backstop; doctor Check 16 offers the pin, `skills/doctor/references/settings-posture.md`).
+**Depth budget:** treat 3 as the practical ceiling. CC sends no `parent_agent_id` at SubagentStart (live-verified 2026-06-11), and nothing in ork checks or records the depth. The budget rests on this guidance alone. Respect it (see the CC 2.1.219 note below for the mechanical backstop; doctor Check 16 offers the pin, `skills/doctor/references/settings-posture.md`).
 
 CC 2.1.224 removed the 200-subagent-per-session spawn cap (CHANGELOG verbatim: "Removed the 200-subagent-per-session spawn cap"), so ork budgets, the depth-3 ceiling and the refuter spawn cap, are now the only brake; respect them.
 

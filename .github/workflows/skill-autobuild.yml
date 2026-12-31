@@ -4,7 +4,7 @@
 # Auto-build heal — regenerate committed build output for src-only PRs.
 #
 # Problem (#2528): editing a skill via the web UI / `gh api` / a one-line commit
-# leaves plugins/{skills,commands} + src/hooks/dist + the docs reference mirror
+# leaves plugins/{skills,commands} + the docs reference mirror
 # stale, so the "Build drift detected" gate fails — a correct source edit is
 # rejected purely because the build artifacts weren't regenerated locally.
 #
@@ -88,7 +88,7 @@ jobs:
     # which is actively misleading during triage.
     #
     # Skipping keeps the signal honest. When Dependabot bumps a dep under
-    # src/** (e.g. src/hooks/package.json), the generated mirror in plugins/
+    # src/** (e.g. a skill script manifest), the generated mirror in plugins/
     # goes stale and ci.yml's "Build drift detected" gate fails correctly.
     # Fix it by hand: check out the PR branch, `npm run build`, commit the
     # regenerated artifacts. See the PR that added this comment for the full
@@ -121,11 +121,7 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile --ignore-scripts
 
-      - name: Install hook dependencies
-        working-directory: src/hooks
-        run: bun install --frozen-lockfile --ignore-scripts
-
-      - name: Build (regenerate plugins/ + dist + docs mirrors)
+      - name: Build (regenerate plugins/ + docs mirrors)
         run: npm run build
 
       - name: Diff the gated paths into a patch
@@ -134,10 +130,7 @@ jobs:
           set -euo pipefail
           # Gated paths only (mirrors the Build + Docs Site drift gates); the
           # ungated docs/site/lib/generated churn is intentionally left out.
-          # Hook bundles (src/hooks/dist, plugins/ork-guards/hooks/dist) are excluded
-          # since #3578: they are release-owned and a heal commit carrying them
-          # would fail ci.yml's "release-owned" gate on the very PR it healed.
-          GATED=(plugins/ ':!plugins/ork-guards/hooks/dist' docs/site/content/docs/reference docs/site/content/docs/skills/by-category)
+          GATED=(plugins/ docs/site/content/docs/reference docs/site/content/docs/skills/by-category)
           mkdir -p "${RUNNER_TEMP}/heal"
           git add -A -- "${GATED[@]}"
           if git diff --cached --quiet -- "${GATED[@]}"; then
@@ -233,4 +226,4 @@ jobs:
             echo "src-only edit left the committed build output stale (#2528)."
           } > "$MSG_FILE"
           node ../base/scripts/ci/api-commit.mjs --strict --branch "$HEAD_REF" --message-file "$MSG_FILE" -- \
-            plugins/ ':!plugins/ork-guards/hooks/dist' docs/site/content/docs/reference docs/site/content/docs/skills/by-category
+            plugins/ docs/site/content/docs/reference docs/site/content/docs/skills/by-category

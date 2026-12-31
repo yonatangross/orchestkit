@@ -11,12 +11,12 @@ quality_evals:
       I want to see which agents I use most frequently across my projects
       and what models they delegate to. Where can I find this data?
     assertions:
-      - name: "agent-usage data source"
-        check: "references agent-usage.jsonl in ~/.claude/analytics/ as the data source"
+      - name: "honest data source"
+        check: "says OrchestKit records no per-agent usage and points to Claude Code's /usage, stats-cache.json or the session logs"
       - name: "jq query approach"
         check: "recommends a CLI or scripting approach to query and aggregate structured log data"
       - name: "model breakdown"
-        check: "shows agent usage frequency with a breakdown by model tier or model name"
+        check: "gives token totals by model from stats-cache.json, and does not present them as per-agent counts"
 
   - prompt: |
       How much have my Claude Code sessions cost me this month? I want
@@ -33,11 +33,9 @@ quality_evals:
       Which of my hooks are slowest and which ones fail most often?
       I want to identify bottlenecks in my development workflow.
     assertions:
-      - name: "hook-timing data source"
-        check: "references a hook execution log or timing data source for performance and failure analysis"
-      - name: "slowest hooks"
-        check: "identifies the slowest hooks by execution duration"
-      - name: "failure rates"
-        check: "shows hook failure rates as percentages or counts"
+      - name: "no invented hook timing"
+        check: "says OrchestKit collects no hook timing data, and does not invent a timing file or numbers"
+      - name: "old files are not current"
+        check: "does not present leftover jsonl files in ~/.claude/analytics/ as current usage"
 
 tags: [analytics, background, workflow]

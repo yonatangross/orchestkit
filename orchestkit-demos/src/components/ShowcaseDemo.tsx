@@ -187,7 +187,6 @@ export const ShowcaseDemo: React.FC<ShowcaseDemoProps> = ({
             {[
               { value: String(ORCHESTKIT_STATS.skills), label: "skills" },
               { value: String(ORCHESTKIT_STATS.agents), label: "agents" },
-              { value: String(ORCHESTKIT_STATS.hooks), label: "hooks" },
             ].map((stat, i) => (
               <div
                 key={i}

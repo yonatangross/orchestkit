@@ -1,6 +1,6 @@
 # Observability
 
-> **History:** this page describes OrchestKit before releases 11.0 to 13.0 removed most of its hooks. From 13.0.0 `ork` has no hooks; the remaining ones are in the optional `ork-guards` plugin.
+> **History:** this page describes OrchestKit before releases 11.0 to 13.0 removed its hooks. Since 13.0.0 OrchestKit ships no hooks.
 
 How to see what OrchestKit's coordination layer is doing. For the full design see
 [`docs/coordination-architecture.md`](./coordination-architecture.md).
@@ -29,14 +29,7 @@ fires (same model as `lib/telemetry-jsonl`).
 
 ## Inspecting
 
-`/ork:analytics` (telemetry check) surfaces the coordination layer:
-
-- **live counts** (SELECT against `sessions.db`): running sessions, held locks,
-  pending worktree links, skill invocations;
-- **write throughput** (from `coordination-metrics.jsonl`): recent
-  `sessions_db_write` rate.
-
-Manual:
+The analytics check that read these files was removed in 13.0.0. A file left by an older version can be read by hand:
 
 ```bash
 M="$HOME/.local/state/orchestkit/coordination-metrics.jsonl"
@@ -49,6 +42,5 @@ multi-session activity yet) — not an error.
 ## Other telemetry
 
 The per-project telemetry pipeline (`.claude/telemetry/`, `.claude/logs/`,
-`.claude/state/`) is documented by the telemetry check of `/ork:analytics` (`skills/analytics/references/telemetry-inspect/guide.md`) and
-`lib/telemetry-schemas.ts` (schema-locked files). Upstream Claude Code OTel
+`.claude/state/`) was removed with the hooks that wrote it. Upstream Claude Code OTel
 metrics (`claude_code.*`) are out of scope here.

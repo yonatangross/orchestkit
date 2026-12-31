@@ -79,7 +79,6 @@ export const brainstormingConfig: SkillShowcaseConfig = {
     stats: [
       { value: String(ORCHESTKIT_STATS.skills), label: "Skills" },
       { value: String(ORCHESTKIT_STATS.agents), label: "Agents" },
-      { value: String(ORCHESTKIT_STATS.hooks), label: "Hooks" },
     ],
   },
 

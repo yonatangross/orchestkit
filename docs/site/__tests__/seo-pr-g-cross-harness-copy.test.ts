@@ -43,7 +43,7 @@ describe("PR-G: no surface says Claude Code only", () => {
 		}
 	});
 
-	it("PRODUCT_LINE names the hosts and the hooks scope", async () => {
+	it("PRODUCT_LINE names the hosts", async () => {
 		const { PRODUCT_LINE } = await import("@/lib/host-support");
 		crossHarness(PRODUCT_LINE, "PRODUCT_LINE");
 	});

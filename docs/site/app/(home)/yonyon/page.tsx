@@ -15,7 +15,7 @@ import { YONYON_FAQS } from "@/lib/yonyon-faqs";
 export const metadata: Metadata = {
 	title: "Yonyon: the studio behind OrchestKit",
 	description:
-		"Yonyon is the independent software studio that builds and publishes OrchestKit, the curated skills/agents/hooks toolkit for Claude Code. Not the musician; the developer-tooling studio.",
+		"Yonyon is the independent software studio that builds and publishes OrchestKit, the curated skills and agents toolkit for Claude Code. Not the musician; the developer-tooling studio.",
 	alternates: { canonical: `${SITE.domain}/yonyon` },
 };
 
@@ -73,8 +73,7 @@ export default function YonyonPage() {
 			<p>
 				OrchestKit bundles {COUNTS.skills} skills and {COUNTS.agents} agents
 				into one MIT-licensed package, encoding auth, migration, API, and
-				testing patterns. The optional ork-guards plugin adds {COUNTS.hooks}{" "}
-				lifecycle hooks on Claude Code. It installs from a terminal with{" "}
+				testing patterns. It installs from a terminal with{" "}
 				<code>{SITE.installCommand}</code> (Claude Code {SITE.ccVersion}).
 			</p>
 

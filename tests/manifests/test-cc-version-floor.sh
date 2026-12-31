@@ -9,7 +9,7 @@
 # single source of truth in shared/cc-support.json.
 #
 # Derived files checked:
-#   - src/hooks/src/lib/cc-version-matrix.ts   (MIN_CC_VERSION constant)
+#   - scripts/lib/cc-version-matrix.ts         (MIN_CC_VERSION constant)
 #   - CLAUDE.md                                (Version section)
 #   - src/skills/doctor/references/version-compatibility.md (overview)
 #   - src/skills/*/SKILL.md                    (compatibility: frontmatter, #1963)
@@ -56,8 +56,8 @@ if ! [[ "$SOT" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
 fi
 log_pass "SoT supported_floor = $SOT"
 
-# 1. src/hooks/src/lib/cc-version-matrix.ts :: MIN_CC_VERSION
-MATRIX_VAL=$(grep -E "export const MIN_CC_VERSION = '" "$PROJECT_ROOT/src/hooks/src/lib/cc-version-matrix.ts" | head -1 | sed -E "s/.*'([0-9.]+)'.*/\1/")
+# 1. scripts/lib/cc-version-matrix.ts :: MIN_CC_VERSION
+MATRIX_VAL=$(grep -E "export const MIN_CC_VERSION = '" "$PROJECT_ROOT/scripts/lib/cc-version-matrix.ts" | head -1 | sed -E "s/.*'([0-9.]+)'.*/\1/")
 if [[ "$MATRIX_VAL" == "$SOT" ]]; then
     log_pass "cc-version-matrix.ts MIN_CC_VERSION = $MATRIX_VAL"
 else

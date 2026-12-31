@@ -1,7 +1,7 @@
 "use client";
 
 // Custom ⌘K dialog on top of the unified Orama index (app/api/search).
-//   • Facet chips ABOVE the results (All / Guides / Skills / Agents / Hooks)
+//   • Facet chips ABOVE the results (All / Guides / Skills / Agents)
 //     — selecting one sets ?tag=… so the server filters by content type.
 //   • "Top results" row (top 3 overall), then grouped sections with headers
 //     (Guides / Concepts / Skills / Agents / Hooks / Other), capped per group.
@@ -57,7 +57,6 @@ const FACETS: { value: string; name: string }[] = [
   { value: "docs", name: "Guides" },
   { value: "skill", name: "Skills" },
   { value: "agent", name: "Agents" },
-  { value: "hook", name: "Hooks" },
 ];
 
 const BEACON_DEBOUNCE_MS = 1500;

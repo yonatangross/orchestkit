@@ -5,7 +5,7 @@
  * Single source of truth: shared/cc-support.json
  * Derived (stamped):
  *   - CLAUDE.md                                       (Version section "Claude Code: >= X.Y.Z")
- *   - src/hooks/src/lib/cc-version-matrix.ts          (MIN_CC_VERSION + LATEST_KNOWN_CC constants)
+ *   - scripts/lib/cc-version-matrix.ts                (MIN_CC_VERSION + LATEST_KNOWN_CC constants)
  *   - src/skills/doctor/references/version-compatibility.md  (overview line)
  *   - docs/site/content/docs/troubleshooting/index.mdx (fenced code-block floor comment)
  *   - README.md                                       (shields.io badge + "Requires >=" prose)
@@ -65,7 +65,7 @@ if (!latest_known || !/^\d+\.\d+\.\d+$/.test(latest_known)) {
 // Monotonic guard. Read the CURRENT MIN_CC_VERSION and refuse to lower it.
 // A SoT regression (e.g., manual edit dropping floor below where it is) must
 // fail loud, not silently downgrade the support window.
-const MATRIX_FILE = 'src/hooks/src/lib/cc-version-matrix.ts';
+const MATRIX_FILE = 'scripts/lib/cc-version-matrix.ts';
 const MIN_CC_RE = /export const MIN_CC_VERSION = '(\d+\.\d+\.\d+)';/g;
 
 function semverCmp(a, b) {
@@ -147,7 +147,7 @@ stamp('CLAUDE.md', [
   },
 ]);
 
-stamp('src/hooks/src/lib/cc-version-matrix.ts', [
+stamp('scripts/lib/cc-version-matrix.ts', [
   {
     label: 'MIN_CC_VERSION constant',
     pattern: /(export const MIN_CC_VERSION = ')\d+\.\d+\.\d+(';)/,
