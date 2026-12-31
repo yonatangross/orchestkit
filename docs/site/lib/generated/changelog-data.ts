@@ -66,6 +66,51 @@ export interface ChangelogEntry {
 
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
+    "version": "13.0.0",
+    "date": "2026-12-31",
+    "compareUrl": "https://github.com/yonatangross/orchestkit/compare/v12.6.0...v13.0.0",
+    "sections": [
+      {
+        "type": "added",
+        "heading": "Features",
+        "items": [
+          "**plugins:** remove every hook and the ork-guards plugin ([#6006](https://github.com/yonatangross/orchestkit/issues/6006)) ([c6ed83d](https://github.com/yonatangross/orchestkit/commit/c6ed83dee8040882f8645c8c836436e2a5174a2b)), closes [#5956](https://github.com/yonatangross/orchestkit/issues/5956)"
+        ]
+      },
+      {
+        "type": "fixed",
+        "heading": "Bug Fixes",
+        "items": [
+          "**build:** read stored media links as data and stop on a damaged file ([#6002](https://github.com/yonatangross/orchestkit/issues/6002)) ([53e2a83](https://github.com/yonatangross/orchestkit/commit/53e2a83d23bee4370bca590f47ead8bfdbd62818))",
+          "**site:** ignore href templates inside scripts in the link audit ([#6009](https://github.com/yonatangross/orchestkit/issues/6009)) ([88c3573](https://github.com/yonatangross/orchestkit/commit/88c357346a3dfe00af4e54c8971991a892db1eba))",
+          "**site:** limit how long the docs build waits for Git history ([#6008](https://github.com/yonatangross/orchestkit/issues/6008)) ([4a6e190](https://github.com/yonatangross/orchestkit/commit/4a6e1905761dfab44b7c7f68ccc6527b3fbbe664))",
+          "**site:** respect HTML preferences and withdraw the A2A card ([#6011](https://github.com/yonatangross/orchestkit/issues/6011)) ([ef033f3](https://github.com/yonatangross/orchestkit/commit/ef033f3afb2101ecadd20a5a0d1a309eecd332be))",
+          "**tests:** isolate test homes and keep fixture checks meaningful ([#6001](https://github.com/yonatangross/orchestkit/issues/6001)) ([2b6b5c9](https://github.com/yonatangross/orchestkit/commit/2b6b5c997362d075bb68946a008981ee8346f63c))"
+        ]
+      },
+      {
+        "type": "changed",
+        "heading": "Miscellaneous",
+        "items": [
+          "**demos:** raise the minimatch floor to 11.0.25 ([#6012](https://github.com/yonatangross/orchestkit/issues/6012)) ([80dbeae](https://github.com/yonatangross/orchestkit/commit/80dbeae75cf29a5743e7389a0f1791ce5dcaddb6))",
+          "**deps:** Update dependency @types/node to ^24.19.5 ([#5979](https://github.com/yonatangross/orchestkit/issues/5979)) ([be56701](https://github.com/yonatangross/orchestkit/commit/be56701382ed358c9ff78aa06b2e8874713fe64c))",
+          "**deps:** Update dependency minimatch to ^11.0.15 [SECURITY] ([#6004](https://github.com/yonatangross/orchestkit/issues/6004)) ([c86da55](https://github.com/yonatangross/orchestkit/commit/c86da5526fb6a224c8e53b8e162ccfeb9e77b4f0))",
+          "**skills:** cover FastAPI 0.169 and 0.170 in python-backend ([#6005](https://github.com/yonatangross/orchestkit/issues/6005)) ([876cf95](https://github.com/yonatangross/orchestkit/commit/876cf95d7fd4fd69a10e685ae991e2a510c41633)), closes [#5984](https://github.com/yonatangross/orchestkit/issues/5984)"
+        ]
+      },
+      {
+        "type": "changed",
+        "heading": "CI/CD",
+        "items": [
+          "install Claude Code at the supported floor in every workflow ([#6003](https://github.com/yonatangross/orchestkit/issues/6003)) ([2249a9b](https://github.com/yonatangross/orchestkit/commit/2249a9b7932eb68a18c7209341c7412f67d17edc)), closes [#5900](https://github.com/yonatangross/orchestkit/issues/5900)"
+        ]
+      }
+    ],
+    "breaking": [
+      "**plugins:** ork and ork-codex ship no hooks. The command guards, the masking of secrets in tool results, the lock on posting reviews and the automatic session notes are gone, and nothing replaces them. A machine that relied on the guards needs its own Claude Code permission rules or sandbox before it updates; in bypass mode there is neither a prompt nor a guard. See docs/migrating-to-13.md."
+    ]
+  },
+  {
     "version": "12.6.0",
     "date": "2026-12-31",
     "compareUrl": "https://github.com/yonatangross/orchestkit/compare/v12.5.1...v12.6.0",
