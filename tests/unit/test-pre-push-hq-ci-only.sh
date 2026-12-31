@@ -48,6 +48,7 @@ mkdir -p "$FIX/bin/git-hooks" "$FIX/scripts/ci" "$FIX/scripts/lib" \
          "$FIX/tests/performance" "$FIX/tests/security"
 
 cp "$HOOK" "$FIX/bin/git-hooks/pre-push"
+cp "$ROOT"/scripts/ci/{in-own-temp,own-temp-folder,own-temp-leader}.mjs "$FIX/scripts/ci/"
 
 # A non-empty pattern (an empty one fails the hook) matched by the fixture
 # branch, so the version gate stands down before the tiers run.
@@ -60,7 +61,13 @@ printf 'VERSION_SKIP_PATTERN=%s\n' "'^release-please'" > "$FIX/scripts/ci/versio
 # first (#4753 should 1).
 printf 'touch agents-ran\nexit 0\n' > "$FIX/tests/agents/test-agent-frontmatter.sh"
 printf 'touch skills-ran\nexit 0\n' > "$FIX/tests/skills/structure/test-skill-md.sh"
-printf 'touch budget-ran\nexit "${FIX_BUDGET_RC:-0}"\n' > "$FIX/tests/performance/test-token-overhead.sh"
+cat > "$FIX/tests/performance/test-token-overhead.sh" <<'BUDGET'
+set -eu
+status=$(cat budget-status)
+touch budget-ran
+if [[ "$status" == 1 ]]; then echo "fixture budget exceeded"; fi
+exit "$status"
+BUDGET
 printf '#!/bin/sh\ntouch unit-tier-ran\nexit 0\n' > "$FIX/tests/unit/test-canary.sh"
 printf '#!/bin/sh\ntouch security-ran\nexit 0\n' > "$FIX/tests/security/run-security-tests.sh"
 chmod +x "$FIX/tests/security/run-security-tests.sh"
@@ -95,6 +102,7 @@ SKIP_LINE='pre-push: HQ_CI_ONLY=1, unit tier skipped, CI required checks are the
 MARKERS=(unit-tier-ran security-ran agents-ran skills-ran budget-ran slot-taken)
 
 reset_markers() {
+  echo 0 > "$FIX/budget-status"
   local m
   for m in "${MARKERS[@]}"; do rm -f "$FIX/$m"; done
 }
@@ -213,9 +221,15 @@ cleanup_arm() {
   local rc=0 arm_ok=1 left
   reset_markers
   rm -rf "$WORK/hook-tmp"; mkdir "$WORK/hook-tmp"
+  echo "$want_rc" > "$FIX/budget-status"
   # As above, the caller's -u goes first.
   run_hook "$@" TMPDIR="$WORK/hook-tmp" ORK_PRE_PUSH_MODE=targeted FIX_WANT_SECURITY=1 || rc=$?
   [[ "$rc" -eq "$want_rc" ]] || { fail "$label: rc=$rc, expected $want_rc: $(tail_out 15)"; arm_ok=0; }
+  ran budget-ran || { fail "$label: token check never ran"; arm_ok=0; }
+  if [[ "$want_rc" == 1 ]] && ! { has 'Token overhead exceeds budget!' && has 'fixture budget exceeded'; }; then
+    fail "$label: missing token budget refusal"
+    arm_ok=0
+  fi
   ran slot-taken || { fail "$label: no slot was taken, so nothing was proven"; arm_ok=0; }
   has 'unbound variable' && { fail "$label: the exit trap hit an unset name"; arm_ok=0; }
   ran slot-held && { fail "$label: test slot left behind"; arm_ok=0; }
@@ -226,9 +240,9 @@ cleanup_arm() {
   return 0
 }
 cleanup_arm "HQ_CI_ONLY=1, passing push" 0 HQ_CI_ONLY=1
-cleanup_arm "HQ_CI_ONLY=1, failing token stage" 1 HQ_CI_ONLY=1 FIX_BUDGET_RC=1
+cleanup_arm "HQ_CI_ONLY=1, failing token stage" 1 HQ_CI_ONLY=1
 cleanup_arm "unit tier on, passing push" 0 -u HQ_CI_ONLY
-cleanup_arm "unit tier on, failing token stage" 1 -u HQ_CI_ONLY FIX_BUDGET_RC=1
+cleanup_arm "unit tier on, failing token stage" 1 -u HQ_CI_ONLY
 
 echo "  $PASS passed, $FAILS failed"
 [[ "$FAILS" == 0 ]] || exit 1

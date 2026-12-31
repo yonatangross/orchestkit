@@ -116,6 +116,7 @@ mk_scenario() {
     mkdir -p "$repo/tests/fixtures"
     cp "$REPO_ROOT/tests/fixtures/test-helpers.sh" "$repo/tests/fixtures/"
     cp "$REPO_ROOT/bin/git-hooks/pre-push" "$repo/bin/git-hooks/pre-push"
+    cp "$REPO_ROOT"/scripts/ci/{in-own-temp,own-temp-folder,own-temp-leader}.mjs "$repo/scripts/ci/"
     printf 'VERSION_SKIP_PATTERN=%s\n' "'^release-please'" > "$repo/scripts/ci/version-skip-pattern.sh"
     printf 'touch agents-ran\nexit 0\n' > "$repo/tests/agents/test-agent-frontmatter.sh"
     printf 'touch skills-ran\nexit 0\n' > "$repo/tests/skills/structure/test-skill-md.sh"
@@ -311,7 +312,7 @@ audit_out_count() {
     if [[ -f "$TMP/repos/$s/audit-out.txt" ]]; then count_lines "$TMP/repos/$s/audit-out.txt" "$text"; else echo "no-audit-output"; fi
 }
 
-check "row 1: the hook refuses a push that adds a vulnerable package" "$(state "$(hook_rc add)")" "refused"
+check "row 1: the hook refuses a push that adds a vulnerable package" "$(hook_rc add)" "1"
 check "row 1: ...at the security stage"                        "$(count_lines "$TMP/hook-out.txt" 'Security tests failed!')" "1"
 check "row 1: ...by the change gate, with the reason"          "$(audit_out_count add '(in a package this change adds or changes)')" "1"
 check "row 1: ...against the merge base with origin/main"      "$(audit_out_count add 'audit-gate: mode=change (no event, asked for change), base=')" "1"

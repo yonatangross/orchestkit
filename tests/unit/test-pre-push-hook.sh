@@ -704,7 +704,8 @@ test_shared_load_backoff_fixture() {
     # The stages run from this fixture root, not PROJECT_ROOT: security needs an
     # executable tests/security/run-security-tests.sh in the tree it runs from.
     root="$tmp/root"
-    mkdir -p "$root/tests/security"
+    mkdir -p "$root/tests/security" "$root/scripts/ci"
+    cp "$PROJECT_ROOT"/scripts/ci/{in-own-temp,own-temp-folder,own-temp-leader}.mjs "$root/scripts/ci/"
 
     fns=$(sed -n '/^load5_from_uptime_tail()/,/^}/p' "$hook")
     fns+=$'\n'"$(sed -n '/^resolve_pre_push_jobs()/,/^}/p' "$hook")"
@@ -909,7 +910,7 @@ _prepush_stubbed_run() {
 
     printf '%s\n' \
         '#!/bin/bash' \
-        'printf "BASH %s\n" "$*" >> "$STUB_LOG"' \
+        'printf "BASH %s\n" "$*" >> "$(dirname "$0")/../stub.log"' \
         'if [[ "$1" == "-c" ]]; then' \
         "  exec \"${real_bash}\" \"\$@\"" \
         'fi' \
@@ -920,11 +921,11 @@ _prepush_stubbed_run() {
     # REAL_WRAPPER=1 the real wrapper does.
     printf '%s\n' \
         '#!/bin/bash' \
-        'if [[ "$1" == scripts/ci/in-own-temp.mjs ]]; then' \
+        'if [[ "$1" == scripts/ci/in-own-temp.mjs || "$1" == ../../scripts/ci/in-own-temp.mjs ]]; then' \
         "  if [[ \"\${REAL_WRAPPER:-0}\" == 1 ]]; then exec \"${real_node}\" \"\$@\"; fi" \
         '  shift; exec "$@"' \
         'fi' \
-        'printf "TOOL=node %s\n" "$*" >> "$STUB_LOG"' \
+        'printf "TOOL=node %s\n" "$*" >> "$(dirname "$0")/../stub.log"' \
         'exit 0' > "$bin/node"
     chmod +x "$bin/node"
 
@@ -932,6 +933,7 @@ _prepush_stubbed_run() {
     for tool in npx npm; do
         printf '%s\n' \
             '#!/bin/bash' \
+            'STUB_LOG="$(dirname "$0")/../stub.log"' \
             "printf 'TOOL=${tool} %s\n' \"\$*\" >> \"\$STUB_LOG\"" \
             'exit 0' > "$bin/$tool"
         chmod +x "$bin/$tool"
