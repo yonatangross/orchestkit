@@ -547,6 +547,15 @@ See [CONTRIBUTING.md](./CONTRIBUTING.md) for details.
 <!-- AUTO-GENERATED from CHANGELOG.md by scripts/stamp-whats-new.mjs — do not hand-edit between the ork:whats-new markers. -->
 <!-- Regenerated on `npm run build`; CI (`--check`) fails if this is stale. Full history: [CHANGELOG.md](CHANGELOG.md). -->
 
+**[v13.0.0](https://github.com/yonatangross/orchestkit/compare/v12.6.0...v13.0.0)** · 2026-12-31
+
+- **plugins:** ork and ork-codex ship no hooks. The command guards, the masking of secrets in tool results, the lock on posting reviews and the automatic session notes are gone, and nothing replaces them. A machine that relied on the guards needs its own Claude Code permission rules or sandbox before it updates; in bypass mode there is neither a prompt nor a guard. See docs/migrating-to-13.md.
+- **plugins:** remove every hook and the ork-guards plugin (#6006), closes [#5956](https://github.com/yonatangross/orchestkit/issues/5956)
+- **build:** read stored media links as data and stop on a damaged file (#6002)
+- **site:** ignore href templates inside scripts in the link audit (#6009)
+- **site:** limit how long the docs build waits for Git history (#6008)
+- …and 7 more (see [CHANGELOG.md](CHANGELOG.md))
+
 **[v12.6.0](https://github.com/yonatangross/orchestkit/compare/v12.5.1...v12.6.0)** · 2026-12-31
 
 - **plugins:** add ork-lite, the same skills and agents without hooks (#5988)
@@ -604,15 +613,6 @@ See [CONTRIBUTING.md](./CONTRIBUTING.md) for details.
 - **conduct:** read every lane on the host before reporting it (#5897)
 - **conduct:** replace only ended lanes and run every review leg (#5899)
 - …and 20 more (see [CHANGELOG.md](CHANGELOG.md))
-
-**[v12.1.0](https://github.com/yonatangross/orchestkit/compare/v12.0.0...v12.1.0)** · 2026-12-20
-
-- **cc:** adopt Claude Code 2.1.347 (#5814)
-- **cc:** adopt Claude Code 2.1.348 to 2.1.353 (#5865)
-- **docs:** facts gate checks every catalog count on every file (#5849)
-- **hooks:** add a bounded shell tree reader (#5805)
-- **hooks:** directory readiness for the plugin directory mirror (#5788)
-- …and 68 more (see [CHANGELOG.md](CHANGELOG.md))
 
 _See [CHANGELOG.md](CHANGELOG.md) for the full release history._
 <!--/ork-->

@@ -78,6 +78,6 @@ The `ork` plugin ships skills and agents, and no hooks. User-invocable skills su
 
 ## Version
 
-- **Current**: 12.6.0 · **Claude Code**: >= 2.1.350 <!-- x-release-please-version -->
+- **Current**: 13.0.0 · **Claude Code**: >= 2.1.350 <!-- x-release-please-version -->
 
 See `CHANGELOG.md` for history.
