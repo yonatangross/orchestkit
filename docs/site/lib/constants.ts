@@ -86,7 +86,7 @@ export const PAGE_SUMMARY = {
   // Keep it 140 to 160 characters: a search result cuts a longer one.
   // Cross-harness and one skill total (AEO fix list, 15.11.2026): skills and
   // agents load in Cursor and Codex too, hooks run in Claude Code only.
-  site: `${SITE.name}, the free open-source plugin for Claude Code, Cursor and Codex: ${COUNTS.skills} skills, ${COUNTS.agents} agents and ${COUNTS.hooks} Claude Code hooks for review and testing.`,
+  site: `${SITE.name}, the free open-source plugin for Claude Code, Cursor and Codex: ${COUNTS.skills} skills, ${COUNTS.agents} agents and ${COUNTS.hooks} optional Claude Code hooks for review and testing.`,
   // app/(home)/pricing `metadata.description`, and the lead of /pricing.md.
   pricing: `${SITE.name} is free and open source under the MIT license. No paid tiers, no usage limits, no account required.`,
 } as const;
@@ -174,7 +174,7 @@ export const SAME_AS = [
   "https://pypi.org/project/orchestkit-hook-contract/",
 ] as const;
 
-export const BANNER_TEXT = `OrchestKit v${SITE.version} · ${COUNTS.skills} skills, ${COUNTS.agents} agents, ${COUNTS.hooks} hooks · works in ${SITE_HOSTS.length} agents`;
+export const BANNER_TEXT = `OrchestKit v${SITE.version} · ${COUNTS.skills} skills, ${COUNTS.agents} agents, ${COUNTS.hooks} optional hooks · works in ${SITE_HOSTS.length} agents`;
 
 // Providers OrchestKit or this docs site genuinely integrates with — each entry
 // below is backed by a real dependency or documented integration, not a

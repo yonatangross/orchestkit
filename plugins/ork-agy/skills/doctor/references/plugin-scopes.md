@@ -32,6 +32,10 @@ In a linked worktree both `.claude/settings.local.json` files count. Per key, th
 
 The script prints `claude plugin update` only. It never prints a ready uninstall command: removing the last copy of a plugin can delete its saved data and options ([CLI reference](https://code.claude.com/docs/en/plugins/cli-reference)). Versions are ordered by SemVer 2.0.0. When the order is not certain (not SemVer, or two strings that differ only in build metadata), it prints an update for each copy and says so.
 
+## Shared name
+
+`ork` and `ork-alpha` are two marketplace names for a plugin called `ork`, so both answer to `/ork:` commands. `WARN shared-name` means that both are installed for this folder and that neither is known to be off.
+
 ## Command guards (13.0.0)
 
 ork 13.0.0 has no hooks. Its command guards are in the separate plugin ork-guards, which nothing installs by itself. For the ork copies that apply to this folder:

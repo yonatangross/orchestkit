@@ -314,7 +314,9 @@ echo ""
 echo "▶ The stable pin has an automated writer"
 echo "──────────────────────────────────────"
 
-if [[ ! -x "$BUMP_SCRIPT" ]]; then
+if [[ "${1:-}" == --skip-writer ]]; then
+    echo "  SKIP: the caller checks only the pin lookup"
+elif [[ ! -x "$BUMP_SCRIPT" ]]; then
     bad "scripts/bump-stable-pin.sh is missing or not executable — nothing moves the pin"
 else
     ok "scripts/bump-stable-pin.sh is present and executable"

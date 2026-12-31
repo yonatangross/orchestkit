@@ -1,7 +1,7 @@
 # Security Policy
 
-OrchestKit ships skills, agents, and hooks that run inside your coding agent and,
-through hooks, execute on your machine. That makes supply-chain trust part of the
+OrchestKit ships skills and agents that run inside your coding agent. The optional
+`ork-guards` plugin adds hooks that execute on your machine. That makes supply-chain trust part of the
 product, not an afterthought. This document states what we do about it and how to
 report a problem.
 

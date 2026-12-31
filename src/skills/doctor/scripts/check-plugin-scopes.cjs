@@ -476,6 +476,13 @@ function checkGuardMove() {
   say('  - or keep it on and add the guards: /plugin install ork-guards@orchestkit');
 }
 
+// Both marketplace names install a plugin called ork.
+function checkSharedName() {
+  const on = [ORK, 'ork-alpha@orchestkit'].filter((id) => applicable.has(id) && ['on', 'unknown'].includes(enablement(id).state));
+  if (on.length > 1) warn('shared-name: ork and ork-alpha are both installed here, and both may be on. They share the /ork: commands. Keep only one enabled, choose it in /plugin.');
+}
+
 checkScopes();
+checkSharedName();
 checkGuardMove();
 process.exit(warned ? 1 : unobserved ? 2 : 0);

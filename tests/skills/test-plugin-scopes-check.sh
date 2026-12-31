@@ -432,6 +432,16 @@ for version in 13.0.0-rc.1 abc123; do
   expect "ork $version: could not check" 2 "+UNOBSERVABLE guard-move" "-OK guard-move" "-No command guards"
 done
 
+echo "shared name"
+fresh; marketplace false
+records ork@orchestkit user:12.4.0 and ork-alpha@orchestkit user:12.5.0
+settings "$CFG/settings.json" '"ork@orchestkit":true,"ork-alpha@orchestkit":true'
+run
+expect "ork and ork-alpha both on: warns" 1 "+WARN shared-name: ork and ork-alpha"
+settings "$CFG/settings.json" '"ork@orchestkit":true,"ork-alpha@orchestkit":false'
+run
+expect "ork-alpha off: no warning" 0 "-shared-name"
+
 echo "fail closed and no secrets"
 
 fresh; marketplace true
