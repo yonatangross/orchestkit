@@ -228,10 +228,16 @@ for i in $(seq 0 $((plugin_count - 1))); do
         fi
         # An entry pinned to a release tag is fetched from that tag, so a folder
         # that this tree has removed since is looked up there. CI clones without
-        # tags: then the lookup is named as not done, not passed.
+        # tags, so the tag is fetched first, as test-alpha-channel.sh does.
         if [[ "$ref" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
             if ! git -C "$ROOT_DIR" rev-parse -q --verify "refs/tags/${ref}^{commit}" >/dev/null; then
-                log_info "Plugin '$plugin_name' is pinned to $ref, which this clone does not have: '$subpath' not checked"
+                # A depth limit in a full clone truncates history for every linked worktree.
+                fetch_args=(--no-tags)
+                [[ "$(git -C "$ROOT_DIR" rev-parse --is-shallow-repository)" == true ]] && fetch_args+=(--depth=1)
+                git -C "$ROOT_DIR" fetch "${fetch_args[@]}" origin tag "$ref" >/dev/null 2>&1 || true
+            fi
+            if ! git -C "$ROOT_DIR" rev-parse -q --verify "refs/tags/${ref}^{commit}" >/dev/null; then
+                log_error "Plugin '$plugin_name' is pinned to $ref, which could not be fetched: '$subpath' not checked"
             elif git -C "$ROOT_DIR" cat-file -e "refs/tags/${ref}:${subpath}"; then
                 log_success "Plugin '$plugin_name' path '$subpath' exists at $ref"
             else
