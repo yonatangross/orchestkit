@@ -337,7 +337,8 @@ function extractSkillMetadata(skillName, skillPath) {
 
   // Readers of the site get metadata.docs-summary when a skill has one (#5946);
   // the index for agents keeps the description Claude gets. Same rule as
-  // _reader_summary in _build-docs-generate.py.
+  // _reader_summary in _build-docs-generate.py, compared by
+  // tests/unit/_docs_summary_plain_text.py.
   const forClaude = displayText(frontmatter.description || '');
   const forReaders = displayText((frontmatter.metadata?.['docs-summary'] || '').trim()) || forClaude;
 

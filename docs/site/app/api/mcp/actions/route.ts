@@ -37,7 +37,7 @@ function getSuggestedSkills(goal: string) {
 
 	return getUserInvocableSkills()
 		.map((skill) => {
-			const searchable = `${skill.name} ${skill.description}`.toLowerCase();
+			const searchable = `${skill.name} ${skill.description} ${skill.agentDescription ?? ""}`.toLowerCase();
 			const score = terms.reduce(
 				(total, term) => total + (searchable.includes(term) ? 1 : 0),
 				0,
@@ -91,7 +91,7 @@ const TOOLS = [
 			const skills = getUserInvocableSkills().filter(
 				(s) =>
 					query === "" ||
-					`${s.name} ${s.description}`.toLowerCase().includes(query),
+					`${s.name} ${s.description} ${s.agentDescription ?? ""}`.toLowerCase().includes(query),
 			);
 			if (skills.length === 0) {
 				return {

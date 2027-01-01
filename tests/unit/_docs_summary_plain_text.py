@@ -8,6 +8,7 @@ left an unclosed brace and failed test-mdx-compile on the implement pages.
 from __future__ import annotations
 
 import importlib.util
+import json
 import re
 import sys
 from pathlib import Path
@@ -59,8 +60,13 @@ def main(gen_path: str) -> int:
     to_claude = re.compile(r"^Call this|\bthe user (asks|wants|says|types)\b")
     root = Path(gen_path).resolve().parents[1]
     skills = root / "src" / "skills"
+    data = (root / "docs/site/lib/generated/skills-data.ts").read_text(encoding="utf-8")
     for f in sorted(skills.glob("*/SKILL.md")):
         meta, _ = gen.parse_frontmatter(f.read_text(encoding="utf-8"))
+        # generate-docs-data.js must pick the same text for the site's data.
+        own = isinstance(meta.get("metadata"), dict) and meta["metadata"].get("docs-summary")
+        if own and f'"description": {json.dumps(own, ensure_ascii=False)}' not in data:
+            fails.append(f"{f.parent.name}: skills-data.ts does not show its docs-summary")
         if to_claude.search(gen._reader_summary(meta)):
             fails.append(f"{f.parent.name}: the docs summary speaks to Claude, add metadata.docs-summary")
 
@@ -72,7 +78,9 @@ def main(gen_path: str) -> int:
     for page in pages:
         if "Call this first when the user" in page.read_text(encoding="utf-8"):
             fails.append(f"{page.relative_to(root)} shows readers the sentence for Claude")
-    data = (site / "lib/generated/skills-data.ts").read_text(encoding="utf-8")
+    library = (site / "lib/generated/library-data.ts").read_text(encoding="utf-8")
+    if "Call this first when the user" in library:
+        fails.append("library-data.ts shows readers the sentence for Claude")
     if '"description": "Call this first' in data:
         fails.append("skills-data.ts: description is the sentence for Claude")
     if '"agentDescription": "Call this first' not in data:
