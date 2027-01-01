@@ -66,6 +66,95 @@ export interface ChangelogEntry {
 
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
+    "version": "13.0.0",
+    "date": "2026-12-31",
+    "compareUrl": "https://github.com/yonatangross/orchestkit/compare/v12.6.0...v13.0.0",
+    "sections": [
+      {
+        "type": "added",
+        "heading": "Features",
+        "items": [
+          "**plugins:** remove every hook and the ork-guards plugin ([#6006](https://github.com/yonatangross/orchestkit/issues/6006)) ([c6ed83d](https://github.com/yonatangross/orchestkit/commit/c6ed83dee8040882f8645c8c836436e2a5174a2b)), closes [#5956](https://github.com/yonatangross/orchestkit/issues/5956)"
+        ]
+      },
+      {
+        "type": "fixed",
+        "heading": "Bug Fixes",
+        "items": [
+          "**build:** read stored media links as data and stop on a damaged file ([#6002](https://github.com/yonatangross/orchestkit/issues/6002)) ([53e2a83](https://github.com/yonatangross/orchestkit/commit/53e2a83d23bee4370bca590f47ead8bfdbd62818))",
+          "**site:** ignore href templates inside scripts in the link audit ([#6009](https://github.com/yonatangross/orchestkit/issues/6009)) ([88c3573](https://github.com/yonatangross/orchestkit/commit/88c357346a3dfe00af4e54c8971991a892db1eba))",
+          "**site:** limit how long the docs build waits for Git history ([#6008](https://github.com/yonatangross/orchestkit/issues/6008)) ([4a6e190](https://github.com/yonatangross/orchestkit/commit/4a6e1905761dfab44b7c7f68ccc6527b3fbbe664))",
+          "**site:** respect HTML preferences and withdraw the A2A card ([#6011](https://github.com/yonatangross/orchestkit/issues/6011)) ([ef033f3](https://github.com/yonatangross/orchestkit/commit/ef033f3afb2101ecadd20a5a0d1a309eecd332be))",
+          "**tests:** isolate test homes and keep fixture checks meaningful ([#6001](https://github.com/yonatangross/orchestkit/issues/6001)) ([2b6b5c9](https://github.com/yonatangross/orchestkit/commit/2b6b5c997362d075bb68946a008981ee8346f63c))"
+        ]
+      },
+      {
+        "type": "changed",
+        "heading": "Miscellaneous",
+        "items": [
+          "**demos:** raise the minimatch floor to 11.0.25 ([#6012](https://github.com/yonatangross/orchestkit/issues/6012)) ([80dbeae](https://github.com/yonatangross/orchestkit/commit/80dbeae75cf29a5743e7389a0f1791ce5dcaddb6))",
+          "**deps:** Update dependency @types/node to ^24.19.5 ([#5979](https://github.com/yonatangross/orchestkit/issues/5979)) ([be56701](https://github.com/yonatangross/orchestkit/commit/be56701382ed358c9ff78aa06b2e8874713fe64c))",
+          "**deps:** Update dependency minimatch to ^11.0.15 [SECURITY] ([#6004](https://github.com/yonatangross/orchestkit/issues/6004)) ([c86da55](https://github.com/yonatangross/orchestkit/commit/c86da5526fb6a224c8e53b8e162ccfeb9e77b4f0))",
+          "**skills:** cover FastAPI 0.169 and 0.170 in python-backend ([#6005](https://github.com/yonatangross/orchestkit/issues/6005)) ([876cf95](https://github.com/yonatangross/orchestkit/commit/876cf95d7fd4fd69a10e685ae991e2a510c41633)), closes [#5984](https://github.com/yonatangross/orchestkit/issues/5984)"
+        ]
+      },
+      {
+        "type": "changed",
+        "heading": "CI/CD",
+        "items": [
+          "install Claude Code at the supported floor in every workflow ([#6003](https://github.com/yonatangross/orchestkit/issues/6003)) ([2249a9b](https://github.com/yonatangross/orchestkit/commit/2249a9b7932eb68a18c7209341c7412f67d17edc)), closes [#5900](https://github.com/yonatangross/orchestkit/issues/5900)"
+        ]
+      }
+    ],
+    "breaking": [
+      "**plugins:** ork and ork-codex ship no hooks. The command guards, the masking of secrets in tool results, the lock on posting reviews and the automatic session notes are gone, and nothing replaces them. A machine that relied on the guards needs its own Claude Code permission rules or sandbox before it updates; in bypass mode there is neither a prompt nor a guard. See docs/migrating-to-13.md."
+    ]
+  },
+  {
+    "version": "12.6.0",
+    "date": "2026-12-31",
+    "compareUrl": "https://github.com/yonatangross/orchestkit/compare/v12.5.1...v12.6.0",
+    "sections": [
+      {
+        "type": "added",
+        "heading": "Features",
+        "items": [
+          "**plugins:** add ork-lite, the same skills and agents without hooks ([#5988](https://github.com/yonatangross/orchestkit/issues/5988)) ([5f7f802](https://github.com/yonatangross/orchestkit/commit/5f7f802fc76ee7dc25ad1fa0f14debf90f1be87c))"
+        ]
+      },
+      {
+        "type": "fixed",
+        "heading": "Bug Fixes",
+        "items": [
+          "**build:** stop on unreadable skill and marketplace files ([#5992](https://github.com/yonatangross/orchestkit/issues/5992)) ([36cab85](https://github.com/yonatangross/orchestkit/commit/36cab85bba0d8b877b14836dc24b2f4792d89220))",
+          "**plugins:** pin whole lines in the ork-lite check, read effortLevel ([#5991](https://github.com/yonatangross/orchestkit/issues/5991)) ([4c6f21b](https://github.com/yonatangross/orchestkit/commit/4c6f21b4baa1fe90ad79610c338a9ba7c32c2e37))",
+          "**site:** move the search comparison off gpt-4o-mini ([#5989](https://github.com/yonatangross/orchestkit/issues/5989)) ([64ea295](https://github.com/yonatangross/orchestkit/commit/64ea29559169acd99565675995ac2e0f9614808f))",
+          "**tests:** stop false failures and silent read errors in the test scripts ([#5987](https://github.com/yonatangross/orchestkit/issues/5987)) ([361a7ac](https://github.com/yonatangross/orchestkit/commit/361a7ac7c58eeaf8231b00564eea66a3227bee9f))"
+        ]
+      },
+      {
+        "type": "changed",
+        "heading": "Miscellaneous",
+        "items": [
+          "**deps:** Update dependency @biomejs/biome to ^2.6.11 ([#5978](https://github.com/yonatangross/orchestkit/issues/5978)) ([87d653d](https://github.com/yonatangross/orchestkit/commit/87d653dad9c78296edfe1d56d2c070afcb68ecae))",
+          "**deps:** Update dependency @types/web to v0.0.369 ([#5980](https://github.com/yonatangross/orchestkit/issues/5980)) ([56e833e](https://github.com/yonatangross/orchestkit/commit/56e833efb55387770c0e254993f56a98c5413031))",
+          "**deps:** Update dependency prettier to v3.10.3 ([#5983](https://github.com/yonatangross/orchestkit/issues/5983)) ([6374ebc](https://github.com/yonatangross/orchestkit/commit/6374ebcfea176ff01575341c6b5352622fe67c49))",
+          "**deps:** update minimatch to 11.0.31 in the demo videos ([#5995](https://github.com/yonatangross/orchestkit/issues/5995)) ([823a602](https://github.com/yonatangross/orchestkit/commit/823a6023866338c21f824b341cfccded2698621b))",
+          "**deps:** update ws and js-yaml for new security advisories ([#5999](https://github.com/yonatangross/orchestkit/issues/5999)) ([4226eb5](https://github.com/yonatangross/orchestkit/commit/4226eb502eadededad18663af2f670ab2db06a08))",
+          "**traffic:** snapshot week of 2026-12-21 ([#5985](https://github.com/yonatangross/orchestkit/issues/5985)) ([63c7985](https://github.com/yonatangross/orchestkit/commit/63c798517178a030f6e079401e385d1128463c22))"
+        ]
+      },
+      {
+        "type": "changed",
+        "heading": "CI/CD",
+        "items": [
+          "Bump the github-actions group with 4 updates ([#5982](https://github.com/yonatangross/orchestkit/issues/5982)) ([96b9959](https://github.com/yonatangross/orchestkit/commit/96b9959818dd8410b91b2cce04e25c03638049e5))",
+          "remove the bundle guard's temp file, correct the dry run note ([#5990](https://github.com/yonatangross/orchestkit/issues/5990)) ([63e7708](https://github.com/yonatangross/orchestkit/commit/63e7708f9691a31edcbd8de4d5ac2eef65d4bb2c))"
+        ]
+      }
+    ]
+  },
+  {
     "version": "12.5.1",
     "date": "2026-12-27",
     "compareUrl": "https://github.com/yonatangross/orchestkit/compare/v12.5.0...v12.5.1",

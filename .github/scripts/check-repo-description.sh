@@ -5,8 +5,10 @@
 # The description is repository metadata, not a file: stamp-counts.sh cannot
 # rewrite it and no in-tree drift test can read it, yet it is the copy with the
 # widest reach (search results, the repo card, social embeds). README's
-# <!--ork:skills|agents|hooks--> markers are the reference: stamp-counts.sh
+# <!--ork:skills|agents--> markers are the reference: stamp-counts.sh
 # --check already gates them against src/ on every PR.
+#
+# OrchestKit has no hooks since 13.0.0, so any named hook count above 0 is stale.
 #
 # Usage:
 #   check-repo-description.sh --description "<text>"   # test or offline use
@@ -53,9 +55,8 @@ marker() {
 }
 SKILLS="$(marker skills)"
 AGENTS="$(marker agents)"
-HOOKS="$(marker hooks)"
-if [[ -z "$SKILLS" || -z "$AGENTS" || -z "$HOOKS" ]]; then
-  echo "check-repo-description: README.md has no skills/agents/hooks count markers" >&2
+if [[ -z "$SKILLS" || -z "$AGENTS" ]]; then
+  echo "check-repo-description: README.md has no skills/agents count markers" >&2
   exit 2
 fi
 
@@ -73,19 +74,19 @@ D_HOOKS="$(named hooks)"
 drift=()
 [[ -n "$D_SKILLS" && "$D_SKILLS" != "$SKILLS" ]] && drift+=("skills: description $D_SKILLS, README $SKILLS")
 [[ -n "$D_AGENTS" && "$D_AGENTS" != "$AGENTS" ]] && drift+=("agents: description $D_AGENTS, README $AGENTS")
-[[ -n "$D_HOOKS" && "$D_HOOKS" != "$HOOKS" ]] && drift+=("hooks: description $D_HOOKS, README $HOOKS")
+[[ -n "$D_HOOKS" && "$((10#$D_HOOKS))" -gt 0 ]] && drift+=("hooks: description $D_HOOKS, OrchestKit ships none")
 
 if [[ ${#drift[@]} -eq 0 ]]; then
   if [[ -z "$D_SKILLS$D_AGENTS$D_HOOKS" ]]; then
     echo "check-repo-description: OK (the description names no counts)"
   else
-    echo "check-repo-description: OK (${SKILLS} skills, ${AGENTS} agents, ${HOOKS} hooks)"
+    echo "check-repo-description: OK (${SKILLS} skills, ${AGENTS} agents)"
   fi
   exit 0
 fi
 
 echo "check-repo-description: the repo description carries stale counts (#3667):"
 for d in "${drift[@]}"; do echo "  $d"; done
-echo "Set the description to read: ${SKILLS} skills, ${AGENTS} agents, ${HOOKS} hooks"
+echo "Set the description to read: ${SKILLS} skills, ${AGENTS} agents"
 echo "(Settings > General > Description, or: gh repo edit --description \"...\")"
 exit 1

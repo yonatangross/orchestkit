@@ -16,7 +16,7 @@
 
 ## Consumer
 
-- [ ] **Every new field/flag/manifest entry in this PR has a documented consumer** (test, hook, skill, or downstream feature). If intentionally emit-only, add the `emit-only` label and link the follow-up issue.
+- [ ] **Every new field/flag/manifest entry in this PR has a documented consumer** (test, skill, or downstream feature). If intentionally emit-only, add the `emit-only` label and link the follow-up issue.
 
 ## Test plan
 
@@ -25,8 +25,7 @@
 - [ ] `npm run build` clean
 - [ ] `npm run test:skills` (if skills changed)
 - [ ] `npm run test:agents` (if agents changed)
-- [ ] `npm run test:manifests` (if hooks/skills/agents added or removed)
-- [ ] `cd src/hooks && npm test` (if hook code changed — runs the same vitest suite as CI)
+- [ ] `npm run test:manifests` (if skills or agents added or removed)
 - [ ] Smoke tests for any new scripts (see `tests/skills/test-*.sh`)
 
 ## Issue close-out

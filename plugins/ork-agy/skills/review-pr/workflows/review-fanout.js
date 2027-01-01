@@ -155,7 +155,7 @@ const EVIDENCE = evidenceIn.filter(plainPath).slice(0, 8);
 const EVIDENCE_LINES = EVIDENCE.length ? ["Staged evidence from CI (read each with the Read tool; the file name says what it is):", ...EVIDENCE.map((p) => `- ${p.split("/").pop()}: ${p}`)] : [];
 const MODEL = cfg.modelOverride ? String(cfg.modelOverride) : undefined;
 // Reviewers have no shell (#4677), so no reviewer runs anything: allowRuns is ignored and always false.
-// A command result the review needs (CI status, a scanner) is run in the gated main thread and passed in.
+// A command result the review needs (CI status, a scanner) is run in the main thread and passed in.
 const ALLOW_RUNS = false;
 const PROJECT_CONTEXT = String(cfg.projectContext || "No project-specific review context available.");
 // CHANGED_FILES arrives as a JSON array or as the newline list `gh-read.mjs pr diff --name-only` prints.

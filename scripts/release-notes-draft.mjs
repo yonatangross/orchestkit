@@ -71,7 +71,8 @@ export function seedNote(body) {
 
 /** Counts at one git tag. `show(path)` returns a file's text at the tag, `ls(dir)` the entries. */
 export function measureTag({ show, lsRecursive, ls }) {
-  const hooks = JSON.parse(show("src/hooks/hooks.json")).hooks;
+  // Tags before 13.0.0 carry hooks; from 13.0.0 the folder is gone and the count is a real zero.
+  const hooks = ls("src/hooks").includes("src/hooks/hooks.json") ? JSON.parse(show("src/hooks/hooks.json")).hooks : {};
   const hookCommands = Object.values(hooks).flat().reduce((n, g) => n + (g.hooks?.length ?? 0), 0);
   const skills = lsRecursive("src/skills").filter((p) => /^src\/skills\/[^/]+\/SKILL\.md$/.test(p)).length;
   const agents = ls("src/agents").filter((p) => /^src\/agents\/(?!README)[^/]+\.md$/i.test(p)).length;

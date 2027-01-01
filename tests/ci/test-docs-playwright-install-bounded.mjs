@@ -47,19 +47,17 @@
  *             there. So the cached Chromium is installed first, one launch is
  *             tried, and the apt steps run only when that launch fails.
  */
-import { readFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
+import { execFileSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
-// js-yaml is a declared dependency of src/hooks, and the CI job that runs
-// tests/ci installs src/hooks deps only. The root package.json has no YAML
-// parser, so resolve from src/hooks, not from the root.
-const require = createRequire(join(ROOT, 'src/hooks/package.json'));
-const yaml = require('js-yaml');
-
-const wf = yaml.load(readFileSync(join(ROOT, '.github/workflows/docs.yml'), 'utf8'));
+// The root package.json has no YAML parser, so python3 reads the file, the way
+// the other workflow checks in tests/ci do.
+const wf = JSON.parse(execFileSync('python3', [
+  '-c', 'import json, sys, yaml; print(json.dumps(yaml.safe_load(open(sys.argv[1])), default=str))',
+  join(ROOT, '.github/workflows/docs.yml'),
+], { encoding: 'utf8' }));
 const failures = [];
 const fail = (arm, msg) => failures.push(`${arm}: ${msg}`);
 

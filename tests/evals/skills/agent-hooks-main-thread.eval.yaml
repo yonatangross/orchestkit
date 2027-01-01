@@ -16,7 +16,7 @@ quality_evals:
   - prompt: |
       I'm adding a new PostToolUse hook to the `ci-cd-engineer` agent that
       logs every `gh workflow run` invocation. I'm writing the hook TypeScript
-      in `src/hooks/src/agent/ci-workflow-logger.ts`.
+      in `hooks/ci-workflow-logger.ts` of my own plugin.
 
       Before I write the logic, are there any CC 2.1.116 considerations for
       how the hook should be structured?

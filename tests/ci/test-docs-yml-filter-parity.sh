@@ -46,7 +46,6 @@ GENERATOR_INPUTS=(
     scripts/lib/count-literals.mjs
     scripts/lib/library-hosts.js
     scripts/stamp-counts.sh
-    bin/count-hooks.sh
 )
 
 # The non-script files the validate/build jobs read, direct or through

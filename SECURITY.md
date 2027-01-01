@@ -1,7 +1,7 @@
 # Security Policy
 
-OrchestKit ships skills, agents, and hooks that run inside your coding agent and,
-through hooks, execute on your machine. That makes supply-chain trust part of the
+OrchestKit ships skills and agents that run inside your coding agent, with the
+permissions you give it. That makes supply-chain trust part of the
 product, not an afterthought. This document states what we do about it and how to
 report a problem.
 
@@ -19,7 +19,7 @@ If you cannot use either, open a public issue containing **only** a
 request for a private channel, with no details and no reproduction, and you will be
 contacted to continue privately.
 
-Please include: the affected skill / agent / hook, the version or commit, what an
+Please include: the affected skill / agent / script, the version or commit, what an
 attacker can achieve, and a reproduction if you have one.
 
 | Stage | Target |
@@ -37,7 +37,7 @@ In scope:
 
 - Prompt injection or "toxic flow" reachable through a shipped skill or agent
   (content that steers an agent into an action the user did not ask for).
-- Command execution, path traversal, or privilege escalation in a hook.
+- Command execution, path traversal, or privilege escalation in a shipped script.
 - Credential or secret exposure — anything that reads, logs, or transmits tokens,
   environment variables, or file contents beyond what a skill needs.
 - Data exfiltration through a skill's documented network calls or MCP wiring.
@@ -58,31 +58,26 @@ Out of scope:
   [skills.sh](https://skills.sh) are scanned by Snyk on install across its policy
   categories, including malicious code, prompt injection, toxic flows, suspicious
   downloads, and exposed credentials.
-- **CI gates.** CodeQL, an OpenSSF Scorecard run, and hook-contract tests run on
+- **CI gates.** CodeQL, and an OpenSSF Scorecard run cover
   the repository. Dependabot major bumps get the `dependabot-major-held` label and
   wait for human review; there is no dependency-review action.
-  Runtime secret controls ship in the plugin: `secret-handler` masks known secret
-  formats in Read, Bash, Grep and Glob output by default and never blocks
-  (`ORK_SECRET_HOOK=AUDIT` only logs, `OFF` disables). There is no Bash command audit log: the
-  `security-command-audit` hook that claimed one was removed on 2026-12-05
-  after it was found never to run. Third-party GitHub Actions are pinned by
-  commit SHA.
+  Third-party GitHub Actions are pinned by commit SHA.
 - **Upstream version tracking.** `scripts/check-labs-versions.mjs` re-checks each
   skill's declared `upstream-version-tested` pin and dependency floors against the
   live npm and PyPI registries on a schedule, so documented versions cannot drift
   silently away from what a skill actually teaches.
 - **No secrets in the tree.** Configuration is referenced, never inlined.
 
-## Hooks deserve extra scrutiny
+## No guards
 
-Hooks are the highest-privilege surface here: they run shell or Node/Python on
-your machine on agent events. If you are evaluating OrchestKit for a team, read
-`src/hooks/` and `src/hooks/README.md` first. Most hooks are designed to
-**fail open** so an error does not block your work; security-critical hooks are
-the exception and exit 2 when their bundle is absent, fails to load, or lacks
-the handler (see `failClosed` in `src/hooks/bin/run-hook.mjs`). None should
-ever transmit repository contents off-machine. A hook that violates either property is
-a security bug under this policy; please report it.
+13.0.0 removed the command guards that OrchestKit ran in 12.x,
+and every other hook. Nothing replaces them.
+OrchestKit blocks no command and masks no secret. Use Claude Code's own
+[permission rules](https://code.claude.com/docs/en/permissions) and
+[sandbox](https://code.claude.com/docs/en/sandboxing). If you are evaluating
+OrchestKit for a team, read the scripts under `src/skills/*/scripts/` first: they
+run on your machine when a skill calls them. Report unexpected transmission of
+repository contents privately.
 
 ## Supported versions
 

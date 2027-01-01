@@ -28,12 +28,8 @@ const MUST_INCLUDE: Array<[query: string, urls: string[]]> = [
   // Exact-title floor: reference pages still surface despite low type weight.
   ["commit", ["/docs/skills/spotlights/commit", "/docs/reference/skills/commit"]],
   ["memory", ["/docs/reference/skills/memory", "/docs/skills/spotlights/memory"]],
-  // Exact-title floor on a camel-cased hook name. PostToolUse is one of the two
-  // hook event pages left after the hook cut (the other is PreToolUse).
-  ["posttooluse", ["/docs/reference/hooks/post-tool-use"]],
-  ["pretooluse", ["/docs/reference/hooks/pre-tool-use"]],
   // Concept pages beat the reference index page for a broad term.
-  ["hooks", ["/docs/hooks/overview"]],
+  ["hooks", ["/docs/hooks"]],
   // Natural-language query (stopwords stripped, write→create synonym).
   ["how do I write a skill", ["/docs/skills/writing-skills"]],
   // Multi-term guide query.
@@ -43,7 +39,6 @@ const MUST_INCLUDE: Array<[query: string, urls: string[]]> = [
   ["lab", ["/docs/showcase/lab"]],
   // Exact/prefix titles across doc types.
   ["installation", ["/docs/getting-started/installation"]],
-  ["hook debugging", ["/docs/troubleshooting/hook-debugging"]],
   // "release channels" golden removed with the feature: the beta/alpha
   // branches were never published, so the page documented an install command
   // that errored. The query has no correct answer to assert against now.

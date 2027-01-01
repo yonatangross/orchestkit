@@ -9,7 +9,6 @@ import {
   Rocket,
   Shield,
   ShieldCheck,
-  Zap,
   type LucideIcon,
 } from "lucide-react";
 import { LibraryEnhancer } from "@/components/library-enhancer";
@@ -27,7 +26,6 @@ import {
   libraryItemHref,
   libraryItemNote,
   libraryItemSearchText,
-  hooksNote,
   type LibraryKind,
 } from "@/lib/library-view";
 import { onHosts } from "@/lib/library-hosts-view";
@@ -43,7 +41,7 @@ const STATION_ICON: Record<LibraryStationKey, LucideIcon> = {
   remember: Brain,
 };
 
-const KIND_ICON = { skill: FileText, agent: Bot, hook: Zap } as const;
+const KIND_ICON = { skill: FileText, agent: Bot } as const;
 
 const STATION_BY_KEY = Object.fromEntries(
   LIBRARY_STATIONS.map((s) => [s.key, s]),
@@ -53,7 +51,6 @@ const KIND_COUNT: Record<LibraryKind, number> = {
   all: LIBRARY_COUNTS.items,
   skill: LIBRARY_COUNTS.skills,
   agent: LIBRARY_COUNTS.agents,
-  hook: LIBRARY_COUNTS.hooks,
 };
 
 /**
@@ -121,8 +118,7 @@ export function LibraryCatalog({
           One request, <code>/ork:implement</code>, through all seven stations.
         </h2>
         <p className="lib-sub">
-          Watch which skills load, which agents start and which hooks fire. Click
-          a line to open that item, or a station to list it.
+          Watch which skills load and which agents start. Click a line to open that item, or a station to list it.
         </p>
         <p className="lib-spot">
           <a href="/docs/skills/spotlights/glyph">Glyph by OrchestKit</a>
@@ -176,9 +172,6 @@ export function LibraryCatalog({
                 </a>
               ))}
             </div>
-            <p className="lib-hooks-note" data-lib-hooks-note>
-              {hooksNote(LIBRARY_COUNTS)}
-            </p>
             <div className="lib-chips" role="group" aria-label="Station">
               <a href="#library-list" data-lib-station-all className="lib-chip lib-chip-all">
                 All stations
@@ -215,12 +208,6 @@ export function LibraryCatalog({
                       <span className="lib-main">
                         <span className="lib-name">
                           {item.name}
-                          {item.kind === "hook" && item.matcher && item.matcher !== "*" ? (
-                            <span className="lib-m"> · {item.matcher}</span>
-                          ) : null}
-                          {item.kind === "skill" && item.scopedHooks > 0 ? (
-                            <span className="lib-has"> has hooks</span>
-                          ) : null}
                         </span>
                         <span className="lib-note">{libraryItemNote(item)}</span>
                         <span className="lib-on">on: {onHosts(item).join(", ")}</span>
@@ -258,7 +245,9 @@ export function LibraryCatalog({
             Close
           </button>
         </div>
-        <h3 id="lib-drawer-title" className="lib-drawer-title" data-lib-drawer-title />
+        <h3 id="lib-drawer-title" className="lib-drawer-title" data-lib-drawer-title>
+          Library details
+        </h3>
         <p className="lib-drawer-desc" data-lib-drawer-desc />
         <p className="lib-drawer-station" data-lib-drawer-station />
         <div className="lib-drawer-call" data-lib-drawer-call hidden>

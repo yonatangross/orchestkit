@@ -11,6 +11,7 @@
 // agent following our own documented convention (append `.md` to a page URL)
 // got an HTML 404 for /developers.md. Predictable URL, machine-readable body.
 
+import { API_ACCESS } from "@/lib/api-contract-copy";
 import { COUNTS } from "@/lib/constants";
 
 // The resource types orank's "Developer resource discoverability" check
@@ -80,12 +81,6 @@ export const DEVELOPER_RESOURCES: ReadonlyArray<DeveloperResource> = [
 		kind: "Reference docs",
 	},
 	{
-		title: "OrchestKit hooks reference",
-		desc: "Every global lifecycle hook entry, grouped by Claude Code event, with what it checks.",
-		href: "/docs/reference/hooks",
-		kind: "Reference docs",
-	},
-	{
 		title: "OrchestKit API docs (OpenAPI 3.1 JSON)",
 		desc: "OpenAPI 3.1 description of the public, read-only docs API: search, Markdown fetch, batch, async jobs.",
 		href: "/api/openapi",
@@ -121,7 +116,7 @@ export const DEVELOPER_RESOURCES: ReadonlyArray<DeveloperResource> = [
 	},
 	{
 		title: "OrchestKit auth docs",
-		desc: "The API is public and anonymous-only; auth.md states it in the WorkOS auth.md shape, with RFC 9728 PRM.",
+		desc: API_ACCESS,
 		href: "/auth.md",
 		kind: "Auth docs",
 	},
@@ -142,7 +137,7 @@ export const DEVELOPER_RESOURCES: ReadonlyArray<DeveloperResource> = [
 	},
 	{
 		title: "OrchestKit source code (GitHub)",
-		desc: "MIT-licensed monorepo: plugin source, hooks, MCP server, docs site, and CI.",
+		desc: "MIT-licensed monorepo: plugin source, MCP server, docs site, and CI.",
 		href: "https://github.com/yonatangross/orchestkit",
 		external: true,
 	},

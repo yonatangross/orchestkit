@@ -5,10 +5,10 @@
 steps:
   - name: Install Claude Code CLI
     run: |
-      CC_FLOOR=2.1.251  # CC_FLOOR=$(jq -er '.supported_floor' shared/cc-support.json)
-      npm install -g "@anthropic-ai/claude-code@${CC_FLOOR}"
+      CC_FLOOR=2.1.251  # CC_FLOOR=$(jq -er '.supported_floor | strings | select(test("^[0-9]+\\.[0-9]+\\.[0-9]+$"))' shared/cc-support.json)
+      npm install -g "@anthropic-ai/claude-code@${CC_FLOOR:?}"
 
   - name: Install Claude Code CLI
     run: |
-      CC_FLOOR=$(jq -er '.supported_floor' shared/cc-support.json)
-      npm install -g "@anthropic-ai/claude-code@${CC_FLOOR}"
+      CC_FLOOR=$(jq -er '.supported_floor | strings | select(test("^[0-9]+\\.[0-9]+\\.[0-9]+$"))' shared/cc-support.json)
+      npm install -g "@anthropic-ai/claude-code@${CC_FLOOR:?}"

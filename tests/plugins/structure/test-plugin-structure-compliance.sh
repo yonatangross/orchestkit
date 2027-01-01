@@ -3,12 +3,9 @@
 # Test: Plugin Structure Compliance
 # =============================================================================
 # Validates that the OrchestKit plugin follows Claude Code plugin standards:
-# 1. hooks/hooks.json exists and contains all hooks
-# 2. .claude-plugin/plugin.json does NOT contain inline hooks
-# 3. Sub-plugins do NOT have hooks (they inherit from main plugin)
-#
-# This test prevents regression of issue #224 where hooks were incorrectly
-# placed inline in plugin.json instead of hooks/hooks.json
+# 1. no plugin ships hooks: no hooks folder and no hooks key (none since 13.0.0)
+# 2. plugin.json has its metadata, marketplace.json its source paths
+# 3. src/ and plugins/ hold the same skills and agents
 # =============================================================================
 
 set -euo pipefail
@@ -47,67 +44,27 @@ echo "=========================================="
 echo ""
 
 # -----------------------------------------------------------------------------
-# Test 1: hooks/hooks.json exists
+# Test 1: no hooks ship
 # -----------------------------------------------------------------------------
-echo "Test 1: hooks/hooks.json exists"
-if [[ -f "$PROJECT_ROOT/src/hooks/hooks.json" ]]; then
-    pass "src/hooks/hooks.json exists"
+echo "Test 1: no hooks ship"
+if NO_HOOKS=$(bash "$PROJECT_ROOT/scripts/ci/check-no-hooks.sh" 2>&1); then
+    pass "no hook in any manifest, plugin folder, skill or agent"
 else
-    fail "src/hooks/hooks.json is MISSING - Claude Code requires hooks in hooks/hooks.json"
+    fail "a hook came back: $NO_HOOKS"
 fi
 
 # -----------------------------------------------------------------------------
-# Test 2: hooks/hooks.json is valid JSON
+# Test 2: .claude-plugin/plugin.json does NOT have inline hooks
 # -----------------------------------------------------------------------------
 echo ""
-echo "Test 2: hooks/hooks.json is valid JSON"
-if [[ -f "$PROJECT_ROOT/src/hooks/hooks.json" ]]; then
-    if jq empty "$PROJECT_ROOT/src/hooks/hooks.json" 2>/dev/null; then
-        pass "src/hooks/hooks.json is valid JSON"
-    else
-        fail "src/hooks/hooks.json is NOT valid JSON"
-    fi
-else
-    fail "Cannot validate - file missing"
-fi
-
-# -----------------------------------------------------------------------------
-# Test 3: hooks/hooks.json has required structure
-# -----------------------------------------------------------------------------
-echo ""
-echo "Test 3: hooks/hooks.json has required structure"
-if [[ -f "$PROJECT_ROOT/src/hooks/hooks.json" ]]; then
-    # Check for "hooks" wrapper object
-    if jq -e '.hooks' "$PROJECT_ROOT/src/hooks/hooks.json" >/dev/null 2>&1; then
-        pass "src/hooks/hooks.json has 'hooks' wrapper object"
-    else
-        fail "src/hooks/hooks.json missing 'hooks' wrapper - Claude Code requires {\"hooks\": {...}}"
-    fi
-
-    # Check for required hook types
-    for hook_type in PreToolUse PostToolUse; do
-        if jq -e ".hooks.$hook_type" "$PROJECT_ROOT/src/hooks/hooks.json" >/dev/null 2>&1; then
-            pass "src/hooks/hooks.json has $hook_type hooks"
-        else
-            fail "src/hooks/hooks.json missing $hook_type hooks"
-        fi
-    done
-else
-    fail "Cannot validate - file missing"
-fi
-
-# -----------------------------------------------------------------------------
-# Test 4: .claude-plugin/plugin.json does NOT have inline hooks
-# -----------------------------------------------------------------------------
-echo ""
-echo "Test 4: plugins/ork/.claude-plugin/plugin.json does NOT have inline hooks"
+echo "Test 2: plugins/ork/.claude-plugin/plugin.json does NOT have inline hooks"
 PLUGIN_JSON="$PROJECT_ROOT/plugins/ork/.claude-plugin/plugin.json"
 if [[ -f "$PLUGIN_JSON" ]]; then
     # Check if hooks field exists and has content
     if jq -e '.hooks' "$PLUGIN_JSON" >/dev/null 2>&1; then
         HOOKS_COUNT=$(jq '.hooks | keys | length' "$PLUGIN_JSON" 2>/dev/null || echo "0")
         if [[ "$HOOKS_COUNT" -gt 0 ]]; then
-            fail "plugin.json has inline hooks ($HOOKS_COUNT types) - Claude Code requires hooks in hooks/hooks.json"
+            fail "plugin.json has inline hooks ($HOOKS_COUNT types) - OrchestKit ships no hooks"
         else
             pass "plugin.json hooks field is empty (acceptable)"
         fi
@@ -119,10 +76,10 @@ else
 fi
 
 # -----------------------------------------------------------------------------
-# Test 5: plugin.json has required metadata fields
+# Test 3: plugin.json has required metadata fields
 # -----------------------------------------------------------------------------
 echo ""
-echo "Test 5: plugin.json has required metadata fields"
+echo "Test 3: plugin.json has required metadata fields"
 if [[ -f "$PLUGIN_JSON" ]]; then
     for field in name version description author; do
         if jq -e ".$field" "$PLUGIN_JSON" >/dev/null 2>&1; then
@@ -136,10 +93,10 @@ else
 fi
 
 # -----------------------------------------------------------------------------
-# Test 6: Sub-plugins do NOT have hooks
+# Test 4: Sub-plugins do NOT have hooks
 # -----------------------------------------------------------------------------
 echo ""
-echo "Test 6: Sub-plugins do NOT have inline hooks"
+echo "Test 4: Sub-plugins do NOT have inline hooks"
 PLUGINS_DIR="$PROJECT_ROOT/plugins"
 if [[ -d "$PLUGINS_DIR" ]]; then
     SUBPLUGIN_HOOK_VIOLATIONS=0
@@ -163,48 +120,10 @@ else
 fi
 
 # -----------------------------------------------------------------------------
-# Test 7: Hook count matches plugin.json declaration (dynamic validation)
+# Test 5: marketplace.json references correct source paths
 # -----------------------------------------------------------------------------
 echo ""
-echo "Test 7: Hook count matches declaration"
-if [[ -f "$PROJECT_ROOT/src/hooks/hooks.json" ]] && [[ -f "$PLUGIN_JSON" ]]; then
-    # Hook counting — delegate to single source of truth
-    eval "$("$PROJECT_ROOT/bin/count-hooks.sh")"
-    ACTUAL_HOOK_COUNT=$TOTAL
-
-    # The plugin.json listing text names no hook count; the marketplace description does
-    DESCRIPTION=$(jq -r '.description' "$PROJECT_ROOT/.claude-plugin/marketplace.json" 2>/dev/null)
-    DECLARED_HOOK_COUNT=$(echo "$DESCRIPTION" | grep -oE '[0-9]+ hooks' | head -1 | grep -oE '[0-9]+' || echo "0")
-
-    if [[ "$DECLARED_HOOK_COUNT" -eq 0 ]]; then
-        warn "No hook count in marketplace.json description - add 'N hooks' to description"
-    elif [[ "$ACTUAL_HOOK_COUNT" -eq "$DECLARED_HOOK_COUNT" ]]; then
-        pass "Hook count matches declaration: $ACTUAL_HOOK_COUNT"
-    else
-        # Allow ±5 tolerance for minor discrepancies
-        DIFF=$((ACTUAL_HOOK_COUNT - DECLARED_HOOK_COUNT))
-        if [[ ${DIFF#-} -le 5 ]]; then
-            warn "Hook count slightly off: actual=$ACTUAL_HOOK_COUNT, declared=$DECLARED_HOOK_COUNT (within tolerance)"
-        else
-            fail "Hook count mismatch: actual=$ACTUAL_HOOK_COUNT, declared=$DECLARED_HOOK_COUNT in plugin.json"
-        fi
-    fi
-
-    # Sanity check: hooks exist
-    if [[ "$ACTUAL_HOOK_COUNT" -gt 0 ]]; then
-        pass "Hooks exist: $ACTUAL_HOOK_COUNT hook files"
-    else
-        fail "No hooks found in src/hooks/src/"
-    fi
-else
-    fail "Cannot validate - hooks.json or plugin.json missing"
-fi
-
-# -----------------------------------------------------------------------------
-# Test 8: marketplace.json references correct source paths
-# -----------------------------------------------------------------------------
-echo ""
-echo "Test 8: marketplace.json validation"
+echo "Test 5: marketplace.json validation"
 MARKETPLACE_JSON="$PROJECT_ROOT/.claude-plugin/marketplace.json"
 if [[ -f "$MARKETPLACE_JSON" ]]; then
     # Check main ork plugin source. The invariant this test protects is "the
@@ -239,10 +158,10 @@ else
 fi
 
 # -----------------------------------------------------------------------------
-# Test 9: src/ vs plugins/ sync validation
+# Test 6: src/ vs plugins/ sync validation
 # -----------------------------------------------------------------------------
 echo ""
-echo "Test 9: src/ vs plugins/ sync validation"
+echo "Test 6: src/ vs plugins/ sync validation"
 
 # Compare skill NAME sets, not counts (#4936). Core ships all of src/skills.
 skill_names() {
@@ -292,20 +211,17 @@ else
 fi
 
 # -----------------------------------------------------------------------------
-# Test 10: Required folder structure
+# Test 7: Required folder structure
 # -----------------------------------------------------------------------------
 echo ""
-echo "Test 10: Required folder structure"
+echo "Test 7: Required folder structure"
 
 REQUIRED_DIRS=(
     "src/skills"
     "src/agents"
-    "src/hooks/src"
-    "src/hooks/dist"
     "plugins/ork/.claude-plugin"
     "plugins/ork/skills"
     "plugins/ork/agents"
-    # Note: plugins/ork/hooks is NOT required - hooks are provided by ork-core dependency
 )
 
 for dir in "${REQUIRED_DIRS[@]}"; do
@@ -317,10 +233,10 @@ for dir in "${REQUIRED_DIRS[@]}"; do
 done
 
 # -----------------------------------------------------------------------------
-# Test 11: Plugin-specific structure
+# Test 8: Plugin-specific structure
 # -----------------------------------------------------------------------------
 echo ""
-echo "Test 11: All plugins have valid structure"
+echo "Test 8: All plugins have valid structure"
 
 for plugin_dir in "$PROJECT_ROOT/plugins"/*/; do
     if [[ -d "$plugin_dir" ]]; then
@@ -340,6 +256,8 @@ for plugin_dir in "$PROJECT_ROOT/plugins"/*/; do
             DESC=$(jq -r '.description // ""' "$plugin_dir.claude-plugin/plugin.json" 2>/dev/null)
             if echo "$DESC" | grep -E '[0-9]+ skills' >/dev/null; then
                 pass "$PLUGIN_NAME: description has skill count"
+            elif [[ ! -d "$plugin_dir/skills" ]]; then
+                pass "$PLUGIN_NAME: ships no skills and claims none"
             else
                 warn "$PLUGIN_NAME: description missing skill count"
             fi
@@ -386,9 +304,8 @@ if [[ "$FAIL" -gt 0 ]]; then
     echo -e "${RED}FAILED${NC}: $FAIL test(s) failed"
     echo ""
     echo "Fix these issues to ensure Claude Code compliance:"
-    echo "1. Hooks must be in hooks/hooks.json (not inline in plugin.json)"
+    echo "1. OrchestKit ships no hooks (scripts/ci/check-no-hooks.sh)"
     echo "2. plugin.json should only contain metadata (name, version, author, etc.)"
-    echo "3. Sub-plugins should NOT have hooks"
     exit 1
 else
     echo -e "${GREEN}PASSED${NC}: All tests passed"

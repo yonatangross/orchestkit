@@ -1,4 +1,4 @@
-// stage-input.mjs: where the gated main thread stages the diff for the reviewers (#4677).
+// stage-input.mjs: where the main thread stages the diff for the reviewers (#4677).
 //
 // The reviewers the skill spawns have no shell (Read, Grep and Glob only), so they cannot
 // run gh-read.mjs or git-read.mjs. The main thread stages what they read as files and passes

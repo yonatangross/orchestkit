@@ -1,7 +1,6 @@
 ---
 paths:
   - "tests/**"
-  - "src/hooks/src/__tests__/**"
 ---
 
 # Test Conventions
@@ -9,7 +8,6 @@ paths:
 ## File Organization
 - Shell tests: `tests/<category>/test-*.sh` (uses shared/_lib/common.sh)
 - Unit tests: `tests/unit/*.js` (vitest)
-- Hook tests: `src/hooks/src/__tests__/**/*.test.ts`
 - Eval tests: `tests/evals/**/*.yaml`
 
 ## Principles

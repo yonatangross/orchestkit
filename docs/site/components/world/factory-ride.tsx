@@ -112,7 +112,7 @@ const SIDES = ["center", "left", "right", "left", "center"] as const;
 type FactoryRideProps = {
   /** Stop 0 — hero copy (badge, h1, counts, CTAs). Server-rendered. */
   hero: ReactNode;
-  /** Stops 1-3 — narrative stop cards (hooks, agents, skills). */
+  /** Stops 1-3: narrative stop cards (commands, agents, skills). */
   cards: readonly [ReactNode, ReactNode, ReactNode];
   /** Stop 4 — finale (verified stamp + CTAs). */
   finale: ReactNode;

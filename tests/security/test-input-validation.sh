@@ -16,7 +16,7 @@
 # payload must keep every pattern it denied AND the canary probe must be wired
 # into CI. The full old contract is in git history at the parent of the #3835
 # wave 4 commit. Deliberately given up with the hook (recorded so nobody
-# rediscovers it as a gap): normalisation, look-alike and ReDoS cases against the blocker; the dispatcher error boundary is still covered by test-run-hook-dispatcher.sh.
+# rediscovers it as a gap): normalisation, look-alike and ReDoS cases against the blocker.
 
 set -euo pipefail
 
@@ -30,17 +30,11 @@ section()  { echo; echo "${YELLOW}$1${NC}"; }
 ok()  { echo "  ${GREEN}✓${NC} $1"; PASS=$((PASS + 1)); }
 bad() { echo "  ${RED}✗${NC} $1"; FAIL=$((FAIL + 1)); }
 
-BLOCKER_TS="$PROJECT_ROOT/src/hooks/src/pretool/bash/dangerous-command-blocker.ts"
 PAYLOAD="$PROJECT_ROOT/src/skills/setup/references/operator-permissions.json"
 PROBE="$PROJECT_ROOT/tests/ci/restricted-smoke/probe-permission-deny.sh"
 
 section "1. The hook is retired"
-if [[ ! -e "$BLOCKER_TS" ]]; then ok "dangerous-command-blocker.ts absent"; else bad "dangerous-command-blocker.ts revived"; fi
-if grep -q "pretool/bash/dangerous-command-blocker" "$PROJECT_ROOT/src/hooks/src/entries/pretool.ts"; then
-  bad "still registered in entries/pretool.ts"
-else
-  ok "not in the entries map"
-fi
+if NO_HOOKS="$(bash "$PROJECT_ROOT/scripts/ci/check-no-hooks.sh" 2>&1)"; then ok "no hook ships at all, so the blocker stays gone"; else bad "a hook came back: $NO_HOOKS"; fi
 
 # Read the deny ARRAY, never the file text: the payload's own changelog quotes rule
 # strings verbatim, so a raw grep matches prose and reports the opposite of the truth.

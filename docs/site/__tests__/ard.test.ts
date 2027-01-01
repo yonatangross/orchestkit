@@ -3,7 +3,6 @@ import { resolve } from "node:path";
 import { expect, it, vi } from "vitest";
 import { POST as actions } from "@/app/api/mcp/actions/route";
 import { GET as openApi } from "@/app/api/openapi/route";
-import { GET as agentCard } from "@/app/api/well-known/agent-card/route";
 import { GET as skills } from "@/app/api/well-known/agent-skills/route";
 import { GET as catalog } from "@/app/api/well-known/ai-catalog/route";
 import { GET as apiCatalog } from "@/app/api/well-known/api-catalog/route";
@@ -26,9 +25,11 @@ async function entries(): Promise<Entry[]> {
 
 it("routes ARD separately and keeps discovery signals out of the catalog", async () => {
 	const config = readFileSync(resolve(__dirname, "../lib/site-http-rules.mjs"), "utf8");
+	expect(config).not.toContain("agent-card.json");
 	expect(config).toMatch(/source: "\/\.well-known\/ard\.json",\s*destination: "\/api\/well-known\/ard"/);
 	const plain = await catalog().json();
 	const enriched = await entries();
+	expect(JSON.stringify([plain, enriched, await apiCatalog().json()])).not.toContain("agent-card.json");
 	expect(enriched.map((entry) => entry.url)).toEqual(plain.entries.map((entry: Entry) => entry.url));
 	for (const entry of plain.entries) {
 		expect(entry).not.toHaveProperty("representativeQueries");
@@ -77,7 +78,6 @@ async function callAction(name: string, args: Record<string, unknown> = {}): Pro
 
 it("answers every other question, word for word, from the resource that publishes it", async () => {
 	const resources = await entries();
-	const agent = await agentCard().json();
 	const { paths } = await openApi().json();
 	const { linkset } = await apiCatalog().json();
 	const search = linkset.find((link: { anchor: string }) => link.anchor.endsWith("/api/search"));
@@ -92,11 +92,6 @@ it("answers every other question, word for word, from the resource that publishe
 				expect(await callAction("orchestkit_install_plan")).toContain("claude plugin")],
 			["Can I check a JSON config fragment before using it?", async () =>
 				expect(await callAction("orchestkit_doctor_check", { config: '{"hooks":{}}', type: "hooks" })).toContain("Status:")],
-		],
-		"/.well-known/agent-card.json": [
-			["Which transport does the OrchestKit agent prefer?", () => expect(agent.preferredTransport).toBe("JSONRPC")],
-			["Does the agent support streaming?", () => expect(agent.capabilities.streaming).toBe(true)],
-			["What output formats can the agent return?", () => expect(agent.defaultOutputModes).toContain("text/markdown")],
 		],
 		"/openapi.json": [
 			["Which query parameter does the documentation search endpoint accept?", () =>
@@ -118,7 +113,7 @@ it("answers every other question, word for word, from the resource that publishe
 	}
 });
 
-it("lists the tools and skills the cards really offer", async () => {
+it("lists the tools the MCP cards really offer", async () => {
 	const resources = await entries();
 	const capabilities = (path: string) => resources.find(({ url }) => new URL(url).pathname === path)?.capabilities;
 	for (const [path, card] of [
@@ -128,6 +123,4 @@ it("lists the tools and skills the cards really offer", async () => {
 		const { tools } = await card().json();
 		expect(capabilities(path)).toEqual(tools.map((tool: { name: string }) => tool.name));
 	}
-	const agent = await agentCard().json();
-	expect(capabilities("/.well-known/agent-card.json")).toEqual(agent.skills.map((skill: { id: string }) => skill.id));
 });

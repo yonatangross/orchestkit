@@ -4,7 +4,7 @@
 //
 // Every case gets its own empty box as TMPDIR and looks into it afterwards. The cases run the
 // real scripts/ci/in-own-temp.mjs and the real runners. Every command is a script file that gets
-// its paths from the environment, never a path written into the text of a `bash -c`.
+// its paths from the fixture, never a path written into the text of a `bash -c`.
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
 import {
@@ -26,7 +26,8 @@ async function check(name, fn) {
   const box = mkdtempSync(path.join(work, 'c'));
   const tmp = path.join(box, 't');
   mkdirSync(tmp);
-  const env = { ...process.env, TMPDIR: tmp, BOX: box, HELPERS: path.join(root, 'tests/fixtures/test-helpers.sh') };
+  const env = { ...process.env, TMPDIR: tmp, BOX: box };
+  symlinkSync(path.join(root, 'tests/fixtures/test-helpers.sh'), path.join(box, 'helpers.sh'));
   // script(text): a file in the box, so that no command text is ever built from a path
   let scripts = 0;
   const script = (text) => file(path.join(box, `script-${scripts += 1}.sh`), text);
@@ -39,7 +40,14 @@ async function check(name, fn) {
     console.log(`  FAIL: ${name}\n        ${String(err.message).split('\n').join('\n        ')}`);
   }
 }
+// Wrapped fixtures cannot inherit arbitrary paths or desired exit codes.
+// Resolve their box from the script location, also through a linked checkout.
 function file(where, text) {
+  if (where.endsWith('.sh')) {
+    const [boxName] = path.relative(work, where).split(path.sep);
+    const up = path.relative(path.dirname(where), path.join(work, boxName)) || '.';
+    text = `BOX="$(cd "$(dirname "$0")/${up}" && pwd -P)"\n${text}`;
+  }
   mkdirSync(path.dirname(where), { recursive: true });
   writeFileSync(where, text);
   return where;
@@ -71,19 +79,56 @@ async function beats(box, name) {
 // A test with the reported fault: it loads the helper, then sets an EXIT trap of its own.
 const ownTrap = `#!/usr/bin/env bash
 set -euo pipefail
-source "$HELPERS"
+source "$BOX/helpers.sh"
 trap 'true' EXIT
 mktemp -d "\${TMPDIR:-/tmp}/forgotten.XXXXXX" >/dev/null
 `;
 const beat = (name) => `while :; do echo x >> "$BOX/${name}"; sleep 0.05; done`;
 // The background loop ignores INT: a shell starts every background job of a script that way.
+// Both loops have written once before ready: a signal right after it must still find both files.
 const halfway = `${ownTrap}( ${beat('background')} ) &
-( while [ ! -s "$BOX/background" ]; do sleep 0.02; done; touch "$BOX/ready"; ${beat('foreground')} )
+( while [ ! -s "$BOX/background" ]; do sleep 0.02; done; echo x >> "$BOX/foreground"; touch "$BOX/ready"; ${beat('foreground')} )
 `;
 
 console.log('=== a wrapped test runs, and leaves nothing behind ===');
 
 // ---- the wrapper ----
+await check('wrapper: private empty home, no caller credentials or tool settings', ({ box, env, left }) => {
+  const parent = path.join(box, 'parent');
+  mkdirSync(parent);
+  writeFileSync(path.join(parent, 'canary'), 'synthetic');
+  const keys = ['GH_TOKEN', 'GITHUB_TOKEN', 'SSH_AUTH_SOCK', 'CLAUDE_CONFIG_DIR', 'CODEX_HOME',
+    'XDG_CONFIG_HOME', 'DOCKER_CONFIG', 'NPM_CONFIG_USERCONFIG', 'GIT_CONFIG_KEY_1', 'UNLISTED_CANARY'];
+  const child = file(path.join(box, 'check.mjs'), `import { readdirSync } from 'node:fs';
+import { join } from 'node:path';
+const e = process.env;
+if (e.HOME !== join(e.TMPDIR, 'home') || readdirSync(e.HOME).length) process.exit(1);
+if (process.argv.slice(2).some(key => key in e)) process.exit(2);
+if (e.GIT_CONFIG_GLOBAL !== '/dev/null' || e.GIT_CONFIG_NOSYSTEM !== '1' ||
+    e.GIT_CONFIG_COUNT !== '1' || e.GIT_CONFIG_KEY_0 !== 'credential.helper' ||
+    e.GIT_CONFIG_VALUE_0 !== '' || e.GIT_TERMINAL_PROMPT !== '0' || e.GIT_ASKPASS !== '/usr/bin/false') process.exit(3);
+if (e.ORK_AUDIT_MODE !== 'change' || e.ORK_AUDIT_BASE !== 'fixture') process.exit(4);
+if (e.PYTHONUSERBASE !== ${JSON.stringify(path.join(box, 'python-user'))}) process.exit(5);
+`);
+  const r = run('node', [wrapper, 'node', child, ...keys], { env: {
+    ...env, HOME: parent, ...Object.fromEntries(keys.map(key => [key, 'synthetic'])),
+    PYTHONUSERBASE: path.join(box, 'python-user'),
+    GIT_CONFIG_COUNT: '2', GIT_ASKPASS: 'synthetic', ORK_AUDIT_MODE: 'change', ORK_AUDIT_BASE: 'fixture',
+  } });
+  assert.equal(r.status, 0, r.stderr);
+  assert.deepEqual(left(), []);
+});
+await check('wrapper: Python lookup failure warns and still runs the command', ({ box, env, left }) => {
+  const python = file(path.join(box, 'python3'), '#!/bin/sh\nexit 9\n');
+  chmodSync(python, 0o755);
+  const r = run(process.execPath, [wrapper, process.execPath, '-e', 'console.log("child ran")'], {
+    env: { ...env, PATH: `${box}:${env.PATH}` },
+  });
+  assert.equal(r.status, 0);
+  assert.match(r.stderr, /in-own-temp: python3 gave no user package folder/);
+  assert.equal(r.stdout, 'child ran\n');
+  assert.deepEqual(left(), []);
+});
 await check('wrapper: status, arguments, working folder and stdin are the command\'s own', ({ box, env, left, script }) => {
   const s = script('touch "$TMPDIR/x"; cat; printf "|%s" "$PWD" "$@"; exit 7\n');
   const r = run('node', [wrapper, 'bash', s, 'a b', '', '*'], { cwd: box, env, input: 'in' });
@@ -128,11 +173,11 @@ await check('wrapper: a stop signals only its own group, a process outside of it
   // Started by the command, but in a group of its own: from outside it could be anybody's.
   const outside = file(path.join(box, 'outside.mjs'), `import { appendFileSync, existsSync } from 'node:fs';
 const end = Date.now() + 20000;
-setInterval(() => { appendFileSync(process.env.BOX + '/outside', 'x'); if (existsSync(process.env.BOX + '/enough') || Date.now() > end) process.exit(0); }, 50);\n`);
+setInterval(() => { appendFileSync(new URL('outside', import.meta.url), 'x'); if (existsSync(new URL('enough', import.meta.url)) || Date.now() > end) process.exit(0); }, 50);\n`);
   const starter = file(path.join(box, 'starter.mjs'), `import { spawn } from 'node:child_process';
 import { existsSync, writeFileSync } from 'node:fs';
 spawn(process.execPath, [process.argv[2]], { detached: true, stdio: 'ignore' });
-setInterval(() => { if (existsSync(process.env.BOX + '/outside')) writeFileSync(process.env.BOX + '/ready', ''); }, 20);\n`);
+setInterval(() => { if (existsSync(new URL('outside', import.meta.url))) writeFileSync(new URL('ready', import.meta.url), ''); }, 20);\n`);
   await stopHalfway('node', [wrapper, 'node', starter, outside], { box, env, signal: 'SIGTERM', group: false });
   const running = await beats(box, 'outside');
   writeFileSync(path.join(box, 'enough'), '');
@@ -238,14 +283,15 @@ for (const [name, args] of [
   ['run-all-tests.sh', ['tests/run-all-tests.sh', '--integration']],
 ]) {
   await check(`${name}: a failing test runs and is red, also through a linked checkout that node does not resolve`, ({ box, env, left }) => {
-    const text = 'echo RAN >> "$BOX/ran"\nexit "$WANT"\n';
+    const text = 'echo RAN >> "$BOX/ran"\nexit "$(cat "$BOX/want")"\n';
     const tree = checkout(box, { 'tests/integration/test-one.sh': text, 'tests/security/test-one.sh': text });
     const alias = path.join(box, 'alias');
     symlinkSync(tree, alias);
     for (const [cwd, options] of [[tree, ''], [alias, ''], [alias, '--preserve-symlinks-main'], [alias, '--preserve-symlinks --preserve-symlinks-main']]) {
       for (const want of [7, 0]) {
         rmSync(path.join(box, 'ran'), { force: true });
-        const r = run('bash', [path.join(cwd, args[0]), ...args.slice(1)], { cwd, env: { ...env, PWD: cwd, NODE_OPTIONS: options, WANT: String(want) } });
+        writeFileSync(path.join(box, 'want'), String(want));
+        const r = run('bash', [path.join(cwd, args[0]), ...args.slice(1)], { cwd, env: { ...env, PWD: cwd, NODE_OPTIONS: options } });
         const where = `${path.basename(cwd)} NODE_OPTIONS="${options}" want=${want}\n${r.stdout}${r.stderr}`;
         assert.equal(existsSync(path.join(box, 'ran')) && readFileSync(path.join(box, 'ran'), 'utf8'), 'RAN\n', `the test did not run: ${where}`);
         assert.equal(r.status, want === 0 ? 0 : 1, where);
@@ -290,7 +336,7 @@ await check('run-all-tests.sh: stopped halfway by SIGINT, it leaves nothing and 
 
 // ---- test files that clean up after themselves when they are run directly ----
 await check('test-helpers.sh: loading it starts nothing again and keeps stderr', ({ box, env, left, script }) => {
-  const r = run('bash', [script('echo run >> "$BOX/runs"\nsource "$HELPERS" 2>/dev/null\necho visible >&2\nexit 4\n'), 'a'], { env });
+  const r = run('bash', [script('echo run >> "$BOX/runs"\nsource "$BOX/helpers.sh" 2>/dev/null\necho visible >&2\nexit 4\n'), 'a'], { env });
   assert.equal(r.status, 4);
   assert.equal(r.stderr, 'visible\n');
   assert.equal(readFileSync(path.join(box, 'runs'), 'utf8'), 'run\n');

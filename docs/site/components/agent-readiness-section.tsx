@@ -25,14 +25,14 @@ type Surface = { name: string; path: string; href?: string; proof: string };
 
 const SURFACES: readonly Surface[] = [
 	{ name: "llms.txt", path: "/llms.txt", href: "/llms.txt", proof: "Navigation index, 102 lines, live 200" },
-	{ name: "llms-full.txt", path: "/llms-full.txt", href: "/llms-full.txt", proof: "Every doc in one file, 4,067 lines" },
+	{ name: "llms-full.txt", path: "/llms-full.txt", href: "/llms-full.txt", proof: "Selected docs and links, 4,067 lines" },
 	{
-		name: "Markdown for every page",
+		name: "Markdown for docs pages",
 		path: "/docs/getting-started.md",
 		href: "/docs/getting-started.md",
 		proof: "Append .md or send Accept: text/markdown",
 	},
-	{ name: "NLWeb questions", path: "/ask?query=...", href: "/ask", proof: "Ranked answers, ?streaming=true for SSE" },
+	{ name: "NLWeb questions", path: "/ask?query=...", href: "/ask", proof: "Ranked pages, ?streaming=true for SSE" },
 	{
 		name: "Sitemap",
 		path: "/sitemap.xml",
@@ -56,10 +56,10 @@ const SURFACES: readonly Surface[] = [
 		proof: "11 named AI bots allowed, CCBot and Bytespider blocked",
 	},
 	{
-		name: "Agent card and catalogs",
-		path: "/.well-known/agent-card.json",
-		href: "/.well-known/agent-card.json",
-		proof: "Plus agent-skills, api-catalog and MCP server cards, linked from a Link header",
+		name: "API catalog and MCP cards",
+		path: "/.well-known/api-catalog",
+		href: "/.well-known/api-catalog",
+		proof: "API catalog, skills index and docs MCP card linked from the Link header",
 	},
 	{
 		name: "MCP registry listing",
@@ -134,9 +134,8 @@ export function AgentReadinessSection() {
 					Built for AI agents, too
 				</h2>
 				<p className="mt-2 max-w-[72ch] leading-7 text-fd-muted-foreground">
-					OrchestKit is a free, open-source library of {COUNTS.skills} skills, {COUNTS.agents} agents and{" "}
-					{COUNTS.hooks} hooks. Skills and agents work in Claude Code, Codex, Cursor and other harnesses;
-					hooks currently need Claude Code. Everything below is how an agent reads, searches and calls this
+					OrchestKit is a free, open-source library of {COUNTS.skills} skills and {COUNTS.agents} agents.
+					They work in Claude Code, Codex, Cursor and other harnesses. Everything below is how an agent reads, searches and calls this
 					site, with how we know it is live.
 				</p>
 

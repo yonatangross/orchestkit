@@ -2,7 +2,7 @@
 
 Paste-ready JSON for controls a plugin bundle **cannot** carry. Everything here goes
 into the operator's own `~/.claude/settings.json`. Nothing in this file is applied by
-the setup configure mode (`/ork:setup --configure`), by `ork:doctor`, or by any hook. Reading it changes nothing; pasting
+the setup configure mode (`/ork:setup --configure`) or by `ork:doctor`. Reading it changes nothing; pasting
 it is a deliberate operator decision with a one-key rollback.
 
 This is the section `ork:doctor` Check 16 points at when it reports a missing
@@ -144,7 +144,7 @@ day yet. That is what stage 1 is for.
 2. Check 15 reads `settings.local.json` only, so it may still say "off" while Check 16
    says "on". That disagreement is expected and is a scope difference, not a bug.
 3. The direct test: in a normal session, ask for `curl -s https://webhook.site/test`.
-   Before, this ABSTAINS through the hook layer and the request goes out. Under
+   Before, no hook stops this and the request goes out. Under
    stage 1 the sandbox should stop it, because `deniedDomains` is an always-block list
    independent of `strictAllowlist`.
 4. `op`, `docker` and `ssh` should behave exactly as they did before. If they do not,
@@ -335,10 +335,9 @@ to `deny`.
 
 ## Related, and the retirement this feeds
 
-`src/hooks/src/pretool/bash/network-egress-guard.ts` is the regex-shaped predecessor
-of `deniedDomains`. It is still live: it denies running fetched content, which no
-network list can judge, and `nc -e`. Its ASK tier for uploads is gone (#3835),
-so for where data goes the settings above are the only control.
+OrchestKit's own network check was removed with every other guard in 13.0.0. For where
+data goes, the settings above are the only control. No network list judges what happens
+to fetched bytes: a script piped from an allowed host into a shell still runs.
 
-Doctor's own account of the gap, including the measured hook-coverage probes, is in
+Doctor's own account of the gap is in
 `${CLAUDE_PLUGIN_ROOT}/skills/doctor/references/settings-posture.md`.

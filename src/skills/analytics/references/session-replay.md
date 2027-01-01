@@ -77,10 +77,10 @@ jq -r '.message.content[]? | select(.type == "tool_use" and .name == "Task") | .
 |------|-------|---------|
 | 10:50:00 | SESSION START | branch: bugfix/windows-spawn |
 | 10:50:01 | HOOK | SessionStart:startup |
-| 10:50:05 | Read | src/hooks/bin/spawn-worker.mjs |
+| 10:50:05 | Read | src/spawn-worker.mjs |
 | 10:50:08 | Grep | "spawn" in src/ |
 | 10:50:15 | Task (agent) | code-quality-reviewer |
-| 10:51:00 | Edit | src/hooks/bin/spawn-worker.mjs |
+| 10:51:00 | Edit | src/spawn-worker.mjs |
 | 10:52:30 | Bash | npm test -> 8.3s |
 | 11:35:00 | SESSION END | 23 tool calls, 3 agent spawns |
 

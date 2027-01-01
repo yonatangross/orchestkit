@@ -13,16 +13,16 @@ const MAX_CHARS = 190_000;
 const LINKS_HEADING = "\n\n## Pages available by link\n\n";
 
 function coverageNote(linkOnly: number, omitted: number): string {
-	return `\n\n---\n\n> Link-only pages: ${linkOnly}. Omitted indexed pages: ${omitted}. Append \`.md\` to any page URL for its Markdown, or browse the [full page index](${SITE.domain}/docs/llms.txt).\n`;
+	return `\n\n---\n\n> Link-only pages: ${linkOnly}. Omitted indexed pages: ${omitted}. Append \`.md\` to a docs page URL for its Markdown, or browse the [full page index](${SITE.domain}/docs/llms.txt).\n`;
 }
 
 function header(): string {
 	return [
 		`# ${SITE.name}: Budgeted Documentation Dump`,
 		"",
-		`> ${SITE.name} is ${PRODUCT_LINE}. On Claude Code: ${COUNTS.skills} skills, ${COUNTS.agents} agents, and ${COUNTS.hooks} lifecycle hooks with built-in security patterns and quality gates.`,
+		`> ${SITE.name} is ${PRODUCT_LINE}. On Claude Code: ${COUNTS.skills} skills and ${COUNTS.agents} agents with built-in security patterns.`,
 		"",
-		`This file prioritizes narrative docs within a character budget. For every page URL, see the [Full page index](${SITE.domain}/docs/llms.txt).`,
+		`This file prioritizes narrative docs within a character budget. For all indexed docs URLs, see the [Full page index](${SITE.domain}/docs/llms.txt).`,
 		"",
 		"## Quickstart (Claude Code)",
 		"",
@@ -41,7 +41,7 @@ function header(): string {
 		`- **Ask** (natural language): \`POST ${SITE.domain}/ask\` returns JSON (NLWeb); send \`Accept: text/event-stream\` for SSE streaming.`,
 		`- **MCP server** (Streamable HTTP): ${SITE.domain}/api/mcp · card: ${SITE.domain}/.well-known/mcp/server-card.json`,
 		`- **Actions MCP** (Streamable HTTP, read-only product tools): ${SITE.domain}/api/mcp/actions · card: ${SITE.domain}/.well-known/mcp/actions-server-card.json`,
-		`- **Markdown**: append \`.md\` to any page URL, or send \`Accept: text/markdown\`.`,
+		`- **Markdown**: append \`.md\` to a docs page URL, or send \`Accept: text/markdown\`.`,
 		`- **API catalog** (RFC 9727): ${SITE.domain}/.well-known/api-catalog`,
 		"",
 		"## Authentication",

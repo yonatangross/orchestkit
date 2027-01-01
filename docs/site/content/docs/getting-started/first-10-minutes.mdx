@@ -10,7 +10,7 @@ import { Card, Cards } from 'fumadocs-ui/components/card';
 import { Count } from '@/components/count';
 import { HostInstall } from '@/components/host-install';
 
-This guide walks you through your first OrchestKit session. By the end, you'll understand how skills, agents, and hooks work together.
+This guide walks you through your first OrchestKit session. By the end, you'll understand how skills and agents work together.
 
 ## Step 1: Health Check
 
@@ -24,7 +24,7 @@ In the same Claude Code session, run `/ork:doctor` to check that everything work
 /ork:doctor
 ```
 
-This runs diagnostics on all <Count k="skills" /> skills, <Count k="agents" /> agents, and <Count k="hooks" /> hooks. If anything is misconfigured, it tells you exactly what to fix.
+This runs diagnostics on all <Count k="skills" /> skills and <Count k="agents" /> agents. If anything is misconfigured, it tells you exactly what to fix.
 
 ## Step 2: Create a Commit
 
@@ -36,7 +36,7 @@ Make a small change to any file in your project, then:
 
 **What happens behind the scenes:**
 1. The `commit` skill loads: it knows conventional commit format
-2. Hooks fire: `pretool/guards` checks each Bash command (secrets, destructive commands, running fetched code), and your operator deny rules apply
+2. Claude Code applies your permission rules to each command
 3. Claude analyzes your staged diff and writes a conventional commit message
 4. The commit includes `Co-Authored-By: Claude` attribution
 
@@ -104,12 +104,11 @@ Check what's remembered:
 
 ## What Just Happened?
 
-You started with a health check and saw how commands, agents, hooks and reference skills work together.
+You started with a health check and saw how commands, agents and reference skills work together.
 
 - **Health check** with `/ork:doctor`
 - **3 command skills** after the health check for committing changes (`/ork:commit`), building a feature (`/ork:implement`) and saving or finding decisions (`/ork:memory`)
 - **Agents** Claude may use, including `debug-investigator`, `backend-system-architect`, `test-generator` and `security-auditor`
-- **Hooks** that run on matching events, such as checks before tool use
 - **Reference skills** that agents load through their frontmatter
 
 ## Next Steps

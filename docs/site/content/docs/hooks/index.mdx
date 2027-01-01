@@ -1,29 +1,59 @@
 ---
 title: Hooks
-seoTitle: "Claude Code Hooks in OrchestKit: Guardrails That Always Run"
-description: "Hooks are deterministic TypeScript checks on Claude Code events. OrchestKit ships only the ones that block unsafe commands and secret leaks."
+seoTitle: "Claude Code Hooks: Write Your Own (OrchestKit Has None)"
+description: "OrchestKit ships no hooks since version 13.0.0. What to use instead of its old command guards, and how to write your own Claude Code hook in settings."
 ---
 
-import { Card, Cards } from 'fumadocs-ui/components/card';
+OrchestKit ships no hooks. 13.0.0 removed the command guards and every other hook, and nothing replaces them. Use Claude Code's own permission rules and sandbox. The skills and agents still load in Claude Code, Cursor and Codex.
 
-OrchestKit's hooks are deterministic TypeScript checks that run without the model choosing them. It ships only the ones that stop irreversible harm or a secret leak. Hooks run in Claude Code; the skills and agents also load in Cursor and Codex.
+## What to use instead
 
-## In this section
+- [Permission rules](https://code.claude.com/docs/en/permissions) deny or ask for the commands and files you name. `/ork:setup` can write a set of deny rules to your user settings after your yes.
+- [The sandbox](https://code.claude.com/docs/en/sandboxing) limits which files and hosts a shell command can reach.
 
-<Cards>
-  <Card
-    title="Overview"
-    description="The hooks and what each one blocks."
-    href="/docs/hooks/overview"
-  />
-  <Card
-    title="Safety hooks"
-    description="Guardrails for destructive commands and secrets."
-    href="/docs/hooks/safety-hooks"
-  />
-  <Card
-    title="Writing hooks"
-    description="Adding a hook, registering it, and keeping counts in sync."
-    href="/docs/hooks/writing-hooks"
-  />
-</Cards>
+`/ork:doctor` reports which of these are missing.
+
+## Write your own hook
+
+A [hook](https://code.claude.com/docs/en/hooks) is a command of yours that Claude Code runs on an event, such as before a tool call. It does not need OrchestKit.
+
+Save this script as `.claude/hooks/no-force-push.sh` in your project. It reads the call as JSON from stdin. Exit code 2 blocks the call, and Claude sees the text on stderr.
+
+```bash
+#!/usr/bin/env bash
+command="$(jq -r '.tool_input.command // empty')"
+case "$command" in
+  *"git push"*"--force"*)
+    echo "Force push is not allowed in this project." >&2
+    exit 2
+    ;;
+esac
+exit 0
+```
+
+Make it executable with `chmod +x .claude/hooks/no-force-push.sh`. Then register it in `.claude/settings.json`:
+
+```json
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/no-force-push.sh"
+          }
+        ]
+      }
+    ]
+  }
+}
+```
+
+Keep in mind:
+
+- The hook reads the command text. Another spelling of the same command can pass, so use a permission rule or branch protection for a rule that must hold.
+- When a hook cannot start, Claude Code lets the call through. From Claude Code 2.1.295, `"onFailure": "block"` on the hook entry changes that.
+- The hook runs on every matching call, so keep it fast.
+- Test it by piping a sample call into the script: `echo '{"tool_input":{"command":"git push --force"}}' | .claude/hooks/no-force-push.sh`.

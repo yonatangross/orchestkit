@@ -81,16 +81,9 @@ for (const claim of [/blocklist/i, /rate limit/i, /robots\.txt enforcement/i]) {
 }
 // Env vars the upstream agent-browser CLI reads (agent-browser 0.39.1 --help).
 const UPSTREAM = new Set(["AGENT_BROWSER_CONFIRM", "AGENT_BROWSER_IDLE_TIMEOUT_MS", "AGENT_BROWSER_ENGINE"]);
-const srcHooks = join(ROOT, "src/hooks/src");
-const hookText = existsSync(srcHooks)
-  ? readdirSync(srcHooks, { recursive: true })
-      .filter((f) => String(f).endsWith(".ts"))
-      .map((f) => readFileSync(join(srcHooks, String(f)), "utf8"))
-      .join("\n")
-  : "";
 for (const m of bt.matchAll(/^\|\s*`((?:ORCHESTKIT_)?AGENT_BROWSER_[A-Z_]+)`/gm)) {
   const v = m[1];
-  check(UPSTREAM.has(v) || hookText.includes(v), `B6 browser-tools documents ${v}, which nothing reads`);
+  check(UPSTREAM.has(v), `B6 browser-tools documents ${v}, which nothing reads`);
 }
 
 // B6, body: no line in the skill, its references or its rules says a hook still acts.

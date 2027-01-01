@@ -4,7 +4,8 @@
 // on the runner (unsigned). Drives scripts/ci/api-commit.mjs against a fake
 // GitHub API and checks the workflow no longer pushes from the runner.
 import assert from 'node:assert/strict';
-import { execFileSync, spawn } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
+import { timedChild } from '../fixtures/timed-child.mjs';
 import { createHash } from 'node:crypto';
 import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -16,7 +17,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const script = join(root, 'scripts/ci/api-commit.mjs');
 const workflowPath = join(root, '.github/workflows/skill-autobuild.yml');
 const work = ownTemp('ork-autoheal-');
-const GATED = ['plugins/', ':!plugins/ork/hooks/dist', 'docs/site/content/docs/reference'];
+const GATED = ['plugins/', ':!plugins/ork/local-only', 'docs/site/content/docs/reference'];
 
 let failures = 0;
 async function check(name, fn) {
@@ -45,7 +46,7 @@ function makeRepo() {
   put('plugins/ork/skills/a/SKILL.md', 'old a\n');
   put('plugins/ork/skills/gone/SKILL.md', 'to delete\n');
   put('plugins/ork/skills/a/run.sh', '#!/bin/sh\necho hi\n');
-  put('plugins/ork/hooks/dist/bundle.js', 'release owned\n');
+  put('plugins/ork/local-only/bundle.js', 'excluded\n');
   put('docs/site/content/docs/reference/a.mdx', 'ref old\n');
   put('src/skills/a.md', 'src\n');
   git('add', '-A');
@@ -109,15 +110,9 @@ async function fakeGitHub({ treeSha, verified = true, headSha = '', refOverride 
 function runScript(cwd, apiUrl, branch = 'feat/x', flags = []) {
   const msg = join(mkdtempSync(join(work, 'msg-')), 'message');
   writeFileSync(msg, 'chore(build): regenerate skill artifacts [skill-autoheal]\n');
-  return new Promise((resolve) => {
-    const child = spawn(process.execPath, [script, ...flags, '--branch', branch, '--message-file', msg, '--', ...GATED], {
-      cwd,
-      env: { ...env, GH_TOKEN: 'test-token', GITHUB_REPOSITORY: 'o/r', GITHUB_API_URL: apiUrl },
-    });
-    let out = '';
-    child.stdout.on('data', (d) => (out += d));
-    child.stderr.on('data', (d) => (out += d));
-    child.on('close', (status) => resolve({ status, out }));
+  return timedChild(process.execPath, [script, ...flags, '--branch', branch, '--message-file', msg, '--', ...GATED], {
+    cwd,
+    env: { ...env, GH_TOKEN: 'test-token', GITHUB_REPOSITORY: 'o/r', GITHUB_API_URL: apiUrl },
   });
 }
 
@@ -127,7 +122,7 @@ function driftRepo() {
   r.put('plugins/ork/skills/new/SKILL.md', 'brand new\n');
   rmSync(join(r.dir, 'plugins/ork/skills/gone/SKILL.md'));
   chmodSync(join(r.dir, 'plugins/ork/skills/a/run.sh'), 0o755);
-  r.put('plugins/ork/hooks/dist/bundle.js', 'changed but excluded\n');
+  r.put('plugins/ork/local-only/bundle.js', 'changed but excluded\n');
   r.put('src/skills/a.md', 'outside gated paths\n');
   r.put('docs/site/content/docs/reference/a.mdx', 'ref new\n');
   // Local expected tree for the gated paths only.
@@ -269,7 +264,7 @@ await check('--strict: a change outside the gated paths stops before any API cal
 
 await check('--strict: gated-only changes commit normally', async () => {
   const r = driftRepo();
-  r.git('checkout', '-q', '--', 'src/skills/a.md', 'plugins/ork/hooks/dist/bundle.js');
+  r.git('checkout', '-q', '--', 'src/skills/a.md', 'plugins/ork/local-only/bundle.js');
   const api = await fakeGitHub({ treeSha: r.tree, headSha: r.head });
   try {
     const res = await runScript(r.dir, api.url, 'feat/x', ['--strict']);
@@ -297,7 +292,7 @@ await check('drift: blobs + tree + unsigned-author commit + fast-forward ref upd
     assert.equal(byPath['plugins/ork/skills/gone/SKILL.md'].sha, null, 'deletion is sha null');
     assert.equal(byPath['plugins/ork/skills/a/run.sh'].mode, '100755', 'exec bit kept');
     assert.ok(byPath['plugins/ork/skills/new/SKILL.md'], 'untracked file included');
-    assert.ok(!byPath['plugins/ork/hooks/dist/bundle.js'], 'release-owned hook dist excluded');
+    assert.ok(!byPath['plugins/ork/local-only/bundle.js'], 'a pathspec exclusion is honoured');
     assert.ok(!byPath['src/skills/a.md'], 'src outside gated paths excluded');
     const commitCall = api.calls.find((c) => c.url.endsWith('/git/commits'));
     assert.deepEqual(commitCall.body.parents, [head]);
@@ -348,7 +343,7 @@ await check('tree mismatch: refuses before creating a commit', async () => {
 await check('no drift: exits 0 without any API call', async () => {
   const r = makeRepo();
   r.put('src/skills/a.md', 'only src changed\n');
-  r.put('plugins/ork/hooks/dist/bundle.js', 'only excluded dist changed\n');
+  r.put('plugins/ork/local-only/bundle.js', 'only an excluded file changed\n');
   const api = await fakeGitHub({ treeSha: 'unused' });
   try {
     const res = await runScript(r.dir, api.url);

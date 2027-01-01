@@ -43,6 +43,9 @@ echo "════════════════════════�
 mkdir -p "$fixture/bin/git-hooks" \
     "$fixture/src/skills/skill-a" "$fixture/plugins/ork/skills/skill-a"
 cp "$ROOT/bin/git-hooks/pre-commit" "$fixture/bin/git-hooks/pre-commit"
+# This test targets the section-10 guard, so the no-hooks check of section 9 is a stub.
+mkdir -p "$fixture/scripts/ci"
+printf 'exit 0\n' > "$fixture/scripts/ci/check-no-hooks.sh"
 cp "$ROOT/bin/git-hooks/plugins-src-guard.sh" "$fixture/bin/git-hooks/plugins-src-guard.sh"
 chmod +x "$fixture/bin/git-hooks/pre-commit" "$fixture/bin/git-hooks/plugins-src-guard.sh"
 
@@ -59,9 +62,7 @@ git update-ref refs/remotes/origin/main HEAD
 
 run_hook() {
   set +e
-  # ORK_DIST_COMMIT=1 skips the release-owned bundle check: the fixture has no
-  # release-dist-paths.sh helper, and this test targets the section-10 guard.
-  ORK_DIST_COMMIT=1 "$fixture/bin/git-hooks/pre-commit" > "$fixture/hook.out" 2>&1
+  "$fixture/bin/git-hooks/pre-commit" > "$fixture/hook.out" 2>&1
   HOOK_STATUS=$?
   set -e
 }

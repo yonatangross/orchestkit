@@ -9,7 +9,7 @@
 # single source of truth in shared/cc-support.json.
 #
 # Derived files checked:
-#   - src/hooks/src/lib/cc-version-matrix.ts   (MIN_CC_VERSION constant)
+#   - scripts/lib/cc-version-matrix.ts         (MIN_CC_VERSION constant)
 #   - CLAUDE.md                                (Version section)
 #   - src/skills/doctor/references/version-compatibility.md (overview)
 #   - src/skills/*/SKILL.md                    (compatibility: frontmatter, #1963)
@@ -56,8 +56,8 @@ if ! [[ "$SOT" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
 fi
 log_pass "SoT supported_floor = $SOT"
 
-# 1. src/hooks/src/lib/cc-version-matrix.ts :: MIN_CC_VERSION
-MATRIX_VAL=$(grep -E "export const MIN_CC_VERSION = '" "$PROJECT_ROOT/src/hooks/src/lib/cc-version-matrix.ts" | head -1 | sed -E "s/.*'([0-9.]+)'.*/\1/")
+# 1. scripts/lib/cc-version-matrix.ts :: MIN_CC_VERSION
+MATRIX_VAL=$(grep -E "export const MIN_CC_VERSION = '" "$PROJECT_ROOT/scripts/lib/cc-version-matrix.ts" | head -1 | sed -E "s/.*'([0-9.]+)'.*/\1/")
 if [[ "$MATRIX_VAL" == "$SOT" ]]; then
     log_pass "cc-version-matrix.ts MIN_CC_VERSION = $MATRIX_VAL"
 else
@@ -244,7 +244,11 @@ fi
 #     so does `|| CC_FLOOR=2.1.251` after the read: nothing but spaces may
 #     follow the closing parenthesis.
 scan_cc_pins() {
-    local yml="$1"
+    local yml="$1" expected
+    expected=$(cat <<'JQ'
+jq -er '.supported_floor | strings | select(test("^[0-9]+\\.[0-9]+\\.[0-9]+$"))' shared/cc-support.json
+JQ
+)
     local pin_lines pin_rc=0 pin_total ref pin_var pin_no feed feed_code bad=0
     pin_lines=""
     if ! pin_lines=$(grep -nE '@anthropic-ai/claude-code@' "$yml"); then pin_rc=$?; fi
@@ -281,8 +285,8 @@ scan_cc_pins() {
             # jq text sits in a trailing comment can no longer satisfy the
             # anchored match.
             feed_code="${feed%%#*}"
-            if ! [[ "$feed_code" =~ ^[[:space:]]*$pin_var=\$\(jq\ -e?r\ \'\.supported_floor\'\ shared/cc-support\.json\)[[:space:]]*$ ]]; then
-                echo "line $pin_no installs \$$pin_var, but its last in-step assignment is '${feed_code#"${feed_code%%[![:space:]]*}"}', want $pin_var=\$(jq -er '.supported_floor' shared/cc-support.json) inside the pin's own step"
+            if ! [[ "$feed_code" =~ ^[[:space:]]*"$pin_var=\$($expected)"[[:space:]]*$ ]]; then
+                echo "line $pin_no installs \$$pin_var, its last in-step assignment is '${feed_code#"${feed_code%%[![:space:]]*}"}', want $pin_var=\$($expected) inside the pin's own step"
                 bad=$((bad + 1))
             fi
         else
@@ -364,9 +368,9 @@ STAMP_RC=$?
 set -e
 if [[ $STAMP_RC -ne 0 ]]; then
     log_fail "stamp-cc-support.mjs" "exited rc=$STAMP_RC — $STAMP_OUT"
-elif echo "$STAMP_OUT" | grep -qE "^stamp-cc-support: 0 mutation"; then
+elif [[ $STAMP_OUT == 'stamp-cc-support: 0 mutation'* || $STAMP_OUT == *$'\nstamp-cc-support: 0 mutation'* ]]; then
     log_pass "stamp-cc-support.mjs is idempotent (no pending mutations)"
-elif echo "$STAMP_OUT" | grep -qE "mutation\(s\) applied"; then
+elif [[ $STAMP_OUT == *'mutation(s) applied'* ]]; then
     MUT_COUNT=$(echo "$STAMP_OUT" | grep -oE "[0-9]+ mutation" | head -1 | grep -oE "[0-9]+")
     log_fail "stamper not idempotent" "$MUT_COUNT pending mutation(s); commit + re-run"
 else

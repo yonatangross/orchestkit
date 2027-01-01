@@ -1,6 +1,6 @@
 {
   "name": "ork",
-  "version": "12.5.1",
-  "description": "The Complete AI Development Toolkit: skills, agents and hooks for full-stack development.",
+  "version": "13.0.0",
+  "description": "The Complete AI Development Toolkit: skills and agents for full-stack development.",
   "skills": "./plugins/ork/skills"
 }

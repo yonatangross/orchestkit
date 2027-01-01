@@ -10,7 +10,6 @@ import ast
 import json
 import os
 import re
-import shutil
 import subprocess
 import sys
 import tempfile
@@ -139,15 +138,11 @@ def simulate(out: dict[str, str], release: bool, scope_result: str = "success") 
         "needs.security-tests.result": "success",
         "needs.heavy-scope.result": scope_result,
         "needs.heavy-scope.outputs.deps": out["deps"] if scope_result == "success" else "",
-        "needs.heavy-scope.outputs.hooks": out["hooks"] if scope_result == "success" else "",
     }
     unit = "success" if evaluate(ci["unit-tests"]["if"], v) else "skipped"
     v["needs.unit-tests.result"] = unit
     v["needs.security-audit.result"] = (
         "success" if evaluate(ci["security-audit"]["if"], v) else "skipped"
-    )
-    v["needs.coverage-report.result"] = (
-        "success" if evaluate(ci["coverage-report"]["if"], v) else "skipped"
     )
     return v
 
@@ -160,20 +155,19 @@ check(
     "a 3000-file list owes all",
 )
 CASES = [
-    ("release PR", simulate(RELEASE, True), "success", "success"),
+    ("release PR", simulate(RELEASE, True), "success"),
     (
         "dependency PR",
         simulate(scope("pull_request", "fix/d", "package-lock.json"), False),
         "success",
-        "skipped",
     ),
-    ("docs PR", simulate(scope("pull_request", "fix/r", "README.md"), False), "skipped", "skipped"),
-    ("nightly", simulate(scope("schedule", "", "x"), False), "success", "success"),
-    ("scope job failed", simulate(RELEASE, False, "failure"), "success", "success"),
+    ("docs PR", simulate(scope("pull_request", "fix/r", "README.md"), False), "skipped"),
+    ("nightly", simulate(scope("schedule", "", "x"), False), "success"),
+    ("scope job failed", simulate(RELEASE, False, "failure"), "success"),
 ]
-for label, v, audit, cov in CASES:
-    got = (v["needs.security-audit.result"], v["needs.coverage-report.result"])
-    check(got == (audit, cov), f"{label}: audit {audit}, coverage {cov} (got {got[0]}, {got[1]})")
+for label, v, audit in CASES:
+    got = v["needs.security-audit.result"]
+    check(got == audit, f"{label}: audit {audit} (got {got})")
 
 # 2. CI Summary, executed ----------------------------------------------------
 summary = ci["summary"]["steps"][0]["run"]
@@ -192,10 +186,6 @@ def summary_rc(values: dict[str, str], **override: str) -> int:
 rel = CASES[0][1]
 dep = CASES[1][1]
 check(summary_rc(rel) == 0, "summary green on a healthy release PR")
-check(
-    summary_rc(rel, **{"needs__coverage-report__result": "skipped"}) == 1,
-    "summary red when owed coverage was skipped",
-)
 check(
     summary_rc(dep, **{"needs__security-audit__result": "skipped"}) == 1,
     "summary red when owed audit was skipped",
@@ -230,6 +220,7 @@ for needs_name, label in (
     ("agent-skill-tests", "Agents & Skills"),
     ("manifest-schema-tests", "Manifests & Schemas"),
     ("build-ci-tests", "Build, CI, Worktree & External"),
+    ("coverage-report", "Hook Coverage"),
 ):
     check(
         summary_rc(dep, **{f"needs__{needs_name}__result": "skipped"}) == 1,
@@ -377,7 +368,9 @@ GATES = {
         PROJECT_DIR,
         "bash scripts/ci/ratchet-run.sh Security bash scripts/ci/run-tests.sh tests/security --verbose",
     ),
-    "coverage-report": ("npx vitest run --coverage",),
+    # Both kept for their check names since 13.0.0 removed the hooks.
+    "hook-typescript-tests": ("bash scripts/ci/check-no-hooks.sh",),
+    "coverage-report": ("bash scripts/ci/check-no-hooks.sh",),
 }
 for name in (*GATES, "secret-scanning", "agent-skill-tests"):
     job = ci[name]
@@ -393,6 +386,7 @@ for name in (*GATES, "secret-scanning", "agent-skill-tests"):
     soft = [s.get("name", "step") for s in [job, *job["steps"]] if s.get("continue-on-error")]
     check(not soft, f"{name}: no continue-on-error")
     check(name in ci["summary"]["needs"], f"{name}: CI Summary waits for it")
+check("if" not in ci["coverage-report"], "coverage-report: no condition, so it always reports")
 for name, tool in (
     ("secret-scanning", "gitleaks/gitleaks-action@"),
     ("security-tests", "bash scripts/ci/run-tests.sh tests/security"),
@@ -477,30 +471,10 @@ check(
 )
 
 engine = jobs("release-please.yml")["release-please"]
-# The rebuild also reads the outcome of the Setup Bun step (Codex SHOULD on #5728), so the
-# evaluation supplies it: on the scenarios below every earlier step succeeded.
-SETUP_OK = {"steps.setup-bun.outcome": "success"}
-for name in (
-    "Refresh CHANGELOG-derived files on the release PR",
-    "Setup Node.js for the bundle rebuild",
-    "Setup Bun for the bundle rebuild",
-    "Rebuild hook bundles on the release PR",
-):
-    cond = step(engine, "name", name).get("if", "true")
-    check(not evaluate(cond, {"github.event_name": "push", **SETUP_OK}), f"a push does not run: {name}")
-    check(evaluate(cond, {"github.event_name": "workflow_dispatch", **SETUP_OK}), f"a dispatch runs: {name}")
-
-# A failed or skipped Setup Bun must stop the rebuild: another bun on PATH could otherwise
-# build and push the bundles. The failed setup step already fails the job, so this is never silent.
-rebuild_cond = step(engine, "name", "Rebuild hook bundles on the release PR").get("if", "true")
-for bad_outcome in ("failure", "skipped", "cancelled"):
-    check(
-        not evaluate(
-            rebuild_cond,
-            {"github.event_name": "workflow_dispatch", "steps.setup-bun.outcome": bad_outcome},
-        ),
-        f"a dispatch whose Setup Bun {bad_outcome} does not rebuild",
-    )
+name = "Refresh CHANGELOG-derived files on the release PR"
+cond = step(engine, "name", name).get("if", "true")
+check(not evaluate(cond, {"github.event_name": "push"}), f"a push does not run: {name}")
+check(evaluate(cond, {"github.event_name": "workflow_dispatch"}), f"a dispatch runs: {name}")
 
 # 5. The weekly train --------------------------------------------------------
 train_doc = workflow(root / ".github/workflows/weekly-release.yml")
@@ -576,6 +550,9 @@ def reported_names(job: dict, template: str) -> list[str]:
     elif not any(name == template or name.startswith(f"{template} (") for name in REQUIRED):
         return []
 
+    if re.search(r"\$\{\{\s*matrix\s*\[", template):
+        check(False, f"{template}: matrix bracket syntax is unsupported, use matrix.axis")
+        return []
     strategy = job.get("strategy", {})
     if not isinstance(strategy, dict):
         check(False, f"{template}: strategy must be a mapping")
@@ -619,7 +596,10 @@ def reported_names(job: dict, template: str) -> list[str]:
     names = []
     for values in product(*axes.values()):
         row = dict(zip(axes, values, strict=True))
-        if any(all(row.get(k) == v for k, v in rule.items()) for rule in excluded):
+        if any(
+            all(k in row and str(row[k]).casefold() == str(v).casefold() for k, v in rule.items())
+            for rule in excluded
+        ):
             continue
         if "${{" in template:
             name = re.sub(
@@ -681,11 +661,11 @@ listings = [
     if "gh pr list --state open" in line and "PR_LIST=" in line
 ]
 check(
-    len(listings) == 2 and all(LOOKUP in line for line in listings),
-    "both healing lookups ask for the exact branch, limit 500",
+    len(listings) == 1 and all(LOOKUP in line for line in listings),
+    "the healing lookup asks for the exact branch, limit 500",
 )
 filters = re.findall(r"jq -c '(\[\.\[\][^']*\]\[0\])'", engine_text)
-check(len(filters) == 2, "both healing lookups have a filter")
+check(len(filters) == 1, "the healing lookup has a filter")
 for i, expr in enumerate(filters):
     picked = subprocess.run(
         ["jq", "-c", expr], input=json.dumps(found_prs), capture_output=True, text=True, check=True
@@ -786,112 +766,20 @@ for job in ("heavy-scope",):
     # The PR that introduces the script must not decide its own scope: no head
     # script runs, and every gate is owed.
     check(
-        scope_step(job, False) == (0, "deps=true\nhooks=true"),
+        scope_step(job, False) == (0, "deps=true"),
         f"{job}: a base with no script owes every gate and runs no head script",
     )
     rc, out = scope_step(job, True, base_readable=False)
     check(rc != 0 and out == "", f"{job}: an unreadable base fails closed")
     # The policy comes from the event's base commit, not the branch tip.
     check(
-        scope_step(job, False, tip_advanced=True) == (0, "deps=true\nhooks=true"),
+        scope_step(job, False, tip_advanced=True) == (0, "deps=true"),
         f"{job}: a branch tip that gained the script later does not change the answer",
     )
     check(
         scope_step(job, True, tip_advanced=True) == (0, "ran=base"),
         f"{job}: the event's base commit script wins over a newer tip",
     )
-
-# 6d. The privileged rebuild, executed ----------------------------------------
-rebuild = step(engine, "name", "Rebuild hook bundles on the release PR")["run"]
-REAL_GIT = shutil.which("git")
-
-
-def rebuilt(
-    author: str = "app/orchestkit-release-bot", diff_fails: bool = False, hooks_behind: bool = False
-) -> tuple[int, str, str, str]:
-    """Return (rc, commit the build ran on, main's commit, pushed ref)."""
-    work = Path(tempfile.mkdtemp(dir=tmp))
-    git = [
-        REAL_GIT,
-        "-c",
-        "user.name=t",
-        "-c",
-        "user.email=t@t",
-        "-c",
-        "commit.gpgsign=false",
-        "-c",
-        "core.hooksPath=/dev/null",
-    ]
-
-    def sh(*args: str, cwd: Path) -> str:
-        return subprocess.run(
-            [*git, *args], cwd=cwd, check=True, capture_output=True, text=True
-        ).stdout.strip()
-
-    origin = work / "origin"
-    origin.mkdir()
-    sh("init", "-q", "-b", "main", cwd=origin)
-    for rel_path, body in (
-        ("src/hooks/package.json", "{}"),
-        ("src/hooks/dist/a.mjs", "old"),
-        ("plugins/ork/hooks/dist/a.mjs", "old"),
-    ):
-        (origin / rel_path).parent.mkdir(parents=True, exist_ok=True)
-        (origin / rel_path).write_text(body + "\n")
-    sh("add", "-A", cwd=origin)
-    sh("commit", "-qm", "base", cwd=origin)
-    sh("checkout", "-qb", R, cwd=origin)
-    (origin / "CHANGELOG.md").write_text("cut\n")
-    sh("add", "-A", cwd=origin)
-    sh("commit", "-qm", "release", cwd=origin)
-    sh("checkout", "-q", "main", cwd=origin)
-    if hooks_behind:
-        (origin / "src/hooks/package.json").write_text('{"newer": true}\n')
-        sh("commit", "-qam", "hooks moved", cwd=origin)
-    clone = work / "clone"
-    sh("clone", "-q", str(origin), str(clone), cwd=work)
-    sh("config", "user.name", "t", cwd=clone)
-    sh("config", "user.email", "t@t", cwd=clone)
-    sh("config", "commit.gpgsign", "false", cwd=clone)
-    built_on, pushed = work / "built-on", work / "pushed"
-    listing = json.dumps(
-        [{"headRefName": R, "author": {"login": author}, "number": 7, "isCrossRepository": False}]
-    )
-    shims = fake_gh(f"printf '%s' '{listing}'")
-    (shims / "npm").write_text(
-        "#!/usr/bin/env bash\n"
-        f'[ "$1" = run ] && {{ {REAL_GIT} rev-parse HEAD > {built_on}; echo new > dist/a.mjs; }}\nexit 0\n'
-    )
-    diff_arm = '[ "$1" = diff ] && [ "$2" = --name-only ] && exit 128\n' if diff_fails else ""
-    (shims / "git").write_text(
-        f'#!/usr/bin/env bash\n[ "$1" = push ] && {{ echo "${{@: -1}}" > {pushed}; exit 0; }}\n{diff_arm}exec {REAL_GIT} "$@"\n'
-    )
-    for name in ("npm", "git"):
-        (shims / name).chmod(0o755)
-    env = {
-        **BASE_ENV,
-        "PATH": f"{shims}:{BASE_ENV['PATH']}",
-        "GH_TOKEN": "x",
-        "GITHUB_REPOSITORY": "o/r",
-    }
-    done = subprocess.run(
-        ["bash", "-e", "-c", rebuild], cwd=clone, env=env, capture_output=True, text=True
-    )
-    read = lambda p: p.read_text().strip() if p.exists() else ""  # noqa: E731
-    return done.returncode, read(built_on), sh("rev-parse", "origin/main", cwd=clone), read(pushed)
-
-
-rc, ran_on, main_sha, ref = rebuilt()
-check(
-    rc == 0 and ran_on == main_sha and ref == f"HEAD:{R}",
-    "the build runs on main's commit; only its output lands on the branch",
-)
-rc, ran_on, _, ref = rebuilt(author="dependabot[bot]")
-check(ran_on == "" and ref == "", "another bot's release PR is neither built nor pushed to")
-rc, ran_on, _, ref = rebuilt(diff_fails=True)
-check(rc != 0 and ran_on == "" and ref == "", "an unreadable diff fails the step")
-rc, ran_on, _, ref = rebuilt(hooks_behind=True)
-check(rc != 0 and ref == "", "a cut behind main on src/hooks is not rebuilt")
 
 # 7. CODEOWNERS --------------------------------------------------------------
 rows = [

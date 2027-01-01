@@ -1,0 +1,10 @@
+{
+  "slug": "docs-history-fetch",
+  "source": "docs/fix--docs-unshallow-3012/index.html",
+  "title": "When the docs build waits for Git",
+  "description": "Follow a stalled history fetch and see what happens to the sitemap.",
+  "tags": [
+    "docs"
+  ],
+  "date": "2026-12-29"
+}

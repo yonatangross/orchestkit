@@ -129,8 +129,6 @@ export default async function HomePage() {
                   <span className="whitespace-nowrap">{COUNTS.skills} skills</span>
                   <span aria-hidden="true" className="home-hero-dot">·</span>
                   <span className="whitespace-nowrap">{COUNTS.agents} agents</span>
-                  <span aria-hidden="true" className="home-hero-dot">·</span>
-                  <span className="whitespace-nowrap">{COUNTS.hooks} hooks</span>
                 </span>
                 <span className="home-hero-sub">
                   {SITE.name} is a free, open-source library of {COUNTS.skills} skills and {COUNTS.agents} agents for Claude Code, Cursor, Codex and more.
@@ -256,14 +254,7 @@ export default async function HomePage() {
             OrchestKit is a free, open-source (MIT) library of{" "}
             <span className="font-mono text-fd-foreground">{COUNTS.skills} skills</span> and{" "}
             <span className="font-mono text-fd-foreground">{COUNTS.agents} agents</span> for AI
-            coding agents: Claude Code, Cursor, Codex and five more hosts. On{" "}
-            <a href="https://www.anthropic.com/claude-code" className="text-fd-primary underline underline-offset-2">
-              Claude Code
-            </a>{" "}
-            it is one plugin that adds{" "}
-            <span className="font-mono text-fd-foreground">{COUNTS.hooks} lifecycle hooks</span>,
-            encoding security patterns and quality gates so the agent works to your standards
-            out of the box. It runs locally inside the agent you use; it is not a hosted service
+            coding agents: Claude Code, Cursor, Codex and five more hosts. It runs locally inside the agent you use; it is not a hosted service
             and not an editor autocomplete. See the{" "}
             <Link href="/compare" className="text-fd-primary underline underline-offset-2">
               full comparison

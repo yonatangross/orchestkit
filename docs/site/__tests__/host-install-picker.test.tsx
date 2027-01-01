@@ -154,10 +154,10 @@ describe("HostInstallPicker", () => {
 	});
 
 	it("keeps the catalog tab from the URL when a host is picked", () => {
-		search = new URLSearchParams("lib=hooks");
+		search = new URLSearchParams("lib=agents");
 		render(<HostInstallPicker />);
 		fireEvent.click(screen.getByRole("link", { name: "Cursor" }));
-		expect(replace).toHaveBeenCalledWith("/?host=cursor&lib=hooks", {
+		expect(replace).toHaveBeenCalledWith("/?host=cursor&lib=agents", {
 			scroll: false,
 			transitionTypes: ["catalog"],
 		});

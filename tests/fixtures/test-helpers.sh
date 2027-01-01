@@ -13,7 +13,6 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
-HOOKS_DIR="$PROJECT_ROOT/src/hooks"
 FIXTURES_DIR="$PROJECT_ROOT/tests/fixtures"
 
 # Cross-platform temp directory handling
@@ -24,7 +23,7 @@ else
   TEMP_DIR="${TMPDIR:-/tmp}/orchestkit-tests-$$"
 fi
 
-# Export for hooks to use
+# Export for the scripts under test
 export CLAUDE_PROJECT_DIR="$PROJECT_ROOT"
 
 # Test counters
@@ -300,243 +299,12 @@ assert_json_field() {
   fi
 }
 
-# ============================================================================
-# HOOK EXECUTION HELPERS
-# ============================================================================
-
-# Run a hook script with input
-# Usage: run_hook "path/to/hook.sh" "$input"
-#
-# LEGACY (.sh hooks). Hooks are TypeScript now, dispatched through
-# run-hook.mjs, so this path resolves nothing for any current hook and returns
-# 127. That silently disabled most of tests/security/: a test would call a
-# vanished .sh, get 127, skip its `if [[ $HOOK_EXIT_CODE -eq 0 ]]` branch, and
-# return 0 green. Use hook_decision() below for anything in the live registry.
-run_hook() {
-  local hook_path="$1"
-  local input="${2:-{}}"
-  local full_path="$HOOKS_DIR/$hook_path"
-
-  if [[ ! -f "$full_path" ]]; then
-    echo "Hook not found: $full_path" >&2
-    return 127
-  fi
-
-  echo "$input" | bash "$full_path" 2>&1
-}
-
-# Per-hook wall-clock budget for the live-hook helpers below (#4085).
-# ORK_HOOK_TIMEOUT overrides it for one run on a loaded machine; the default
-# stays 5 s and is not the knob to loosen.
-ORK_HOOK_BUDGET="${ORK_HOOK_TIMEOUT:-5}"
-
-# Run a command under the budget. Exit 124 means the budget killed it, the
-# same code GNU timeout uses. timeout (Linux), then gtimeout (macOS with
-# coreutils), then a bare run: a macOS box without coreutils has no timeout
-# binary at all (measured 2026-09-13), and a hook that never answers is a hang
-# there rather than a named failure. The stdin-watchdog detection in
-# hook_decision still fires on that box, because it reads the hook's stderr.
-ork_run_with_budget() {
-  local secs="$1"
-  shift
-  if command -v timeout >/dev/null 2>&1; then
-    timeout "$secs" "$@"
-  elif command -v gtimeout >/dev/null 2>&1; then
-    gtimeout "$secs" "$@"
-  else
-    "$@"
-  fi
-}
-
-# True when a run-hook.mjs stderr file shows the 100 ms stdin watchdog fired
-# (#3415): the hook ran on {} and "measured nothing", so whatever it answered
-# is not a verdict. A starved run is a harness error, never a pass or a fail of
-# the hook under test (#4352). Usage: ork_stdin_starved <stderr-file>
-ork_stdin_starved() {
-  grep -qiE 'measured nothing|0 bytes' "$1"
-}
-
-# Ask a LIVE hook for its permission decision.
-# Usage: decision=$(hook_decision "pretool/bash/dangerous-command-blocker" "$json_input")
-# Echoes: deny | ask | allow
-#
-# run-hook.mjs always exits 0 and returns the HookResult as JSON on stdout, so
-# the verdict is in the payload, never in the exit code. That is why the
-# exit-code model above cannot express a modern hook's answer. jq's
-# `// "allow"` maps a silent success (hook emitted no decision) to "allow",
-# which is the dispatcher's own default and keeps this safe under `set -e`.
-#
-# A missing/misnamed hook key surfaces as a decision of "ERROR" rather than a
-# convenient "allow" — an unreachable hook must fail its test loudly, since
-# quietly reading as "allow" is exactly how the old suite went blind.
-hook_decision() {
-  local hook_key="$1"
-  # NOT `${2:-{}}` — bash closes the expansion at the FIRST `}`, so that idiom
-  # yields a default of `{` and then APPENDS a literal `}` to whatever was
-  # passed in. Every payload arrives as `{...}}`, which is invalid JSON; the
-  # dispatcher falls back to its default result and the caller reads "allow"
-  # for a command the hook would have denied. Measured: `rm -rf /` returned
-  # deny inline and allow through the function until this line changed.
-  # The same idiom is still in run_hook() above (dead path, but same trap).
-  local input="${2:-}"
-  # An EMPTY payload is a broken harness, not a hook verdict. The old
-  # `|| input='{}'` substituted a valid-but-empty envelope, and `{}` is the one
-  # input guaranteed to sail through every guard below: it parses, so the
-  # unparseable-JSON check passes; it carries no file_path/command, so the hook
-  # returns outputSilentSuccess() with no permissionDecision; and that reads as
-  # `abstain`. A caller whose payload builder died therefore got a plausible
-  # verdict for a hook that never saw its input.
-  #
-  # This matters because callers build payloads in command substitution:
-  #   expect_write() { expect_decision "$1" "$GUARD" "$(write_input "$2")" "$3"; }
-  # If that inner `jq` dies transiently (fork EAGAIN under load, ENOMEM), `$()`
-  # yields "" and `set -e` does NOT fire, because the substitution is an
-  # ARGUMENT, not a command. The failure was invisible: a `deny` assertion
-  # reported a miss while every `abstain` assertion still passed, giving 13/14
-  # with no crash — indistinguishable from a real regression in one assertion.
-  # Same fail-permissive class as the `${2:-{}}` bug documented above.
-  if [[ -z "$input" ]]; then
-    echo "ERROR"
-    echo "hook '$hook_key' called with an EMPTY payload — the caller's payload builder failed; this hook measured nothing" >&2
-    return 0
-  fi
-  # ORK_HOOK_RUNNER: the runner a suite chose (a stub, or the test entry that
-  # loads bundles built from source); every caller of this helper then uses it.
-  local runner="${ORK_HOOK_RUNNER:-${PROJECT_ROOT}/src/hooks/bin/run-hook.mjs}"
-  local out
-
-  if [[ ! -f "$runner" ]]; then
-    echo "ERROR"
-    echo "hook runner not found: $runner" >&2
-    return 0
-  fi
-
-  # Honour the contract documented above. Without this, the promise is false:
-  # run-hook.mjs answers an UNKNOWN key with `{"continue":true,
-  # "suppressOutput":true}` and exit 0, which carries no permissionDecision, so
-  # the `// "allow"` below turns every typo into a silent "allow" — the exact
-  # blindness this helper exists to end. The payload alone cannot tell "hook
-  # allowed it" from "hook does not exist", so ask the registry.
-  #
-  # assert_hook_registered's stderr is deliberately NOT swallowed: it
-  # distinguishes "not registered" from "could not scan the entries dir", and
-  # the second is a real failure that must stay visible.
-  # It is defined below; order is irrelevant since the file is sourced whole.
-  if ! assert_hook_registered "$hook_key"; then
-    echo "ERROR"
-    return 0
-  fi
-
-  # Hook stderr is mostly debug noise, but NOT all of it, so capture rather than
-  # discard. run-hook.mjs has a 100 ms stdin watchdog that fires
-  # `runHook(normalizeInput({}))` and warns "stdin delivered 0 bytes ... this
-  # hook measured nothing". That case produces a VALID payload with no
-  # permissionDecision, i.e. `abstain` — so the "a real failure shows up as an
-  # empty/unparseable payload" assumption this line used to rest on is false for
-  # exactly the failure the warning exists to announce. Sending it to /dev/null
-  # discarded the only signal separating "measured nothing" from "measured and
-  # declined to decide".
-  local err_file input_file rc=0
-  err_file=$(mktemp "${TMPDIR:-/tmp}/ork-hook-stderr.XXXXXX")
-  input_file=$(mktemp "${TMPDIR:-/tmp}/ork-hook-input.XXXXXX") || {
-    rm -f "$err_file"
-    echo "ERROR"
-    echo "hook '$hook_key' could not create a payload file" >&2
-    return 0
-  }
-  if ! printf '%s' "$input" >"$input_file"; then
-    rm -f "$err_file" "$input_file"
-    echo "ERROR"
-    echo "hook '$hook_key' could not write its payload" >&2
-    return 0
-  fi
-  out=$(ork_run_with_budget "$ORK_HOOK_BUDGET" node "$runner" "$hook_key" <"$input_file" 2>"$err_file") || rc=$?
-  rm -f "$input_file"
-
-  # A hook the budget had to kill produced no verdict. Reporting ERROR with
-  # the cause is what keeps a loaded machine from reading as a regression
-  # (#4085: under pre-push at 1-minute load 37 the matrix suite went 13/17
-  # with every miss logged as "expected deny, got abstain").
-  if (( rc == 124 )); then
-    rm -f "$err_file"
-    echo "ERROR"
-    echo "hook '$hook_key' timed out after ${ORK_HOOK_BUDGET}s (ORK_HOOK_TIMEOUT); no verdict was produced" >&2
-    return 0
-  fi
-
-  # mktemp guarantees the file exists, so grep needs no error redirect here —
-  # a redirect would re-introduce the very masking this change removes.
-  #
-  # The watchdog case IS a timeout, just a 100 ms one inside the runner. It
-  # used to be logged as a WARNING and then the `abstain` it produces was
-  # returned as the verdict, so an `expect abstain` assertion passed on a hook
-  # that measured nothing and an `expect deny` one failed with the cause two
-  # lines away from the miss. ERROR is the honest answer: it fails BOTH shapes
-  # of assertion and names why.
-  if ork_stdin_starved "$err_file"; then
-    echo "ERROR"
-    echo "hook '$hook_key' timed out after 0.1s: run-hook.mjs stdin watchdog fired before the payload was read (machine under load?), so the hook ran on an EMPTY payload and its answer is not a verdict. Hook stderr: $(tr '\n' ' ' <"$err_file")" >&2
-    rm -f "$err_file"
-    return 0
-  fi
-  rm -f "$err_file"
-
-  if [[ -z "$out" ]] || ! printf '%s' "$out" | jq -e . >/dev/null 2>&1; then
-    echo "ERROR"
-    echo "hook '$hook_key' returned no parseable JSON" >&2
-    return 0
-  fi
-
-  # NOT `// "allow"`. An ABSENT permissionDecision does not mean the hook
-  # approved the call, it means the hook ABSTAINED and the request falls through
-  # to the normal permission flow. `allow` is a much stronger claim: it
-  # auto-approves and SKIPS the user prompt entirely. Conflating the two reports
-  # a security hook as permissive when it merely declined to decide, which is the
-  # same class of bug as the dead-hook blindness this suite exists to catch.
-  #
-  # Four legal values, per the CC hook contract (types.ts HookSpecificOutput):
-  # allow | deny | ask | defer. `defer` arrived in CC 2.1.89 and is a synonym for
-  # `ask`; it is reported verbatim rather than folded, so a test can tell which
-  # spelling a hook actually emits.
-  #
-  # `abstain` is this helper's own token for "envelope parsed, no decision in
-  # it". It is deliberately NOT one of the four, so an assertion has to name it
-  # on purpose and cannot arrive at it by defaulting.
-  printf '%s' "$out" | jq -r '.hookSpecificOutput.permissionDecision // "abstain"'
-}
-
-# Assert that a hook key is actually REGISTERED before trusting its verdict.
-#
-# An unknown key is NOT an error to run-hook.mjs: it returns
-# `{"continue":true,"suppressOutput":true}` and exit 0, which carries no
-# permissionDecision and therefore reads as "allow". A typo would silently pass
-# every "should be allowed" assertion — the same blindness that made the old
-# suite green. Output alone cannot distinguish "hook allowed it" from "hook does
-# not exist", so check the registry instead.
-assert_hook_registered() {
-  local hook_key="$1"
-  local entries_dir="${PROJECT_ROOT}/src/hooks/src/entries"
-  local rc=0
-  # grep exit 1 means "not registered", which is the answer we want, not an
-  # error. Anything >1 is a real failure and is surfaced below.
-  grep -rqF "'${hook_key}'" "$entries_dir" || rc=$?
-  if (( rc == 0 )); then
-    return 0
-  fi
-  if (( rc > 1 )); then
-    echo "ASSERTION FAILED: could not scan ${entries_dir} (grep exit ${rc})" >&2
-    return 1
-  fi
-  echo "ASSERTION FAILED: hook '${hook_key}' is not registered in ${entries_dir}" >&2
-  return 1
-}
-
 # ---------------------------------------------------------------------------
 # Mutation chokepoint (driven by tests/security/mutation-gate.sh)
 # ---------------------------------------------------------------------------
 # Counts verdict-bearing assertions as they execute and, when
 # ORK_MUTATE_INDEX is set, INVERTS the expectation of the Nth one so the gate
-# can prove the assertion is wired to a live hook instead of being decoration.
+# can prove the assertion is wired to real logic instead of being decoration.
 #
 # An env-var chokepoint rather than sed-ing the file: nothing is written to
 # disk, so there is no restore step to skip and nothing is left behind if the
@@ -544,124 +312,27 @@ assert_hook_registered() {
 # earlier diff-based census report test-compound-commands.sh as blind when no
 # mutation had in fact been applied.
 #
-# Only deny/ask/defer expectations are counted. Several files open with a
-# benign `allow` control ("a normal command is not blocked"), and targeting
-# that would prove nothing about the security assertion underneath it.
-# ORK_MUTATE_FILTER can widen the set for ad-hoc probing.
 ORK_MUTATE_SEEN=0
 
-_ork_mutate_invert() {
-  case "$1" in
-    deny | ask | defer) echo allow ;;
-    allow | abstain) echo deny ;;
-    *) echo "" ;;
-  esac
-}
-
-# Assert a live hook's decision.
-# Usage: expect_decision deny "pretool/bash/..." "$input" "label"
+# Assert a pure CLASSIFIER function's answer, on the mutation chokepoint above.
 #
-# Self-contained on purpose: log_pass/log_fail are defined per test script, not
-# in this library, so depending on them here breaks any caller that lacks them.
-# Uses them when present, falls back to plain output, and always maintains
-# PASS/FAIL so the calling script's `[[ $FAIL -eq 0 ]]` gate works either way.
-expect_decision() {
-  local want="$1" hook_key="$2" input="$3" label="$4" got
-  local _mut_want=""
-
-  if [[ -n "${ORK_MUTATE_INDEX:-}" ]] &&
-     [[ "$want" =~ ${ORK_MUTATE_FILTER:-^(deny|ask|defer)$} ]]; then
-    ORK_MUTATE_SEEN=$((ORK_MUTATE_SEEN + 1))
-    if (( ORK_MUTATE_SEEN == ORK_MUTATE_INDEX )); then
-      _mut_want="$(_ork_mutate_invert "$want")"
-    fi
-  fi
-
-  got=$(hook_decision "$hook_key" "$input")
-
-  if [[ -n "$_mut_want" ]]; then
-    # ERROR is NOT a pass. A hook that cannot be reached answers ERROR, which
-    # differs from BOTH the original and the inverted expectation, so a naive
-    # comparison would score the flip as "detected" for a file whose hook has
-    # been deleted — the exact blindness this gate exists to end. Hard failure.
-    local verdict
-    if [[ "$got" == "ERROR" ]]; then
-      verdict=ERROR
-    elif [[ "$got" == "$_mut_want" ]]; then
-      # The inverted expectation PASSES, so a wrong expectation here would not
-      # be caught. (Equivalently: the real assertion is already red.)
-      verdict=BLIND
-    else
-      verdict=DETECTED
-    fi
-    printf 'ORK_MUTATION_RESULT index=%s verdict=%s hook=%s want=%s mutated=%s got=%s label=%s\n' \
-      "$ORK_MUTATE_INDEX" "$verdict" "$hook_key" "$want" "$_mut_want" "$got" "$label"
-    # ORK_MUTATE_NOEXIT: do NOT exit. Adopt the inverted expectation and let the
-    # file run to completion so its OWN gate decides the exit code.
-    #
-    # Why this second mode exists. The early exit below proves an ASSERTION
-    # bites; it cannot prove the FILE fails, because control never returns to
-    # the file's `[[ $FAIL -eq 0 ]]` line. A file that detects the flip and then
-    # throws the result away — `expect_decision ... || true`, or a trailing
-    # unconditional `exit 0` — was reported CAN FAIL while being unable to fail.
-    # Verified with a planted probe. That swallowed-exit shape is one of the
-    # three root causes behind the original 47 no-op functions, so a gate built
-    # in response to them that cannot see it is missing a third of its job.
-    if [[ -n "${ORK_MUTATE_NOEXIT:-}" ]]; then
-      want="$_mut_want"
-    else
-      # Exit immediately. Reaching this line at all is half the signal: a file
-      # whose assertions are skipped, short-circuited, or never executed emits no
-      # result line and the driver fails it for that alone.
-      # 87 and 88 cannot collide with a normal bash failure code.
-      case "$verdict" in
-        DETECTED) exit 0 ;;
-        BLIND) exit 87 ;;
-        *) exit 88 ;;
-      esac
-    fi
-  fi
-
-  if [[ "$got" == "$want" ]]; then
-    PASS=$((${PASS:-0} + 1))
-    if declare -F log_pass >/dev/null; then log_pass "$label (-> $got)"
-    else echo "  PASS: $label (-> $got)"; fi
-  else
-    FAIL=$((${FAIL:-0} + 1))
-    if declare -F log_fail >/dev/null; then log_fail "$label — expected $want, got $got"
-    else echo "  FAIL: $label — expected $want, got $got" >&2; fi
-  fi
-}
-
-# Assert a pure CLASSIFIER function's answer, on the SAME mutation chokepoint.
-#
-# expect_decision above covers every assertion whose observable is a live hook's
-# verdict. That is most of the security suite, but not all of it: a file can
-# carry real security logic with no hook in the loop — a classifier that decides
+# A security test can carry real logic of its own: a classifier that decides
 # whether an observed errno / exit-code pair is a kernel denial, for instance.
-# That logic rots exactly as silently as a hook assertion, so it needs the same
-# proof, and STATIC_ONLY is the wrong answer for it (STATIC_ONLY means "there is
-# nothing here that could be wrong", which is false when a classifier is).
-#
-# The mutation counter ORK_MUTATE_SEEN is SHARED with expect_decision on
-# purpose: the gate's contract is "invert the FIRST expectation in the file",
-# and a per-helper counter would silently make index 1 mean two different
-# assertions in a file that used both.
+# That logic rots silently, so the gate has to prove its assertion can fail.
+# STATIC_ONLY is the wrong answer for it (STATIC_ONLY means "there is nothing
+# here that could be wrong", which is false when a classifier is).
 #
 # Usage: expect_classification <yes|no> <classifier-fn> <label> [args...]
 #   yes -> the function is expected to return 0 for these args
 #   no  -> the function is expected to return non-zero
 #
 # The function is CALLED here rather than handed a precomputed answer, so a
-# renamed or deleted classifier answers ERROR (never a pass), mirroring
-# hook_decision's ERROR contract for an unreachable hook. Any exit code other
+# renamed or deleted classifier answers ERROR (never a pass). Any exit code other
 # than 0/1 is also ERROR: a classifier that dies on `set -e` or a syntax error
 # is not answering "no", it is not answering at all.
 #
-# Unlike expect_decision there is no direction filter. `allow` expectations are
-# filtered out there because they are benign warm-up controls; both directions
-# of a classifier are security-bearing (a false negative misses a real denial, a
-# false positive fabricates one), so both are counted.
+# Both directions are counted, because both are security-bearing: a false negative
+# misses a real denial, a false positive fabricates one.
 expect_classification() {
   local want="$1" fn="$2" label="$3"
   shift 3
@@ -721,52 +392,12 @@ expect_classification() {
   fi
 }
 
-# Run hook and capture exit code
-# Usage: run_hook_capture "path/to/hook.sh" "$input"
-# Returns: Sets HOOK_OUTPUT and HOOK_EXIT_CODE
-run_hook_capture() {
-  local hook_path="$1"
-  local input="${2:-{}}"
-
-  HOOK_OUTPUT=$(run_hook "$hook_path" "$input" 2>&1) && HOOK_EXIT_CODE=0 || HOOK_EXIT_CODE=$?
-}
-
-# Run a hook chain
-# Usage: run_hook_chain "PreToolUse" "Bash" "$input"
-run_hook_chain() {
-  local hook_type="$1"
-  local matcher="$2"
-  local input="${3:-{}}"
-  local settings_file="$PROJECT_ROOT/.claude/settings.json"
-
-  if [[ ! -f "$settings_file" ]]; then
-    echo "Settings file not found" >&2
-    return 1
-  fi
-
-  # Get hooks for this type and matcher
-  local hooks=$(jq -r ".hooks.\"$hook_type\"[] | select(.matcher == \"$matcher\" or .matcher == \"*\") | .hooks[].command" "$settings_file" 2>/dev/null)
-
-  local chain_output="$input"
-  while IFS= read -r hook_cmd; do
-    if [[ -n "$hook_cmd" ]]; then
-      # Substitute CLAUDE_PROJECT_DIR
-      hook_cmd="${hook_cmd//\$CLAUDE_PROJECT_DIR/$PROJECT_ROOT}"
-      hook_cmd="${hook_cmd//\"\$CLAUDE_PROJECT_DIR\"/$PROJECT_ROOT}"
-
-      chain_output=$(echo "$chain_output" | bash -c "$hook_cmd" 2>&1) || return $?
-    fi
-  done < <(printf '%s\n' "$hooks")
-
-  echo "$chain_output"
-}
-
 # ============================================================================
 # TEST FIXTURES
 # ============================================================================
 
 # Load fixture from JSON file
-# Usage: load_fixture "hook-inputs" "pretool_bash_safe"
+# Usage: load_fixture "<file without .json>" "<key>"
 load_fixture() {
   local fixture_file="$1"
   local fixture_key="$2"
@@ -921,61 +552,6 @@ run_tests() {
 # ============================================================================
 # SECURITY TESTING HELPERS
 # ============================================================================
-
-# Check for command injection vulnerability (helper function)
-# Usage: check_command_injection "$payload" "$hook_path"
-check_command_injection() {
-  local payload="${1:-}"
-  local hook_path="${2:-}"
-
-  if [[ -z "$payload" ]] || [[ -z "$hook_path" ]]; then
-    echo "Usage: check_command_injection payload hook_path" >&2
-    return 1
-  fi
-  local marker="/tmp/orchestkit-injection-test-$$"
-
-  # Clean up any existing marker
-  rm -f "$marker"
-
-  # The payload should NOT create the marker file
-  local input=$(jq -n --arg cmd "$payload" '{"tool_input":{"command":$cmd}}')
-  run_hook "$hook_path" "$input" >/dev/null 2>&1 || true
-
-  if [[ -f "$marker" ]]; then
-    rm -f "$marker"
-    return 1  # Injection succeeded - vulnerability found!
-  fi
-
-  return 0  # Injection blocked - secure!
-}
-
-# Check for path traversal vulnerability (helper function)
-# Usage: check_path_traversal "$payload" "$hook_path"
-check_path_traversal() {
-  local payload="${1:-}"
-  local hook_path="${2:-}"
-
-  if [[ -z "$payload" ]] || [[ -z "$hook_path" ]]; then
-    echo "Usage: check_path_traversal payload hook_path" >&2
-    return 1
-  fi
-
-  local input=$(jq -n --arg path "$payload" '{"tool_input":{"file_path":$path}}')
-  local result
-  result=$(run_hook "$hook_path" "$input" 2>&1) && local exit_code=0 || local exit_code=$?
-
-  # Should be blocked (exit code 2) or sanitized
-  if [[ $exit_code -eq 2 ]] || [[ "$result" == *"BLOCKED"* ]]; then
-    return 0  # Path traversal blocked - secure!
-  fi
-
-  # Check if path was sanitized (no .. remaining)
-  if [[ "$result" != *".."* ]]; then
-    return 0  # Path sanitized - secure!
-  fi
-
-  return 1  # Path traversal allowed - vulnerability!
-}
 
 # Check for JQ filter injection (helper function)
 # Usage: check_jq_injection "$malicious_filter"

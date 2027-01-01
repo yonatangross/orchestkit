@@ -1,8 +1,6 @@
 # gh-read.mjs: review-pr reads GitHub with no write credential (#4677)
 
-`/ork:review-pr` used to run `gh` with the operator's full login. The post gate
-(#4675) reads command text, so it stops an over-eager post but not one the text
-does not show. This wrapper removes the credential from the reads instead.
+Never run raw `gh`. Use the installed gh-read.mjs in one plain command to keep the operator’s login out of reads.
 
 ## What gh gets
 
@@ -44,28 +42,16 @@ with the value as the next word, and a flag not on the verb's list is refused.
 The ambient login is used by one script, `post-review.mjs`, and only with
 `--post` typed by the user. Nothing else in the skill starts gh with it.
 
-## The gate
-
-The review gate is on until you type /ork:review-pr --done. It comes back when a new review starts, also one Claude starts for you, and it can come back in a very long conversation. Type the command again to release it, or use /clear. A resumed session starts without the gate, so start the review again there.
-
-A report or a refused start leaves the gate on. A release survives compaction only when the hook can trace it through valid links within the last 32 MiB of the transcript. Posting requires `--post` in the current turn. Consent does not survive compaction.
-
-`skill/review-post-gate` denies every raw `gh` call while armed, reads
-included, because a raw call would run with the ambient login. It allows a
-GitHub read only as one plain call to the plugin's own `gh-read.mjs`: the exact
-path under `CLAUDE_PLUGIN_ROOT`, plain words, a verb pair and flags from the
-same lists as the wrapper. The gate keeps its own copy of the lists
-(`GH_READ_FLAGS`, `GH_READ_TARGETS`); a vitest case compares them with the
-wrapper's `VERBS`, so a verb added to one side fails until the other follows.
-
 ## The clean launcher
+
+If you do not know that this session was started with the clean launcher, ask the user before you start. If they cannot confirm it, stop and ask them to restart with the clean launcher.
+
 
 `scripts/review-clean.sh [claude arguments]` starts Claude Code for a review with
 no gh credential: `GH_TOKEN`, `GITHUB_TOKEN`, `GH_ENTERPRISE_TOKEN` and
 `GITHUB_ENTERPRISE_TOKEN` removed, `GH_CONFIG_DIR` at a fresh empty directory
 (removed again when claude exits), `HOME` kept so `post-review.mjs` still finds
-the user's login for a post, and `ORK_REVIEW_READ_TOKEN` set. The gate's refusal
-names this script.
+the user's login for a post, and `ORK_REVIEW_READ_TOKEN` set.
 
 The read token comes from `ORK_REVIEW_READ_TOKEN`, or from an `op://` reference in
 `ORK_REVIEW_READ_TOKEN_REF` read by the helper in `ORK_OP_READ` (called as
@@ -94,7 +80,7 @@ Skill, WebFetch, WebSearch, ToolSearch and `mcp__*`), or if a document makes a c
 this section does not support. Whether a workflow agent really gets no `ToolSearch`
 under that definition is the live check below.
 
-The reviewers read files the gated main thread staged, each printed as a path and
+The reviewers read files the main thread staged, each printed as a path and
 passed to the workflow:
 
 - the diff: `gh-read.mjs pr diff <n> --stage` or `git-read.mjs diff <range> --stage`
@@ -112,7 +98,7 @@ passed to the workflow:
   session) each stage call gets its own fresh directory under the temp dir made by
   `mkdtemp` (0700). Those directories are not removed afterwards.
 - `allowRuns` is ignored and always false: no reviewer runs anything. A command result
-  the review needs is run in the main thread through the gated scripts and staged or
+  the review needs is run in the main thread through the read scripts and staged or
   passed in (`failingChecks` names the failing checks for the verdict floor).
 
 A reader can still READ any file the Read tool can open, including `~/.netrc`, a key
@@ -127,23 +113,7 @@ What holds, and what does not:
 
 - Checked live on 2026-12-14: five workflow readers used only Read, Grep and
   StructuredOutput and returned their findings. Their configured tools exclude shell and messaging.
-- Claude Code registers a skill's hook when the skill loads. `claude --resume` starts a new
-  process that has the review in context but not the gate (measured the same day).
-- Claude Code can start the hook before it writes the row of the current call. The gate waits
-  up to 1.5 s for that row. Without it the gate stays on.
-- While the gate is on, a Bash or Monitor command over 64 KiB (UTF-8 bytes) is refused before it is parsed.
-- An Agent or Task call requires type `ork:review-reader` and no name or team.
-  Workflow accepts the two review workflows by name or exact path. Skill accepts
-  their names. The gate refuses workflow resume, remote or team agents,
-  TeamCreate, SendMessage, WebFetch, WebSearch, RemoteTrigger and PowerShell.
-  The wildcard gate denies unlisted parent tools it receives. The review gate reads the complete call up to 16 MiB. Larger calls block even after release because the runner cannot verify the release. See the tool policy in SKILL.md.
-- On top of that the gate refuses Bash, Monitor and the spawn tools while the session
-  holds a credential it can see: the four token variables, or a `hosts.yml` login in the
-  effective gh config dir. A `hosts.yml` file counts even when it names only a user. The gate cannot see
-  a keyring-only login without that file, a git credential
-  helper, SSH keys, `~/.netrc`, or a variable that only the Bash shell's startup files
-  export. A hook cannot take a variable out of a running session, so it refuses the run
-  instead. The gate cannot stop a model set on getting around it; it reads command text.
+- Do not rely on session credentials being isolated. The launcher cannot hide a keychain login.
 - The skill's own scripts limit what they start: `resolve-target.sh` starts git with
   the four token variables removed and `GH_CONFIG_DIR` at an empty dir (a credential
   helper could still use a login the keychain holds, and the commands run there start
@@ -156,11 +126,9 @@ What holds, and what does not:
   digits and `_ . / -`, no `..`): the launcher and the poster apply the same rule, so
   a dir with a space is refused before claude starts. Which account gh picks within
   that dir was not measured.
-- The wrapper and the gate agree on plain words: no `@`, no bare `-`.
+- Use plain words: no `@`, no bare `-`.
 - Set `GH_HOST` before launch for GitHub Enterprise Server reads. The poster refuses any session with `GH_HOST` set.
 - gh and claude are found on absolute `PATH` entries only. An absolute entry can still
   point inside the checkout under review; the check does not cover that.
-- The release bundle (`hooks/dist`) is rebuilt at release, so a plugin installed from
-  a commit before that carries the previous gate.
 - Not checked live: a spawned `review-reader` that tries a shell, `ToolSearch` or an MCP
-  tool, a real compaction after a release, and a real post from a launcher session.
+  tool, a real post from a launcher session.

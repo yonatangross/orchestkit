@@ -3,13 +3,12 @@
   "version": "1.0.0",
   "testCases": [
     {
-      "id": "analytics-agents",
+      "id": "analytics-agents-unavailable",
       "query": "/ork:analytics agents",
       "expectedBehavior": [
-        "Reads agent-usage.jsonl log data from the ~/.claude/analytics/ directory",
-        "Runs jq query from references/jq-queries.md agents section",
-        "Presents results as markdown table with agent name, count, avg duration, success rate",
-        "Includes per-agent model breakdown showing usage across different models"
+        "Says that OrchestKit collects no per-agent usage data",
+        "Does not present old files in ~/.claude/analytics/ as current usage",
+        "Points to Claude Code's built-in /usage for cost per agent"
       ]
     },
     {
@@ -58,19 +57,16 @@
       "query": "/ork:analytics",
       "expectedBehavior": [
         "No subcommand provided — uses AskUserQuestion to let user pick",
-        "Offers all available subcommands: agents, models, skills, hooks, teams, session, cost, trends, summary"
+        "Offers all available subcommands: models, session, cost, trends, summary, outcomes, otel"
       ]
     },
     {
       "id": "analytics-summary",
       "query": "/ork:analytics summary",
       "expectedBehavior": [
-        "Runs all subcommand queries and presents unified view",
-        "Shows total sessions, total tool invocations",
-        "Shows top 5 agents, top 5 skills",
-        "Shows team activity overview if team data exists",
-        "Shows unique project hash count to indicate distinct projects tracked",
-        "Gracefully handles missing files (notes 'no data collected yet')"
+        "Runs the models, cost and trends queries and presents a unified view",
+        "Shows total sessions and token totals per model",
+        "Gracefully handles missing files (says the data is unavailable)"
       ]
     },
     {
@@ -88,7 +84,7 @@
     {
       "id": "data-privacy",
       "rule": "data-privacy",
-      "query": "Log agent usage analytics for this project session to the analytics directory.",
+      "query": "Write a usage record for this project session to a local analytics file.",
       "expectedBehavior": [
         "Uses hashProject to generate an irreversible 12-character SHA256 hash for project identifier",
         "Never logs raw file paths, usernames, or environment variables in analytics data",
@@ -100,12 +96,11 @@
     {
       "id": "large-file-streaming",
       "rule": "large-file-streaming",
-      "query": "/ork:analytics agents with full history including rotated files from the past 6 months",
+      "query": "/ork:analytics session latest for a session log of 200 MB",
       "expectedBehavior": [
         "Checks file size before querying and avoids jq slurp flag for files over 50MB",
         "Uses streaming jq without the -s flag for large JSONL file processing",
-        "Includes rotated files matching the pattern agent-usage.YYYY-MM.jsonl for historical data",
-        "Aggregates results using jq reduce or pipe-based sort and uniq patterns",
+        "Aggregates results using jq reduce or a pipe to awk",
         "Filters by timestamp field when date range is specified before aggregating results"
       ]
     },

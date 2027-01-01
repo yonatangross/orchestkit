@@ -58,7 +58,7 @@ validator cannot fake, so a revert upstream turns the job red too.
 Because `classic.PreToolUse` validating is only a shape check, a further upstream
 rename would leave the old string validating. So the script also checks that the
 installed binary still defines the `event:"classic.PreToolUse"` dispatch site. It
-finds the binary the same way `scripts/derive-cc-output-keys.mjs` does: the native
+looks for the binary in two places: the native
 `versions/<x.y.z>` file, then the npm `bin/claude.exe`. The control marker
 `event:"tool.call"` has to be present too; if it is missing, the result is
 CANNOT OBSERVE, never a pass. Measured on 2026-09-14: one hit on each of 2.1.268,

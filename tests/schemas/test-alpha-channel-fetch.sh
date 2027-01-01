@@ -3,7 +3,7 @@
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 root="$(cd "$here/../.." && pwd)"
-work="$(mktemp -d "${TMPDIR:-/tmp}/ork-alpha-fetch.XXXXXX")"
+work="$(mktemp -d "${TMPDIR:-/tmp}/ork-alpha-fetch.XXXXXX")" || exit 1
 work="$(cd "$work" && pwd -P)"
 trap 'rm -rf "$work"' EXIT
 unset GIT_DIR GIT_WORK_TREE GIT_COMMON_DIR GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_ALTERNATE_OBJECT_DIRECTORIES
@@ -42,7 +42,7 @@ check_clone() {
     if [[ "$shallow" == false ]]; then
         [[ $(git -C "$dir" merge-base HEAD "$base") == "$base" ]]
     fi
-    (cd "$dir" && CLAUDE_PROJECT_DIR="$dir" bash "$here/test-alpha-channel.sh") >"$dir.log" || {
+    (cd "$dir" && CLAUDE_PROJECT_DIR="$dir" bash "$here/test-alpha-channel.sh" --skip-writer) >"$dir.log" || {
         cat "$dir.log"
         return 1
     }

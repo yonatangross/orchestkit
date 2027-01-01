@@ -31,7 +31,6 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../.
 const SKILL = path.join(ROOT, 'src/skills/review-pr');
 const WORKFLOWS = path.join(SKILL, 'workflows');
 const AGENTS = path.join(ROOT, 'src/agents');
-const GATE = path.join(ROOT, 'src/hooks/src/skill/review-post-gate.ts');
 const READER = 'ork:review-reader';
 const ALLOWED = new Set(['Read', 'Grep', 'Glob']);
 // every tool a workflow agent could still reach, named so the deny does not depend on the allowlist alone
@@ -226,7 +225,7 @@ if (existsSync(readerFile)) {
 }
 
 // ---- 3. claims
-for (const f of [...textFiles.filter((p) => p.endsWith('.md')), readerFile, GATE, path.join(SKILL, 'scripts/resolve-target.sh'), path.join(SKILL, 'scripts/review-clean.sh')]) {
+for (const f of [...textFiles.filter((p) => p.endsWith('.md')), readerFile, path.join(SKILL, 'scripts/resolve-target.sh'), path.join(SKILL, 'scripts/review-clean.sh')]) {
   if (!existsSync(f)) continue;
   const found = overclaims(readFileSync(f, 'utf8'), path.relative(ROOT, f));
   check(found.length === 0, `${path.relative(ROOT, f)} makes no overclaim${found.length ? `: ${found.join('; ')}` : ''}`);

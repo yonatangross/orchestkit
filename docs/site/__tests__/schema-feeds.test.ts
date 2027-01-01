@@ -16,15 +16,10 @@ vi.mock("@/lib/source", () => ({
 				data: { title: "assess", description: "Rates code 0 to 10." },
 			},
 			{
-				url: "/docs/hooks/spotlights/memory-validator",
-				slugs: ["hooks", "spotlights", "memory-validator"],
-				data: { title: "Memory validator" },
-			},
-			{
-				// The generated copy; its canonical URL is the page above.
-				url: "/docs/reference/hooks/spotlights/memory-validator",
-				slugs: ["reference", "hooks", "spotlights", "memory-validator"],
-				data: { title: "Memory validator" },
+				// Its canonical URL is /changelog, not this page.
+				url: "/docs/changelog",
+				slugs: ["changelog"],
+				data: { title: "Changelog" },
 			},
 			{
 				url: "/docs/foundations/overview",
@@ -88,12 +83,11 @@ describe("Schema Feeds", () => {
 	it("docs feed: one TechArticle per canonical docs page, built like the page JSON-LD", async () => {
 		const objs = await lines(docsFeed());
 		objs.forEach(expectSchemaOrgObject);
-		// MDX pages (the spotlight copy dropped for its canonical twin) plus the
+		// MDX pages (the changelog dropped for its canonical twin) plus the
 		// three standalone docs routes.
 		expect(objs.map((o) => o.url)).toEqual([
 			`${SITE.domain}/docs/commands`,
 			`${SITE.domain}/docs/foundations/overview`,
-			`${SITE.domain}/docs/hooks/spotlights/memory-validator`,
 			`${SITE.domain}/docs/mcp`,
 			`${SITE.domain}/docs/reference/skills/assess`,
 			`${SITE.domain}/docs/sdk`,

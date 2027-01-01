@@ -7,7 +7,7 @@ import { resolve } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { COUNTS, SITE } from "@/lib/constants";
 import { HOST_SUPPORT_HTML } from "@/lib/mcp-ui-cards";
-import { HOOKS_LIMIT, HOST_SUPPORT } from "@/lib/host-support";
+import { HOST_SUPPORT } from "@/lib/host-support";
 import { HOST_INSTALLS } from "@/lib/host-installs";
 import { bootConnected, bootView, CLAUDE_PROXY, toolResult } from "./helpers/mcp-view";
 
@@ -33,7 +33,6 @@ type Host = {
 	id: string;
 	name: string;
 	gets: string;
-	hooks: boolean;
 	commands: string[];
 	docsUrl: string;
 };
@@ -62,13 +61,11 @@ describe("orchestkit_host_support", () => {
 		for (const [i, host] of hosts.entries()) {
 			expect(host.name).toBe(HOST_SUPPORT[i].name);
 			expect(host.gets).toBe(HOST_SUPPORT[i].gets);
-			expect(host.hooks).toBe(HOST_SUPPORT[i].hooks);
 			expect(host.commands).toEqual(HOST_INSTALLS[i].commands);
 			expect(host.docsUrl).toBe(`${SITE.domain}${HOST_INSTALLS[i].href}`);
 		}
 		expect(d.selected).toBe("claude");
-		expect(d.hooksLimit).toBe(HOOKS_LIMIT);
-		expect(d.counts).toEqual({ skills: COUNTS.skills, agents: COUNTS.agents, hooks: COUNTS.hooks });
+		expect(d.counts).toEqual({ skills: COUNTS.skills, agents: COUNTS.agents });
 	});
 
 	it("preselects the asked host and falls back for an unknown one", async () => {
@@ -85,7 +82,6 @@ describe("orchestkit_host_support", () => {
 			expect(body).toContain(h.name);
 			expect(body).toContain(h.install);
 		}
-		expect(body).toContain(HOOKS_LIMIT);
 		expect(r._meta.ui.resourceUri).toBe(URI);
 	});
 
@@ -111,16 +107,15 @@ describe("host support view", () => {
 		return { ...booted, data: structuredContent };
 	}
 
-	it("offers every host as a radio that says in words whether hooks run", async () => {
+	it("offers every host as a radio labelled with its name", async () => {
 		const { app } = await shown();
 		const radios = [...app.querySelectorAll<HTMLInputElement>('input[type="radio"]')];
 		expect(radios.map((r) => r.value)).toEqual(HOST_SUPPORT.map((h) => h.id));
 		for (const [i, radio] of radios.entries()) {
 			const label = app.querySelector(`label[for="${radio.id}"]`);
-			expect(label?.textContent).toContain(HOST_SUPPORT[i].hooks ? "hooks run" : "skills, no hooks");
+			expect(label?.textContent).toContain(HOST_SUPPORT[i].name);
 		}
 		expect(app.querySelector("fieldset legend")).not.toBeNull();
-		expect(app.textContent).toContain(HOOKS_LIMIT);
 	});
 
 	it("shows what the picked host gets and copies exactly its displayed commands", async () => {
@@ -141,10 +136,9 @@ describe("host support view", () => {
 		booted.deliver(
 			toolResult({
 				selected: "x",
-				hooksLimit: "<img src=y>",
 				counts: { skills: "many" },
 				hosts: [
-					{ id: "x", name: "<b>X</b>", gets: "g", hooks: true, commands: ["c"], docsUrl: "https://evil.example/" },
+					{ id: "x", name: "<b>X</b>", gets: "<img src=y>", commands: ["c"], docsUrl: "https://evil.example/" },
 					{ id: 4, name: "bad" },
 				],
 			}),

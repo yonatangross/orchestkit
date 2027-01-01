@@ -266,17 +266,35 @@ function pathRedirects(skillSlugs = []) {
 			destination: "/docs/reference/agents",
 			permanent: false,
 		},
-		// Pages that still drew impressions in Search Console and answered 404:
-		// hook events with no page of their own, two cut agents, and a doctor
-		// reference file that was renumbered.
+		// OrchestKit 13.0.0 removed every hook, so the pages about them are gone.
+		// /docs/hooks stays: it says what changed and how to write your own hook.
 		...[
 			...[
-				"config-change",
-				"post-tool-batch",
-				"elicitation-result",
-				"stop-failure",
-				"user-prompt-expansion",
-			].map((name) => [`hooks/${name}`, "hooks"]),
+				"overview",
+				"architecture",
+				"lifecycle-hooks",
+				"safety-hooks",
+				"guard-scorecard",
+				"memory-hooks",
+				"writing-hooks",
+				"spotlights/memory-validator",
+				"spotlights/pattern-consistency-enforcer",
+				"spotlights/stop-pipeline",
+				"spotlights/unified-advisory-dispatcher",
+				"spotlights/unified-dispatchers",
+			].map((page) => `/docs/hooks/${page}`),
+			"/docs/troubleshooting/hook-debugging",
+			"/docs/reference/skills/doctor/references/hook-validation",
+			"/docs/reference/hooks",
+			"/docs/reference/hooks/:path+",
+		].map((source) => ({
+			source,
+			destination: "/docs/hooks",
+			permanent: true,
+		})),
+		// Pages that still drew impressions in Search Console and answered 404:
+		// two cut agents, and a doctor reference file that was renumbered.
+		...[
 			["agents/ai-safety-auditor", "agents"],
 			["agents/security-layer-auditor", "agents"],
 			[

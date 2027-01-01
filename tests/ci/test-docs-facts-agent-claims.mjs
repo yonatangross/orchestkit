@@ -11,7 +11,7 @@
  *   B. the gate end to end on a scratch copy of the tree (--root): a positive control that the
  *      copy passes, the revert test (a hand-typed number put back on a wired page fails), the
  *      ratchet, a bare marker, a missing governed file, a README marker, a stale generated
- *      copy, and a hooks.json description that disagrees with bin/count-hooks.sh;
+ *      copy, and a hook total on a page (none ship since 13.0.0);
  *   C. every <Count /> on a governed page would fail if its number were typed back.
  */
 import { spawnSync } from 'node:child_process';
@@ -64,7 +64,7 @@ const CASES = [
   ['not a count: code fence', '```\nHooks: 162 registered\n36 agents\n```', 0],
   ['not a count: list position', '1. Check which hook blocked', 0],
   ['not a count: adjective compound', '| `web-research-workflow` | Skill | 3-tier decision tree |', 0],
-  ['not a count: path', 'Edit src/hooks/ 2 times? No: hooks.json 3 lines.', 0],
+  ['not a count: path', 'Edit src/agents/ 2 times? No: hooks.json 3 lines.', 0],
   ['not a count: date', 'On 2026-12-04 the hooks were recounted.', 0],
   ['not a count: stamped marker', '<!--ork:mcpGrant.context7-->31<!--/ork--> agents grant it', 0],
   ['not a count: rendered component', '<Count k="mcpGrant.context7" /> of <Count k="agents" /> agents', 0],
@@ -91,8 +91,8 @@ for (const [label, text, want] of CASES) {
 const SCRATCH = mkdtempSync(join(process.env.TMPDIR || tmpdir(), 'ork-docs-facts-'));
 const GATE = join(ROOT, 'scripts/check-docs-facts.mjs');
 const COPY = [
-  'bin/count-hooks.sh', 'src/agents', 'src/skills', 'src/rules', 'src/shared/rules', 'src/hooks/hooks.json', 'manifests/ork.json',
-  'shared/cc-support.json', 'package.json', 'plugins/ork/hooks/hooks.json',
+  'src/agents', 'src/skills', 'src/rules', 'src/shared/rules', 'manifests/ork.json',
+  'shared/cc-support.json', 'package.json',
   'plugins/ork/.cursor-plugin', 'docs/site/lib/host-installs.ts',
   'docs/site/components/setup-wizard.tsx', 'docs/site/lib/host-support.ts',
   'docs/site/content/docs', 'docs/site/lib/generated/site-facts.ts', 'README.md',
@@ -208,13 +208,16 @@ try {
 
   const page = 'docs/site/content/docs/catalog-test.mdx';
   edit('configs/docs-facts-baseline.json', (t) => JSON.stringify({ ...JSON.parse(t), [page]: 1 }));
-  for (const noun of ['skills', 'agents', 'hooks']) {
+  for (const noun of ['skills', 'agents']) {
     const total = flatNow[noun];
     writeFileSync(at(page), `We ship ${total} ${noun}.\n`);
     expectGate(`ratchet accepts current ${noun}`, 0);
     writeFileSync(at(page), `We ship ${total + 1} ${noun}.\n`);
     expectGate(`unchanged ratchet size catches stale ${noun}`, 1, page);
   }
+  // The plugin ships no hooks, so any hook count is stale at an unchanged ratchet size.
+  writeFileSync(at(page), 'We ship 1 hooks.\n');
+  expectGate('unchanged ratchet size catches stale hooks', 1, page);
   fresh();
 
   // Revert test: put one hand-typed (and wrong) number back on a wired page.
@@ -414,10 +417,10 @@ try {
   edit('docs/site/lib/generated/site-facts.ts', (t) => t.replace(/"agents\.total": \d+/, '"agents.total": 99'));
   expectGate('stale generated site-facts.ts fails', 1, 'site-facts.ts is stale');
 
-  // The hook total has one definition: a hooks.json description that disagrees fails.
+  // No hooks ship since 13.0.0, so the only true hook total is 0: any other number fails.
   fresh();
-  edit('src/hooks/hooks.json', (t) => t.replace(/(\d+) total hooks/, (_, n) => `${Number(n) + 1} total hooks`));
-  expectGate('hooks.json description disagreeing with bin/count-hooks.sh fails', 1, 'bin/count-hooks.sh says');
+  edit('docs/site/content/docs/agents/memory-scopes.mdx', (t) => `${t}\n\nOrchestKit ships 14 hooks.\n`);
+  expectGate('a hook total on a page fails', 1, '14 hooks');
 
   // The two listing texts: skills and agents in the plugin manifest, hooks in the marketplace.
   const MANIFEST_JSON = 'manifests/ork.json';
@@ -427,13 +430,17 @@ try {
     ['a wrong skill count', MANIFEST_JSON, bump('skills'), 'manifests/ork.json description states "'],
     ['a wrong agent count', MANIFEST_JSON, bump('agents'), 'manifests/ork.json description states "'],
     ['no counts', MANIFEST_JSON, (t) => t.replace(/\d+ skills and \d+ agents/, 'skills and agents'), 'states no "N skills and M agents" count'],
-    ['a wrong hook count', MARKET_JSON, bump('hooks'), 'marketplace.json description states "'],
-    ['no hook count', MARKET_JSON, (t) => t.replace(/\d+ hooks/, 'hooks'), 'states no hook count'],
+    ['a wrong hook count', MARKET_JSON, t => t.replace(/"description": "[^"]*"/, '"description": "999 hooks"'), 'marketplace.json description states "'],
+
   ]) {
     fresh();
     edit(file, change);
     expectGate(`${file}: ${label} fails`, 1, says);
   }
+
+  fresh();
+  edit(MARKET_JSON, t => t.replace(/"description": "[^"]*"/, '"description": "Tools for developers"'));
+  expectGate('a neutral marketplace description passes', 0, 'check-docs-facts: OK');
 
   // A surviving prose pattern: the CC floor on an unwired page.
   fresh();
@@ -482,7 +489,7 @@ try {
       if (!literalsInText(reverted).some((l) => l.kind === 'literal' && l.line === line)) silent.push(`${rel}:${line} k=${m[1]}`);
     }
   }
-  if (governedMdx.length < 9 || slots === 0) bad(`slot revert: read ${governedMdx.length} governed pages and ${slots} slots; the GOVERNED list was not parsed`);
+  if (governedMdx.length < 7 || slots === 0) bad(`slot revert: read ${governedMdx.length} governed pages and ${slots} slots; the GOVERNED list was not parsed`);
   else if (silent.length) bad(`slot revert: ${silent.length} of ${slots} Count slots would pass if typed back`, silent.join('\n'));
   else ok(`slot revert: all ${slots} Count slots on ${governedMdx.length} governed pages fail when typed back`);
 }

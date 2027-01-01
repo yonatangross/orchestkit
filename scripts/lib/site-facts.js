@@ -7,11 +7,6 @@
  * renders one of these facts (<Count k="..." /> on the site, a stamped marker in README.md).
  *
  * One definition per fact:
- * - hook totals come from bin/count-hooks.sh (the existing single source). The description
- *   string in src/hooks/hooks.json is stamped from it by scripts/stamp-counts.sh, and
- *   computeFacts() throws when the two disagree, so the build fails instead of shipping two
- *   numbers.
- * - per-event hook entries are read from src/hooks/hooks.json and must sum to the global count.
  * - skills are directories with a SKILL.md; agents are src/agents/*.md minus README, INDEX and
  *   CONTRIBUTING (the rules generate-docs-data.js and stamp-counts.sh use).
  *
@@ -23,7 +18,6 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
-const { execFileSync } = require('node:child_process');
 
 const NOT_AGENTS = new Set(['README.md', 'INDEX.md', 'CONTRIBUTING.md']);
 const MODEL_TIERS = ['opus', 'sonnet', 'haiku', 'inherit'];
@@ -41,33 +35,7 @@ function frontmatter(text) {
   return m ? m[1] : '';
 }
 
-/** Hook handlers per event in a hooks.json object ({ hooks: { Event: [{ hooks: [...] }] } }). */
-function hooksByEvent(hooksJson) {
-  const out = {};
-  for (const [event, matchers] of Object.entries(hooksJson.hooks || {})) {
-    let n = 0;
-    for (const m of matchers || []) n += (m.hooks || []).length;
-    out[event] = n;
-  }
-  return out;
-}
-
-function countHooksSh(root) {
-  const out = execFileSync('bash', [path.join(root, 'bin/count-hooks.sh')], { encoding: 'utf8' });
-  const m = out.match(/GLOBAL=(\d+) AGENT=(\d+) SKILL=(\d+) TOTAL=(\d+)/);
-  if (!m) throw new Error(`site-facts: bin/count-hooks.sh printed no counts: ${out.trim()}`);
-  return { global: +m[1], agent: +m[2], skill: +m[3], total: +m[4] };
-}
-
-/** The four numbers the hooks.json description states, or null when it states none. */
-function parseHooksDescription(desc) {
-  const m = String(desc || '').match(
-    /(\d+) global \+ (\d+) agent-scoped \+ (\d+) skill-scoped = (\d+) total hooks/,
-  );
-  return m ? { global: +m[1], agent: +m[2], skill: +m[3], total: +m[4] } : null;
-}
-
-function computeFacts(root, { lenient = false } = {}) {
+function computeFacts(root) {
   const skillsDir = path.join(root, 'src/skills');
   const skillNames = fs
     .readdirSync(skillsDir, { withFileTypes: true })
@@ -112,26 +80,6 @@ function computeFacts(root, { lenient = false } = {}) {
     throw new Error(`site-facts: no rule files under src/rules or src/shared/rules in ${root}. A copied build tree must include them.`);
   }
 
-  const hooks = countHooksSh(root);
-  const srcHooksJson = readJson(root, 'src/hooks/hooks.json');
-  const byEvent = hooksByEvent(srcHooksJson);
-  const eventSum = Object.values(byEvent).reduce((a, b) => a + b, 0);
-  if (eventSum !== hooks.global) {
-    throw new Error(`site-facts: hooks.json per-event entries sum to ${eventSum}, bin/count-hooks.sh says GLOBAL=${hooks.global}`);
-  }
-  const flags = { http: 0, async: 0, once: 0 };
-  for (const matchers of Object.values(srcHooksJson.hooks || {})) {
-    for (const m of matchers || []) {
-      for (const h of m.hooks || []) {
-        if (h.type === 'http') flags.http++;
-        if (h.async) flags.async++;
-        if (h.once) flags.once++;
-      }
-    }
-  }
-  const shippedPath = path.join(root, 'plugins/ork/hooks/hooks.json');
-  const shipped = fs.existsSync(shippedPath) ? hooksByEvent(JSON.parse(fs.readFileSync(shippedPath, 'utf8'))) : null;
-
   const cc = readJson(root, 'shared/cc-support.json');
 
   // No release version here: release-please bumps package.json without regenerating the
@@ -146,38 +94,15 @@ function computeFacts(root, { lenient = false } = {}) {
     rules: { total: ruleFiles.length },
     mcpGrant: Object.fromEntries(Object.entries(mcpGrant).sort(([a], [b]) => a.localeCompare(b))),
     mcpOnly: Object.fromEntries(Object.entries(mcpOnly).sort(([a], [b]) => a.localeCompare(b))),
-    hooks: {
-      total: hooks.total,
-      global: hooks.global,
-      agent: hooks.agent,
-      skill: hooks.skill,
-      events: Object.keys(byEvent).length,
-      http: flags.http,
-      async: flags.async,
-      once: flags.once,
-      shipped: shipped ? Object.values(shipped).reduce((a, b) => a + b, 0) : null,
-      shippedEvents: shipped ? Object.keys(shipped).length : null,
-      byEvent,
-    },
     cc: { floor: cc.supported_floor, latest: cc.latest_known },
   };
 
-  if (lenient) return facts;
-  const stated = parseHooksDescription(srcHooksJson.description);
-  if (!stated) throw new Error('site-facts: src/hooks/hooks.json description states no hook counts');
-  for (const k of ['global', 'agent', 'skill', 'total']) {
-    if (stated[k] !== hooks[k]) {
-      throw new Error(
-        `site-facts: src/hooks/hooks.json description says ${k}=${stated[k]}, bin/count-hooks.sh says ${hooks[k]}. Run bash scripts/stamp-counts.sh.`,
-      );
-    }
-  }
   return facts;
 }
 
 /**
  * Flat dotted keys, the vocabulary pages use: <Count k="agents.byModel.sonnet" />.
- * The short legacy keys (skills, agents, hooks, commands, references, ork) map onto
+ * The short legacy keys (skills, agents, commands, references, ork) map onto
  * the same facts so existing pages keep working.
  */
 function flatFacts(facts) {
@@ -189,11 +114,10 @@ function flatFacts(facts) {
       else if (typeof v === 'number') flat[key] = v;
     }
   };
-  walk({ skills: facts.skills, agents: facts.agents, rules: facts.rules, mcpGrant: facts.mcpGrant, mcpOnly: facts.mcpOnly, hooks: facts.hooks }, '');
+  walk({ skills: facts.skills, agents: facts.agents, rules: facts.rules, mcpGrant: facts.mcpGrant, mcpOnly: facts.mcpOnly }, '');
   Object.assign(flat, {
     skills: facts.skills.total,
     agents: facts.agents.total,
-    hooks: facts.hooks.total,
     commands: facts.skills.invocable,
     rules: facts.rules.total,
     references: facts.skills.total - facts.skills.invocable,
@@ -202,13 +126,13 @@ function flatFacts(facts) {
   return Object.fromEntries(Object.entries(flat).sort(([a], [b]) => a.localeCompare(b)));
 }
 
-module.exports = { computeFacts, flatFacts, hooksByEvent, parseHooksDescription, MODEL_TIERS };
+module.exports = { computeFacts, flatFacts, MODEL_TIERS };
 
-// `node scripts/lib/site-facts.js --markers [--lenient]` prints dotted.key=value lines for
+// `node scripts/lib/site-facts.js --markers` prints dotted.key=value lines for
 // scripts/stamp-counts.sh; with no flag it prints the flat facts as JSON.
 if (require.main === module) {
   const root = path.resolve(__dirname, '..', '..');
-  const flat = flatFacts(computeFacts(root, { lenient: process.argv.includes('--lenient') }));
+  const flat = flatFacts(computeFacts(root));
   if (process.argv.includes('--markers')) {
     for (const [k, v] of Object.entries(flat)) console.log(`${k}=${v}`);
   } else {

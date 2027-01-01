@@ -7,7 +7,7 @@
 # pre-push runs at the same time collide ("mkstemp failed ... File exists"),
 # and a run killed before its cleanup leaves the file so every later run
 # fails. On 2026-11-11 two ship seats failed their pre-push this way at once
-# (tests/unit/test-image-paste-guard.sh). GNU mktemp in CI accepts such a
+# (in a hook test that 13.0.0 removed). GNU mktemp in CI accepts such a
 # template only with --suffix, so CI never showed it.
 #
 # The safe forms: reserve a unique name with trailing X's and add the

@@ -12,7 +12,7 @@ import { HOST_INSTALLS, SKILLS_SH_STARTER } from "@/lib/host-installs";
 
 vi.mock("@/lib/docs-content", () => ({ SECTION_ORDER: [], orderedPages: () => [] }));
 
-const HOOKS_ONLY = "Hooks run on Claude Code only";
+const HOOKS_CLAIM = /hooks run (only )?(in|on) Claude Code|\d+ hooks/i;
 const count = (s: string, sub: string) => s.split(sub).length - 1;
 
 async function llms(): Promise<string> {
@@ -29,10 +29,6 @@ describe("host support table", () => {
 			expect(h.install, h.id).toBe(spec?.copy ?? spec?.commands.join(" && "));
 		}
 	});
-	it("claims hooks for Claude Code only", async () => {
-		const { HOST_SUPPORT } = await import("@/lib/host-support");
-		expect(HOST_SUPPORT.filter((h) => h.hooks).map((h) => h.id)).toEqual(["claude"]);
-	});
 });
 
 describe("llms.txt says what works where", () => {
@@ -45,21 +41,21 @@ describe("llms.txt says what works where", () => {
 		expect(t).not.toContain("Not a standalone CLI or editor");
 		expect(t).not.toContain("plugin for Claude Code (Anthropic's agentic CLI)");
 	});
-	it("names every host and its install, and states the hooks limit once", async () => {
+	it("names every host and its install, and says there are no hooks", async () => {
 		const t = await llms();
 		expect(t).toContain("## Where it runs");
 		for (const h of HOST_INSTALLS) {
 			expect(t, h.name).toContain(h.name);
 		}
 		expect(t).toContain("codex plugin add ork-codex@orchestkit-codex");
-		expect(count(t, HOOKS_ONLY)).toBe(1);
+		expect(t).toContain("No hooks and no command guards since 13.0.0.");
+		expect(t).not.toMatch(HOOKS_CLAIM);
 	});
 	it("keeps the counts", async () => {
 		const t = await llms();
 		const { COUNTS } = await import("@/lib/constants");
 		expect(t).toContain(`${COUNTS.skills} skills`);
 		expect(t).toContain(`${COUNTS.agents} agents`);
-		expect(t).toContain(`${COUNTS.hooks} hooks`);
 	});
 });
 
@@ -74,7 +70,7 @@ describe("home answer-first section", () => {
 		expect(words).toBeGreaterThanOrEqual(25);
 		expect(words).toBeLessThanOrEqual(70);
 		for (const name of ["Claude Code", "Codex", "Cursor"]) expect(first).toContain(name);
-		expect(count(container.textContent ?? "", HOOKS_ONLY)).toBe(1);
+		expect(container.textContent).not.toMatch(HOOKS_CLAIM);
 		expect(container.textContent).not.toMatch(/\bbest\b/i);
 		expect(container.querySelector("details, [hidden]")).toBeNull();
 	});

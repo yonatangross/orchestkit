@@ -1,6 +1,7 @@
+import { API_ACCESS } from "@/lib/api-contract-copy";
 import { COUNTS, SITE, YONYON } from "@/lib/constants";
 import { developerResourceLines } from "@/lib/developer-resources";
-import { HOOKS_LIMIT, HOST_SUPPORT, hostSummary } from "@/lib/host-support";
+import { HOST_SUPPORT, hostSummary } from "@/lib/host-support";
 import { SECTION_ORDER, orderedPages } from "@/lib/docs-content";
 
 // /llms.txt — lean navigation index (kept well under the 30,000-char
@@ -16,7 +17,7 @@ const SECTION: Record<string, { title: string; blurb: string }> = {
 	},
 	foundations: {
 		title: "Concepts",
-		blurb: "How skills, agents, and hooks fit together.",
+		blurb: "How skills and agents fit together.",
 	},
 	memory: { title: "Memory", blurb: "The 3-tier persistent knowledge graph." },
 	analytics: { title: "Analytics", blurb: "Usage, cost, and session insights." },
@@ -29,7 +30,7 @@ const SECTION: Record<string, { title: string; blurb: string }> = {
 	agents: { title: "Agents", blurb: `Reference for all ${COUNTS.agents} agents.` },
 	hooks: {
 		title: "Hooks",
-		blurb: `Reference for all ${COUNTS.hooks} lifecycle hooks.`,
+		blurb: "OrchestKit ships no hooks. How to write your own for Claude Code.",
 	},
 	reference: { title: "Reference", blurb: "Generated component reference." },
 	troubleshooting: {
@@ -59,39 +60,38 @@ export function GET() {
 	const lines = [
 		`# ${SITE.name}`,
 		"",
-		`> Free, open-source skill and agent library for ${hostSummary()}: ${COUNTS.skills} skills, ${COUNTS.agents} agents, ${COUNTS.hooks} hooks.`,
+		`> Free, open-source skill and agent library for ${hostSummary()}: ${COUNTS.skills} skills and ${COUNTS.agents} agents.`,
 		"",
 		"## What it is",
 		"",
-		`${SITE.name} is a library for AI coding agents. On Claude Code it is one plugin with ${COUNTS.skills} reusable skills, ${COUNTS.agents} specialist agents, and ${COUNTS.hooks} lifecycle hooks, encoding auth/migration/API/testing patterns, security gates, and quality checks so the agent works to your standards out of the box. Cursor, Codex, Devin, OpenCode, Muse Code, Pi and Antigravity load the parts their formats support (see Where it runs). It is not a hosted service and not an editor assistant.`,
+		`${SITE.name} is a library for AI coding agents. On Claude Code it is one plugin with ${COUNTS.skills} reusable skills and ${COUNTS.agents} specialist agents, encoding auth/migration/API/testing patterns and quality checks. Cursor, Codex, Devin, OpenCode, Muse Code, Pi and Antigravity load the parts their formats support (see Where it runs). It is not a hosted service and not an editor assistant.`,
 		`Publisher: ${SITE.name} is built by Yonyon, an independent software studio (${YONYON.apex}, brand page ${YONYON.apexPage}). The studio name "Yonyon" is unrelated to the musician of the same name; the product and docs live at ${SITE.domain}; see ${SITE.domain}/yonyon.`,
 		"",
 		"## Where it runs",
 		"",
 		...HOST_SUPPORT.map((h) => `- ${h.name}: ${h.gets}. Install: \`${h.install}\``),
-		`- ${HOOKS_LIMIT}`,
 		"",
 		"## Use cases",
 		"",
 		"- Implement a feature end-to-end with parallel specialist agents (`/ork:implement`).",
 		"- Review a PR with parallel reviewers synthesized into one comment (`/ork:review-pr`).",
 		"- Generate conventional commits, fix GitHub issues, run security audits, set up persistent memory.",
-		"- Enforce security + quality automatically via lifecycle hooks on Claude Code (no manual invocation).",
 		"",
 		"## Constraints",
 		"",
 		`- Runs locally inside the agent host; on Claude Code it needs version ${SITE.ccVersion}.`,
 		"- Free (MIT), no paid tiers, no account. The public docs/search API is read-only and unauthenticated.",
+		"- No hooks and no command guards since 13.0.0. Use Claude Code's own permission rules and sandbox.",
 		"- Not a standalone editor or a hosted service; it extends the agent you already run. A separate scripting CLI is listed below.",
 		"",
 		"## For AI agents",
 		"",
-		`- To answer questions about OrchestKit: NLWeb \`/ask\` endpoint at ${SITE.domain}/ask (GET ?query= or POST JSON; SSE streaming via ?streaming=true), or \`GET /api/search?query=...\`.`,
-		"- To read a page as Markdown: append `.md` to its URL, or send `Accept: text/markdown`.",
+		`- To find matching documentation: NLWeb \`/ask\` endpoint at ${SITE.domain}/ask (GET ?query= or POST JSON, list results only, omit query for usage; SSE streaming via ?streaming=true), or \`GET /api/search?query=...\`.`,
+		"- To read a docs page as Markdown: append `.md` to its URL, or send `Accept: text/markdown`.",
 		`- To use tools natively: connect to the MCP server (Streamable HTTP) at ${SITE.domain}/api/mcp (read-only tools), or run it locally over stdio: \`docker run -i --rm ghcr.io/yonatangross/orchestkit-docs-mcp\`. Server card: ${SITE.domain}/.well-known/mcp/server-card.json. Registry entry: \`io.github.yonatangross/orchestkit\` on registry.modelcontextprotocol.io.`,
 		`- To plan against the product with zero side effects: the OrchestKit Actions MCP (Streamable HTTP) at ${SITE.domain}/api/mcp/actions exposes three read-only tools (list skills, install plan, doctor check) and executes nothing. Server card: ${SITE.domain}/.well-known/mcp/actions-server-card.json.`,
 		`- There is no sandbox or test environment. The hosted tools are read-only, so a call against production changes nothing. How to try ${SITE.name} safely, including a scratch local project: ${SITE.domain}/docs/getting-started/sandbox (Markdown: append \`.md\`).`,
-		"- The API needs no auth; on transient `5xx`, retry with exponential backoff.",
+		`- ${API_ACCESS} On transient \`5xx\`, retry with exponential backoff.`,
 		"- Every API response carries IETF `RateLimit-*` headers (120 req/min per IP per endpoint); a `429` also carries `Retry-After`. Pace yourself from the headers rather than probing for the ceiling.",
 		"- An unknown path returns a real `404` (never a `200` shell) whose body lists where to look next, Markdown with `Accept: text/markdown`, RFC 9457 JSON otherwise.",
 		"",

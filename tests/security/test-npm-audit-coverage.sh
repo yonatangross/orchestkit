@@ -6,7 +6,7 @@
 #
 # Why this exists: the audit gate spent its whole life auditing 2 of the 4 trees
 # it claimed to cover — a missing node_modules returned 0 (pass), and CI installed
-# only root + src/hooks, so docs/site and src/mcp-server were silently skipped and
+# only the root and the hook tree, so docs/site and src/mcp-server were silently skipped and
 # 5 high advisories were never reported (#3088). #3090 fixed it by auditing
 # --package-lock-only (reads the lockfile, needs no install) and making a missing
 # lockfile a hard failure. That fix has no test of its own; this is it.
@@ -68,8 +68,8 @@ fi
 # 3. A missing lockfile must FAIL, never pass. The original bug was a skip that
 #    returned 0.
 if grep -qE 'package-lock\.json' "$GATE" \
-   && grep -A4 'if \[\[ ! -f "\$dir/package-lock.json" \]\]' "$GATE" | grep -q 'return 1' \
-   && ! grep -A4 'if \[\[ ! -f "\$dir/package-lock.json" \]\]' "$GATE" | grep -q 'return 0'; then
+   && missing_block=$(grep -A4 'if \[\[ ! -f "\$dir/package-lock.json" \]\]' "$GATE") \
+   && [[ $missing_block == *'return 1'* && $missing_block != *'return 0'* ]]; then
   pass "a missing lockfile hard-fails (no skip-equals-pass)"
 else
   fail "the missing-lockfile branch does not hard-fail — a tree could pass by not running"

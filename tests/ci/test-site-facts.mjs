@@ -8,9 +8,8 @@
  *   agents       git ls-files of src/agents; the model split from generate-docs-data.js's own
  *                frontmatter parser (AGENTS in shared-data.ts)
  *   mcpGrant     git grep -l of mcp__<server>__ under src/agents
- *   hooks        bin/count-hooks.sh, the hooks.json description, TOTALS.hooks in shared-data.ts,
- *                and raw `"type": "command"` lines in the shipped plugins/ork/hooks/hooks.json
- *   cc           MIN_CC_VERSION in src/hooks/src/lib/cc-version-matrix.ts and the newest file
+ *   hooks        no fact may carry them: none ship since 13.0.0
+ *   cc           MIN_CC_VERSION in scripts/lib/cc-version-matrix.ts and the newest file
  *                in shared/cc-snapshots
  * No release version: release-please bumps package.json but never regenerates this file, so a
  * version here went stale on every release and turned Build red (#5572).
@@ -68,22 +67,12 @@ const ruleFiles = git('ls-files', 'src/rules/*.md', 'src/shared/rules/*.md');
 eq('rules.total = tracked src/rules and src/shared/rules *.md', facts.rules.total, ruleFiles.length);
 eq('rules.total = plugins/ork/.cursor-plugin/rules *.mdc', facts.rules.total, readdirSync(join(ROOT, 'plugins/ork/.cursor-plugin/rules')).filter((f) => f.endsWith('.mdc')).length);
 
-// Hooks
-const sh = execFileSync('bash', [join(ROOT, 'bin/count-hooks.sh')], { encoding: 'utf8' });
-const [, g, a, s, t] = sh.match(/GLOBAL=(\d+) AGENT=(\d+) SKILL=(\d+) TOTAL=(\d+)/).map(Number);
-eq('hooks.global = count-hooks.sh GLOBAL', facts.hooks.global, g);
-eq('hooks.agent = count-hooks.sh AGENT', facts.hooks.agent, a);
-eq('hooks.skill = count-hooks.sh SKILL', facts.hooks.skill, s);
-eq('hooks.total = count-hooks.sh TOTAL', facts.hooks.total, t);
-const desc = JSON.parse(read('src/hooks/hooks.json')).description.match(/= (\d+) total hooks/);
-eq('hooks.total = hooks.json description', facts.hooks.total, Number(desc?.[1]));
-eq('hooks.total = TOTALS.hooks in shared-data.ts', facts.hooks.total, Number(shared.match(/"hooks": (\d+)/)[1]));
-eq('hooks.byEvent sums to hooks.global', Object.values(facts.hooks.byEvent).reduce((x, y) => x + y, 0), facts.hooks.global);
-eq('hooks.events = top-level keys of hooks.json', facts.hooks.events, Object.keys(JSON.parse(read('src/hooks/hooks.json')).hooks).length);
-eq('hooks.shipped = "type": "command" lines in plugins/ork/hooks/hooks.json', facts.hooks.shipped, (read('plugins/ork/hooks/hooks.json').match(/"type": "(command|http)"/g) || []).length);
+// Hooks: none ship, so neither the facts nor the generated totals carry a count.
+eq('no hooks fact', Object.keys(flatFacts(facts)).filter((k) => /hook/i.test(k)).length, 0);
+eq('no hooks total in shared-data.ts', /"hooks": \d/.test(shared), false);
 
 // Claude Code
-eq('cc.floor = MIN_CC_VERSION in cc-version-matrix.ts', facts.cc.floor, read('src/hooks/src/lib/cc-version-matrix.ts').match(/MIN_CC_VERSION = '([^']+)'/)[1]);
+eq('cc.floor = MIN_CC_VERSION in cc-version-matrix.ts', facts.cc.floor, read('scripts/lib/cc-version-matrix.ts').match(/MIN_CC_VERSION = '([^']+)'/)[1]);
 const snapshots = readdirSync(join(ROOT, 'shared/cc-snapshots'))
   .map((f) => f.match(/^(\d+)\.(\d+)\.(\d+)\.md$/))
   .filter(Boolean)

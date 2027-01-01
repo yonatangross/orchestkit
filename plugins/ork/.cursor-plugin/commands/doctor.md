@@ -1,5 +1,5 @@
 ---
-description: "Health check of OrchestKit and the project: hooks, skills, MCP, permissions. Use for doctor checks or pre-release health. Not CC's built-in /doctor."
+description: "Health check of OrchestKit and the project: skills, agents, MCP, permissions. Use for doctor checks or pre-release health. Not CC's built-in /doctor."
 argument-hint: "[--verbose] | denials <transcript.jsonl>"
 disable-model-invocation: false
 model: haiku
@@ -97,10 +97,10 @@ AskUserQuestion(questions=[{
   "question": "What should doctor check?",
   "header": "Scope",
   "options": [
-    {"label": "Everything (default)", "description": "Full system health — ~20s; runs all 15 categories"},
+    {"label": "Everything (default)", "description": "Full system health, ~20s; runs all 16 categories"},
     {"label": "CC version & features only", "description": "Categories 10 + 13 + 14; ~3s — for 'is my CC up to date?'"},
     {"label": "MCP servers only", "description": "Category 12 (incl. pinning sub-check); ~5s — for 'are MCPs working?'"},
-    {"label": "Plugin health only", "description": "Categories 0-3 + 5 (skills, agents, hooks, build); ~8s — for 'after npm run build'"}
+    {"label": "Plugin health only", "description": "Categories 0-2 + 5 (skills, agents, build); ~8s, for 'after npm run build'"}
   ]
 }])
 ```
@@ -109,29 +109,29 @@ Skip the prompt entirely when the scope is unambiguous from the invocation. The 
 
 ## Overview
 
-The `doctor` command performs comprehensive health checks on your OrchestKit installation. It auto-detects installed plugins and validates 16 categories:
+The `doctor` command performs comprehensive health checks on your OrchestKit installation. It auto-detects installed plugins and validates 16 categories. The numbers match the tables below:
 
-1. **Installed Plugins** - Detects ork plugin
-2. **Skills Validation** - Frontmatter, references, token budget (dynamic count)
-3. **Agents Validation** - Frontmatter, tool refs, skill refs (dynamic count)
-4. **Hook Health** - Registration, bundles, async patterns
-5. **Permission Rules** - Detects unreachable rules
-6. **Schema Compliance** - Validates JSON files against schemas
-7. **Coordination System** - Checks lock health and registry integrity
-8. **Context Budget** - Monitors token usage against budget
-9. **Memory System** - Native memory files: index budget, index and files drift
-10. **Claude Code Version** - Validates CC >= the `supported_floor` in `shared/cc-support.json` (read it; it is the single source). Everything the old "recommends 2.1.154+" note gated (`xhigh` effort, `/ultrareview`, stream-json `plugin_errors`) is floor-guaranteed now, so there is nothing left to recommend
-11. **External Dependencies** - Checks optional tool availability (agent-browser), plus one line per peer skill installed from another marketplace: `typesafe@typesafe-ai` installed version against the marketplace's, via `<ORK_PLUGIN_DIR>/skills/doctor/scripts/check-peer-skill.py` (missing marketplace and missing plugin are separate verdicts, the vendor's update commands are the fix text; #4233)
-12. **MCP Status** - Active vs disabled vs misconfigured, API key presence for paid MCPs. CC 2.1.110: detects duplicate definitions across config scopes. Sub-check warns when HIGH-tier servers resolve to `@latest` in `.mcp.json` (closes #1462)
-13. **Plugin Validate** - Runs `claude plugin validate` for official CC frontmatter + hooks.json validation (CC >= 2.1.77)
-14. **Effort/Model Compatibility** - Warns only when `xhigh` effort is configured AND the active model is provably unable to run it. Silent otherwise, because the fallback itself is silent
-15. **Sandbox Posture** - CC Bash-sandbox on/off across all four settings scopes (incl. `~/.claude/settings.json`, where real configs usually live), with a `/sandbox` nudge; sub-check 15b queries the macOS unified log for recent sandbox deny events (fail-closed: a denied log query reports UNOBSERVABLE, never zero)
-16. **Operator Settings Posture** - Detects security controls that a plugin bundle **cannot** carry (credential-read deny rules, the `sandbox` block, `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS`) and are therefore missing unless the operator wrote them into their own settings
+- **0. Installed Plugins** - Detects ork plugin
+- **1. Skills Validation** - Frontmatter, references, token budget (dynamic count)
+- **2. Agents Validation** - Frontmatter, tool refs, skill refs (dynamic count)
+- **4. Memory System** - Native memory files: index budget, index and files drift
+- **5. Build** - plugins/ in sync with src/, manifest counts
+- **6. Permission Rules** - Detects unreachable rules
+- **7. Schema Compliance** - Validates JSON files against schemas
+- **8. Coordination System** - Checks lock health and registry integrity
+- **9. Context Budget** - Monitors token usage against budget
+- **10. Claude Code Version** - Validates CC >= the `supported_floor` in `shared/cc-support.json` (read it; it is the single source). Everything the old "recommends 2.1.154+" note gated (`xhigh` effort, `/ultrareview`, stream-json `plugin_errors`) is floor-guaranteed now, so there is nothing left to recommend
+- **11. External Dependencies** - Checks optional tool availability (agent-browser), plus one line per peer skill installed from another marketplace: `typesafe@typesafe-ai` installed version against the marketplace's, via `<ORK_PLUGIN_DIR>/skills/doctor/scripts/check-peer-skill.py` (missing marketplace and missing plugin are separate verdicts, the vendor's update commands are the fix text; #4233)
+- **12. MCP Status** - Active vs disabled vs misconfigured, API key presence for paid MCPs. CC 2.1.110: detects duplicate definitions across config scopes. Sub-check warns when HIGH-tier servers resolve to `@latest` in `.mcp.json` (closes #1462)
+- **13. Plugin Validate** - Runs `claude plugin validate` for official CC frontmatter validation (CC >= 2.1.77)
+- **14. Effort/Model Compatibility** - Warns when `xhigh` is requested on a model that is listed as lacking it, and names the setting that asked. Silent otherwise
+- **15. Sandbox Posture** - CC Bash-sandbox on/off across all four settings scopes (incl. `~/.claude/settings.json`, where real configs usually live), with a `/sandbox` nudge; sub-check 15b queries the macOS unified log for recent sandbox deny events (fail-closed: a denied log query reports UNOBSERVABLE, never zero)
+- **16. Operator Settings Posture** - Detects security controls that a plugin bundle **cannot** carry (credential-read deny rules, the `sandbox` block, `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS`) and are therefore missing unless the operator wrote them into their own settings
 
 ## When to Use
 
 - After installing or updating OrchestKit
-- When hooks aren't firing as expected
+- When a skill or an agent does not load
 - Before deploying to a team environment
 - When debugging coordination issues
 - After running `npm run build`
@@ -160,16 +160,17 @@ doctor --json    # Machine-readable for CI
 >
 > **Output examples**: Load `Read("skills/doctor/references/health-check-outputs.md")` for sample output per category.
 
-### Categories 0-3: Core Validation
+### Categories 0-2: Core Validation
 
 | Category | What It Checks | Reference |
 |----------|---------------|-----------|
 | **0. Installed Plugins** | Run `<ORK_PLUGIN_DIR>/skills/doctor/scripts/check-peer-skill.py --retired` and show each warning verbatim. Never uninstall. Run `<ORK_PLUGIN_DIR>/skills/doctor/scripts/check-plugin-scopes.cjs` (below). Count installed skills and agents | load `skills/doctor/rules/diagnostic-checks.md` |
 | **1. Skills** | Frontmatter, context field, token budget, links, **activation-channel reachability** (no orphaned user-invocable skills) | load `skills/doctor/references/skills-validation.md` |
 | **2. Agents** | Frontmatter, model, skill refs, tool refs | load `skills/doctor/references/agents-validation.md` |
-| **3. Hooks** | hooks.json schema, bundles, async patterns — across all three hook scopes: **global**, **agent-scoped**, and **skill-scoped**. Detects the common hook problems: missing files (registered but not on disk), syntax errors in hooks.json or bundles, permission issues (non-executable scripts), and stale references (entries pointing at renamed/removed handlers) | load `skills/doctor/references/hook-validation.md` |
 
-> **Plugin scopes and unattended updates (category 0, #5955, #5956):** from the session's project directory run `node "<ORK_PLUGIN_DIR>/skills/doctor/scripts/check-plugin-scopes.cjs"` and show each line, with the commands under it, as printed. It reads only and runs no plugin command. It warns when a plugin has copies with different versions that apply to this folder (same version at two scopes is one info line), names the record Claude Code selects (measured, not proof that it loaded) and prints `claude plugin update` commands. It also warns when marketplace auto-update is on for orchestkit, ork is below 13.0.0 and ork-guards is missing, off or without its folder. Exit 0 clean, 1 warning, 2 could not check: report `UNOBSERVABLE` as unknown, never as pass. Load `skills/doctor/references/plugin-scopes.md` to explain a result.
+> **No hook check:** there is no category 3. OrchestKit 13.0.0 removed the command guards and every other hook. Nothing replaces them. If the user asks, point to Claude Code's own [permission rules](https://code.claude.com/docs/en/permissions) and [sandbox](https://code.claude.com/docs/en/sandboxing), which categories 15 and 16 read.
+
+> **Plugin scopes (category 0, #5955):** from the session's project directory run `node "<ORK_PLUGIN_DIR>/skills/doctor/scripts/check-plugin-scopes.cjs"` and show each line, with the commands under it, as printed. It reads only and runs no plugin command. It warns when a plugin has copies with different versions that apply to this folder (same version at two scopes is one info line), names the record Claude Code selects (measured, not proof that it loaded) and prints `claude plugin update` commands. It also warns when ork and ork-alpha are both installed here, because they share the `/ork:` commands. Exit 0 clean, 1 warning, 2 could not check: report `UNOBSERVABLE` as unknown, never as pass. Load `skills/doctor/references/plugin-scopes.md` to explain a result.
 
 > **Activation-channel orphans (repo / pre-release):** a user-invocable skill should be reachable by more than a human typing it — via a chain (another skill references `/ork:<skill>`), a subagent grant (`skills:` in `src/agents/*.md`), or a background trigger. A skill with none is an "island" that silently rots. In a repo checkout, run `npm run test:manifests:channels` (gated in CI via `test:manifests`). Fix an island by wiring any one channel, or add it to `STANDALONE_ALLOWLIST` with a justification.
 
@@ -179,12 +180,6 @@ doctor --json    # Machine-readable for CI
 |----------|---------------|-----------|
 | **4. Memory** | native memory status (index and files drift); auto-memory MEMORY.md index budget; per-agent `.claude/agent-memory/NAME/MEMORY.md` (orphans, staleness, 150-line warn, secret/PII) | load `skills/doctor/references/memory-health.md` and `skills/doctor/references/agent-memory-dir.md` |
 | **5. Build** | plugins/ sync with src/, manifest counts, orphans | load `skills/doctor/rules/diagnostic-checks.md` |
-
-> **Analytics writer liveness (System Health):** the local analytics pipeline has several independent JSONL writers under `~/.claude/analytics/` (skill-usage, agent-usage, hook-timing). A writer can die silently while its siblings stay hot — observed once for four months (skill-usage.jsonl, 2026-03 to 2026-07). The check is a peer comparison: flag any watched file whose last write is ≥48h old while a sibling wrote within 24h (`stat -f '%m %N' ~/.claude/analytics/*.jsonl`). Nothing runs it for you: the SessionStart hook that did was removed because its warning went to async stderr, which no one sees.
->
-> A flagged writer means the write path was dropped from dispatch, so check **both** surfaces — `src/hooks/hooks.json` AND the entries map (`src/hooks/src/entries/*.ts`). A hook present in one but not the other is registered-looking and silently dead: the #959 failure class. the analytics telemetry check (`skills/analytics/references/telemetry-inspect/guide.md`) gives the per-file deep dive, covering the field-level defects this structural check cannot see: constant fields and phantom rows, the two classes fixed in #3034 and #3035 (both closed 2026-07-20). Cite them as prior art, not as open work.
->
-> *(Category numbering in this file is inconsistent between the Overview list above and these tables — the Overview numbers 4 as Hook Health, the tables number 4 as Memory. This check belongs to System Health regardless of which numbering a reader follows.)*
 
 ### Categories 6-9: Infrastructure
 
@@ -202,10 +197,10 @@ doctor --json    # Machine-readable for CI
 | **10. CC Version** | Runtime version against minimum required | load `skills/doctor/references/version-compatibility.md` |
 | **11. External Deps** | Optional tools (agent-browser, portless) | load `skills/doctor/rules/diagnostic-checks.md` |
 | **12. MCP Status** | Enabled/disabled state, credential checks, **HIGH-tier `@latest` pinning warn** | load `skills/doctor/rules/mcp-status-checks.md` + `skills/doctor/references/mcp-pinning-check.md` |
-| **13. Plugin Validate** | Official CC frontmatter + hooks.json validation (CC >= 2.1.77) | load `skills/doctor/rules/diagnostic-checks.md` |
-| **14. Effort/Model** | `xhigh` effort configured on a model that provably cannot run it (see below). Defaults to silence | inline |
+| **13. Plugin Validate** | Official CC frontmatter validation (CC >= 2.1.77) | load `skills/doctor/rules/diagnostic-checks.md` |
+| **14. Effort/Model** | An explicit `xhigh` request on a model that is listed as lacking it. Defaults to silence | inline |
 | **15. Sandbox Posture** | CC Bash-sandbox on/off across all four settings scopes + `/sandbox` nudge (opt-in, Bash-only; info-level). **15b**: bounded read-only query of the macOS unified log for recent `Sandbox` deny events via `<ORK_PLUGIN_DIR>/skills/doctor/scripts/check-sandbox-violations.sh` (warn-level; fail-closed when the log query itself is denied; explicit skip off macOS) | load `skills/doctor/references/sandbox-posture.md` |
-| **16. Operator Settings Posture** | Controls a plugin bundle **cannot** carry, so they exist only if the operator wrote them: credential-read `permissions.deny` rules, the `sandbox` block incl. `network.deniedDomains` (no ork hook guards uploads or plain GETs), and `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS` (ork's own `agent-teams.ts` gates on it). Since CC 2.1.257 it also reports `permissions.blockReadsOutsideWorkingDirectories` and warns when it is true without `~/.claude` in `additionalDirectories` (the reads ork skills make outside the project would be refused, not prompted). Since #3877 it also names a project-scope `sandbox.enabled: false` that overrides a user-scope `true` (`sandbox_override`, project file:line and user file:line; the project file wins and Bash runs unsandboxed). Since CC 2.1.299 to 2.1.305 it also reports unattended-lane posture under `unattended`: an `idleCompaction: false` scope (warned) and, with `CLAUDE_CODE_RETRY_WATCHDOG` on, each missing watchdog cap (offered). Since #3835 the audit is a script: `bash <ORK_PLUGIN_DIR>/skills/doctor/scripts/check-operator-permissions.sh <project_dir> --json` (exit 0 all payload rules enforced, 1 missing with the remedy, 2 could-not-observe); the remedy is setup phase 3.6, consent-gated. Warn-level; prints the JSON to paste | load `skills/doctor/references/settings-posture.md` |
+| **16. Operator Settings Posture** | Controls a plugin bundle **cannot** carry, so they exist only if the operator wrote them: credential-read `permissions.deny` rules, the `sandbox` block incl. `network.deniedDomains` (it is the layer that limits uploads and plain GETs), and `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS` (Claude Code needs it for agent teams). Since CC 2.1.257 it also reports `permissions.blockReadsOutsideWorkingDirectories` and warns when it is true without `~/.claude` in `additionalDirectories` (the reads ork skills make outside the project would be refused, not prompted). Since #3877 it also names a project-scope `sandbox.enabled: false` that overrides a user-scope `true` (`sandbox_override`, project file:line and user file:line; the project file wins and Bash runs unsandboxed). Since CC 2.1.299 to 2.1.305 it also reports unattended-lane posture under `unattended`: an `idleCompaction: false` scope (warned) and, with `CLAUDE_CODE_RETRY_WATCHDOG` on, each missing watchdog cap (offered). Since #3835 the audit is a script: `bash <ORK_PLUGIN_DIR>/skills/doctor/scripts/check-operator-permissions.sh <project_dir> --json` (exit 0 all payload rules enforced, 1 missing with the remedy, 2 could-not-observe); the remedy is setup phase 3.6, consent-gated. Warn-level; prints the JSON to paste | load `skills/doctor/references/settings-posture.md` |
 
 > **Deny rules (category 16):** Run `python3 "<ORK_PLUGIN_DIR>/skills/doctor/scripts/check-denials.py"` without a transcript. Warn when a wildcard precedes a short word or prefix that may also match message prose. This is a heuristic. Preserve the rules and check the denial record before attributing a refusal.
 
@@ -217,21 +212,19 @@ doctor --json    # Machine-readable for CI
 
 ### Category 14: Effort/Model Compatibility (CC 2.1.111+)
 
-CC 2.1.111 added the `xhigh` effort tier. **The only reason this category exists is the silence**: a model that does not implement `xhigh` degrades the request to `high` with no error, no warning, and no log line, so the extra deepening pass the affected skills document is lost without any visible signal. If CC ever surfaces the downgrade itself, delete this category.
+CC 2.1.111 added the `xhigh` effort tier. A model without it runs a lower level instead, so the request alone does not show what ran.
 
 The check is **capability-shaped, not model-name-shaped**. Never hardcode "the current frontier model" here: that guarantees a false failure the day the next one ships, and it prescribes a downgrade to a superseded model.
 
-**Do not route this through `src/hooks/src/lib/models.vocab.json`.** That file is the model-id/pricing vocabulary and carries no effort or capability fields at all, so keying off it would leave the check permanently, accidentally dead rather than deliberately quiet.
-
 **Detection (warn only on positive proof):**
 
-1. Resolve the configured effort, in order: `.claude/settings.json` → `effort`, then `$ORCHESTKIT_EFFORT` (populated by the effort-detector hook), then any `.claude/chain/*.json` entry that explicitly set `effort: xhigh`. No `xhigh` anywhere means pass, no output.
-2. Resolve the active model id.
-3. Warn **only** when that model id matches a prefix in doctor's local `XHIGH_UNSUPPORTED_PREFIXES` table below. Every other outcome (model absent from the table, model id unresolvable, settings file missing) is a pass. A check that cannot prove a problem stays quiet.
+1. Identify the requested level for the run in question. Check the current chain entry (`.claude/chain/*.json`, `effort`) and the applicable `effortLevel` in project, local, user or managed settings. Include per-model `modelSettings` saved by `/effort` and any `CLAUDE_CODE_EFFORT_LEVEL` override. Name the source. If the request is unclear or is not explicitly `xhigh`, stay quiet.
+2. Do not compare the request with `$CLAUDE_EFFORT`. Doctor runs with `effort: low`, so inside this check the variable holds doctor's own level. To see the level that ran, the user can ask Claude Code to run `echo $CLAUDE_EFFORT` in a new message.
+3. Warn only if the active model id for this request matches a prefix in `XHIGH_UNSUPPORTED_PREFIXES`. Stay quiet for an unknown or unlisted model.
 
 ```python
 # Doctor-local capability table. Deliberately a DENY-list, not an allow-list:
-# a model absent from this table is assumed to support xhigh and emits nothing.
+# An unlisted model gives no evidence for a warning.
 # Add an entry only from an OBSERVED silent degrade, citing the CC version it was
 # seen on. Never add one by inferring from a model being new, old, or cheap.
 XHIGH_UNSUPPORTED_PREFIXES = [
@@ -240,16 +233,10 @@ XHIGH_UNSUPPORTED_PREFIXES = [
 ]
 ```
 
-An empty or short table is the correct resting state. Silence here means "doctor has no proof of a problem", which is a true statement, whereas a name-matched failure against an unrecognized model is a false one.
+**Warning format:**
 
-**Warning format** (no model name is hardcoded, both sides are read at runtime):
 ```
-WARNING: effort is set to `xhigh`, but <model-id> matches XHIGH_UNSUPPORTED_PREFIXES.
-  Configured effort: xhigh (source: <settings.json | $ORCHESTKIT_EFFORT | chain>)
-  Impact: the run degrades to `high` with no error and no log line, so the extra
-          deepening pass is lost with nothing to notice it by.
-  Fix: run this on a model that implements `xhigh`, or set effort to `high` so the
-       config matches what actually executes.
+WARNING: <source> requested xhigh. <model-id> is listed as lacking xhigh support.
 ```
 
 **Exit code**: Non-zero in `--json` mode only when the warning actually fires; soft warning in interactive mode. A silent pass is exit 0.
@@ -280,18 +267,9 @@ Every category reports an explicit **pass / warn / fail** status, and every warn
 >
 > **CC 2.1.339+**: Newly installed plugins load in an open session on their own, including ones installed by `claude plugin install` in another terminal or by a SessionStart hook. Run `/reload-plugins` after an install only on a host older than 2.1.339.
 
-## Chain: Deeper Audit
-
-> After a clean health report, audit the observability pipeline itself:
->
-> ask for "the analytics telemetry check". `analytics` is not a slash command (`user-invocable: false`), so the model runs it with the `telemetry` argument.
->
-> `doctor` validates structure (manifests, hooks, skills, agents); the telemetry check validates the *data plane* — every telemetry writer's row count, schema lock, growth trend, and orphaned analytics files that structural checks don't cover.
-
 ## Related Skills
 
 - `ork:setup --configure` - Configure plugin settings
-- `ork:analytics` (telemetry check) - Audit the telemetry/analytics pipeline after a clean structural check
 - `security-scanning` - Comprehensive audits
 
 ## References
@@ -301,13 +279,12 @@ Load on demand with `Read("references/<file>")` or `Read("rules/<file>")`:
 |------|---------|
 | `skills/doctor/rules/diagnostic-checks.md` | Bash commands and validation logic per category |
 | `skills/doctor/rules/mcp-status-checks.md` | Credential validation and misconfiguration detection |
-| `skills/doctor/references/plugin-scopes.md` | Which install record is selected when a plugin is installed more than once, and how marketplace auto-update is set (Check 0) |
+| `skills/doctor/references/plugin-scopes.md` | Which install record is selected when a plugin is installed more than once (Check 0) |
 | `<ORK_PLUGIN_DIR>/skills/doctor/scripts/check-agent-browser-version.sh` | Check 11: WARN when agent-browser on PATH is below `MIN_VERSION` (the one place the minimum lives), with the upgrade command (#5289) |
 | `skills/doctor/references/remediation-guide.md` | Results interpretation and troubleshooting steps |
 | `skills/doctor/references/health-check-outputs.md` | Sample output per category |
 | `skills/doctor/references/skills-validation.md` | Skills frontmatter and structure checks |
 | `skills/doctor/references/agents-validation.md` | Agents frontmatter and tool ref checks |
-| `skills/doctor/references/hook-validation.md` | Hook registration and bundle checks |
 | `skills/doctor/references/memory-health.md` | Memory system integrity checks |
 | `skills/doctor/references/agent-memory-dir.md` | Per-agent agent-memory dir: orphans, staleness, 150-line warn, secrets |
 | `skills/doctor/references/permission-rules.md` | Permission rule detection |

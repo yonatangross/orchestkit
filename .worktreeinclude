@@ -26,7 +26,7 @@
 # while .claude/settings.json is ABSENT. CC read worktree.symlinkDirectories
 # from the PARENT project at creation time; this tree can no longer supply it
 # to a child, so a nested worktree falls back to the full two-install dance
-# (root + src/hooks). Carrying the file forward keeps symlinkDirectories, and
+# (root + docs/site). Carrying the file forward keeps symlinkDirectories, and
 # any worktree.baseRef / env keys the operator adds, effective at every depth.
 #
 # Degrades safely: on a fresh clone the file does not exist, the candidate set
@@ -36,14 +36,14 @@
 # Deliberately NOT listed here:
 #
 #   node_modules/, docs/site/node_modules/, orchestkit-demos/node_modules/,
-#   src/hooks/node_modules/, src/mcp-server/node_modules/
+#   src/mcp-server/node_modules/
 #     -> already handled by worktree.symlinkDirectories. In the primary tree
 #        they are real directories, so listing them would COPY several GB per
 #        worktree instead of symlinking; in a worktree they are already
 #        symlinks, which the provisioner skips outright.
-#        The npm ci guard protects the shared tree by blocking npm ci when
-#        node_modules is a symlink. Before running bun install in a workspace,
-#        unlink its node_modules if it is a symlink.
+#        npm ci and bun install through such a symlink empty the shared tree.
+#        Before running either in a workspace, unlink its node_modules if it
+#        is a symlink.
 #
 #   .claude/memory/
 #     -> session-local runtime state, gitignored precisely so it does not

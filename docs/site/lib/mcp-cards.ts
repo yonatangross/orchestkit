@@ -9,7 +9,7 @@ import type { HostId } from "@/components/host-marks";
 import { COUNTS, SITE } from "@/lib/constants";
 import { SKILLS } from "@/lib/generated/skills-data";
 import { HOST_INSTALL_BY_ID, type HostInstallSpec } from "@/lib/host-installs";
-import { HOOKS_LIMIT, HOST_SUPPORT } from "@/lib/host-support";
+import { HOST_SUPPORT } from "@/lib/host-support";
 import { osaDistance } from "@/lib/search-suggest";
 
 export const CARD_HOSTS = ["claude", "cursor", "codex"] as const;
@@ -164,8 +164,8 @@ export function parseCardHost(raw: unknown): CardHostId {
 // site's own taglines (HOST_INSTALLS.what) are written for the docs page; these
 // say the same facts without the plugin jargon. The commands are never written here.
 const CARD_WHAT: Record<CardHostId, string> = {
-	claude: "Skills, agents and hooks, all inside Claude Code.",
-	cursor: "Skills, commands and agents in Cursor. Claude Code's hooks do not run there.",
+	claude: "Skills and agents inside Claude Code.",
+	cursor: "Skills, commands and agents in Cursor.",
 	codex: "A pack made for Codex. It is separate from the Claude Code plugin.",
 };
 
@@ -191,15 +191,13 @@ export type HostSupportData = {
 		id: HostId;
 		name: string;
 		gets: string;
-		hooks: boolean;
 		where: string;
 		commands: string[];
 		prompt: boolean;
 		copyLabel: string;
 		docsUrl: string;
 	}>;
-	counts: { skills: number; agents: number; hooks: number };
-	hooksLimit: string;
+	counts: { skills: number; agents: number };
 };
 
 /** Every host the site supports, in the site's order, in the site's words. */
@@ -211,7 +209,6 @@ export function buildHostSupport(rawHost?: unknown): HostSupportData {
 			id: support.id,
 			name: support.name,
 			gets: support.gets,
-			hooks: support.hooks,
 			where: spec.where,
 			commands: [...spec.commands],
 			prompt: spec.prompt,
@@ -222,16 +219,12 @@ export function buildHostSupport(rawHost?: unknown): HostSupportData {
 	return {
 		selected: hosts.find((h) => h.id === asked)?.id ?? "claude",
 		hosts,
-		counts: { skills: COUNTS.skills, agents: COUNTS.agents, hooks: COUNTS.hooks },
-		hooksLimit: HOOKS_LIMIT,
+		counts: { skills: COUNTS.skills, agents: COUNTS.agents },
 	};
 }
 
-export function hostSupportText(data: HostSupportData): string {
-	return [
-		...HOST_SUPPORT.map((h) => `${h.name}: ${h.gets}. Install: ${h.install}`),
-		data.hooksLimit,
-	].join("\n");
+export function hostSupportText(): string {
+	return HOST_SUPPORT.map((h) => `${h.name}: ${h.gets}. Install: ${h.install}`).join("\n");
 }
 
 export function buildInstallPicker(rawHost?: unknown): InstallPickerData {

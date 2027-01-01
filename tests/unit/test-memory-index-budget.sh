@@ -36,7 +36,7 @@ pass "extracted snippet from memory-health.md ($(wc -l < "$SNIP" | tr -d ' ') li
 
 run() { ORK_MEM_INDEX="$1" bash "$SNIP" 2>&1; }
 assert() { # name, output, expected-substring
-  if echo "$2" | grep -qF "$3"; then pass "$1"; else fail "$1 — got: ${2:-<empty>}"; fi
+  if [[ $2 == *"$3"* ]]; then pass "$1"; else fail "$1 (got ${2:-<empty>})"; fi
 }
 assert_empty() { if [ -z "$2" ]; then pass "$1"; else fail "$1 — got: $2"; fi; }
 

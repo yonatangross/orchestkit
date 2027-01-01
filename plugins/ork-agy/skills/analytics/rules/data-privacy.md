@@ -12,7 +12,7 @@ All analytics data must be local-only and privacy-safe. Never log PII or reversi
 **Incorrect — logging raw paths and usernames:**
 ```typescript
 // WRONG: raw project path is PII
-appendAnalytics('agent-usage.jsonl', {
+appendAnalytics('usage.jsonl', {
   project: process.env.CLAUDE_PROJECT_DIR,  // /Users/john/secret-project
   user: os.userInfo().username,              // john
   file: input.file_path,                     // /Users/john/secret-project/auth.ts
@@ -22,7 +22,7 @@ appendAnalytics('agent-usage.jsonl', {
 **Correct — hashed identifiers, no PII:**
 ```typescript
 // RIGHT: irreversible 12-char hash, no PII
-appendAnalytics('agent-usage.jsonl', {
+appendAnalytics('usage.jsonl', {
   ts: new Date().toISOString(),
   pid: hashProject(process.env.CLAUDE_PROJECT_DIR || ''),  // "a3f8b2c1d4e5"
   agent: agentType,       // "code-quality-reviewer" (not PII)
@@ -35,6 +35,6 @@ appendAnalytics('agent-usage.jsonl', {
 **Key rules:**
 - Use `hashProject()` (12-char SHA256 truncation) for project identifiers — irreversible
 - Never log file paths, usernames, environment variables, or file contents
-- Agent names, skill names, and hook names are safe to log (not PII)
+- Agent names and skill names are safe to log (not PII)
 - All data stays in `~/.claude/analytics/` — never transmitted externally
 - The `team` field uses team names (user-chosen), not paths

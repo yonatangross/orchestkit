@@ -13,25 +13,23 @@ describe("per-host line (generated from the manifests)", () => {
     );
   });
 
-  it("Cursor: all 7 skills and 4 agents of the run ship, hooks do not load", () => {
+  it("Cursor: all 7 skills and 4 agents of the run ship", () => {
     expect(hostLine("cursor")).toBe(
-      "On Cursor: all 7 skills and 4 agents of this run ship; this run's 3 hooks do not load on Cursor.",
+      "On Cursor: all 7 skills and 4 agents of this run ship.",
     );
   });
 
-  it("Codex: 4 of 7 skills with their $ork- names, 4 roles, and the 3 hooks do not load", () => {
+  it("Codex: 4 of 7 skills with their $ork- names, and 4 roles", () => {
     const line = hostLine("codex") ?? "";
     expect(line).toContain("4 of this run's 7 skills ship ($ork-implement, $ork-brainstorm, $ork-verify, $ork-commit)");
     expect(line).toContain("agents run as 4 roles");
-    expect(line).toContain("this run's 3 hooks do not load on Codex");
     expect(line).not.toContain("Claude Code only");
   });
 
-  it("Devin ships the run's skills and agents; only some hooks run (measured 22.11)", () => {
+  it("Devin ships the run's skills and agents", () => {
     expect(LIBRARY_HOSTS.devin.skills).not.toBeNull();
     const line = hostLine("devin") ?? "";
     expect(line).toContain("all 7 skills and 4 agents of this run ship");
-    expect(line).toContain("only some of this run's 3 hooks run on Devin");
   });
 
   it("the starter hosts and Pi each get a generated line", () => {
@@ -45,9 +43,8 @@ describe("on: marks", () => {
   const find = (kind: string, name: string) =>
     LIBRARY_ITEMS.find((i) => i.kind === kind && i.name === name);
 
-  it("a hook is on Claude Code only", () => {
-    const hook = LIBRARY_ITEMS.find((i) => i.kind === "hook");
-    expect(hook && onHosts(hook)).toEqual(["Claude Code"]);
+  it("the library holds skills and agents only", () => {
+    expect(new Set(LIBRARY_ITEMS.map((i) => i.kind))).toEqual(new Set(["skill", "agent"]));
   });
 
   it("implement ships on every ork-capable host, never on OpenCode", () => {

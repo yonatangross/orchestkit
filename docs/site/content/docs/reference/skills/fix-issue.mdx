@@ -29,7 +29,7 @@ fix-issue 456
 
 > **Opus 5.6 and Sonnet 5.6**: Use adaptive thinking for root cause analysis.
 
-> **CC ≥ 2.1.119 multi-host note (M122):** Issue fetching works against GitHub, GitLab, Bitbucket, and GitHub Enterprise. The argument is either a numeric ID (use the configured default remote's host) or a full URL (parsed via `parsePrUrl`/`parseIssueUrl` from `src/hooks/src/lib/pr-host-parser.ts`). Branch on the detected host family for the right CLI: `gh issue view` (GitHub/GHE), `glab issue view` (GitLab), `bb issue view` (Bitbucket). Reference: `src/skills/chain-patterns/references/pr-from-platform.md`.
+> **CC ≥ 2.1.119 multi-host note (M122):** Issue fetching works against GitHub, GitLab, Bitbucket, and GitHub Enterprise. The argument is either a numeric ID (use the configured default remote's host) or a full URL (detect the host family from it). Branch on the detected host family for the right CLI: `gh issue view` (GitHub/GHE), `glab issue view` (GitLab), `bb issue view` (Bitbucket). Reference: `src/skills/chain-patterns/references/pr-from-platform.md`.
 
 ## Argument Resolution
 
@@ -47,7 +47,7 @@ ISSUE_NUMBER = "$ARGUMENTS" with the flags stripped  # the target the check abov
 
 **Run BEFORE any other step.** Detect available MCP servers and check for resumable state.
 
-**Load the issue the target names first.** A fork skill never runs frontmatter hooks (#4683), so fetch `ISSUE_NUMBER` (the flags-stripped target, never `$ARGUMENTS[0]`) yourself and keep the result in mind. Use the CLI the M122 host note selects (`gh`, `glab`, or `bb`):
+**Load the issue the target names first.** Fetch `ISSUE_NUMBER` (the flags-stripped target, never `$ARGUMENTS[0]`) yourself and keep the result in mind. Use the CLI the M122 host note selects (`gh`, `glab`, or `bb`):
 
 ```bash
 gh issue view "$ISSUE_NUMBER" --json title,body,labels,milestone,state

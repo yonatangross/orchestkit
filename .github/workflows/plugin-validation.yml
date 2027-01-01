@@ -79,10 +79,6 @@ jobs:
         shell: bash
         run: bash tests/unit/test-json-validity.sh --verbose
 
-      - name: Check Hook Executability
-        shell: bash
-        run: bash tests/unit/test-hook-executability.sh
-
   # Job 2: Schema Validation
   schema-validation:
     name: Schema Validation
@@ -112,47 +108,12 @@ jobs:
         shell: bash
         run: bash tests/unit/test-context-schemas.sh --verbose
 
-  # Job 3: Hook Unit Tests
-  hook-unit-tests:
-    name: Hook Unit Tests
-    permissions:
-      contents: read
-    needs: [build, syntax-validation]
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Download built plugins
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
-        with:
-          name: built-plugins
-          path: plugins/
-
-      - name: Setup environment
-        uses: ./.github/actions/setup
-        with:
-          build-plugins: 'false'
-          install-hooks-deps: 'true'
-
-      # The committed hook bundles are release-owned (#3578) and lag the source on
-      # a feature branch, so build them before running the hooks.
-      - name: Build hook bundles from source
-        working-directory: src/hooks
-        run: npm run build
-
-      - name: Run Hook Unit Tests
-        shell: bash
-        run: bash tests/unit/test-hooks-unit.sh --verbose
-
   # Job 4: Integration Tests
   integration-tests:
     name: Integration Tests
     permissions:
       contents: read
-    needs: [build, syntax-validation, hook-unit-tests]
+    needs: [build, syntax-validation]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -170,15 +131,6 @@ jobs:
         uses: ./.github/actions/setup
         with:
           build-plugins: 'false'
-          install-hooks-deps: 'true'
-
-      - name: Build hook bundles from source
-        working-directory: src/hooks
-        run: npm run build
-
-      - name: Run Hook Chain Tests
-        shell: bash
-        run: bash tests/integration/test-hook-chains.sh --verbose
 
       - name: Run Context System Tests
         shell: bash
@@ -250,58 +202,9 @@ jobs:
 
           echo "Plugin manifest is valid!"
 
-      - name: Check hooks.json hook paths
+      - name: Check that no hooks ship
         shell: bash
-        run: |
-          echo "Validating hook paths in hooks.json..."
-
-          HOOKS_JSON="src/hooks/hooks.json"
-          if [[ ! -f "$HOOKS_JSON" ]]; then
-            echo "ERROR: hooks.json not found at $HOOKS_JSON"
-            exit 1
-          fi
-
-          # Extract all hook commands from hooks.json.
-          # Supports both legacy string form { command: "node ... path" } and
-          # CC 2.1.139 args[] exec form { command: "node", args: ["...", "path"] }.
-          hooks=$(jq -r '
-            .. | objects | select(has("command")) |
-            (.command + (if has("args") and (.args|type) == "array" then " " + (.args | join(" ")) else "" end))
-          ' "$HOOKS_JSON" | sort -u)
-
-          # A hooks.json that parses but registers nothing has no paths to
-          # check and used to print "All hook paths are valid!" (gate-fault-arm
-          # audit 2026-09-06, the #959 shape: a file present, a gate inert).
-          if [[ -z "$hooks" ]]; then
-            echo "ERROR: hooks.json declares zero hook commands; nothing to validate"
-            exit 1
-          fi
-
-          missing=0
-          while IFS= read -r hook; do
-            [[ -z "$hook" ]] && continue
-            # Replace variable patterns with source directory
-            resolved=$(echo "$hook" | sed -e 's|\${CLAUDE_PLUGIN_ROOT}|src|g' -e 's|\${CLAUDE_PROJECT_DIR}|.|g' -e 's|\$CLAUDE_PROJECT_DIR|.|g')
-
-            # Handle command-style hooks
-            if [[ "$resolved" == node\ * ]]; then
-              script_path=$(echo "$resolved" | awk '{print $2}')
-              if [[ ! -f "$script_path" ]]; then
-                echo "WARNING: Node script not found: $script_path"
-                missing=$((missing + 1))
-              fi
-            elif [[ ! -f "$resolved" ]]; then
-              echo "WARNING: Hook not found: $resolved"
-              missing=$((missing + 1))
-            fi
-          done <<< "$hooks"
-
-          if [[ $missing -gt 0 ]]; then
-            echo "Found $missing missing hooks"
-            exit 1
-          fi
-
-          echo "All hook paths are valid!"
+        run: bash scripts/ci/check-no-hooks.sh
 
   # Job 6: Claude Code Plugin Validate (CC 2.1.77+)
   cc-plugin-validate:
@@ -340,8 +243,8 @@ jobs:
           # CC 2.1.129 and emit a hard error during plugin validate.
           # Scorecard pinned-deps (npmCommand): accepted risk — npm has no SHA-pin; --ignore-scripts
           # mitigates the postinstall. Dropped from code-scanning by the SARIF filter in scorecard.yml.
-          CC_FLOOR=$(jq -er '.supported_floor' shared/cc-support.json)
-          npm install -g "@anthropic-ai/claude-code@${CC_FLOOR}" --ignore-scripts
+          CC_FLOOR=$(jq -er '.supported_floor | strings | select(test("^[0-9]+\\.[0-9]+\\.[0-9]+$"))' shared/cc-support.json)
+          npm install -g "@anthropic-ai/claude-code@${CC_FLOOR:?}" --ignore-scripts
           # `--ignore-scripts` skips the package's own postinstall which
           # fetches the native `claude` binary. Without this explicit
           # invocation, the wrapper installs but `command -v claude` finds
@@ -377,9 +280,8 @@ jobs:
   # A real `claude -p --restricted` process loads the built plugin against a
   # local stub of the Messages API: no model call, no token, no secret. The
   # lane asserts the run answers, that the process really was restricted (no
-  # Bash/WebFetch offered), that the plugin's hooks fired, and that the set of
-  # hooks reporting ok:false equals tests/ci/restricted-smoke/expected-hook-
-  # failures.txt (empty on 2.1.251). Gated by Validation Summary below.
+  # Bash/WebFetch offered), and that the plugin wrote no hook log: ork has no
+  # hooks since 13.0.0. Gated by Validation Summary below.
   cc-restricted-smoke:
     name: CC Restricted Smoke
     permissions:
@@ -410,8 +312,8 @@ jobs:
           # (supported_floor in shared/cc-support.json, #4686), --ignore-scripts,
           # then install.cjs to fetch the native binary the skipped postinstall
           # would have.
-          CC_FLOOR=$(jq -er '.supported_floor' shared/cc-support.json)
-          npm install -g "@anthropic-ai/claude-code@${CC_FLOOR}" --ignore-scripts
+          CC_FLOOR=$(jq -er '.supported_floor | strings | select(test("^[0-9]+\\.[0-9]+\\.[0-9]+$"))' shared/cc-support.json)
+          npm install -g "@anthropic-ai/claude-code@${CC_FLOOR:?}" --ignore-scripts
           INSTALL_CJS="$(npm root -g)/@anthropic-ai/claude-code/install.cjs"
           [ -f "$INSTALL_CJS" ] && node "$INSTALL_CJS"
           claude --version
@@ -499,7 +401,7 @@ jobs:
       # (#3183: /ork:configure survived ~4 months after 7bcab430a).
       #
       # Lives here, not in docs.yml, because docs.yml is path-filtered to
-      # src/skills, src/agents, hooks.json and docs/site. README.md is not in
+      # src/skills, src/agents and docs/site. README.md is not in
       # that filter, so a README-only edit would never have run this gate. This
       # job runs on every PR, and already validates README-stamped counts.
       - name: Check README command references resolve
@@ -598,7 +500,7 @@ jobs:
       contents: read
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    needs: [syntax-validation, schema-validation, hook-unit-tests, integration-tests, manifest-validation, cc-plugin-validate, cc-restricted-smoke, counts-validation, skills-validation, skill-sync-validation]
+    needs: [syntax-validation, schema-validation, integration-tests, manifest-validation, cc-plugin-validate, cc-restricted-smoke, counts-validation, skills-validation, skill-sync-validation]
     if: always()
     steps:
       - name: Check results
@@ -609,7 +511,6 @@ jobs:
           echo ""
           echo "Syntax Validation:     ${{ needs.syntax-validation.result }}"
           echo "Schema Validation:     ${{ needs.schema-validation.result }}"
-          echo "Hook Unit Tests:       ${{ needs.hook-unit-tests.result }}"
           echo "Integration Tests:     ${{ needs.integration-tests.result }}"
           echo "Manifest Validation:   ${{ needs.manifest-validation.result }}"
           echo "CC Plugin Validate:    ${{ needs.cc-plugin-validate.result }} (advisory)"
@@ -621,7 +522,6 @@ jobs:
 
           if [[ "${{ needs.syntax-validation.result }}" != "success" ]] || \
              [[ "${{ needs.schema-validation.result }}" != "success" ]] || \
-             [[ "${{ needs.hook-unit-tests.result }}" != "success" ]] || \
              [[ "${{ needs.integration-tests.result }}" != "success" ]] || \
              [[ "${{ needs.manifest-validation.result }}" != "success" ]] || \
              [[ "${{ needs.cc-restricted-smoke.result }}" != "success" ]] || \

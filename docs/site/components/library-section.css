@@ -197,7 +197,7 @@
   width: 100%;
   min-height: 44px;
   padding: 0 12px;
-  border: 1px solid var(--lib-input);
+  border: 1px solid var(--lib-muted);
   border-radius: 10px;
   background: var(--lib-bg);
   color: var(--lib-fg);
@@ -473,12 +473,6 @@ html:not(.term-anim) #library .term-caret { animation: none; }
   border-radius: 6px;
   background: color-mix(in oklch, var(--primary) 12%, transparent);
 }
-/* 6 and 7: matcher on the name line, "has hooks" mark, and the hooks count line. */
-#library .lib-m,
-#library .lib-has { color: var(--lib-muted); font-size: 12px; }
-#library .lib-has { margin-left: 4px; padding: 0 6px; border: 1px solid var(--lib-border); border-radius: 6px; }
-#library .lib-hooks-note { margin: 8px 0 0; font-size: 12px; line-height: 18px; color: var(--lib-muted); }
-
 /* Homepage rebuild 2026-11-29 (approved-design/mockup.html). */
 /* "Show all" closes the panel, as in the mockup. */
 #library .lib-all {

@@ -11,9 +11,6 @@
 #   visual-style-lint fault2 / body_fault2: the env var is SET to an empty
 #     string, which is a legitimate empty PR body; only an UNSET var (fault,
 #     fault3) is the wiring error that must fail.
-#   hook-coverage-report fault: the name-match heuristic is allowed LOCALLY;
-#     ci.yml exports ORK_COVERAGE_REQUIRE_JSON=1, which is asserted by the
-#     env-gated fault below, so the runner sets it too.
 set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
@@ -21,14 +18,6 @@ REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 source "$REPO_ROOT/tests/fixtures/run-fault-arms.sh"
 
 echo "=== tests/ci fault arms (control must pass, fault must fail) ==="
-export ORK_COVERAGE_REQUIRE_JSON=1
 BY_DESIGN=("visual-style-lint:fault2" "visual-style-lint:body_fault2")
 run_fault_arms "$SCRIPT_DIR/fault-arms"
 
-# ci.yml must actually carry the env that makes the coverage fault arm bite.
-if grep -q 'ORK_COVERAGE_REQUIRE_JSON=1' "$REPO_ROOT/.github/workflows/ci.yml"; then
-    echo "  PASS: ci.yml exports ORK_COVERAGE_REQUIRE_JSON=1 for the coverage report"
-else
-    echo "  FAIL: ci.yml no longer exports ORK_COVERAGE_REQUIRE_JSON=1; the heuristic fallback is live in CI again"
-    exit 1
-fi

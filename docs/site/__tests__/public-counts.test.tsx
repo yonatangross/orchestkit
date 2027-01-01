@@ -3,7 +3,6 @@ import { expect, it, vi } from "vitest";
 import Home, { metadata } from "@/app/(home)/page";
 import { GET as actions } from "@/app/api/mcp/actions/server-card/route";
 import { GET as docs } from "@/app/api/mcp/server-card/route";
-import { GET as agent } from "@/app/api/well-known/agent-card/route";
 import { GET as catalog } from "@/app/api/well-known/ai-catalog/route";
 import { GET as ard } from "@/app/api/well-known/ard/route";
 import { GET as legacyActions } from "@/app/api/well-known/mcp-actions-server-card/route";
@@ -37,7 +36,7 @@ it("keeps public component counts consistent with generated site facts", async (
 	} finally {
 		vi.unstubAllGlobals();
 	}
-	// The library walkthrough reports one run and separately counts global hooks.
+	// The library walkthrough reports one run, not the catalog.
 	home.querySelector("#library")?.remove();
 	const cardRequest = (path: string) => new Request("https://orchestkit.dev/api/mcp/" + path);
 	const surfaces = {
@@ -45,7 +44,6 @@ it("keeps public component counts consistent with generated site facts", async (
 		metadata: JSON.stringify(metadata),
 		"llms.txt": await llms().text(),
 		"pricing.md": await pricing().text(),
-		"agent-card": await agent().text(),
 		"docs MCP": await docs(cardRequest("server-card")).text(),
 		"actions MCP": await actions(cardRequest("actions/server-card")).text(),
 		"legacy docs MCP": await legacyDocs().text(),
@@ -53,9 +51,9 @@ it("keeps public component counts consistent with generated site facts", async (
 		"ai-catalog": await catalog().text(),
 		"ard.json": await ard().text(),
 	};
-	const all = ["skills", "agents", "hooks"];
+	const all = ["skills", "agents"];
 	const required: Record<string, string[]> = {
-		home: all, metadata: all, "llms.txt": all, "pricing.md": all, "agent-card": all,
+		home: all, metadata: all, "llms.txt": all, "pricing.md": all,
 		"legacy docs MCP": ["skills", "agents"],
 	};
 	// These publish no totals today, so prove that the body is the real one.
@@ -66,7 +64,7 @@ it("keeps public component counts consistent with generated site facts", async (
 		expect.soft(surfaces[name], name).toMatch(/"entries":\s*\[\s*\{/);
 	}
 	for (const [name, text] of Object.entries(surfaces)) {
-		for (const noun of ["skills", "agents", "hooks"] as const) {
+		for (const noun of ["skills", "agents"] as const) {
 			const claim = new RegExp(
 				String.raw`\b(\d+)\s+(?:(?:reusable|specialist|lifecycle|Claude Code|OrchestKit)\s+)?${noun}\b`,
 				"gi",

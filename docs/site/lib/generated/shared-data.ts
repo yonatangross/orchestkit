@@ -7,12 +7,11 @@ export const TOTALS: Totals = {
   "plugins": 1,
   "skills": 35,
   "agents": 30,
-  "hooks": 10,
   "commands": 28,
   "compositions": 10
 };
 
-// Extracted from src/hooks/src/lib/cc-version-matrix.ts
+// Extracted from scripts/lib/cc-version-matrix.ts
 export const MIN_CC_VERSION = "2.1.350";
 
 export const AGENTS: AgentSummary[] = [
@@ -99,7 +98,7 @@ export const AGENTS: AgentSummary[] = [
   },
   {
     "name": "emulate-engineer",
-    "description": "Stateful API emulation with Vercel emulate (GitHub, Google, Slack, Stripe, AWS). Use to replace flaky API mocks.",
+    "description": "Replaces flaky API mocks with stateful emulation using Vercel emulate. Use for GitHub, Google, Slack, Apple, Entra, AWS, MongoDB Atlas, Okta, Resend, Stripe, Clerk and Linear.",
     "plugins": [
       "ork"
     ],

@@ -15,6 +15,8 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="${CLAUDE_PROJECT_DIR:-$(cd "$SCRIPT_DIR/../.." && pwd)}"
+description_file=$(mktemp "${TMPDIR:-/tmp}/ork-description.XXXXXX")
+trap 'rm -f "$description_file"' EXIT
 
 # Colors
 RED='\033[0;31m'
@@ -151,7 +153,8 @@ for agent_name in "${SAMPLE_AGENTS[@]}"; do
     if [[ -n "$keywords" ]]; then
         # Check if at least one keyword appears in description (case-insensitive)
         first_keyword=$(echo "$keywords" | cut -d',' -f1)
-        if echo "$description" | grep -qi "$first_keyword"; then
+        printf '%s\n' "$description" > "$description_file"
+        if grep -qi "$first_keyword" "$description_file"; then
             pass "Agent '$agent_name': keyword '$first_keyword' found in description"
         else
             # Keywords might be extracted from "Activates for" section, not main description

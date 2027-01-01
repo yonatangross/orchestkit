@@ -69,7 +69,6 @@ export interface Plugin {
   version: string;
   skillCount: number;
   agentCount: number;
-  hooks: number;
   commandCount: number;
   color: string;
   required: boolean;
@@ -116,7 +115,6 @@ export interface Totals {
   plugins: number;
   skills: number;
   agents: number;
-  hooks: number;
   commands: number;
   compositions: number;
 }

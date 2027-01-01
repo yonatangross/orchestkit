@@ -6,9 +6,7 @@
 # (measured: it does not check hooks.json field keys on CC 2.1.278).
 #
 # Scope (shipped only):
-#   src/hooks/hooks.json
-#   plugins/ork/hooks/hooks.json
-#   mods/*/hooks/hooks.json
+#   mods/*/hooks/hooks.json (the mods are separate plugins; ork ships none since 13.0.0)
 # Excludes: node_modules, .lane-cache, .worktrees, tests/fixtures, tests/probes,
 # and any deliberate bad-input fixtures (this suite never scans those paths).
 #
@@ -24,9 +22,8 @@
 #   has it in the prompt-hook schema and runner and drops it on command hooks;
 #   Claude Desktop refuses the whole plugin when a command hook carries it.
 #
-# This suite is broader than test-hooks-schema-keys.sh (#4060 matcher-group
-# only on src/hooks/hooks.json via validate-registry.mjs). Do not route the
-# shipped scan through that validator.
+# The mods register modules, not shell hooks, so the controls below run on a
+# small inline file that has one real command hook.
 
 set -euo pipefail
 
@@ -104,12 +101,6 @@ if (errs.length) {
 
 # Discover shipped hooks.json paths (explicit allowlist of locations).
 SHIPPED=()
-if [[ -f "$REPO_ROOT/src/hooks/hooks.json" ]]; then
-  SHIPPED+=("src/hooks/hooks.json")
-fi
-if [[ -f "$REPO_ROOT/plugins/ork/hooks/hooks.json" ]]; then
-  SHIPPED+=("plugins/ork/hooks/hooks.json")
-fi
 shopt -s nullglob
 for f in "$REPO_ROOT"/mods/*/hooks/hooks.json; do
   SHIPPED+=("${f#"$REPO_ROOT"/}")
@@ -140,10 +131,24 @@ for rel in "${SHIPPED[@]}"; do
   fi
 done
 
-SRC_JSON="$REPO_ROOT/src/hooks/hooks.json"
-if [[ ! -f "$SRC_JSON" ]]; then
-  echo "FAIL: src/hooks/hooks.json missing (needed for negative controls)"
-  exit 1
+SRC_JSON="$TMP/control.json"
+cat > "$SRC_JSON" <<'JSON'
+{
+  "description": "control file",
+  "hooks": {
+    "PreToolUse": [
+      { "matcher": "Bash", "hooks": [{ "type": "command", "command": "node", "args": ["x.mjs"] }] }
+    ]
+  }
+}
+JSON
+CHECKED=$((CHECKED + 1))
+if check_hooks_json "$SRC_JSON" "control.json" >"$TMP/control.txt" 2>&1; then
+  echo "PASS: the unedited control file is within the allowlist"
+else
+  echo "FAIL: the unedited control file was refused:"
+  sed 's/^/    /' "$TMP/control.txt"
+  FAILED=$((FAILED + 1))
 fi
 
 # 2. Negative: matcher-group `if` on a temp copy (never mutate shipped files).
@@ -161,7 +166,7 @@ fs.writeFileSync(process.argv[2], JSON.stringify(d, null, 2));
 CHECKED=$((CHECKED + 1))
 out="$TMP/neg-if.txt"
 set +e
-check_hooks_json "$TMP/matcher-group-if.json" "src/hooks/hooks.json" >"$out" 2>&1
+check_hooks_json "$TMP/matcher-group-if.json" "control.json" >"$out" 2>&1
 rc=$?
 set -e
 if [[ "$rc" -ne 0 ]] && grep -Fq 'hooks.PreToolUse[0] unknown key "if"' "$out"; then
@@ -182,7 +187,7 @@ fs.writeFileSync(process.argv[2], JSON.stringify(d, null, 2));
 CHECKED=$((CHECKED + 1))
 out="$TMP/neg-doc.txt"
 set +e
-check_hooks_json "$TMP/top-doc.json" "src/hooks/hooks.json" >"$out" 2>&1
+check_hooks_json "$TMP/top-doc.json" "control.json" >"$out" 2>&1
 rc=$?
 set -e
 if [[ "$rc" -ne 0 ]] && grep -Fq 'top-level unknown key "_doc"' "$out"; then
@@ -208,7 +213,7 @@ fs.writeFileSync(process.argv[2], JSON.stringify(d, null, 2));
 CHECKED=$((CHECKED + 1))
 out="$TMP/neg-hook-doc.txt"
 set +e
-check_hooks_json "$TMP/hook-entry-doc.json" "src/hooks/hooks.json" >"$out" 2>&1
+check_hooks_json "$TMP/hook-entry-doc.json" "control.json" >"$out" 2>&1
 rc=$?
 set -e
 if [[ "$rc" -ne 0 ]] && grep -Fq 'hooks.PreToolUse[0].hooks[0] unknown key "_doc"' "$out"; then
@@ -228,7 +233,7 @@ fs.writeFileSync(process.argv[2], JSON.stringify(d, null, 2));
 ' "$SRC_JSON" "$TMP/hook-entry-if-ok.json"
 CHECKED=$((CHECKED + 1))
 out="$TMP/pos-hook-if.txt"
-if check_hooks_json "$TMP/hook-entry-if-ok.json" "src/hooks/hooks.json" >"$out" 2>&1; then
+if check_hooks_json "$TMP/hook-entry-if-ok.json" "control.json" >"$out" 2>&1; then
   echo "PASS: per-hook if on temp copy is allowlisted (does not fail)"
 else
   echo "FAIL: per-hook if should be allowlisted but check failed:"
@@ -245,7 +250,7 @@ fs.writeFileSync(process.argv[2], JSON.stringify(d, null, 2));
 ' "$SRC_JSON" "$TMP/hook-entry-shell-ok.json"
 CHECKED=$((CHECKED + 1))
 out="$TMP/pos-hook-shell.txt"
-if check_hooks_json "$TMP/hook-entry-shell-ok.json" "src/hooks/hooks.json" >"$out" 2>&1; then
+if check_hooks_json "$TMP/hook-entry-shell-ok.json" "control.json" >"$out" 2>&1; then
   echo "PASS: per-hook shell on temp copy is allowlisted (does not fail)"
 else
   echo "FAIL: per-hook shell should be allowlisted but check failed:"
@@ -269,7 +274,7 @@ fs.writeFileSync(process.argv[2], JSON.stringify(d, null, 2));
 CHECKED=$((CHECKED + 1))
 out="$TMP/neg-command-cob.txt"
 set +e
-check_hooks_json "$TMP/command-continue-on-block.json" "src/hooks/hooks.json" >"$out" 2>&1
+check_hooks_json "$TMP/command-continue-on-block.json" "control.json" >"$out" 2>&1
 rc=$?
 set -e
 if [[ "$rc" -ne 0 ]] && grep -Fq 'hooks.PreToolUse[0].hooks[0] key "continueOnBlock" not valid on type "command"' "$out"; then
@@ -291,7 +296,7 @@ fs.writeFileSync(process.argv[2], JSON.stringify(d, null, 2));
 ' "$SRC_JSON" "$TMP/prompt-continue-on-block-ok.json"
 CHECKED=$((CHECKED + 1))
 out="$TMP/pos-prompt-cob.txt"
-if check_hooks_json "$TMP/prompt-continue-on-block-ok.json" "src/hooks/hooks.json" >"$out" 2>&1; then
+if check_hooks_json "$TMP/prompt-continue-on-block-ok.json" "control.json" >"$out" 2>&1; then
   echo "PASS: continueOnBlock on a prompt hook is allowlisted (does not fail)"
 else
   echo "FAIL: continueOnBlock on a prompt hook should pass but check failed:"

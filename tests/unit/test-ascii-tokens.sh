@@ -12,7 +12,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 SKILLS_DIR="$ROOT/src/skills"
 
-# Set definitions (glyphs per set). Mirrors src/hooks/src/posttool/ascii-lint.ts.
+# Set definitions (glyphs per set). This is their only copy.
 SET_DEFAULT='┌┐└┘'
 SET_EMPHASIS='┏┓┗┛━┃┳┻┣┫╋'
 SET_TITLE='╔╗╚╝═║╦╩╠╣╬'

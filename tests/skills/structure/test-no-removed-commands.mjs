@@ -54,25 +54,12 @@ const HISTORY = [
   'scripts/check-readme-commands.mjs', // cites the #3183 incident
   '.github/workflows/plugin-validation.yml', // cites the #3183 incident in a comment
 ];
-// Files that are history only from a marker line on. Before the marker the file
-// is live documentation and is checked like any other.
-const HISTORY_FROM = {
-  'src/hooks/README.md': /^## Registry changelog\b/,
-};
 // Branch playground dirs are dated PR records: docs/<type>--<slug>/.
 const PLAYGROUND = /^docs\/[a-z0-9]+--[^/]+\//;
 
 export function isHistoryPath(file) {
   if (PLAYGROUND.test(file)) return true;
   return HISTORY.some((h) => (h.endsWith('/') ? file.startsWith(h) : file === h));
-}
-
-/** First 1-based line where a HISTORY_FROM file turns into history, else Infinity. */
-export function historyStartLine(file, text) {
-  const marker = HISTORY_FROM[file];
-  if (!marker) return Infinity;
-  const i = text.split('\n').findIndex((l) => marker.test(l));
-  return i === -1 ? Infinity : i + 1;
 }
 
 // Every name is a lowercase slug, so it is a literal in the regex: no escaping needed.
@@ -156,11 +143,6 @@ function selfCheck() {
   want(!isHistoryPath('CHANGELOG.md.bak'), 'a file that merely starts with a history name is live');
   want(!isHistoryPath('tests/unit/test-new.sh'), 'a new test file is live');
   want(!isHistoryPath('orchestkit-demos/src/components/configs/doctor-demo.ts'), 'the Doctor demo is live');
-  want(!isHistoryPath('src/hooks/README.md'), 'the hooks README is not wholly history');
-  const readme = '# Hooks\n\nlive text\n\n## Registry changelog (archived)\n\nold text\n';
-  want(historyStartLine('src/hooks/README.md', readme) === 5, 'README history starts at the changelog heading');
-  want(historyStartLine('src/hooks/README.md', '# Hooks\nno changelog\n') === Infinity, 'README without the heading is all live');
-  want(historyStartLine('src/other.md', readme) === Infinity, 'other files are all live');
   // bare demo commands
   const demo = new RegExp(demoPattern);
   want(demo.test('  { cmd: "/explore", desc: "x" },'), 'a bare removed command is a finding');
@@ -190,12 +172,8 @@ if (fails.length > 0) {
 
 const hits = [];
 for (const line of sh(['grep', '-nIE', pattern]).split('\n').filter(Boolean)) {
-  const [file, num] = line.split(':', 2);
+  const [file] = line.split(':', 1);
   if (isHistoryPath(file)) continue;
-  if (HISTORY_FROM[file]) {
-    const start = historyStartLine(file, readFileSync(join(ROOT, file), 'utf8'));
-    if (Number(num) >= start) continue;
-  }
   hits.push(line);
 }
 

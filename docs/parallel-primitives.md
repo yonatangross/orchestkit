@@ -212,6 +212,8 @@ One file per session, atomically rewritten on each structural event.
 
 ### Who writes it
 
+History: both hooks below were removed in 11.0. Nothing writes this file any more.
+
 - **`posttool/bash/session-heartbeat-publisher`** (PostToolUse[Bash], async)
   fires on every Bash call, matches structural commands (`git commit`,
   `git push`, `gh pr create|merge|ready`), parses the output, and

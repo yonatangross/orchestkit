@@ -19,7 +19,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const dir = join(root, '.claude', 'rules');
 
 const MAX_LINES = 50;
-const GRANDFATHERED = { 'hooks-development.md': 100, 'skill-authoring.md': 61 };
+const GRANDFATHERED = { 'skill-authoring.md': 61 };
 const ALWAYS_LOADED_MAX_BYTES = 900; // measured 815 on 2026-12-04, after the audit prune (was 4,501)
 
 export function measure(files) {

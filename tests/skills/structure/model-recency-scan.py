@@ -9,7 +9,7 @@ documented in the header of test-model-recency.sh, which is the only intended
 caller. This file is the implementation, kept out of the shell script because a
 9 KB heredoc is a fragile way to ship 200 lines of Python.
 
-Reads: $VOCAB_FILE (src/hooks/src/lib/models.vocab.json).
+Reads: $VOCAB_FILE (scripts/lib/models.vocab.json).
 Scans: src/skills/**/*.md and src/agents/**/*.md, relative to the cwd.
 Emits: counts + findings for three counters
        1. recommendations - ID-shaped `model=claude-opus-4-8` values

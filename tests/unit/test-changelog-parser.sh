@@ -151,7 +151,8 @@ process.stdout.write(m?m[1]:"");
 # The tree decides, not a text: a description that drops a count must fail here.
 TREE_SKILLS=$(find "$PROJECT_ROOT/src/skills" -mindepth 2 -maxdepth 2 -name SKILL.md | wc -l | tr -d ' ')
 TREE_AGENTS=$(find "$PROJECT_ROOT/src/agents" -maxdepth 1 -name '*.md' | grep -cviE '/(README|INDEX|CONTRIBUTING)\.md$')
-TREE_HOOKS=$(TOTAL=0; eval "$(bash "$PROJECT_ROOT/bin/count-hooks.sh")"; printf '%s' "$TOTAL")
+# No hooks ship since 13.0.0 (scripts/ci/check-no-hooks.sh holds that), so the true count is 0.
+TREE_HOOKS=0
 
 for fmt in --landscape --square; do
   props=$(node "$PARSER" "$LATEST" "$fmt")
@@ -162,10 +163,10 @@ let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{
 });')
   read -r GOT_SKILLS GOT_AGENTS GOT_HOOKS < <(printf '%s\n' "$stats")
 
-  if [[ -z "$GOT_SKILLS" || "$GOT_SKILLS" == "0" || "$GOT_HOOKS" == "0" ]]; then
-    fail "$fmt statsAfter zeroed: skills=$GOT_SKILLS hooks=$GOT_HOOKS"
+  if [[ -z "$GOT_SKILLS" || "$GOT_SKILLS" == "0" || -z "$GOT_AGENTS" || "$GOT_AGENTS" == "0" ]]; then
+    fail "$fmt statsAfter zeroed: skills=$GOT_SKILLS agents=$GOT_AGENTS"
   else
-    pass "$fmt statsAfter counts are non-zero"
+    pass "$fmt statsAfter skill and agent counts are non-zero"
   fi
 
   if [[ "$GOT_SKILLS" == "$TREE_SKILLS" && "$GOT_AGENTS" == "$TREE_AGENTS" && "$GOT_HOOKS" == "$TREE_HOOKS" ]]; then

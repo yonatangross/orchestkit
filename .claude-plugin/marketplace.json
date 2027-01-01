@@ -1,8 +1,8 @@
 {
   "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
   "name": "orchestkit",
-  "version": "12.5.1",
-  "description": "The Complete AI Development Toolkit - 35 skills, 30 agents, 10 hooks for full-stack development",
+  "version": "13.0.0",
+  "description": "OrchestKit tools for development, review, testing and memory.",
   "owner": {
     "name": "Yonatan Gross",
     "email": "yonaigross@gmail.com"
@@ -12,13 +12,14 @@
     "pluginRoot": "./plugins"
   },
   "renames": {
-    "ork-extras": null
+    "ork-extras": null,
+    "ork-lite": "ork"
   },
   "plugins": [
     {
       "name": "ork",
-      "version": "12.5.1",
-      "description": "Complete AI development toolkit covering AI/LLM, backend, frontend, security, and testing patterns, with specialized agents, commands, and lifecycle hooks.",
+      "version": "13.0.0",
+      "description": "Skills and agents for development, review, testing and memory. No hooks.",
       "author": {
         "name": "Yonatan Gross",
         "email": "yonaigross@gmail.com"
@@ -28,12 +29,12 @@
         "source": "git-subdir",
         "url": "https://github.com/yonatangross/orchestkit.git",
         "path": "plugins/ork",
-        "ref": "v12.5.1"
+        "ref": "v13.0.0"
       }
     },
     {
       "name": "ork-alpha",
-      "version": "12.5.1",
+      "version": "13.0.0",
       "description": "Prerelease channel for OrchestKit. Tracks main, so it carries alpha and beta builds ahead of the stable ork plugin. Install only if you want unreleased changes.",
       "author": {
         "name": "Yonatan Gross",

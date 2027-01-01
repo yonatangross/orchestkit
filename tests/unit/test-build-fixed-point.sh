@@ -37,21 +37,18 @@ echo "Creating isolated docs-generation fixture..."
 mkdir -p "$FIXTURE"
 # Archive only the inputs and outputs used by the production docs sequence.
 # stamp-counts.sh runs scripts/lib/site-facts.js, which reads shared/cc-support.json,
-# manifests/*.json, src/skills, src/agents, src/rules, src/shared/rules, src/hooks/hooks.json,
-# bin/count-hooks.sh and package.json. A new input to that generator must be added to this list.
+# manifests/*.json, src/skills, src/agents, src/rules, src/shared/rules
+# and package.json. A new input to that generator must be added to this list.
 # This avoids cloning the repository's full history for every unit-test shard.
 git -C "$REPO_ROOT" archive --format=tar HEAD -- \
   .claude-plugin \
   README.md CLAUDE.md CONTRIBUTING.md package.json pyproject.toml \
-  bin/count-hooks.sh \
   manifests \
   scripts/build-docs.sh scripts/_build-docs-generate.py scripts/stamp-counts.sh \
   scripts/generate-docs-data.js scripts/gen-docs-search-index.js scripts/lib \
   src/skills/commit src/agents/code-quality-reviewer.md \
   src/rules src/shared/rules \
-  src/hooks/hooks.json src/hooks/src/lib/models.vocab.json \
   shared/cc-support.json \
-  src/hooks/src/lib/cc-version-matrix.ts \
   docs/site/content/docs/foundations/overview.mdx \
   docs/site/lib/slug-acronyms.json \
   | tar -xf - -C "$FIXTURE"
@@ -64,7 +61,8 @@ git -C "$FIXTURE" -c user.name='Fixed Point Test' \
 # The archive intentionally starts at HEAD so it is a clean Git baseline.
 # Overlay the scripts under test so local runs exercise uncommitted changes too.
 cp "$BUILD_SCRIPT_UNDER_TEST" "$FIXTURE/scripts/build-plugins.sh"
-cp "$REPO_ROOT/scripts/"{build-docs.sh,_build-docs-generate.py} "$FIXTURE/scripts/"
+cp "$REPO_ROOT/scripts/"{build-docs.sh,_build-docs-generate.py,stamp-counts.sh,generate-docs-data.js} "$FIXTURE/scripts/"
+cp -R "$REPO_ROOT/scripts/lib/." "$FIXTURE/scripts/lib/"
 
 # Alter an existing skill instead of adding one. Adding a skill would also
 # change the manifest description after plugin assembly, introducing unrelated
@@ -92,8 +90,7 @@ PY
 # surface stale. The first build must restore this exact content after
 # generating the MDX pages.
 OVERVIEW="$FIXTURE/docs/site/content/docs/foundations/overview.mdx"
-eval "$(cd "$FIXTURE" && bash bin/count-hooks.sh)"
-CANONICAL_OVERVIEW_DESCRIPTION="The complete AI development toolkit — 1 skills, 1 agents, ${TOTAL} hooks working together."
+CANONICAL_OVERVIEW_DESCRIPTION="The complete AI development toolkit: 1 skills and 1 agents working together."
 printf -- '---\ntitle: Fixture Overview\ndescription: %s\n---\n\n# Fixture Overview\n' \
   "$CANONICAL_OVERVIEW_DESCRIPTION" > "$OVERVIEW"
 CANONICAL_OVERVIEW="$(<"$OVERVIEW")"
@@ -105,8 +102,8 @@ from pathlib import Path
 path = Path(sys.argv[1])
 source = path.read_text(encoding="utf-8")
 updated, replacements = re.subn(
-    r"\d+ skills, \d+ agents, \d+ hooks",
-    "1 skills, 1 agents, 1 hooks",
+    r"\d+ skills and \d+ agents",
+    "9 skills and 9 agents",
     source,
     count=1,
 )
@@ -204,13 +201,26 @@ fi
 echo "PASS: production docs sequence reaches a fixed point after regenerated MDX and stamped counts"
 
 echo "Checking that a failed generator preserves the last good docs..."
-# Hook definitions are read after the generator has written skills and agents.
-# Force a failure mid-generation, not just before Python starts.
-printf 'invalid JSON\n' > "$FIXTURE/src/hooks/hooks.json"
+# Force a failure mid-generation, after skills and agents are written, not just
+# before Python starts.
+python3 - "$FIXTURE/scripts/_build-docs-generate.py" <<'PY'
+import sys
+from pathlib import Path
+
+path = Path(sys.argv[1])
+source = path.read_text(encoding="utf-8")
+call = "    generate_agents(agents_src, agents_out)\n"
+if source.count(call) != 1:
+    raise SystemExit("fixture could not find the generate_agents call to break after")
+path.write_text(
+    source.replace(call, call + '    raise RuntimeError("planted mid-generation failure")\n'),
+    encoding="utf-8",
+)
+PY
 if bash "$FIXTURE/scripts/build-docs.sh" > "$FIXTURE_PARENT/failed-build.log" 2>&1; then
-  fail "reference build reported success with invalid hook definitions"
+  fail "reference build reported success after a generator failure"
 fi
-grep -q 'JSONDecodeError' "$FIXTURE_PARENT/failed-build.log" || {
+grep -q 'planted mid-generation failure' "$FIXTURE_PARENT/failed-build.log" || {
   cat "$FIXTURE_PARENT/failed-build.log" >&2
   fail "generator error was not visible"
 }

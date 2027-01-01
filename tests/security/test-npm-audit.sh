@@ -106,7 +106,7 @@ audit_project() {
   fi
   # No node_modules requirement. This gate used to skip (and therefore silently
   # PASS) any tree that was not installed, and the CI setup action installs only
-  # the root and src/hooks — so docs/site and src/mcp-server were never audited
+  # the root and the hook tree, so docs/site and src/mcp-server were never audited
   # and their advisories, including 5 high-severity sharp/libvips ones, never
   # surfaced. Auditing --package-lock-only fixes that at the root: it reads the
   # lockfile rather than an install, so every tree is audited on every run.

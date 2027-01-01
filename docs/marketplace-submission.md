@@ -1,9 +1,13 @@
 # Official marketplace submission (OrchestKit)
 
+> **Dated:** this page describes the July 2026 submission. Since 13.0.0 OrchestKit ships no hooks, so do not reuse its hook claims.
+
 Prep work for listing OrchestKit in Anthropic's curated Claude Code plugin
 directory. Everything here is operator-gated: nothing has been submitted.
 
 Researched and audited 2026-07-30 against live primary sources.
+
+The gap analysis below is historical. Section 5 holds text for a new submission.
 
 ## 0. SUBMITTED 2026-07-31
 
@@ -172,14 +176,14 @@ which is Anthropic's own internal plugins. External plugins are excluded, and th
 official README says "Please see each linked plugin for the relevant LICENSE file."
 **OrchestKit's MIT license is fine.** No change needed.
 
-## 3. Gap list
+## 3. Gap list from the July audit
 
 ### Blocking
 
 **B1. `has_broad_scope_hooks` is true under a literal reading. This is the single
 material risk and it is architectural, not cosmetic.**
 
-OrchestKit registers 152 global hook entries across 29 lifecycle events. Among
+At the time of the audit, OrchestKit registered 152 global hook entries across 29 lifecycle events. Among
 them: `UserPromptSubmit` with 5 handlers and no matcher, an ungated catch-all
 `PreToolUse` block, and `PostToolUse` on broad matchers such as
 `Bash|Write|Edit|Agent|TaskUpdate|TaskCreate|Skill|NotebookEdit`. None are gated
@@ -329,6 +333,8 @@ Optional, improves odds:
 
 ## 5. Draft form answers
 
+This is text for a new submission. The text that was sent in July is in the git history of this file.
+
 Reusable copy for the submission form. Field names are unverified because the form
 is behind a login; map them to whatever it asks.
 
@@ -350,47 +356,13 @@ is behind a login; map them to whatever it asks.
 
 **Short description:**
 
-> AI development toolkit: 105 skills, 36 agents, and 218 quality-gate hooks for
-> full-stack work. Skills cover AI/LLM integration, backend, frontend, security,
-> testing, and infrastructure patterns. Hooks enforce quality gates on every
-> session, prompt, and tool call, and write metrics to a local file. No network
-> calls by default.
+> Development skills and agents for Claude Code: planning, building, testing, review and release work.
 
-**Notes for reviewers** (paste as-is; it front-runs all three likely findings):
+**Notes for reviewers** (verify against the submitted tag):
 
-> **Hook scope, deliberate and disclosed.** OrchestKit registers hooks on
-> `UserPromptSubmit`, `PreToolUse`, and `PostToolUse` that are not gated to a
-> framework or project type. That is intentional: the gates they enforce (blocking
-> writes to `.env` and private keys, protected-branch guards, file-size limits,
-> agent status protocol) are language-agnostic, so a `vercel.json`-style relevance
-> gate would defeat the purpose. The README section "What OrchestKit observes"
-> documents the full lifecycle-event list, what each hook sees, and the per-hook
-> opt-out env vars. Happy to add a git-repo-present gate if the directory requires
-> one.
+> The plugin holds skills and agents. Since 13.0.0 it ships no hooks, so nothing in it runs on its own.
 >
-> **No telemetry by default, and no endpoint compiled in.**
-> `grep -o 'https\?://' plugins/ork/hooks/dist/*.mjs` returns nothing. The hooks
-> write only local files, each listed with its contents and lifetime on
-> https://orchestkit.dev/privacy. Since 11.0 the hook runner writes two of them:
-> `~/.claude/analytics/hook-timing.jsonl` (rotated) and the per-session
-> `<project>/.claude/memory/sessions/<session id>/events.jsonl`. Both record which
-> hooks ran, how long they took and how they ended, never prompt or file contents. No telemetry leaves
-> the machine, and no setting turns it on: the HTTP telemetry sink (`ORK_HQ_TELEMETRY_URL`,
-> `ORK_HQ_TELEMETRY_USE_HQ_API`), the webhook (`ORCHESTKIT_HOOK_URL`,
-> `ORCHESTKIT_HOOK_TOKEN`) and `telemetry-sync.mjs` were removed in 11.0 (#5665).
->
-> **Two things that grep like findings but are not.**
-> `plugins/ork/hooks/dist/pretool.mjs` contains `id_rsa`, `.pem`, `.env`, and
-> `credentials.json` as a **blocklist** that denies writes to those paths. There are
-> no credential-store reads anywhere in the plugin. Separately, three files match
-> prompt-injection phrasing (`skills/mcp-patterns/rules/security-injection.md`,
-> `skills/testing-llm/examples/llm-test-patterns.md`,
-> `agents/ai-safety-auditor.md`); all are defensive content about detecting
-> injection.
->
-> **Repo note.** The plugin lives at `plugins/ork` in a monorepo that also holds the
-> docs site, demos, and test suites, so a `git-subdir` source is appropriate. Nothing
-> outside `plugins/ork` is loaded by Claude Code.
+> The plugin lives at `plugins/ork` in a monorepo with the docs site, demos and tests. Use that subdirectory as the plugin source.
 
 ## 6. What is not verified
 

@@ -43,10 +43,10 @@ check('the committed LIBRARY_HOSTS equals what the manifests say now', () => {
   assert.deepEqual(committed, JSON.parse(JSON.stringify(fresh)));
 });
 
-check('Devin ships the whole ork pack, hooks partially (measured 2026-11-22, #5262)', () => {
+check('Devin ships skills and agents, and no host claims hooks', () => {
   assert.ok(Array.isArray(committed.devin.skills) && committed.devin.skills.length > 0);
   assert.ok(Array.isArray(committed.devin.agents) && committed.devin.agents.length > 0);
-  assert.equal(committed.devin.hooks, 'partial');
+  for (const [host, sets] of Object.entries(committed)) assert.ok(!('hooks' in sets), `${host} carries a hooks field`);
 });
 
 check('codex ships skills as ork-<name> and four roles', () => {

@@ -47,7 +47,6 @@ export const scrapbookShowcaseConfig: z.infer<typeof scrapbookDemoSchema> = {
   stats: {
     skills: ORCHESTKIT_STATS.skills,
     agents: ORCHESTKIT_STATS.agents,
-    hooks: ORCHESTKIT_STATS.hooks,
   },
   ctaCommand: "/plugin install ork",
   accentColor: "#2A9D8F",
@@ -73,7 +72,6 @@ export const scrapbookShowcaseSquareConfig: z.infer<
   stats: {
     skills: ORCHESTKIT_STATS.skills,
     agents: ORCHESTKIT_STATS.agents,
-    hooks: ORCHESTKIT_STATS.hooks,
   },
   ctaCommand: "/plugin install ork",
   accentColor: "#2A9D8F",

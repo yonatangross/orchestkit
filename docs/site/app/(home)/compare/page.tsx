@@ -11,7 +11,7 @@ import { COUNTS, SITE } from "@/lib/constants";
 
 export const metadata: Metadata = {
 	title: "OrchestKit vs Claude Code plugins and Copilot",
-	description: `How ${SITE.name} compares to Claude Code's built-in features, other plugins and GitHub Copilot: ${COUNTS.skills} skills, ${COUNTS.agents} agents, ${COUNTS.hooks} hooks. MIT, no dependencies.`,
+	description: `How ${SITE.name} compares to Claude Code's built-in features, other plugins and GitHub Copilot: ${COUNTS.skills} skills and ${COUNTS.agents} agents. MIT, no dependencies.`,
 	alternates: { canonical: `${SITE.domain}/compare` },
 };
 
@@ -22,12 +22,12 @@ export const metadata: Metadata = {
 const COMPARE_FAQS = [
 	{
 		question: "What is the best Claude Code plugin?",
-		answer: `There is no single best one; it depends on what you need. Start with Anthropic's official catalog, claude-plugins-official. If you want one install that bundles skills, agents and hooks, ${SITE.name} is one option: ${COUNTS.skills} skills, ${COUNTS.agents} agents and ${COUNTS.hooks} hooks, MIT licensed. Our survey of the others is at /best-claude-code-plugins.`,
+		answer: `There is no single best one; it depends on what you need. Start with Anthropic's official catalog, claude-plugins-official. If you want one install that bundles skills and agents, ${SITE.name} is one option: ${COUNTS.skills} skills and ${COUNTS.agents} agents, MIT licensed. Our survey of the others is at /best-claude-code-plugins.`,
 	},
 	{
 		question: "Do I need a plugin if I already use Claude Code?",
 		answer:
-			"Claude Code ships the primitives (skills, agents, and hooks), but you build them yourself. OrchestKit gives you a curated, tested set ready-made, so you get security gates, review agents, and workflow skills without authoring them from scratch.",
+			"Claude Code ships the primitives (skills, agents, and hooks), but you build them yourself. OrchestKit gives you a curated, tested set ready-made, so you get review agents and workflow skills without authoring them from scratch.",
 	},
 	{
 		question: "Is OrchestKit better than Cursor or GitHub Copilot?",
@@ -87,12 +87,12 @@ export default function ComparePage() {
 					<tr>
 						<td>Lifecycle / guardrail hooks</td>
 						<td>Write hook scripts yourself</td>
-						<td>{COUNTS.hooks} hooks (security + quality gates)</td>
+						<td>None since 13.0.0: write your own</td>
 					</tr>
 					<tr>
 						<td>Security &amp; quality gates</td>
 						<td>Roll your own</td>
-						<td>Built in (secret scanning, anti-patterns, gates)</td>
+						<td>Review and verify skills. No command guards: use Claude Code&apos;s permission rules and sandbox</td>
 					</tr>
 					<tr>
 						<td>Setup</td>
@@ -109,7 +109,7 @@ export default function ComparePage() {
 				In Cursor, open Customize → Plugins → Browse Marketplace → Add Marketplace →
 				Import from GitHub. Paste <code>https://github.com/yonatangross/orchestkit</code>,
 				choose User scope and import. Install <strong>ork</strong> and open a new chat. That is the same plugin Claude
-				Code installs. Claude hook scripts are not registered in Cursor. Details:{" "}
+				Code installs. Details:{" "}
 				<Link href="/docs/getting-started/cursor">Cursor install</Link>. Codex
 				uses a separate pack:{" "}
 				<Link href="/docs/getting-started/codex">ork-codex</Link>. Muse Code
@@ -127,20 +127,19 @@ export default function ComparePage() {
 			</p>
 			<ul>
 				<li>
-					<strong>Skills, agents and hooks in one plugin:</strong>{" "}
-					{COUNTS.skills} skills, {COUNTS.agents} agents, and {COUNTS.hooks}{" "}
-					hooks in a single install. Some community marketplaces list more
+					<strong>Skills and agents in one plugin:</strong>{" "}
+					{COUNTS.skills} skills and {COUNTS.agents} agents in a single
+					install. Some community marketplaces list more
 					skills; see{" "}
 					<Link href="/best-claude-code-plugins">the roundup</Link>.
 				</li>
 				<li>
 					<strong>Dependency-free:</strong> no external SaaS account or API key.
-					Every skill, agent, and hook runs locally inside the host.
+					Every skill and agent runs locally inside the host.
 				</li>
 				<li>
 					<strong>Plugin layer, not a point solution:</strong> it bundles
-					skills, agents, and hooks together rather than shipping only one of
-					the three.
+					skills and agents together, rather than shipping only one of them.
 				</li>
 				<li>
 					<strong>MIT and self-contained:</strong> fully open source, no
@@ -169,10 +168,9 @@ export default function ComparePage() {
 						<td>Editors such as VS Code and JetBrains</td>
 					</tr>
 					<tr>
-						<td>Skills, agents, hooks</td>
+						<td>Skills and agents</td>
 						<td>
-							{COUNTS.skills} skills, {COUNTS.agents} agents, {COUNTS.hooks}{" "}
-							hooks (hooks on Claude Code)
+							{COUNTS.skills} skills, {COUNTS.agents} agents
 						</td>
 						<td>See GitHub&apos;s docs</td>
 					</tr>
@@ -198,8 +196,8 @@ export default function ComparePage() {
 
 			<h2>When OrchestKit is the right fit</h2>
 			<p>
-				Choose OrchestKit when you want a curated set of skills, agents, and
-				quality-gate hooks without building them yourself, on Claude Code,
+				Choose OrchestKit when you want a curated set of skills and
+				agents without building them yourself, on Claude Code,
 				Cursor, Codex, or Muse Code. It does not replace Copilot&apos;s inline completion.
 			</p>
 

@@ -56,8 +56,6 @@ export const SERVED_EXACT: ReadonlySet<string> = new Set([
 	// Public data files must reach the static file handler before a JSON 404.
 	"/.well-known/glama.json",
 	"/brand/approved-design/mockup.txt",
-	"/scorecard/badge.json",
-	"/scorecard/scorecard.json",
 	INDEXNOW_KEY_PATH,
 	"/llms.txt",
 	"/llms-full.txt",
@@ -94,7 +92,6 @@ export const SERVED_EXACT: ReadonlySet<string> = new Set([
 	"/.well-known/oauth-authorization-server",
 	"/.well-known/http-message-signatures-directory",
 	"/.well-known/api-catalog",
-	"/.well-known/agent-card.json",
 	"/.well-known/mcp",
 	"/.well-known/mcp/server-card.json",
 	"/.well-known/mcp.json",

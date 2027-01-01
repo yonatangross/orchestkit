@@ -26,8 +26,8 @@
 #
 # Never set ORK_WARNINGS_BASELINES_FILE, ORK_RATCHET_SOURCE or ORK_SKILLS_CATEGORY_MIN_TESTS in a
 # workflow: that would let a workflow pick its own baseline, counter or floor. They exist so
-# tests/ci/test-ratchet-run.mjs can use fixtures. (RATCHET_BASE_REF and ORK_VITEST_REAL_HOME, the
-# overrides of the two checks that came out of the same review, are on the same never-set list in ci.yml.)
+# tests/ci/test-ratchet-run.mjs can use fixtures. (RATCHET_BASE_REF, the
+# override of the down-only check, is on the same never-set list in ci.yml.)
 
 set -euo pipefail
 

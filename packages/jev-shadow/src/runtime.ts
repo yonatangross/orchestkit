@@ -1,34 +1,22 @@
-/**
- * The generated plugin copies this one dependency-free module verbatim and pins
- * its byte hash. Keep it free of local imports so another harness can pin the
- * exact same artifact instead of reimplementing the sink.
- */
+/** Shared offline journal format and validation. */
 import { createHash, randomUUID } from 'node:crypto';
 import { constants } from 'node:fs';
 import { lstat, mkdir, open, readFile, realpath, rm } from 'node:fs/promises';
 import { isAbsolute, join, parse, resolve, sep } from 'node:path';
+import { allowedKeys, nonEmpty, required, validateJevShadow } from './validate.mjs';
+
+export { validateJevShadow };
 
 export type EmitResult = Readonly<{ enabled: boolean; appended: boolean; duplicate: boolean; path: string | null }>;
 export type ReplayResult = Readonly<{ path: string; rows: readonly Record<string, unknown>[]; malformed: number }>;
 
-const required = ['schema_version', 'namespace', 'producer', 'seam', 'mode', 'decision_id', 'phase',
-  'harness', 'session_id', 'prompt_id', 'router', 'jev_pick', 'jev_confidence', 'incumbent_pick',
-  'agree', 'floor', 'decided_by', 'unknown_reason'] as const;
-const harnesses = new Set(['claude-code', 'codex', 'cursor', 'devin', 'pi', 'agy', 'gemini', 'grok', 'platform']);
-const phases = new Set(['pending', 'paired', 'handoff', 'unobserved']);
-const decidedBy = new Set(['incumbent', 'jev', 'none', 'unknown']);
-const selectedBy = new Set(['jev', 'incumbent', 'none', 'unknown']);
-const origins = new Set(['independent', 'not_run', 'unobserved']);
-const nullableWithReasons = ['session_id', 'prompt_id', 'router', 'jev_pick', 'jev_confidence', 'floor'];
-const optionalNullableStrings = ['incumbent_pick_reason', 'handoff_to', 'tool_call_id', 'incumbent_model', 'candidate_set_sha256', 'selected_pick'];
-const allowedKeys = new Set([...required, 'incumbent_pick_reason', ...optionalNullableStrings, 'selected_by', 'incumbent_origin']);
 export const JEV_SHADOW_CONTRACT_KEYS = Object.freeze([...allowedKeys].sort());
 const segment = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
 const lockRetryMs = 8;
 const lockRetries = 250;
 
 // This is intentionally duplicated as data in contract.ts. The package test
-// asserts their canonical hash equality, while this runtime remains one file.
+// asserts their canonical hash equality.
 const contractArtifact = {
   schema_version: 1,
   required,
@@ -55,59 +43,6 @@ function sha256(value: string | Uint8Array): string {
 
 export const JEV_SHADOW_CONTRACT_SHA256 = sha256(JSON.stringify(canonical(contractArtifact)));
 export const eventSha256 = (record: Record<string, unknown>): string => sha256(JSON.stringify(canonical(record)));
-
-function nonEmpty(value: unknown): value is string { return typeof value === 'string' && value.length > 0; }
-function probability(value: unknown): boolean { return typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 1; }
-function reasonMap(value: unknown): value is Record<string, string> {
-  return !!value && typeof value === 'object' && !Array.isArray(value)
-    && Object.values(value).every((reason) => nonEmpty(reason));
-}
-function outcome(value: unknown): boolean {
-  return !!value && typeof value === 'object' && !Array.isArray(value)
-    && Object.hasOwn(value, 'choice') && Object.hasOwn(value, 'status') && Object.hasOwn(value, 'reason')
-    && (value as Record<string, unknown>).choice === null
-    && typeof (value as Record<string, unknown>).status === 'string'
-    && ['failed', 'unobserved'].includes((value as Record<string, unknown>).status as string)
-    && nonEmpty((value as Record<string, unknown>).reason)
-    && Object.keys(value as Record<string, unknown>).every((key) => ['status', 'choice', 'reason'].includes(key));
-}
-
-/** Validate every emitted row before any filesystem operation. */
-export function validateJevShadow(record: unknown): readonly string[] {
-  if (!record || typeof record !== 'object' || Array.isArray(record)) return ['record:not_object'];
-  const row = record as Record<string, unknown>, errors: string[] = [];
-  for (const key of required) if (!Object.hasOwn(row, key)) errors.push(`missing:${key}`);
-  for (const key of Object.keys(row)) if (!allowedKeys.has(key)) errors.push(`unexpected:${key}`);
-  if (errors.length) return errors;
-  if (row.schema_version !== 1) errors.push('schema_version:not_v1');
-  if (!nonEmpty(row.namespace) || !nonEmpty(row.producer) || !nonEmpty(row.seam) || !nonEmpty(row.decision_id)) errors.push('identity:invalid');
-  if (row.mode !== 'shadow') errors.push('mode:not_shadow');
-  if (typeof row.harness !== 'string' || !harnesses.has(row.harness)) errors.push('harness:unknown');
-  if (typeof row.phase !== 'string' || !phases.has(row.phase)) errors.push('phase:invalid');
-  if (typeof row.decided_by !== 'string' || !decidedBy.has(row.decided_by)) errors.push('decided_by:invalid');
-  if (row.unknown_reason !== null && !reasonMap(row.unknown_reason)) errors.push('unknown_reason:invalid');
-  for (const key of nullableWithReasons) {
-    const value = row[key];
-    if (value === null) {
-      if (!reasonMap(row.unknown_reason) || !nonEmpty(row.unknown_reason[key])) errors.push(`unknown_reason:missing:${key}`);
-    } else if ((key === 'jev_confidence' || key === 'floor') ? !probability(value) : !nonEmpty(value)) errors.push(`${key}:invalid`);
-  }
-  if (row.incumbent_pick !== null && !nonEmpty(row.incumbent_pick) && !outcome(row.incumbent_pick)) errors.push('incumbent_pick:invalid');
-  if (typeof row.agree !== 'boolean' && row.agree !== null) errors.push('agree:invalid');
-  if (outcome(row.incumbent_pick) && row.agree !== null) errors.push('agree:outcome_requires_null');
-  if (row.incumbent_pick === null && (!nonEmpty(row.incumbent_pick_reason)
-    || !reasonMap(row.unknown_reason) || !nonEmpty(row.unknown_reason.incumbent_pick))) errors.push('incumbent_pick_reason:missing');
-  if (row.jev_pick === null && row.agree !== null) errors.push('agree:missing_jev_requires_null');
-  if (typeof row.agree === 'boolean' && (!nonEmpty(row.jev_pick) || !nonEmpty(row.incumbent_pick)
-    || row.incumbent_origin !== 'independent')) errors.push('agree:requires_independent_choices');
-  if (typeof row.agree === 'boolean' && nonEmpty(row.jev_pick) && nonEmpty(row.incumbent_pick)
-    && row.agree !== (row.jev_pick === row.incumbent_pick)) errors.push('agree:inconsistent_choices');
-  for (const key of optionalNullableStrings) if (row[key] !== undefined && row[key] !== null && !nonEmpty(row[key])) errors.push(`${key}:invalid`);
-  if (row.selected_by !== undefined && (typeof row.selected_by !== 'string' || !selectedBy.has(row.selected_by))) errors.push('selected_by:invalid');
-  if (row.incumbent_origin !== undefined && (typeof row.incumbent_origin !== 'string' || !origins.has(row.incumbent_origin))) errors.push('incumbent_origin:invalid');
-  if (row.incumbent_origin === 'not_run' && row.incumbent_pick !== null) errors.push('incumbent_origin:not_run_requires_null');
-  return errors;
-}
 
 function safeSegment(value: string, label: string): string {
   if (!segment.test(value) || value === '.' || value === '..') throw new Error(`Unsafe ${label} segment`);

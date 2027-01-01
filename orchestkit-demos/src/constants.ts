@@ -10,12 +10,10 @@ import { TOTALS } from "../../docs/site/lib/generated/shared-data";
 export const ORCHESTKIT_STATS = {
   skills: TOTALS.skills,
   agents: TOTALS.agents,
-  hooks: TOTALS.hooks,
   ccVersion: "CC 2.1.33+",
   // Uppercase aliases for backward compatibility
   SKILLS: TOTALS.skills,
   AGENTS: TOTALS.agents,
-  HOOKS: TOTALS.hooks,
 } as const;
 
 /**

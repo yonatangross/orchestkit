@@ -4,8 +4,7 @@
  *   docs/site/lib/generated/site-facts.ts  the docs site (<Count k="..." />, <MinCC />, <LatestCC />)
  *
  * Runs in scripts/build-plugins.sh right after stamp-counts.sh, OUTSIDE the `|| echo skipping`
- * wrapper the older generators use: a facts disagreement (hooks.json description versus
- * bin/count-hooks.sh, per-event sum versus the global count) must fail the build, not ship.
+ * wrapper the older generators use: a fact that cannot be computed must fail the build.
  *
  * `--check` writes nothing and exits 1 when the committed copy differs from the tree.
  */

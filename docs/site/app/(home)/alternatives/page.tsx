@@ -11,7 +11,7 @@ import { COUNTS, SITE } from "@/lib/constants";
 
 export const metadata: Metadata = {
 	title: `Alternatives to ${SITE.name} for coding agents`,
-	description: `Alternatives to ${SITE.name} and how they differ. ${SITE.name} is a curated toolkit for Claude Code and other agents: ${COUNTS.skills} skills, ${COUNTS.agents} agents, ${COUNTS.hooks} hooks.`,
+	description: `Alternatives to ${SITE.name} and how they differ. ${SITE.name} is a free, curated toolkit for Claude Code and other agents: ${COUNTS.skills} skills and ${COUNTS.agents} agents.`,
 	alternates: { canonical: `${SITE.domain}/alternatives` },
 };
 
@@ -19,11 +19,11 @@ const ALTERNATIVES_FAQS = [
 	{
 		question: "What are the alternatives to OrchestKit?",
 		answer:
-			"The main alternatives fall in three groups: editor assistants (Cursor, GitHub Copilot) for inline completion; bare Claude Code with no plugin; and other single-purpose Claude Code plugins or skill marketplaces. OrchestKit differs by bundling skills, agents, and guardrail hooks into one MIT-licensed, dependency-free package.",
+			"The main alternatives fall in three groups: editor assistants (Cursor, GitHub Copilot) for inline completion; bare Claude Code with no plugin; and other single-purpose Claude Code plugins or skill marketplaces. OrchestKit differs by bundling skills and agents into one MIT-licensed, dependency-free package.",
 	},
 	{
 		question: "Is there a free, open-source alternative to OrchestKit?",
-		answer: `OrchestKit itself is the free, open-source option: MIT licensed, no account, no API key. Bare Claude Code is also an option, but you author the ${COUNTS.skills}+ skills and ${COUNTS.hooks}+ hooks yourself rather than installing them ready-made.`,
+		answer: `OrchestKit itself is the free, open-source option: MIT licensed, no account, no API key. Bare Claude Code is also an option, but you author the ${COUNTS.skills}+ skills yourself rather than installing them ready-made.`,
 	},
 ];
 
@@ -52,7 +52,7 @@ export default function AlternativesPage() {
 				AI-native coding assistants centered on the editor: inline completion,
 				chat, and an agent mode. They are excellent for typing-speed productivity
 				inside your IDE. OrchestKit is not an editor; it extends the Claude Code
-				agent with curated skills, agents, and guardrail hooks. Many teams use
+				agent with curated skills and agents. Many teams use
 				both: an editor assistant for inline work and Claude Code + OrchestKit
 				for multi-step agentic tasks.
 			</p>
@@ -61,7 +61,7 @@ export default function AlternativesPage() {
 			<p>
 				You can run <a href="https://www.anthropic.com/claude-code">Claude Code</a>{" "}
 				with no plugin. That gives you the raw agent but none of the bundled
-				skills, specialist agents, or quality-gate hooks. OrchestKit is the
+				skills or specialist agents. OrchestKit is the
 				batteries-included layer on top, so you don't rebuild the same scaffolding
 				on every project.
 			</p>
@@ -70,9 +70,8 @@ export default function AlternativesPage() {
 			<p>
 				The Claude Code ecosystem includes community plugins and skill
 				marketplaces. OrchestKit's differentiator is breadth and coherence: a
-				single, tested, MIT-licensed package combining skills, agents, and hooks
-				that are designed to work together, with security and quality gates on by
-				default.
+				tested, MIT-licensed set of skills and agents that are designed to work
+				together.
 			</p>
 
 			<h2>Frequently asked questions</h2>

@@ -9,7 +9,7 @@ CLAUDE_PROJECT_DIR="$REPO" bash "$REPO/tests/ci/lint.sh" >&2
 control_rc=$?
 
 # fault: a project root holding ONLY package.json. src/skills, src/agents,
-# manifests, .claude-plugin, src/hooks and .github/workflows are all absent.
+# manifests, .claude-plugin, bin, scripts and .github/workflows are all absent.
 rm -rf "$FIX"; mkdir -p "$FIX/root"
 cp "$REPO/package.json" "$FIX/root/"
 CLAUDE_PROJECT_DIR="$FIX/root" bash "$REPO/tests/ci/lint.sh" >&2

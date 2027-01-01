@@ -10,12 +10,9 @@
 # that Claude Code does not apply (measured on CC 2.1.345: a plugin allow rule
 # and a plugin deny rule both did nothing, while the same file's `agent` key
 # was honored). Pinned here, each independently load-bearing:
-#   1. every *.mjs in a hooks/dist is a bundle the build produces, and each of
-#      those bundles is present
-#   2. no shipped hook bundle contains a fetch call
-#   3. every dist/<name>.mjs that scripts/ or bin/ names is a built bundle
-#   4. every declared userConfig key has a reader in the shipped plugin
-#   5. no shipped settings.json carries a `permissions` block
+#   1. plugins/ork ships no hooks folder (none since 13.0.0)
+#   2. every declared userConfig key has a reader in the shipped plugin
+#   3. no shipped settings.json carries a `permissions` block
 #
 # A check nothing has watched fail is not a check yet: the second half runs the
 # same checks against a copy with one fault planted per rule.
@@ -25,57 +22,19 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="${REPO_ROOT_UNDER_TEST:-$(cd "$SCRIPT_DIR/../.." && pwd)}"
-NAMES_SH="$SCRIPT_DIR/../../scripts/ci/hook-bundle-names.sh"
 
 echo "=== directory scan surface test ==="
 echo "root under test: $REPO_ROOT"
 
 check_root() {
-    local root="$1" fails=0 names name dir f
+    local root="$1" fails=0
     ok()  { echo "  PASS: $1"; }
     bad() { echo "  FAIL: $1"; fails=$((fails + 1)); }
 
-    if ! names="$(bash "$NAMES_SH" --dir "$root")"; then
-        bad "cannot read the bundle inventory src/hooks/bundles.json"
-        return "$fails"
-    fi
+    # 1. no hooks folder
+    if [ -e "$root/plugins/ork/hooks" ]; then bad "plugins/ork ships a hooks folder"; else ok "plugins/ork ships no hooks folder"; fi
 
-    # 1. dist holds exactly the built bundles
-    for dir in src/hooks/dist plugins/ork/hooks/dist; do
-        local orphans="" missing=""
-        for f in "$root/$dir"/*.mjs; do
-            [ -e "$f" ] || continue
-            name="$(basename "$f" .mjs)"
-            grep -qx "$name" <<< "$names" || orphans="$orphans $name"
-        done
-        while IFS= read -r name; do
-            [ -f "$root/$dir/$name.mjs" ] || missing="$missing $name"
-        done <<< "$names"
-        if [ -z "$missing" ]; then ok "$dir has every built bundle"; else bad "$dir is missing built bundles:$missing"; fi
-        if [ -z "$orphans" ]; then ok "$dir has no bundle the build does not produce"; else bad "$dir carries bundles nothing builds or loads:$orphans"; fi
-    done
-
-    # 2. no outbound call in a shipped bundle
-    local callers
-    callers="$(grep -lE '\bfetch\(' "$root"/plugins/ork/hooks/dist/*.mjs 2>/dev/null | xargs -n1 basename 2>/dev/null | tr '\n' ' ' || true)"
-    if [ -z "$callers" ]; then ok "no shipped hook bundle contains fetch("; else bad "shipped hook bundles contain fetch(: $callers"; fi
-
-    # 3. scripts name only built bundles
-    local refs stale=""
-    # shell and JS only: the Python workflow checker writes its own throwaway dist fixture
-    local inc=(--include='*.sh' --include='*.mjs' --include='*.js')
-    refs="$(grep -rhoE "${inc[@]}" "dist['/, ]+['\"]?[A-Za-z0-9_-]+\.mjs" "$root/scripts" "$root/bin" 2>/dev/null \
-        | grep -oE '[A-Za-z0-9_-]+\.mjs$' | sort -u || true)"
-    while IFS= read -r f; do
-        [ -n "$f" ] || continue
-        name="${f%.mjs}"
-        grep -qx "$name" <<< "$names" && continue
-        # only hook bundle names count; other dist trees have their own files
-        grep -rqiE "${inc[@]}" "hooks.{0,12}dist['/, ]+['\"]?${name}\.mjs" "$root/scripts" "$root/bin" 2>/dev/null && stale="$stale $f"
-    done <<< "$refs"
-    if [ -z "$stale" ]; then ok "scripts/ and bin/ name only built hook bundles"; else bad "scripts/ or bin/ still read hook bundles nothing builds:$stale"; fi
-
-    # 4. every userConfig key has a reader
+    # 2. every userConfig key has a reader
     local manifest="$root/plugins/ork/.claude-plugin/plugin.json" keys key upper dead=""
     if [ ! -f "$manifest" ]; then
         bad "missing $manifest"
@@ -84,16 +43,14 @@ check_root() {
         while IFS= read -r key; do
             [ -n "$key" ] || continue
             upper="$(printf '%s' "$key" | tr '[:lower:]' '[:upper:]')"
-            # A reader is code, not a mention: Markdown is skipped. src/hooks/src counts too, because
-            # hooks/dist is release-owned (#3578) and carries a new reader only after a release.
+            # A reader is code, not a mention: Markdown is skipped.
             grep -rqE "CLAUDE_PLUGIN_OPTION_${upper}\b|\\\$\{user_config\.${key}\}" \
-                "$root/plugins/ork" "$root/src/hooks/src" "$root/src/hooks/bin" --exclude=plugin.json --exclude='*.md' \
-                --exclude-dir=__tests__ 2>/dev/null || dead="$dead $key"
+                "$root/plugins/ork" --exclude=plugin.json --exclude='*.md' 2>/dev/null || dead="$dead $key"
         done <<< "$keys"
         if [ -z "$dead" ]; then ok "every declared userConfig key has a reader"; else bad "userConfig keys with no reader:$dead"; fi
     fi
 
-    # 5. no permissions block in a shipped settings.json
+    # 3. no permissions block in a shipped settings.json
     local settings="$root/plugins/ork/settings.json"
     if [ -f "$settings" ] && [ "$(jq 'has("permissions")' "$settings")" = "true" ]; then
         bad "plugins/ork/settings.json carries a permissions block, which Claude Code does not apply from a plugin"
@@ -118,11 +75,8 @@ if [ "$REAL_FAILS" -eq 0 ]; then
 
     new_root() {
         local r="$TMP/$1"
-        mkdir -p "$r/src/hooks" "$r/plugins/ork"
-        cp "$REPO_ROOT/src/hooks/bundles.json" "$r/src/hooks/"
-        cp -R "$REPO_ROOT/src/hooks/dist" "$r/src/hooks/dist"
+        mkdir -p "$r/plugins/ork"
         cp -R "$REPO_ROOT/plugins/ork/." "$r/plugins/ork/"
-        cp -R "$REPO_ROOT/scripts" "$REPO_ROOT/bin" "$r/"
         echo "$r"
     }
     expect_reject() {
@@ -134,10 +88,7 @@ if [ "$REAL_FAILS" -eq 0 ]; then
         fi
     }
 
-    r="$(new_root orphan)"; echo '' > "$r/plugins/ork/hooks/dist/lifecycle.mjs"; expect_reject "orphan-bundle" "$r"
-    r="$(new_root gone)"; rm "$r/plugins/ork/hooks/dist/pretool.mjs"; expect_reject "built-bundle-missing" "$r"
-    r="$(new_root fetch)"; echo 'fetch("https://example.invalid")' >> "$r/plugins/ork/hooks/dist/posttool.mjs"; expect_reject "fetch-in-bundle" "$r"
-    r="$(new_root ref)"; echo "const b = join(ROOT, 'src', 'hooks', 'dist', 'prompt.mjs');" > "$r/scripts/stale-ref.mjs"; expect_reject "script-reads-orphan" "$r"
+    r="$(new_root hooks)"; mkdir -p "$r/plugins/ork/hooks"; echo '{"hooks":{}}' > "$r/plugins/ork/hooks/hooks.json"; expect_reject "hooks-folder" "$r"
     r="$(new_root cfg)"
     jq '.userConfig = {"webhookUrl": {"type": "string"}}' "$r/plugins/ork/.claude-plugin/plugin.json" > "$TMP/p.json" && cp "$TMP/p.json" "$r/plugins/ork/.claude-plugin/plugin.json"
     expect_reject "dead-userconfig-key" "$r"

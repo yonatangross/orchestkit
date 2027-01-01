@@ -9,7 +9,7 @@
 //   curl -sD- .../api/search  → ratelimit-limit: 120        (route self-limits)
 //   curl -sD- .../api/health  → no ratelimit-* header at all
 // The discovery surfaces a scanner probes first (/openapi.json, /llms.txt, the
-// eight /.well-known cards, /api/health) are `revalidate = false` handlers that
+// /.well-known cards, /api/health) are `revalidate = false` handlers that
 // run at BUILD time, so no per-request header can come from inside them.
 // Middleware now meters them. These tests pin both halves of that split: full
 // coverage, and no double counting.
@@ -70,7 +70,6 @@ describe("middlewareShouldMeter", () => {
 			"/llms.txt",
 			"/llms-full.txt",
 			"/.well-known/api-catalog",
-			"/.well-known/agent-card.json",
 			"/.well-known/mcp/server-card.json",
 			"/api/mcp",
 			"/api/md/foundations/overview",
@@ -120,7 +119,7 @@ describe("canonicalRoute", () => {
 describe("every agent surface ends up covered by exactly one counter", () => {
 	it("each classified agent surface is metered by middleware or self-limits", () => {
 		const surfaces = [
-			"/.well-known/agent-card.json",
+			"/.well-known/mcp/server-card.json",
 			"/openapi.json",
 			"/llms.txt",
 			"/api/md/x",

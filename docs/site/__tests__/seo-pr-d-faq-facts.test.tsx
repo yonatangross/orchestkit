@@ -43,7 +43,6 @@ describe("row 15: key facts in the root Markdown", () => {
 		expect(md).toContain("## Key facts");
 		expect(md).toContain(`${COUNTS.skills} skills`);
 		expect(md).toContain(`${COUNTS.agents} agents`);
-		expect(md).toContain(`${COUNTS.hooks} hooks`);
 		expect(md).toContain("MIT");
 		expect(md).toContain(SITE.installCommand);
 		expect(md).toContain(SITE.github);

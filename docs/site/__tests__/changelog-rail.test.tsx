@@ -322,7 +322,7 @@ describe("one release list", () => {
     expect(screen.getByText(/The other 6 ran internally/)).toBeVisible();
     expect(table.getAllByRole("row")).toHaveLength(11);
     expect(table.getByText(/testing-e2e$/).closest("tr")).toHaveTextContent("/ork:cover");
-    expect(table.getByText(/telemetry-inspect$/).closest("tr")).toHaveTextContent("in chat");
+    expect(table.getByText(/telemetry-inspect$/).closest("tr")).toHaveTextContent("Removed in 13.0.0");
     expect(table.queryByText("/ork:analytics")).toBeNull();
     expect(table.getByText(/:dream$/).closest("tr")).toHaveTextContent("/ork:memory dream");
     const reviewed = CHANGELOG_ENTRIES.find(entry => entry.version === "11.0.0")!;

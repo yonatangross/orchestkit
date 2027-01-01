@@ -314,7 +314,9 @@ echo ""
 echo "▶ The stable pin has an automated writer"
 echo "──────────────────────────────────────"
 
-if [[ ! -x "$BUMP_SCRIPT" ]]; then
+if [[ "${1:-}" == --skip-writer ]]; then
+    echo "  SKIP: the caller checks only the pin lookup"
+elif [[ ! -x "$BUMP_SCRIPT" ]]; then
     bad "scripts/bump-stable-pin.sh is missing or not executable — nothing moves the pin"
 else
     ok "scripts/bump-stable-pin.sh is present and executable"
@@ -322,6 +324,9 @@ else
     fixture_dir=$(mktemp -d "${TMPDIR:-/tmp}/ork.XXXXXX")
     trap 'rm -rf "$fixture_dir"' EXIT
     fixture="$fixture_dir/marketplace.json"
+    # An inherited Git location would put the fixture tag in the real repository.
+    unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_PREFIX GIT_COMMON_DIR GIT_OBJECT_DIRECTORY
+    bash "$SCRIPT_DIR/../unit/release-tag-fixture.sh" "$fixture_dir" 99.0.0
 
     # The real file, so the writer is exercised against the shape that actually
     # ships rather than a hand-built stub that can drift away from it.
@@ -353,6 +358,13 @@ else
             bad "GA bump touched the tracking channel: version='$alpha_ver' ref='$alpha_ref'"
         fi
 
+        # From 13.0.0 ork alone is pinned. ork-lite may be listed until that pin.
+        others=$(jq -r '[.plugins[] | select(.source.ref == "v99.0.0") | .name] | join(",")' "$fixture")
+        if [[ "$others" == "ork" ]] && jq -e 'all(.plugins[]; .name != "ork-lite") and .renames["ork-lite"] == "ork"' "$fixture" >/dev/null; then
+            ok "GA bump pins ork alone and ork-lite is renamed to ork"
+        else
+            bad "GA bump pinned '$others', or ork-lite is still listed or not renamed"
+        fi
     fi
 
     # --- Prerelease: refuses, and changes nothing ---

@@ -160,10 +160,15 @@ run_test() {
 
     # Filter by tag if specified
     if [[ -n "$TEST_FILTER" ]]; then
-        if ! echo "$tags" | grep -qi "$TEST_FILTER"; then
+        local tag_file
+        tag_file=$(mktemp "${TMPDIR:-/tmp}/ork-tags.XXXXXX") || exit 1
+        printf '%s\n' "$tags" > "$tag_file" || { rm -f "$tag_file"; exit 1; }
+        if ! grep -qi "$TEST_FILTER" "$tag_file"; then
+            rm -f "$tag_file"
             echo -e "${YELLOW}  Skipping $test_id (no matching tag)${NC}"
             return
         fi
+        rm -f "$tag_file"
     fi
 
     echo -e "${BLUE}▶ Running: ${NC}$test_id - $test_name"

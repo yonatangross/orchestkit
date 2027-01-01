@@ -15,7 +15,7 @@ import { SITE } from "@/lib/constants";
 // the MCP server or load the OpenAPI spec, so the identity and provenance of
 // that resource have to travel with the entry it is deciding about. A
 // host-level envelope alone leaves every entry unattributed, which is how a
-// scanner reading `hasTrustManifest` per entry sees five unsigned rows under a
+// scanner reading `hasTrustManifest` per entry sees unsigned rows under a
 // signed header. Every entry is served by this same origin and published from
 // the same repository, so the same envelope is the truthful answer for each.
 
@@ -115,21 +115,6 @@ export function discoveryResponse(format: "catalog" | "ard") {
 					"Index of the skills OrchestKit publishes, in the agentskills.io index shape, so an agent can enumerate available capabilities by name.",
 				trustManifest: TRUST_MANIFEST,
 				tags: ["skills", "discovery", "index"],
-			},
-			{
-				identifier: `urn:air:${URN_HOST}:agent-card:a2a`,
-				...discovery([
-					"Which transport does the OrchestKit agent prefer?",
-					"Does the agent support streaming?",
-					"What output formats can the agent return?",
-				], ["search-docs", "list-skills", "get-skill"]),
-				displayName: "A2A agent card",
-				type: format === "ard" ? "application/a2a-agent-card+json" : "application/json",
-				url: `${d}/.well-known/agent-card.json`,
-				description:
-					"Agent-to-Agent (A2A) card describing OrchestKit's agent-facing surface and how to reach it.",
-				trustManifest: TRUST_MANIFEST,
-				tags: ["a2a", "agent-card", "discovery"],
 			},
 			{
 				identifier: `urn:air:${URN_HOST}:api:openapi`,

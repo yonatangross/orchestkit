@@ -1,0 +1,10 @@
+{
+  "slug": "search-comparison-model",
+  "source": "docs/fix--search-rerank-model-2812/index.html",
+  "title": "The search comparison uses a model that stays",
+  "description": "The model behind the local search comparison, before and after.",
+  "tags": [
+    "docs"
+  ],
+  "date": "2026-12-28"
+}

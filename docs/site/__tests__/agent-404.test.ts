@@ -24,7 +24,7 @@ describe("isServedPath", () => {
 	it("prefix namespaces are served", () => {
 		expect(isServedPath("/docs/foundations/overview")).toBe(true);
 		expect(isServedPath("/api/mcp")).toBe(true);
-		expect(isServedPath("/.well-known/agent-card.json")).toBe(true);
+		expect(isServedPath("/.well-known/mcp/server-card.json")).toBe(true);
 		expect(isServedPath("/_next/data/x.json")).toBe(true);
 	});
 
@@ -76,7 +76,7 @@ describe("isServedPath", () => {
 			expect(shouldJsonError("GET", path, "*/*"), path).toBe(true);
 		}
 		// served .json (rewritten handler) is still never hijacked
-		expect(isServedPath("/.well-known/agent-card.json")).toBe(true);
+		expect(isServedPath("/.well-known/mcp/server-card.json")).toBe(true);
 		expect(isServedPath("/_next/data/x.json")).toBe(true);
 	});
 

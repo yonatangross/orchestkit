@@ -84,11 +84,12 @@ if [[ $ci_gated -ge 7 ]]; then
 else
   log_fail "ci.yml: only $ci_gated gated ifs, expected >= 7 consumers"
 fi
-awk '/^  coverage-report:/{on=1; next} on && /^  [A-Za-z0-9_-]+:$/ {exit} on && /^    if:/ {print}' "$WF_DIR/ci.yml" > "$WORK_DIR/cov.txt"
+# It has no job-level if since 13.0.0: it runs the no-hooks check on every event.
+awk '/^  coverage-report:/{on=1} on && !/^  coverage-report:/ && /^  [A-Za-z0-9_-]+:$/ {exit} on && (/^  coverage-report:/ || /^    if:/) {print}' "$WF_DIR/ci.yml" > "$WORK_DIR/cov.txt"
 if [[ -s "$WORK_DIR/cov.txt" ]] && ! grep -qF 'rp-gate' "$WORK_DIR/cov.txt"; then
   log_pass "coverage-report is not exempted on the release PR"
 else
-  log_fail "coverage-report has no if:, or rp-gate exempts it again"
+  log_fail "coverage-report is missing, or rp-gate exempts it again"
 fi
 
 section "4. ci.yml non-gate needs are required as success, not merely present"

@@ -174,7 +174,6 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Step 6: Verify, Commit, and Create PR",
       "Behind the Scenes",
       "The 11-Phase Workflow",
-      "Hooks That Fired",
       "Memory Made This Faster",
       "Tips"
     ]
@@ -193,7 +192,6 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Step 4: Commit",
       "Step 5: Create the Pull Request",
       "Behind the Scenes",
-      "Hooks That Fired",
       "Skills the agents load",
       "Tips"
     ]
@@ -218,7 +216,6 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Step 4: Post to GitHub",
       "Behind the Scenes",
       "How the Review Diff is Distributed",
-      "Hooks That Fired",
       "Security Severity Levels",
       "Skills the agents load",
       "Tips"
@@ -303,9 +300,9 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Step 3: Review the Security Scorecard",
       "Step 4: Understand the Severity Levels",
       "Step 5: Fix and Re-Audit",
-      "Step 6: Run Security Tests in CI",
+      "Step 6: Keep Checking in CI",
       "Behind the Scenes",
-      "Hooks That Fire During the Audit",
+      "Checks During the Audit",
       "Skills the agents load",
       "Tips",
       "Next Steps"
@@ -351,7 +348,7 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
     "title": "Agent Attribution",
     "headings": [
       "How It Works",
-      "The Branch Activity Ledger",
+      "The Branch Activity File",
       "Commit Attribution",
       "1. \"Agents Involved\" Section",
       "2. Per-Agent Co-Authored-By Trailers",
@@ -360,18 +357,16 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Agent Team Sheet",
       "Credits Roll",
       "Parallel Execution Stages",
-      "Data Storage",
-      "Cleanup",
-      "Configuration"
+      "Data Storage"
     ]
   },
   {
     "url": "/docs/foundations/choosing-a-plugin",
     "title": "Plugin Architecture",
     "headings": [
-      "One Plugin",
-      "What Loads When",
-      "Why One Plugin",
+      "Install the base plugin",
+      "Command protection",
+      "Session notes",
       "Next Steps"
     ]
   },
@@ -425,7 +420,7 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
     "headings": [
       "Before vs After",
       "How It Works",
-      "One Plugin",
+      "One plugin",
       "Next Steps"
     ]
   },
@@ -442,7 +437,7 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
   },
   {
     "url": "/docs/foundations/skills-agents-hooks",
-    "title": "The 3 Building Blocks",
+    "title": "The Building Blocks",
     "headings": [
       "Skills: Reusable Knowledge",
       "Two Types",
@@ -451,8 +446,7 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "How Agents Activate",
       "Agent Anatomy",
       "Parallel Agents",
-      "Hooks: Invisible Automation",
-      "Example: What Happens on a Git Push",
+      "No Hooks",
       "How They Connect",
       "Next Steps"
     ]
@@ -551,7 +545,7 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Setting Variables",
       "Memory",
       "MCP Servers",
-      "Hook Behavior",
+      "Permissions",
       "Keybindings",
       "Fullscreen Rendering",
       "Status Line",
@@ -750,7 +744,7 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Workflows that pay off",
       "Implement an endpoint with its migration and tests",
       "Review with backend-aware specialists",
-      "The typed hook contract on PyPI",
+      "Typed Claude Code hook schemas on PyPI",
       "Honest limitations",
       "See also"
     ]
@@ -763,117 +757,15 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "One answer, three surfaces",
       "Operator or novice",
       "Done sign-off",
-      "Hook env vars",
       "Copy as prompt"
-    ]
-  },
-  {
-    "url": "/docs/hooks/architecture",
-    "title": "Hook Architecture",
-    "headings": []
-  },
-  {
-    "url": "/docs/hooks/guard-scorecard",
-    "title": "Guard scorecard",
-    "headings": [
-      "Block rate",
-      "False positives",
-      "Mutants",
-      "What this does not say",
-      "Rerun it"
     ]
   },
   {
     "url": "/docs/hooks",
     "title": "Hooks",
     "headings": [
-      "In this section"
-    ]
-  },
-  {
-    "url": "/docs/hooks/lifecycle-hooks",
-    "title": "Session Start to Stop",
-    "headings": []
-  },
-  {
-    "url": "/docs/hooks/memory-hooks",
-    "title": "Memory Bridge and Context Injection",
-    "headings": []
-  },
-  {
-    "url": "/docs/hooks/overview",
-    "title": "Hooks: What Fires When",
-    "headings": [
-      "Lifecycle",
-      "Turning hooks off",
-      "Your own deny rules"
-    ]
-  },
-  {
-    "url": "/docs/hooks/safety-hooks",
-    "title": "Security Gates and Operator Deny Rules",
-    "headings": [
-      "What hooks do not cover"
-    ]
-  },
-  {
-    "url": "/docs/hooks/spotlights/memory-validator",
-    "title": "Memory Validator",
-    "headings": []
-  },
-  {
-    "url": "/docs/hooks/spotlights/pattern-consistency-enforcer",
-    "title": "Pattern Consistency Enforcer",
-    "headings": []
-  },
-  {
-    "url": "/docs/hooks/spotlights/stop-pipeline",
-    "title": "Stop Pipeline",
-    "headings": []
-  },
-  {
-    "url": "/docs/hooks/spotlights/unified-advisory-dispatcher",
-    "title": "Unified Advisory Dispatcher",
-    "headings": []
-  },
-  {
-    "url": "/docs/hooks/spotlights/unified-dispatchers",
-    "title": "Unified Dispatchers",
-    "headings": []
-  },
-  {
-    "url": "/docs/hooks/writing-hooks",
-    "title": "Create Your Own Hook",
-    "headings": [
-      "Prerequisites",
-      "The HookInput / HookResult Types",
-      "HookInput",
-      "ToolInput",
-      "HookResult",
-      "HookFn",
-      "Step-by-Step: Write a Hook",
-      "Create the Hook File",
-      "Implement the Hook",
-      "Register in the Entry Point",
-      "Register in hooks.json",
-      "Build",
-      "Test Manually",
-      "Write a Vitest Test",
-      "Output Builders Reference",
-      "Guards Reference",
-      "Building with esbuild",
-      "Split Bundles (Default)",
-      "Watch Mode (Development)",
-      "Build Options",
-      "Testing with Vitest",
-      "Running Tests",
-      "Test Patterns",
-      "Best Practices",
-      "Keep Hooks Fast",
-      "Silent by Default",
-      "Block with Clear Reasons",
-      "Handle Errors Gracefully",
-      "Log Sparingly"
+      "What to use instead",
+      "Write your own hook"
     ]
   },
   {
@@ -1767,78 +1659,6 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
     ]
   },
   {
-    "url": "/docs/reference/hooks/elicitation",
-    "title": "Elicitation",
-    "headings": []
-  },
-  {
-    "url": "/docs/reference/hooks",
-    "title": "OrchestKit Hooks Reference",
-    "headings": [
-      "Spotlights"
-    ]
-  },
-  {
-    "url": "/docs/reference/hooks/post-tool-use",
-    "title": "PostToolUse",
-    "headings": []
-  },
-  {
-    "url": "/docs/reference/hooks/pre-compact",
-    "title": "PreCompact",
-    "headings": []
-  },
-  {
-    "url": "/docs/reference/hooks/pre-skill-shell-command",
-    "title": "PreSkillShellCommand",
-    "headings": []
-  },
-  {
-    "url": "/docs/reference/hooks/pre-tool-use",
-    "title": "PreToolUse",
-    "headings": []
-  },
-  {
-    "url": "/docs/reference/hooks/session-end",
-    "title": "SessionEnd",
-    "headings": []
-  },
-  {
-    "url": "/docs/reference/hooks/session-start",
-    "title": "SessionStart",
-    "headings": []
-  },
-  {
-    "url": "/docs/reference/hooks/spotlights/memory-validator",
-    "title": "Memory Validator",
-    "headings": []
-  },
-  {
-    "url": "/docs/reference/hooks/spotlights/pattern-consistency-enforcer",
-    "title": "Pattern Consistency Enforcer",
-    "headings": []
-  },
-  {
-    "url": "/docs/reference/hooks/spotlights/stop-pipeline",
-    "title": "Stop Pipeline",
-    "headings": []
-  },
-  {
-    "url": "/docs/reference/hooks/spotlights/unified-advisory-dispatcher",
-    "title": "Unified Advisory Dispatcher",
-    "headings": []
-  },
-  {
-    "url": "/docs/reference/hooks/spotlights/unified-dispatchers",
-    "title": "Unified Dispatchers",
-    "headings": []
-  },
-  {
-    "url": "/docs/reference/hooks/stop",
-    "title": "Stop",
-    "headings": []
-  },
-  {
     "url": "/docs/reference",
     "title": "OrchestKit Reference",
     "headings": [
@@ -1854,14 +1674,12 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Subcommands",
       "Quick Start Example",
       "Quick Subcommand Guide",
-      "Data-Quality Caveats: read before reporting any number",
       "Data Files",
       "Rules",
       "References",
       "Important Notes",
       "CC-Native /usage Attribution (2.1.174+)",
       "Output Format",
-      "Telemetry check (was the telemetry-inspect skill)",
       "Related Skills",
       "Rules (5)",
       "Calculate token costs accurately by separating cache reads from regular input pricing: HIGH",
@@ -1889,14 +1707,8 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "CC Session JSONL Structure",
       "Encoded Project Path",
       "Jq Queries",
-      "agents: Top agents by frequency and success rate",
-      "models: Model delegation breakdown",
-      "skills: Top skills by invocation count",
-      "hooks: Slowest hooks and failure rates",
-      "teams: Team spawn counts, idle time, task completions",
-      "summary: Quick counts",
+      "models: token totals per model",
       "Presentation Format",
-      "Routing Analysis (SQLite)",
       "Otel Fields",
       "The fields",
       "From 2.1.117 (M117 adoption)",
@@ -2891,8 +2703,8 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Cache Mechanics",
       "When NOT to Fork",
       "Fork-Eligible Skills",
-      "Context Stager Behavior",
-      "Analytics",
+      "Context",
+      "Measuring cache savings",
       "Fallback Strategy",
       "Handoff Schema",
       "Location",
@@ -2942,7 +2754,6 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Skill Adoption",
       "Configuration: prUrlTemplate",
       "Anti-Patterns",
-      "Reference Implementation",
       "Migration Checklist",
       "Related",
       "ScheduleWakeup: Dynamic Loop Pacing",
@@ -2965,7 +2776,7 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "When to Use",
       "Pattern",
       "How It Works",
-      "Hooks That Fire",
+      "Hooks",
       "Required Setting (CC ≥ 2.1.133)",
       "Branch base (CC 2.1.128-2.1.132 default, CC 2.1.133+ with baseRef: \"head\")",
       "Limitations"
@@ -3653,7 +3464,7 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Quick Start",
       "CLI Options",
       "Health Check Categories",
-      "Categories 0-3: Core Validation",
+      "Categories 0-2: Core Validation",
       "Categories 4-5: System Health",
       "Categories 6-9: Infrastructure",
       "Categories 10-16: Environment",
@@ -3661,7 +3472,6 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Report Format",
       "Interpreting Results & Troubleshooting",
       "After you fix an issue",
-      "Chain: Deeper Audit",
       "Related Skills",
       "References",
       "Companion pages"
@@ -3705,7 +3515,6 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Installed Plugins",
       "Skills Validation",
       "Agents Validation",
-      "Hook Health",
       "Memory System",
       "Build System",
       "Permission Rules",
@@ -3716,18 +3525,6 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "External Dependencies",
       "Plugin Validate",
       "Managed Settings Policy (CC >= 2.1.92)"
-    ]
-  },
-  {
-    "url": "/docs/reference/skills/doctor/references/hook-validation",
-    "title": "Doctor: Hook Validation",
-    "headings": [
-      "What runs",
-      "Validation checks",
-      "Timing and errors",
-      "Troubleshooting",
-      "Hook not firing",
-      "A guard blocks everything"
     ]
   },
   {
@@ -3788,12 +3585,12 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
   },
   {
     "url": "/docs/reference/skills/doctor/references/plugin-scopes",
-    "title": "Doctor: Plugin scopes and unattended updates (Check 0)",
+    "title": "Doctor: Plugin scopes (Check 0)",
     "headings": [
       "Which record Claude Code selects",
       "Update commands",
-      "What OK means",
-      "Marketplace auto-update"
+      "Shared name",
+      "What OK means"
     ]
   },
   {
@@ -3941,7 +3738,6 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "0. Installed Plugins Detection",
       "1. Skills Validation",
       "2. Agents Validation",
-      "3. Hook Health",
       "4. Memory System",
       "5. Build System",
       "6. Permission Rules",
@@ -4302,7 +4098,7 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "✅ Assistant chat output",
       "✅ SKILL.md files",
       "✅ Agent .md files",
-      "🔥 Hook source (TypeScript), strongest yes",
+      "🔥 Hook output you write yourself, strongest yes",
       "✅ README, CHANGELOG, docs/.md",
       "⚠️ CLAUDE.md (project root + .claude/)",
       "✅ PR bodies",
@@ -4751,8 +4547,6 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "When NOT to Use",
       "Related Skills",
       "Verb Handoff",
-      "What writes it (automatic, no model call)",
-      "What reads it",
       "Verb: resume",
       "Conductor In flight table",
       "Verb: handoff",
@@ -4928,13 +4722,6 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Related Skills",
       "vs. the built-in /review and /code-review",
       "References",
-      "Companion pages"
-    ]
-  },
-  {
-    "url": "/docs/reference/skills/review-pr/references",
-    "title": "Review Pr: References",
-    "headings": [
       "References (10)",
       "Adversarial Refutation",
       "Bindings",
@@ -4960,14 +4747,13 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "The read token",
       "Reads on the list",
       "Posting",
-      "The gate",
       "The clean launcher",
       "Read-only reviewers",
       "Known limits",
       "Git Read Wrapper",
       "1. Environment and overrides",
       "2. Verbs and arguments",
-      "3. How the gate recognises it",
+      "3. How to call it",
       "4. Fail closed",
       "5. git-lfs",
       "Known limits",
@@ -5011,7 +4797,7 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Scanning",
       "Advanced Guardrails",
       "Upstream coverage (do not restate)",
-      "Managed Hook Hierarchy (CC 2.1.49)",
+      "Managed Settings Hierarchy (CC 2.1.49)",
       "Anti-Patterns (FORBIDDEN)",
       "Detailed Documentation",
       "Related Skills",
@@ -5244,6 +5030,7 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
     "headings": [
       "When to Use",
       "Quick Start",
+      "No command guards",
       "Argument Resolution",
       "Task Tracking",
       "The Phases",
@@ -5251,7 +5038,7 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Phase 2: Stack Detection",
       "Phase 2b: Channel Detection",
       "Phase 3: Safety Check",
-      "Phase 3.5: Project Configuration Wizard",
+      "Phase 3.5: Configure",
       "Phase 4: Skill Recommendations",
       "Phase 5: MCP Recommendations",
       "Phase 6: Readiness Score",
@@ -5284,7 +5071,7 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Verify detected stack matches actual project files before applying presets: HIGH",
       "Stack Detection Validation",
       "Problem",
-      "References (8)",
+      "References (7)",
       "Claude Md Health",
       "When to Run",
       "Analysis Steps",
@@ -5297,12 +5084,6 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Healthy (&lt; 200 lines)",
       "Recommend Split (200-500 lines)",
       "Strongly Recommend (> 500 lines)",
-      "Configure Wizard",
-      "Step 0: Detect config target and read current settings",
-      "Configuration question: log verbosity",
-      "Writing the Configuration",
-      "Configuration Summary",
-      "Env Var Quick Reference",
       "Integrations",
       "CC Version-Specific Settings",
       "CC 2.1.7+",
@@ -6281,8 +6062,8 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "What is the difference between Agent Teams and Task tool?",
       "Can I create my own agents?",
       "Hooks",
-      "How many hooks are there?",
-      "Can I disable a specific hook?",
+      "Does OrchestKit have hooks or command guards?",
+      "Is OrchestKit the cause of my problem?",
       "Memory",
       "Does memory need setup?",
       "What gets stored automatically?",
@@ -6299,35 +6080,17 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
     ]
   },
   {
-    "url": "/docs/troubleshooting/hook-debugging",
-    "title": "Hook Debugging",
-    "headings": [
-      "How Hooks Execute",
-      "Step 1: Verify Hooks Are Loaded",
-      "Step 2: Check hooks.json",
-      "Step 3: Run the Hook Directly",
-      "Step 4: Check the Compiled Bundle",
-      "Common Hook Errors",
-      "Schema Validation Failure",
-      "Export Format Issues",
-      "Bundle Not Found",
-      "Timeout",
-      "Isolating a Hook",
-      "Debugging Checklist"
-    ]
-  },
-  {
     "url": "/docs/troubleshooting",
     "title": "Troubleshooting",
     "headings": [
       "1. Plugin Not Found After Installation",
-      "2. Hooks Not Firing",
+      "2. Commands Are No Longer Checked",
       "3. Skills Not Loading",
       "4. Memory Not Persisting Across Sessions",
       "5. Agent Spawn Failures",
       "6. Build Errors After Editing src/",
       "7. Pre-Push Hook Hanging",
-      "8. Count Drift After Adding Skills or Hooks",
+      "8. Count Drift After Adding Skills or Agents",
       "9. Git Operations Blocked",
       "10. Slow Performance",
       "Still Stuck?"

@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>What changes when you move to OrchestKit 13</title>
+<meta name="description" content="Pick what you relied on in OrchestKit 12 and see what to use after the update to 13.">
+<style>
+*{box-sizing:border-box}
+body{background:#f6f5ef;color:#1e312f;font:17px/1.5 system-ui,sans-serif;margin:0}
+main{margin:auto;max-width:840px;padding:6vh 5vw}
+header{display:flex;justify-content:space-between;border-bottom:2px solid;padding-bottom:.7rem;font:600 .82rem monospace;letter-spacing:.08em}
+h1{font-size:clamp(2rem,6vw,3.4rem);line-height:1.06;letter-spacing:-.04em;margin:.8em 0 .35em}
+h2{font-size:1rem;margin:1.6rem 0 .2rem}
+p{max-width:64ch;margin:.3rem 0}label{display:block;font-weight:650;margin-top:2rem}
+select{width:100%;font:1rem system-ui,sans-serif;color:white;background:#173e37;padding:1rem;border:0;border-radius:.35rem;margin:.5rem 0 .4rem}
+select:focus-visible,a:focus-visible{outline:3px solid #b65a21;outline-offset:3px}
+section{border-bottom:1px solid #bbc8c2;padding-bottom:1.6rem}
+footer{padding-top:1rem;font-size:.92rem}
+code{overflow-wrap:anywhere;background:#e1ebe4;padding:.18rem}
+a{color:#0f5a4c}
+</style>
+<main>
+<header><span>ORCHESTKIT / 13</span><span>MOVING FROM 12</span></header>
+<h1>What did you rely on?</h1>
+<p>OrchestKit 13 ships skills and agents only. It runs no hooks. Pick what you used in version 12.</p>
+<label for="used">In OrchestKit 12 I used</label>
+<select id="used"></select>
+<section aria-live="polite">
+<h2>After the update</h2><p id="after"></p>
+<h2>What to do</h2><p id="todo"></p>
+</section>
+<footer>
+<p>In bypass mode you now get neither a prompt nor a guard. Switch back to regular permissions before you update if you relied on the guards there.</p>
+<p>Claude Code has <a href="https://code.claude.com/docs/en/permissions">permission rules</a> and a <a href="https://code.claude.com/docs/en/sandboxing">sandbox</a>. They are not the same checks as the old guards. Run <code>/ork:doctor</code> after the update to see which settings are missing.</p>
+</footer>
+</main>
+<script>
+const CASES = [
+  ['Command guards', 'No command or edit is checked by OrchestKit before it runs.', 'Add permission rules and turn on the sandbox. /ork:setup can write a set of deny rules. It shows them first and writes only after your yes.'],
+  ['Masking of secrets in tool results', 'OrchestKit no longer masks secrets, email addresses or phone numbers.', 'Deny reads of files that hold secrets with permission rules. The separate secrets-veil mod masks secret values. You install it yourself.'],
+  ['The lock on posting reviews', '/ork:review-pr still posts only when you type --post. This is an instruction to the model now, not a lock.', 'Review with a read-only GitHub token.'],
+  ['Automatic session notes', 'No note is written on its own. Existing notes stay readable.', 'Save one with /ork:memory handoff, and pick it up with /ork:memory resume.'],
+  ['The ork-lite plugin', 'The stable update takes ork-lite off the marketplace and renames it to ork.', 'If both are installed, keep ork and remove ork-lite in /plugin.'],
+  ['Skills and agents only', 'Nothing changes for you.', 'Update as usual.']
+];
+const used = document.getElementById('used');
+for (const [name] of CASES) used.add(new Option(name));
+function show() {
+  const [, after, todo] = CASES[used.selectedIndex];
+  document.getElementById('after').textContent = after;
+  document.getElementById('todo').textContent = todo;
+}
+used.addEventListener('change', show);
+show();
+</script>
+</html>

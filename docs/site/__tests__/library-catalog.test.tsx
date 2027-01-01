@@ -25,7 +25,7 @@ describe("LibraryCatalog (server component)", () => {
     expect(hrefs).toEqual(LIBRARY_ITEMS.map(libraryItemHref));
   });
 
-  it("links skills, agents and hooks to the pages that exist", () => {
+  it("links skills and agents to the pages that exist", () => {
     const hrefs = listHrefs(html);
     expect(hrefs.filter((h) => h.startsWith("/docs/reference/skills/"))).toHaveLength(
       LIBRARY_COUNTS.skills,
@@ -33,9 +33,7 @@ describe("LibraryCatalog (server component)", () => {
     expect(hrefs.filter((h) => h.startsWith("/docs/reference/agents/"))).toHaveLength(
       LIBRARY_COUNTS.agents,
     );
-    const hooks = hrefs.filter((h) => h.startsWith("/docs/reference/hooks/"));
-    expect(hooks).toHaveLength(LIBRARY_COUNTS.hooks);
-    expect(hooks.every((h) => /#hook-[a-z0-9-]+$/.test(h))).toBe(true);
+    expect(LIBRARY_COUNTS.skills + LIBRARY_COUNTS.agents).toBe(LIBRARY_COUNTS.items);
   });
 
   it("has no group headers inside the list", () => {
@@ -70,36 +68,7 @@ describe("LibraryCatalog (server component)", () => {
     expect(drawers).toHaveLength(1);
     expect(drawers[0].hasAttribute("open")).toBe(false);
     expect(drawers[0].getAttribute("aria-labelledby")).toBe("lib-drawer-title");
-    expect(doc.getElementById("lib-drawer-title")).toBeTruthy();
-  });
-
-  it("explains the hooks count next to it, from LIBRARY_COUNTS", () => {
-    const doc = new DOMParser().parseFromString(html, "text/html");
-    expect(doc.querySelector("[data-lib-hooks-note]")?.textContent).toBe(
-      `${LIBRARY_COUNTS.hooks} hooks, plus ${LIBRARY_COUNTS.skillScopedHooks} that run inside ${LIBRARY_COUNTS.skillsWithHooks} ${LIBRARY_COUNTS.skillsWithHooks === 1 ? "skill" : "skills"}.`,
-    );
-  });
-
-  it("marks exactly the skills that hold hooks, and names the matcher on hook rows", () => {
-    const doc = new DOMParser().parseFromString(html, "text/html");
-    expect(doc.querySelectorAll("#library-list .lib-has")).toHaveLength(
-      LIBRARY_COUNTS.skillsWithHooks,
-    );
-    const names = Array.from(doc.querySelectorAll("#library-list .lib-name")).map(
-      (el) => el.textContent ?? "",
-    );
-    const hookItems = LIBRARY_ITEMS.filter((item) => item.kind === "hook");
-    expect(hookItems).toHaveLength(9);
-    const expected = hookItems
-      .filter((item) => item.matcher && item.matcher !== "*")
-      .map((item) => `${item.name} · ${item.matcher}`)
-      .sort();
-    expect(expected).toEqual([
-      "guards · Bash|Write|Edit",
-      "mcp-output-transform · mcp__.*",
-      "secret-handler · Read|Bash|Grep|Glob",
-    ]);
-    expect(names.filter((n) => n.includes(" · ") && expected.includes(n)).sort()).toEqual(expected);
+    expect(doc.getElementById("lib-drawer-title")?.textContent?.trim()).toBe("Library details");
   });
 
   it("draws All stations as a chip and puts the terminal mark in the title bar", () => {

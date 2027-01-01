@@ -1,12 +1,12 @@
 ---
-title: The 3 Building Blocks
-description: Skills are knowledge, agents are specialists, hooks are automation. Here's how they work together.
+title: The Building Blocks
+description: Skills are knowledge, agents are specialists. Here's how they work together.
 ---
 
 import { Steps, Step } from 'fumadocs-ui/components/steps';
 import { Count } from '@/components/count';
 
-OrchestKit has three types of components. Understanding how they connect is the key to using the toolkit effectively.
+OrchestKit has two types of components. Understanding how they connect is the key to using the toolkit effectively.
 
 ## Skills: Reusable Knowledge
 
@@ -85,36 +85,9 @@ Some commands spawn **multiple agents in parallel**. When you run `/ork:review-p
 
 All three run in parallel, then results are synthesized into a single PR review.
 
-## Hooks: Invisible Automation
+## No Hooks
 
-Hooks are TypeScript functions that **fire automatically** on lifecycle events. You never invoke them; they run on tool calls, MCP forms and session transitions.
-
-**<Count k="hooks.total" /> hooks**:
-
-| Event | What It Does |
-|---|---|
-| `PreToolUse` (Bash, Write, Edit) | Secret, destructive-command, fetched-code, clean-install symlink and headless deferral guards |
-| `Elicitation` | Declines MCP forms that request secrets |
-| `PostToolUse` | Masks secrets in tool output; redacts and truncates MCP results |
-| `SessionStart`, `SessionEnd`, `PreCompact`, `Stop` | Writes and restores a short session handoff |
-| `PreToolUse` (during `/ork:review-pr`) | Keeps a review to its write paths and to posts you asked for |
-
-### Example: What Happens on a Git Push
-
-When Claude runs `git push`, hooks fire in sequence:
-
-**Before execution (pretool):**
-
-| Hook | Action |
-|---|---|
-| `permissions.deny` (operator settings, not a hook) | Denies force-push to main or master |
-| `pretool/guards` | Runs the secret and destructive guards and the network guard, which denies running fetched content |
-
-**After execution (posttool):**
-
-| Hook | Action |
-|---|---|
-| `posttool/secret-handler` | Masks secrets in the command output |
+OrchestKit has no hooks since 13.0.0. When Claude runs `git push`, only Claude Code's own permission settings decide. See [Hooks](/docs/hooks) for what to use instead of the old command guards.
 
 ## How They Connect
 
@@ -131,11 +104,11 @@ Here's what happens when you say **"Add user auth to the API"**:
   </Step>
   <Step>
     ### Agent writes code
-    A PreToolUse guard checks Bash, Write and Edit calls. A PostToolUse hook masks secrets in tool output.
+    Claude Code applies your permissions to each command and edit.
   </Step>
   <Step>
-    ### Stop hooks
-    The handoff hook writes a short handoff file in the git dir for the next session.
+    ### Save a handoff
+    Run `/ork:memory handoff` to leave a note. Nothing writes one automatically.
   </Step>
 </Steps>
 

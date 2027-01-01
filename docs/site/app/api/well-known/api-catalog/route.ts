@@ -48,11 +48,6 @@ export function GET() {
 						title: "Actions MCP server card",
 					},
 					{
-						href: `${d}/.well-known/agent-card.json`,
-						type: "application/json",
-						title: "A2A agent card",
-					},
-					{
 						href: `${d}/api-policy`,
 						type: "text/html",
 						title: "API versioning, deprecation & sunset policy",

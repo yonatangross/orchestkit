@@ -69,7 +69,7 @@ jobs:
           node-version-file: .nvmrc
 
       # Install the Claude Code CLI used by cc-triage.mjs (`claude -p --bare`).
-      # Pinned to MIN_CC_VERSION from src/hooks/src/lib/cc-version-matrix.ts so
+      # Pinned to supported_floor from shared/cc-support.json so
       # the cron is reproducible regardless of latest @anthropic-ai/claude-code.
       #
       # `--ignore-scripts` blocks transitive postinstall hooks (security
@@ -86,7 +86,8 @@ jobs:
         # Pinned to the supported floor (shared/cc-support.json).
         run: |
           set -euo pipefail
-          npm install -g @anthropic-ai/claude-code@2.1.345 --ignore-scripts
+          CC_FLOOR=$(jq -er '.supported_floor | strings | select(test("^[0-9]+\\.[0-9]+\\.[0-9]+$"))' shared/cc-support.json)
+          npm install -g "@anthropic-ai/claude-code@${CC_FLOOR:?}" --ignore-scripts
           node "$(npm root -g)/@anthropic-ai/claude-code/install.cjs"
           claude --version
 
@@ -459,7 +460,7 @@ jobs:
       - name: Open snapshot PR
         id: cpr
         if: success() && steps.changes.outputs.has_changes == 'true'
-        uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1  # v8.1.3
+        uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03  # v8.1.4
         with:
           token: ${{ steps.app_token.outputs.token }}
           add-paths: |

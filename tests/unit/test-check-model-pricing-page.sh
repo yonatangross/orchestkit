@@ -25,10 +25,10 @@ bad() { echo "  FAIL: $1"; fail=$((fail + 1)); }
 # The script resolves the vocab relative to itself, so give it a private tree
 # with the synthetic vocab.
 TREE="$FIX/tree"
-mkdir -p "$TREE/scripts/lib" "$TREE/src/hooks/src/lib"
+mkdir -p "$TREE/scripts/lib"
 cp "$REPO_ROOT/scripts/check-model-pricing-tiers.mjs" "$TREE/scripts/"
 cp "$REPO_ROOT/scripts/lib/"*.mjs "$TREE/scripts/lib/"
-cp "$FIXTURES/models.vocab.json" "$TREE/src/hooks/src/lib/models.vocab.json"
+cp "$FIXTURES/models.vocab.json" "$TREE/scripts/lib/models.vocab.json"
 
 # MODE="" runs report mode instead of check mode.
 MODE="$CHECK_FLAG"
@@ -140,19 +140,19 @@ arm "prompt tiers in the wrong order: CANNOT-OBSERVE" 2 'over-threshold row with
 mkdir -p "$FIX/page-dir.md"
 rc=0; run "$FIX/page-dir.md" "$FIX/page-dir.out" || rc=$?
 expect "page path is a directory: CANNOT-OBSERVE" 2 "$FIX/page-dir.out" 'CANNOT-OBSERVE' "$rc"
-mv "$TREE/src/hooks/src/lib/models.vocab.json" "$FIX/vocab.keep"
-mkdir -p "$TREE/src/hooks/src/lib/models.vocab.json"
+mv "$TREE/scripts/lib/models.vocab.json" "$FIX/vocab.keep"
+mkdir -p "$TREE/scripts/lib/models.vocab.json"
 rc=0; run "$FIXTURES/page.md" "$FIX/vocab-dir.out" || rc=$?
 expect "vocab path is a directory: CANNOT-OBSERVE" 2 "$FIX/vocab-dir.out" 'CANNOT-OBSERVE' "$rc"
-rmdir "$TREE/src/hooks/src/lib/models.vocab.json"
-mv "$FIX/vocab.keep" "$TREE/src/hooks/src/lib/models.vocab.json"
+rmdir "$TREE/scripts/lib/models.vocab.json"
+mv "$FIX/vocab.keep" "$TREE/scripts/lib/models.vocab.json"
 
 # ── Review of 0d7abb22 ─────────────────────────────────────────────────────
 # with_vocab <label> <want> <pattern> <flag or ""> <js edit of `pricing`>: the
 # control page against an edited vocab.
 with_vocab() {
   local label="$1" want="$2" pattern="$3" flag="$4" edit="$5"
-  local vocab="$TREE/src/hooks/src/lib/models.vocab.json" out="$FIX/vocab-$RANDOM.out"
+  local vocab="$TREE/scripts/lib/models.vocab.json" out="$FIX/vocab-$RANDOM.out"
   node -e '
     const fs = require("fs");
     const v = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
@@ -373,10 +373,10 @@ arm "a later table of another width stays allowed" 0 '^OK: ' \
 # Zero-compared also when the page has both rows but the vocab prices neither.
 page="$FIXTURES/page.md"
 printf '{ "pricing": { "gemini-3.8-flash": { "input_per_mtok": 1, "output_per_mtok": 2, "cache_read_per_mtok": 0.1, "cache_write_per_mtok": 1 } } }\n' \
-  > "$TREE/src/hooks/src/lib/models.vocab.json"
+  > "$TREE/scripts/lib/models.vocab.json"
 rc=0; run "$page" "$FIX/novocab.out" || rc=$?
 expect "vocab with no page model: CANNOT-OBSERVE" 2 "$FIX/novocab.out" 'Refusing to report OK from zero' "$rc"
-cp "$FIXTURES/models.vocab.json" "$TREE/src/hooks/src/lib/models.vocab.json"
+cp "$FIXTURES/models.vocab.json" "$TREE/scripts/lib/models.vocab.json"
 
 rc=0; run "$FIX/missing.md" "$FIX/missing.out" || rc=$?
 expect "page file missing: CANNOT-OBSERVE" 2 "$FIX/missing.out" 'CC_PRICING_DOC_FILE is not a file' "$rc"
@@ -390,11 +390,11 @@ rc=0
 ( cd "$TREE" && CC_PRICING_DOC_FILE="$FIX/missing.md" node scripts/check-model-pricing-tiers.mjs >"$FIX/report.out" 2>&1 ) || rc=$?
 expect "report mode on missing evidence: CANNOT-OBSERVE" 2 "$FIX/report.out" 'CANNOT-OBSERVE' "$rc"
 
-printf '{ "pricing": {} }\n' > "$TREE/src/hooks/src/lib/models.vocab.json"
+printf '{ "pricing": {} }\n' > "$TREE/scripts/lib/models.vocab.json"
 rc=0
 ( cd "$TREE" && CC_PRICING_DOC_FILE="$FIXTURES/page.md" node scripts/check-model-pricing-tiers.mjs >"$FIX/report-zero.out" 2>&1 ) || rc=$?
 expect "report mode with zero comparisons: CANNOT-OBSERVE" 2 "$FIX/report-zero.out" 'zero comparisons' "$rc"
-cp "$FIXTURES/models.vocab.json" "$TREE/src/hooks/src/lib/models.vocab.json"
+cp "$FIXTURES/models.vocab.json" "$TREE/scripts/lib/models.vocab.json"
 
 cp "$FIXTURES/page.md" "$FIX/report-drift.md"
 replace_in "$FIX/report-drift.md" "| Claude Opus 5.5 | \$4 / MTok" "| Claude Opus 5.5 | \$5 / MTok"

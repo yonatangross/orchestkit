@@ -19,7 +19,6 @@ SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 AGENTS_DIR="$REPO_ROOT/src/agents"
 SKILLS_DIR="$REPO_ROOT/src/skills"
-HOOKS_DIR="$REPO_ROOT/src/hooks/src"
 
 RED='\033[0;31m'; GREEN='\033[0;32m'; YELLOW='\033[1;33m'
 BLUE='\033[0;34m'; BOLD='\033[1m'; NC='\033[0m'
@@ -45,7 +44,7 @@ for agent_md in "$AGENTS_DIR"/*.md; do
     # Count non-self matches — if any exist, the agent is referenced.
     matches=$(grep -rE "${agent_name}" \
         --include='*.md' --include='*.ts' \
-        "$SKILLS_DIR" "$HOOKS_DIR" 2>/dev/null | \
+        "$SKILLS_DIR" 2>/dev/null | \
         grep -v "^${agent_md}:" | \
         wc -l | tr -d ' ')
 

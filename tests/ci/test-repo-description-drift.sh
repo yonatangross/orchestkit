@@ -21,7 +21,6 @@ marker() {
 }
 SKILLS="$(marker skills)"
 AGENTS="$(marker agents)"
-HOOKS="$(marker hooks)"
 
 expect() {
   local want="$1" desc="$2" label="$3" rc=0
@@ -39,9 +38,9 @@ if [[ ! -f "$CHECK" ]]; then
   exit 1
 fi
 
-expect 0 "Toolkit. ${SKILLS} skills, ${AGENTS} agents, ${HOOKS} hooks. Install ork." "counts match README"
-expect 1 "Toolkit. ${SKILLS} skills, ${AGENTS} agents, $((HOOKS + 46)) hooks." "hook count off by 46 (the #3667 case)"
-expect 1 "Toolkit. $((SKILLS - 1)) skills, ${AGENTS} agents, ${HOOKS} hooks." "skill count stale by one"
+expect 0 "Toolkit. ${SKILLS} skills, ${AGENTS} agents. Install ork." "counts match README"
+expect 1 "Toolkit. ${SKILLS} skills, ${AGENTS} agents, 14 hooks." "a named hook count is stale since 13.0.0"
+expect 1 "Toolkit. $((SKILLS - 1)) skills, ${AGENTS} agents." "skill count stale by one"
 expect 0 "The Complete AI Development Toolkit for Claude Code." "no counts named: nothing to drift"
 expect 2 "" "empty description: the check cannot read it"
 
@@ -52,7 +51,7 @@ bash "$CHECK" --description "${SKILLS} skills, ${AGENTS} agents, 1 hooks" > "$SC
 if [[ "$rc" -ne 1 ]]; then
   echo "FAIL: a drifted hook count should exit 1, got $rc"
   FAIL=1
-elif grep -qF "${SKILLS} skills, ${AGENTS} agents, ${HOOKS} hooks" "$SCRATCH/out"; then
+elif grep -qF "description to read: ${SKILLS} skills, ${AGENTS} agents" "$SCRATCH/out"; then
   echo "PASS: drift message names the expected counts"
 else
   echo "FAIL: drift message does not name the expected counts:"

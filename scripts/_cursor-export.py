@@ -35,7 +35,7 @@ rules so they are agent-fetched on relevance rather than pinned into every
 session's context.
 
 Scope note: `.claude/rules/` is NOT exported. Those rules are scoped by `paths:`
-to this repository's own source tree (`src/hooks/**`, `tests/**`, manifests) and
+to this repository's own source tree (`src/agents/**`, `tests/**`, manifests) and
 instruct an agent on how to build OrchestKit. A downstream Cursor user installing
 the plugin has no such tree, so shipping them would inject wrong instructions.
 The exported set is `src/rules/` (host-neutral engineering rules) and

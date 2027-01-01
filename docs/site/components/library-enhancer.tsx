@@ -98,7 +98,7 @@ export function LibraryEnhancer() {
     const openDrawer = (link: HTMLAnchorElement) => {
       if (!drawer) return;
       const row = link.closest<HTMLElement>(".lib-row");
-      // The first text node is the bare name (matcher and "has hooks" follow it).
+      // The first text node is the bare name.
       const name = link.querySelector(".lib-name")?.firstChild?.textContent ?? "";
       const note = link.querySelector(".lib-note")?.textContent ?? "";
       const kind = row?.dataset.kind ?? link.dataset.libKindOf ?? "";

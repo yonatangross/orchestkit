@@ -98,7 +98,7 @@ case "$1" in
         KEY=$(echo "$SEARCH" | grep -oE '`[^`\\]+' | head -1 | tr -d '`')
         EXISTING="${MOCK_EXISTING_KEYS:-}"
         if [ -n "$KEY" ] && [ -n "$EXISTING" ] \
-           && echo ",$EXISTING," | grep -qF ",$KEY,"; then
+           && [[ ,$EXISTING, == *",$KEY,"* ]]; then
           echo "1"
         else
           echo "0"
@@ -209,18 +209,18 @@ HIT=$(feat "new-feature" 10)
 GAPS=$(jq -nc --argjson f "$HIT" '[{version: "2.1.999", features: [$f]}]')
 run_case "case4-floor-edge" 1 "$GAPS"
 
-CREATE_LINE=$(grep -F 'issue|create' "$MOCK_LOG" | head -1)
-if echo "$CREATE_LINE" | grep -qF -- "|--title|adopt CC 2.1.999 feature: new-feature (tooling)|"; then
+CREATE_LINE=$(grep -m1 -F 'issue|create' "$MOCK_LOG")
+if [[ $CREATE_LINE == *"|--title|adopt CC 2.1.999 feature: new-feature (tooling)|"* ]]; then
   log_pass "case 4: title format = 'adopt CC <ver> feature: <slug> (<cat>)'"
 else
   log_fail "case 4: title format" "got: $CREATE_LINE"
 fi
-if echo "$CREATE_LINE" | grep -qF -- "|--label|cc-adoption,automation|"; then
+if [[ $CREATE_LINE == *"|--label|cc-adoption,automation|"* ]]; then
   log_pass "case 4: label flag = cc-adoption,automation"
 else
   log_fail "case 4: label" "labels missing or wrong"
 fi
-if echo "$CREATE_LINE" | grep -qF -- "|--milestone|CC 2.1.999 adoption"; then
+if [[ $CREATE_LINE == *"|--milestone|CC 2.1.999 adoption"* ]]; then
   log_pass "case 4: milestone passed through"
 else
   log_fail "case 4: milestone" "milestone not propagated"
@@ -256,9 +256,10 @@ GAPS=$(jq -nc --argjson a "$F1" --argjson b "$F2" --argjson c "$F3" \
   '[{version: "2.1.999", features: [$a, $b, $c]}]')
 run_case "case6-mixed-scores" 2 "$GAPS"
 
-if grep -F 'issue|create' "$MOCK_LOG" | grep -qF "edge-b" \
-   && grep -F 'issue|create' "$MOCK_LOG" | grep -qF "high-c" \
-   && ! grep -F 'issue|create' "$MOCK_LOG" | grep -qF "low-a"; then
+grep -F 'issue|create' "$MOCK_LOG" > "$WORK/creates" || [[ $? == 1 ]]
+if grep -qF "edge-b" "$WORK/creates" \
+   && grep -qF "high-c" "$WORK/creates" \
+   && ! grep -qF "low-a" "$WORK/creates"; then
   log_pass "case 6: filtered slugs precisely (edge-b + high-c, NOT low-a)"
 else
   log_fail "case 6: slug filter" "wrong slugs filed"
@@ -273,8 +274,9 @@ GAPS=$(jq -nc --argjson a "$A" --argjson b "$B" \
   '[{version: "2.1.998", features: [$a]}, {version: "2.1.999", features: [$b]}]')
 run_case "case7-multi-version" 2 "$GAPS"
 
-if grep -F 'issue|create' "$MOCK_LOG" | grep -qF "CC 2.1.998 feature: alpha" \
-   && grep -F 'issue|create' "$MOCK_LOG" | grep -qF "CC 2.1.999 feature: beta"; then
+grep -F 'issue|create' "$MOCK_LOG" > "$WORK/creates" || [[ $? == 1 ]]
+if grep -qF "CC 2.1.998 feature: alpha" "$WORK/creates" \
+   && grep -qF "CC 2.1.999 feature: beta" "$WORK/creates"; then
   log_pass "case 7: per-version slug routing (alpha→998, beta→999)"
 else
   log_fail "case 7: version routing" "version-slug pairing wrong"
@@ -402,7 +404,7 @@ GAPS=$(jq -nc --argjson f "$F" '[{version: "2.1.999", features: [$f]}]')
 run_gate "case13-recall" "$GAPS" "$EVDIR"
 CALLS=$(count_calls "issue|create")
 D=$(dispo_of "session_fork_source")
-CREATE_LINE=$(grep -F 'issue|create' "$MOCK_LOG" | head -1)
+CREATE_LINE=$(grep -m1 -F 'issue|create' "$MOCK_LOG")
 if [ "$GATE_EXIT" = "0" ] && [ "$CALLS" = "1" ] && [ -z "$D" ]; then
   log_pass "case 13: sub-floor + evidence → filed via recall lane (no disposition stamp)"
 else
@@ -497,7 +499,8 @@ run_anchor() {
 }
 
 # ---- Anchor A (#2992): the REAL 2.1.214 sessionstart fork-source feature MUST
-# evaluate hit — its surface is src/hooks/src/lifecycle/sync-session-dispatcher.ts.
+# evaluate hit: the skills tree documents SessionStart. (It used to hit the hook source,
+# which left in 13.0.0.)
 REAL_REF='Changed SessionStart hooks to report source `"fork"` when a session begins as a fork instead of `"resume"`'
 GAPS=$(jq -nc --arg ref "$REAL_REF" \
   '[{version: "2.1.214", features: [{feature_slug: "sessionstart_fork_source", gap_score: 5, description: "SessionStart hooks report source fork on a forked session", category: "new_field", reference_changelog_line: $ref, affected_skills: []}]}]')

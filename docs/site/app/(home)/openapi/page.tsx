@@ -1,3 +1,4 @@
+import { API_ACCESS, API_ERRORS } from "@/lib/api-contract-copy";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ContentPage } from "@/components/content-page";
@@ -22,7 +23,7 @@ export default function OpenapiPage() {
 		<ContentPage
 			title="OrchestKit OpenAPI specification"
 			path="/openapi"
-			lead="Machine-readable OpenAPI 3.1 description of the OrchestKit docs API. No authentication. Read-only."
+			lead={`Machine-readable OpenAPI 3.1 description of the OrchestKit docs API. ${API_ACCESS}`}
 		>
 			<StructuredData
 				nodes={[
@@ -51,11 +52,11 @@ export default function OpenapiPage() {
 			<ul>
 				<li>Search documentation: GET /api/search</li>
 				<li>Fetch a page as Markdown: GET /api/md/...</li>
-				<li>Natural-language questions: GET or POST /ask (NLWeb)</li>
+				<li>GET or POST /ask returns matching docs. Omit the query for usage.</li>
 				<li>Batch Markdown fetch and async jobs, documented in the spec</li>
 			</ul>
 			<p>
-				Errors use RFC 9457 Problem Details. Every response carries IETF
+				{API_ERRORS} Every response carries IETF
 				RateLimit headers. Policy: <Link href="/api-policy">/api-policy</Link>.
 			</p>
 		</ContentPage>

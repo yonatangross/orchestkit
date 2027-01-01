@@ -114,8 +114,7 @@ export const STANDALONE_DOCS_ARTICLES = {
 	},
 } satisfies Record<string, Parameters<typeof techArticleNode>[0]>;
 
-// A docs page whose canonical URL is another page (the hook spotlight copies
-// under reference/hooks/spotlights, the changelog) is the same article, so the
+// A docs page whose canonical URL is another page (the changelog) is the same article, so the
 // feed emits only the canonical page.
 export function isCanonicalDocsPage(slugs: string[]): boolean {
 	return docsHtmlCanonical(slugs) === `${SITE.domain}/docs/${slugs.join("/")}`;

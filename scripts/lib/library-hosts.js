@@ -8,9 +8,9 @@
 // LIBRARY_HOSTS, and tests/unit/test-library-hosts.mjs re-reads the manifests and fails when
 // the committed file differs.
 //
-//   claude    every skill, agent and hook of the library (the source of the data)
+//   claude    every skill and agent of the library (the source of the data)
 //   cursor    .cursor-plugin/marketplace.json: the skills and agents of each listed plugin
-//             (ork). Hook scripts are not registered there.
+//             (ork).
 //   codex     plugins/ork-codex/skills (ork-<name>) and plugins/ork-codex/roles (4 roles).
 //   pi        package.json pi.skills (plugins/ork/skills)
 //   muse, agy   plugins/ork sets: both import the Claude Code plugin (measured
@@ -18,8 +18,7 @@
 //               `agy plugin list` "Source: claude-code"). opencode: the skills.sh starter
 //               list in docs/site/lib/host-installs.ts.
 //   devin     plugins/ork sets, measured 2026-11-22 on devin 3000.14.30821: the plugin
-//             cache (git-subdir plugins/ork) holds skills/, agents/ and hooks/hooks.json;
-//             hooks land on Devin's 9 supported events (58 of 103 entries) -> 'partial'.
+//             cache (git-subdir plugins/ork) holds skills/ and agents/.
 
 const fs = require('node:fs');
 const path = require('node:path');
@@ -99,16 +98,14 @@ function buildLibraryHosts(root) {
   const ork = pluginSets(root, 'plugins/ork');
   const sorted = (set) => [...set].sort();
   return {
-    // hooks: 'claude' all run; 'partial' a measured subset runs (Devin, 9 of 31 events);
-    // 'none' the pack registers none; 'unknown' unmeasured.
-    claude: { skills: 'all', agents: 'all', hooks: 'claude' },
-    cursor: { skills: sorted(cursor.skills), agents: sorted(cursor.agents), hooks: 'none' },
-    codex: { skills: codexSkills, agents: [], roles: codexRoles, hooks: 'none' },
-    devin: { skills: ork.skills, agents: ork.agents, hooks: 'partial' },
-    opencode: { skills: starter, agents: [], hooks: 'none' },
-    muse: { skills: ork.skills, agents: [], hooks: 'none' },
-    pi: { skills: piSkills, agents: [], hooks: 'none' },
-    agy: { skills: ork.skills, agents: ork.agents, hooks: 'none' },
+    claude: { skills: 'all', agents: 'all' },
+    cursor: { skills: sorted(cursor.skills), agents: sorted(cursor.agents) },
+    codex: { skills: codexSkills, agents: [], roles: codexRoles },
+    devin: { skills: ork.skills, agents: ork.agents },
+    opencode: { skills: starter, agents: [] },
+    muse: { skills: ork.skills, agents: [] },
+    pi: { skills: piSkills, agents: [] },
+    agy: { skills: ork.skills, agents: ork.agents },
   };
 }
 

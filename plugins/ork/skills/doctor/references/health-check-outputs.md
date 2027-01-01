@@ -31,7 +31,7 @@ Channel: alpha (v7.0.0-alpha.1)
 
 ```
 Installed Plugins: 1
-- ork: <skills> skills, <agents> agents, <hooks> hook entries
+- ork: <skills> skills, <agents> agents
 ```
 
 ## Skills Validation
@@ -48,15 +48,6 @@ Skills: <skills>/<skills> valid
 Agents: <agents>/<agents> valid
 - Models: <sonnet> sonnet, <haiku> haiku, <opus> opus, <inherit> inherit
 - All skill references valid
-```
-
-## Hook Health
-
-```
-Hooks: <hooks>/<hooks> entries valid
-- Global: <global>, Agent-scoped: <agent>, Skill-scoped: <skill>
-- Async hooks: <async>
-- Error Rate: 0.3%
 ```
 
 ## Memory System
@@ -164,7 +155,7 @@ Plugin Validate: PASSED
 Plugin Validate: FAILED
 - claude plugin validate: 2 errors
   - src/skills/broken/SKILL.md: missing required field "description"
-  - src/hooks/hooks.json: invalid matcher pattern at hooks[3]
+  - src/agents/broken.md: missing required field "description"
 - Fix errors and re-run: npm run build && claude plugin validate
 ```
 

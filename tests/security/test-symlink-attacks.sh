@@ -31,10 +31,10 @@ echo "=========================================="
 echo "  symlink resolution (CWE-59): tripwire"
 echo "=========================================="
 
-if [[ ! -e "$PROJECT_ROOT/src/hooks/src/pretool/write-edit/file-guard.ts" ]]; then
-  ok "file-guard retired"
+if bash "$PROJECT_ROOT/scripts/ci/check-no-hooks.sh" >/dev/null; then
+  ok "file-guard retired, no hook ships"
 else
-  bad "file-guard revived; restore this file's full contract from git history"
+  bad "a hook came back; if it is file-guard, restore this file's full contract from git history"
 fi
 if node -e 'process.exit(require(process.argv[1]).deny.includes("Edit(**/.husky/**)")?0:1)' \
      "$PROJECT_ROOT/src/skills/setup/references/operator-permissions.json"; then

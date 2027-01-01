@@ -54,7 +54,6 @@ const SCENES = [
       { title: "SCANNING", lines: [
         { text: "src/components/  → 127 files", color: TEXT },
         { text: "src/api/        → 43 files", color: TEXT },
-        { text: "src/hooks/      → 31 files", color: TEXT },
         { text: "Total: 847 files ✓", color: GREEN, isBold: true },
       ]},
       { title: "PATTERNS", lines: [
@@ -213,7 +212,6 @@ const SCENES = [
       { title: "🏥 HEALTH CHECK", lines: [
         { text: `✓ ${ORCHESTKIT_STATS.skills} skills loaded`, color: GREEN },
         { text: `✓ ${ORCHESTKIT_STATS.agents} agents ready`, color: GREEN },
-        { text: `✓ ${ORCHESTKIT_STATS.hooks} hooks active`, color: GREEN },
       ]},
       { title: "", lines: [
         { text: "✓ All systems operational", color: GREEN, isBold: true, isResult: true },
@@ -578,7 +576,6 @@ const FinaleScene: React.FC<{
   const stats = [
     { value: ORCHESTKIT_STATS.skills, label: "SKILLS", color: PURPLE, icon: "⚡" },
     { value: ORCHESTKIT_STATS.agents, label: "AGENTS", color: CYAN, icon: "🤖" },
-    { value: ORCHESTKIT_STATS.hooks, label: "HOOKS", color: GREEN, icon: "🔗" },
   ];
 
   return (

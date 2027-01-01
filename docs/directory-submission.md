@@ -1,5 +1,7 @@
 # Claude plugin directory submission: field values and reviewer note
 
+> **Dated:** the answers below describe v11.0.1. Since 13.0.0 the plugin has no hooks and writes none of the hook files listed here. Rewrite the data handling answers and the reviewer note before you submit a 13.x version.
+
 Updated 2026-12-11. Submit the dist repository, `yonatangross/orchestkit-plugin`. It holds the plugin at its root and is small enough for the portal. The operator does this with their own login at https://claude.ai/directory/manage. Nothing here has been submitted by this change.
 
 ## Which repository, and why
@@ -69,9 +71,7 @@ With `ORK_HEADROOM_REVERSIBLE=1` (off by default), truncated results are also ke
 
 The privacy page (https://orchestkit.dev/privacy) says the same in outline. It does not mention the user name in `events.jsonl`, the permission log or retention periods.
 
-## Reviewer note (paste into the portal)
-
-This note describes `orchestkit-plugin` at v11.0.1.
+## Historical reviewer note for v11.0.1
 
 OrchestKit (`ork`) is an MIT-licensed plugin of skills, agents and hooks. The repository you are reading is generated from https://github.com/yonatangross/orchestkit (folder `plugins/ork`) on every stable release; source paths below are in that repository. Five points follow about what may hold this plugin for review.
 

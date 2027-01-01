@@ -1,16 +1,15 @@
-import { Bot, FileText, Zap, type LucideIcon } from "lucide-react";
+import { Bot, FileText, type LucideIcon } from "lucide-react";
 import { HOST_INSTALLS } from "@/lib/host-installs";
 import { LIBRARY_STATIONS, type LibraryStationKey } from "@/lib/generated/library-data";
 import { libraryItemHref } from "@/lib/library-view";
 import { RUN, RUN_DONE, RUN_PROMPT, resolveRunLine } from "@/lib/library-run";
 import { HOST_LINES } from "@/lib/library-hosts-view";
 
-const KIND_ICON: Record<"skill" | "agent" | "hook", LucideIcon> = {
+const KIND_ICON: Record<"skill" | "agent", LucideIcon> = {
   skill: FileText,
   agent: Bot,
-  hook: Zap,
 };
-const KIND_WORD = { skill: "Skill", agent: "Agent", hook: "Hook" } as const;
+const KIND_WORD = { skill: "Skill", agent: "Agent" } as const;
 const STATION_LABEL = Object.fromEntries(
   LIBRARY_STATIONS.map((s) => [s.key, s.label]),
 ) as Record<LibraryStationKey, string>;
@@ -85,7 +84,7 @@ export function LibraryTerminal() {
                 >
                   <span className="term-label">
                     <Icon aria-hidden="true" className="lib-ico" />
-                    <span>{line.label ?? KIND_WORD[line.kind]}</span>
+                    <span>{KIND_WORD[line.kind]}</span>
                   </span>
                   <span className="term-text" data-text={`${line.name} → ${line.note}`}>
                     <span className="lib-name">{line.name}</span>
@@ -109,11 +108,11 @@ export function LibraryTerminal() {
         {HOST_INSTALLS.map((host) => host.name).join(" · ")}
       </p>
       <p className="term-note">
-        This run is Claude Code&apos;s. Hooks run in Claude Code today.
+        This run is Claude Code&apos;s.
       </p>
       <p className="term-note">
-        A replay drawn from the library data: every line is a real skill, agent
-        or hook, placed where it acts in a run.
+        A replay drawn from the library data: every line is a real skill or
+        agent, placed where it acts in a run.
       </p>
       {/* One line per host, every number generated from the pack manifests.
           The client shows the one for ?host=; Claude Code has none. */}

@@ -61,7 +61,7 @@ def test_cursor_listing() -> None:
     readme = (PLUGIN / "README.md").read_text(encoding="utf-8")
     assert counts in readme
     assert len(re.sub(r"```.*?```|`[^`]*`", "", readme, flags=re.S).split()) >= 40
-    assert "hooks do not run in Cursor" in readme
+    assert "It has no hooks." in readme
     examples = set(re.findall(r"`/([a-z-]+)", readme))
     assert len(examples) >= 3
     for name in examples:

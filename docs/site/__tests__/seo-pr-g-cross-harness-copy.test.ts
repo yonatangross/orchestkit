@@ -17,12 +17,6 @@ function crossHarness(text: string, where: string) {
 }
 
 describe("PR-G: no surface says Claude Code only", () => {
-	it("agent card description", async () => {
-		const { GET } = await import("@/app/api/well-known/agent-card/route");
-		const card = await GET().json();
-		crossHarness(card.description, "agent-card");
-	});
-
 	it("about page description and lead", async () => {
 		const { metadata } = await import("@/app/(home)/about/page");
 		crossHarness(String(metadata.description), "about description");
@@ -43,7 +37,7 @@ describe("PR-G: no surface says Claude Code only", () => {
 		}
 	});
 
-	it("PRODUCT_LINE names the hosts and the hooks scope", async () => {
+	it("PRODUCT_LINE names the hosts", async () => {
 		const { PRODUCT_LINE } = await import("@/lib/host-support");
 		crossHarness(PRODUCT_LINE, "PRODUCT_LINE");
 	});

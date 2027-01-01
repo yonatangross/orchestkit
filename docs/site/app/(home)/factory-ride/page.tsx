@@ -4,7 +4,7 @@ import { SITE } from "@/lib/constants";
 
 export const metadata: Metadata = {
   title: "Factory Ride",
-  description: `A scroll-driven walkthrough of how ${SITE.name} skills, agents, and hooks ship a change.`,
+  description: `A scroll-driven walkthrough of how ${SITE.name} skills and agents ship a change.`,
   alternates: { canonical: `${SITE.domain}/factory-ride` },
 };
 

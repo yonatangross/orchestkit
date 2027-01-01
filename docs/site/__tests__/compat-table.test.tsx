@@ -15,7 +15,7 @@ describe("CompatTable", () => {
 		const table = screen.getByRole("table");
 		expect(within(table).getByText(/what OrchestKit runs in/i)).toBeTruthy();
 		const headers = within(table).getAllByRole("columnheader").map((h) => h.textContent);
-		expect(headers).toEqual(["Host", "Skills", "Agents", "Hooks", "Install", "Open issues"]);
+		expect(headers).toEqual(["Host", "Skills", "Agents", "Install", "Open issues"]);
 		expect(within(table).getAllByRole("row")).toHaveLength(COMPAT_ROWS.length + 1);
 		expect(COMPAT_ROWS.map((r) => r.id)).toEqual(["claude", "cursor", "codex", "devin", "opencode", "muse", "pi", "agy"]);
 	});
@@ -46,15 +46,12 @@ describe("CompatTable", () => {
 
 	it("prints none only where a host was measured at zero (audit 22.11)", () => {
 		render(<CompatTable />);
-		for (const name of ["OpenCode", "Muse Code", "Antigravity"]) {
+		for (const name of ["OpenCode", "Muse Code"]) {
 			const row = screen.getByRole("rowheader", { name: rowName(name) }).closest("tr") as HTMLElement;
 			expect(within(row).getAllByText("none").length).toBeGreaterThan(0);
 		}
 		const pi = screen.getByRole("rowheader", { name: rowName("Pi") }).closest("tr") as HTMLElement;
 		expect(pi.textContent).not.toContain("none");
-		const cursor = screen.getByRole("rowheader", { name: rowName("Cursor") }).closest("tr") as HTMLElement;
-		expect(cursor.textContent).toContain("not yet");
-		expect(within(cursor).getByRole("link", { name: /#4004/ }).getAttribute("href")).toContain("/issues/4004");
 	});
 
 	it("on a phone, a card per host carries every column, with no table to scroll", () => {
@@ -64,7 +61,7 @@ describe("CompatTable", () => {
 		expect(items).toHaveLength(COMPAT_ROWS.length);
 		const claude = COMPAT_ROWS.find((r) => r.id === "claude");
 		expect(items[0].textContent).toMatch(
-			new RegExp(`Claude Code.*Skills ${claude?.skills}.*Agents ${claude?.agents}.*Hooks ${claude?.hooks}.*Install: plugin \\(CLI\\).*Open issues`, "s"),
+			new RegExp(`Claude Code.*Skills ${claude?.skills}.*Agents ${claude?.agents}.*Install: plugin \\(CLI\\).*Open issues`, "s"),
 		);
 		expect(items[2].textContent).toContain("Agents 4 roles");
 	});

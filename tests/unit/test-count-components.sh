@@ -78,10 +78,10 @@ test_count_output_format() {
         log_fail "count-components.sh missing Commands count"
     fi
 
-    if [[ "$output" == *"Hooks:"* ]]; then
-        log_pass "count-components.sh outputs Hooks count"
+    if [[ "$output" != *"Hooks"* ]]; then
+        log_pass "count-components.sh names no hooks (none ship since 13.0.0)"
     else
-        log_fail "count-components.sh missing Hooks count"
+        log_fail "count-components.sh still prints a hook count"
     fi
 
     if [[ "$output" == *"Bundles:"* ]]; then
@@ -102,9 +102,9 @@ test_count_json_output() {
         return
     fi
 
-    # Verify required fields (single jq call instead of 5)
-    local skills agents hooks
-    read -r skills agents hooks < <(echo "$output" | jq -r '[.skills // 0, .agents // 0, .hooks // 0] | @tsv' | tr -d '\r')
+    # Verify required fields (single jq call)
+    local skills agents
+    read -r skills agents < <(echo "$output" | jq -r '[.skills // 0, .agents // 0] | @tsv' | tr -d '\r')
 
     if [[ "$skills" -gt 0 ]]; then
         log_pass "JSON has skills count: $skills"
@@ -118,10 +118,10 @@ test_count_json_output() {
         log_fail "JSON agents count invalid: $agents"
     fi
 
-    if [[ "$hooks" -gt 0 ]]; then
-        log_pass "JSON has hooks count: $hooks"
+    if echo "$output" | jq -e '[keys[] | select(test("hook"))] | length == 0' >/dev/null; then
+        log_pass "JSON carries no hooks field"
     else
-        log_fail "JSON hooks count invalid: $hooks"
+        log_fail "JSON still carries a hooks field"
     fi
 }
 
@@ -136,8 +136,8 @@ test_count_sanity() {
     fi
 
     # Additional sanity: ensure counts are non-zero (reuse cached JSON)
-    local skills agents hooks
-    read -r skills agents hooks < <(echo "$CACHED_JSON_OUTPUT" | jq -r '[.skills // 0, .agents // 0, .hooks // 0] | @tsv' | tr -d '\r')
+    local skills agents
+    read -r skills agents < <(echo "$CACHED_JSON_OUTPUT" | jq -r '[.skills // 0, .agents // 0] | @tsv' | tr -d '\r')
 
     # Basic sanity: components exist
     if [[ "$skills" -gt 0 ]]; then
@@ -150,12 +150,6 @@ test_count_sanity() {
         log_pass "Agents directory has content: $agents agents"
     else
         log_fail "No agents found in src/agents/"
-    fi
-
-    if [[ "$hooks" -gt 0 ]]; then
-        log_pass "Hooks directory has content: $hooks hooks"
-    else
-        log_fail "No hooks found in src/hooks/"
     fi
 }
 
@@ -174,9 +168,9 @@ test_count_accuracy() {
     log_section "Verifying Count Accuracy"
 
     # Extract all reported counts from cached JSON in a single jq call
-    local reported_skills reported_agents reported_commands reported_hooks
-    read -r reported_skills reported_agents reported_commands reported_hooks < <(
-        echo "$CACHED_JSON_OUTPUT" | jq -r '[.skills, .agents, .commands, .hooks] | @tsv' | tr -d '\r'
+    local reported_skills reported_agents reported_commands
+    read -r reported_skills reported_agents reported_commands < <(
+        echo "$CACHED_JSON_OUTPUT" | jq -r '[.skills, .agents, .commands] | @tsv' | tr -d '\r'
     )
 
     # Count skills manually
@@ -201,14 +195,6 @@ test_count_accuracy() {
         log_pass "Commands count matches directory: $actual_commands"
     else
         log_fail "Commands count mismatch: reported=$reported_commands, actual=$actual_commands"
-    fi
-
-    # Count hooks manually (TypeScript files in hooks/src, excluding __tests__ and lib)
-    local actual_hooks=$(find "${PROJECT_ROOT}/src/hooks/src" -name "*.ts" -type f ! -path "*/__tests__/*" ! -path "*/lib/*" ! -name "index.ts" ! -name "types.ts" 2>/dev/null | wc -l | tr -d ' ')
-    if [[ "$actual_hooks" -eq "$reported_hooks" ]]; then
-        log_pass "Hooks count matches directory: $actual_hooks"
-    else
-        log_fail "Hooks count mismatch: reported=$reported_hooks, actual=$actual_hooks"
     fi
 }
 

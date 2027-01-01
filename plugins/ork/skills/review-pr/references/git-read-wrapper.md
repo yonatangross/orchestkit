@@ -1,12 +1,12 @@
 # git-read.mjs: how review-pr runs git (#5015)
 
-While `/ork:review-pr` runs, the skill's post gate denies every raw `git` call. A git read runs only as:
+While `/ork:review-pr` runs, never use raw `git`. A git read runs only as:
 
 ```bash
 node ${CLAUDE_SKILL_DIR}/scripts/git-read.mjs <verb> [flags] [revisions] [-- paths]
 ```
 
-The wrapper exists because a list of refused config keys never closes the class: a key the gate does not list, or one set in global or system config, still names a program git runs during a read (#4701, #5013). The wrapper turns the scopes off and overrides the keys instead of listing them. The gate's repo config check (`gitConfigPrograms`) stays as a second layer.
+The wrapper exists because a list of refused config keys never closes the class: an unlisted key, or one set in global or system config, still names a program git runs during a read (#4701, #5013). The wrapper turns the scopes off and overrides the keys instead of listing them.
 
 Docs read: git 2.55.0, `git(1)` ENVIRONMENT VARIABLES, `git-config(1)` ENVIRONMENT, FILES, Includes and the key list, `gitattributes(5)`, `githooks(5)` post-index-change.
 
@@ -21,7 +21,7 @@ Docs read: git 2.55.0, `git(1)` ENVIRONMENT VARIABLES, `git-config(1)` ENVIRONME
 | Injected config | the caller's `GIT_CONFIG_COUNT`, `GIT_CONFIG_KEY_<n>`, `GIT_CONFIG_VALUE_<n>` and `GIT_CONFIG_PARAMETERS` are dropped with the rest | `git-config(1)` ENVIRONMENT: these pairs override config files. The wrapper sets its own pairs. |
 | Overrides | passed as `GIT_CONFIG_KEY_<n>` pairs, so a key whose subsection holds `=` still works | `git-config(1)` ENVIRONMENT: pairs "override values in configuration files". |
 | `core.fsmonitor=false` | fsmonitor hook or daemon on every index refresh | `git-config(1)` core.fsmonitor. |
-| `core.hooksPath=/dev/null` | no hook dir, so the `post-index-change` hook a worktree `git diff` fires (measured on #5013) has nowhere to live | `githooks(5)` post-index-change. The gate does not refuse the key in repo config (husky repos), the wrapper overrides it for its own call only. |
+| `core.hooksPath=/dev/null` | no hook dir, so the `post-index-change` hook a worktree `git diff` fires (measured on #5013) has nowhere to live | `githooks(5)` post-index-change. The wrapper overrides it for its own call only. |
 | `hook.<event>.enabled=false` for every event, `hook.<name>.enabled=false` for every config hook | git 2.5x runs `hook.<name>.command` for its `hook.<name>.event` whatever `core.hooksPath` says | `git-config(1)` hook.*. An older git ignores the keys and has no config hooks. |
 | `core.pager=cat`, `GIT_PAGER=cat`, `PAGER=cat`, `--no-pager` | `core.pager` and `pager.<cmd>` | `git(1)` GIT_PAGER. |
 | `log.showSignature=false`, `format.pretty=medium` | a signature check runs `gpg.program` or `gpg.<format>.program`; a `%G` in a config-set default format does too | `git-config(1)` log.showSignature, format.pretty, gpg.*. |
@@ -36,7 +36,7 @@ Refused, not overridden: a `filter.<driver>.clean`, `smudge` or `process` in the
 
 ## 2. Verbs and arguments
 
-Verbs: log, diff, show, status, rev-parse, blame, ls-files, merge-base, grep, cat-file (`-t`, `-s`, `-p` or `-e` and one object). This is the gate's old git list plus status and cat-file, which the overrides make safe. Every flag is on a per-verb list (`VERBS` in the script, `GIT_READ_FLAGS` in the gate; a test keeps them equal).
+Verbs: log, diff, show, status, rev-parse, blame, ls-files, merge-base, grep, cat-file (`-t`, `-s`, `-p` or `-e` and one object). Use only the per-verb flags in `VERBS`.
 
 Every word is plain: letters, digits, `- _ . / :`. So no word holds `=`, `%`, a quote, a glob, `~` or `^`. That rules out `-c`, `--config-env`, `--exec-path`, `--git-dir`, `--work-tree`, `-C`, `--upload-pack`, `--ext-diff`, `--textconv`, `--output`, `-o`, `--no-index`, `--open-files-in-pager`, `-O`, `--format`, `--pretty`, `--show-signature`, `-f <file>`, `--recurse-submodules`. A value goes in the next word (`-n 5`, `--since 2.weeks`, `-L 10`). Use a SHA where you would type `HEAD~1`.
 
@@ -46,17 +46,15 @@ Aliases: only the literal verbs run, and `git-config(1)` alias says aliases that
 
 Network reads: none. `fetch`, `ls-remote`, `pull`, `clone` and `remote` are not verbs here; the standards pass reads the default branch with one `gh api` GET (#4701).
 
-## 3. How the gate recognises it
+## 3. How to call it
 
-The gate allows `node <CLAUDE_PLUGIN_ROOT>/skills/review-pr/scripts/git-read.mjs ...` only when the path is exactly that string, the whole command is one plain call (letters, digits, `- _ . / :` and spaces: no variable set, nothing chained, no quote, glob, redirect or `$`), and the words pass the same verb and flag lists. A renamed copy, a copy elsewhere or a `..` path to it denies. The gate denies raw `git` even after the report. Only review-pr registers this hook.
-
-The review gate is on until you type /ork:review-pr --done. It comes back when a new review starts, also one Claude starts for you, and it can come back in a very long conversation. Type the command again to release it, or use /clear. A resumed session starts without the gate, so start the review again there. Posting requires `--post` in the current turn. Consent does not survive compaction.
+Use only the installed git-read.mjs by its exact path in one plain command. Never chain commands, set variables, redirect, expand paths or use a renamed copy.
 
 Skill steps that ran git now call the wrapper: the `range` target row, Phase 4.6 `REPO = ... rev-parse --show-toplevel`, and the staged diff handed to `ork:rule-check` and `ork:review-fanout` (`git-read.mjs diff <range> --stage`, passed as `diffFile`). `collect-rules.mjs` imports the same runner for its `rev-parse`, `ls-tree` and `show`.
 
 ## 4. Fail closed
 
-On a refusal the wrapper prints one line, `git-read: refused: <reason>`, and exits 2 before git runs the read: a verb or flag off the list, a word that is not plain, a path out of the repo, a cwd outside a work tree, git config git cannot read, a filter driver in it, or `core.worktree` or `core.bare=true` in it. The gate also refuses when `gitConfigPrograms` returns null (config unreadable) or names a program key, as before.
+On a refusal the wrapper prints one line, `git-read: refused: <reason>`, and exits 2 before git runs the read: a verb or flag off the list, a word that is not plain, a path out of the repo, a cwd outside a work tree, git config git cannot read, a filter driver in it, or `core.worktree` or `core.bare=true` in it.
 
 ## 5. git-lfs
 
@@ -64,6 +62,6 @@ With global config off, the `filter.lfs.*` drivers that `git lfs install` writes
 
 ## Known limits
 
-- git is the first `git` on the caller's `PATH`. The gate refuses writes into `PATH` dirs, but a fake `git` already there would run.
+- git is the first `git` on the caller's `PATH`. Never write to `PATH` directories. A fake `git` already there would run.
 - `resolve-target.sh` still runs `git rev-parse --verify` and `git remote get-url` itself: neither refreshes the index, prints a diff, signs or opens a transport, so no config key reaches a program there.
 - Fixed on #5565: `core.worktree` (in `.git/config`, an include, or `config.worktree` under `extensions.worktreeConfig`) used to let the repo point the work tree at an ancestor such as HOME, so `diff`, `status`, `ls-files --others` and `grep --untracked` printed files outside the repo. The wrapper now finds the work tree from the directory alone (the nearest cwd ancestor holding `.git`) and passes `--work-tree=<that dir>` before the verb on every git call, and it refuses a repo config that sets `core.worktree`, or `core.bare` to any value git itself reads as true (git's own bool parse, so `2`, `-1` and `0x1` count; a value git cannot parse is refused too). No `--git-dir` is passed, so git still discovers the repository itself, as before. The caller still cannot type a global option: its words start at the verb.

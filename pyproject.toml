@@ -1,7 +1,7 @@
 [project]
 name = "orchestkit"
-version = "12.5.1" # x-release-please-version
-description = "OrchestKit Complete - AI-assisted development toolkit for Claude Code with 35 skills, 30 agents, and 10 hooks"
+version = "13.0.0" # x-release-please-version
+description = "OrchestKit Complete - AI-assisted development toolkit for Claude Code with 35 skills and 30 agents"
 requires-python = ">=3.11"
 readme = "README.md"
 license = {text = "MIT"}

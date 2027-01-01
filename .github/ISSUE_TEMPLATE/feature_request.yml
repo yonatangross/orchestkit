@@ -1,5 +1,5 @@
 name: Feature request
-description: Propose a new skill, agent, hook, or a change to an existing one.
+description: Propose a new skill or agent, or a change to an existing one.
 labels: ["enhancement"]
 body:
   - type: markdown

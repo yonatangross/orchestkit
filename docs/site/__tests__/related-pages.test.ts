@@ -22,7 +22,7 @@ const GRAPH: RelatedGraphData = {
 		"/docs/reference/skills/c": { title: "Skill C", inbound: 0 },
 		"/docs/reference/skills/d": { title: "Skill D", inbound: 1 },
 		"/docs/reference/agents/x": { title: "Agent X", inbound: 3 },
-		"/docs/reference/hooks/h": { title: "Hook H", inbound: 0 },
+		"/docs/reference/agents/y": { title: "Agent Y", inbound: 0 },
 	},
 	out: {
 		"/docs/reference/skills/a": ["/docs/reference/skills/b"],
@@ -82,7 +82,7 @@ describe("deterministicRelated", () => {
 			cand({ url: "/docs/reference/skills/c", category: "testing" }),
 			cand({ url: "/docs/reference/skills/d", category: "backend" }),
 			cand({ url: "/docs/reference/agents/x", kind: "agent", category: "testing" }),
-			cand({ url: "/docs/reference/hooks/h", kind: "hook", category: "other" }),
+			cand({ url: "/docs/reference/agents/y", kind: "agent", category: "other" }),
 		];
 		const first = deterministicRelated(page, pool, GRAPH);
 		const second = deterministicRelated(page, pool, GRAPH);
@@ -98,9 +98,9 @@ describe("deterministicRelated", () => {
 			page,
 			cand({ url: "/docs/reference/skills/c" }),
 			cand({ url: "/docs/reference/skills/d" }),
-			cand({ url: "/docs/reference/hooks/h", kind: "hook" }),
+			cand({ url: "/docs/reference/agents/y", kind: "agent" }),
 		];
-		// Empty graph: the orphan hook has zero relevance signals and must not
+		// Empty graph: the orphan agent has zero relevance signals and must not
 		// outrank same-kind pages on its orphan bonus alone.
 		const empty: RelatedGraphData = { pages: GRAPH.pages, out: {} };
 		const picked = deterministicRelated(page, pool, empty);
@@ -241,24 +241,20 @@ describe("site data bindings", () => {
 	it("classifies reference page URLs", () => {
 		expect(refKindOf("/docs/reference/skills/doctor")).toBe("skill");
 		expect(refKindOf("/docs/reference/agents/test-generator")).toBe("agent");
-		expect(refKindOf("/docs/reference/hooks/pre-tool-use")).toBe("hook");
-		expect(refKindOf("/docs/reference/hooks/spotlights/stop-pipeline")).toBe("hook");
+		expect(refKindOf("/docs/hooks")).toBeNull();
 		expect(refKindOf("/docs/guides/cc-adoption")).toBeNull();
 		expect(refKindOf("/docs/reference")).toBeNull();
 	});
 
 	it("builds a candidate for every reference page with real metadata", () => {
 		const pool = candidatePool();
-		expect(pool.length).toBeGreaterThan(100);
+		expect(pool.length).toBeGreaterThan(90); // 13.0.0 removed the hook reference pages
 		const skill = pool.find((c) => c.url === "/docs/reference/skills/doctor");
 		expect(skill?.kind).toBe("skill");
 		expect(skill?.tags.length).toBeGreaterThan(0);
 		const agent = pool.find((c) => c.url === "/docs/reference/agents/test-generator");
 		expect(agent?.kind).toBe("agent");
 		expect(agent?.category).toBeTruthy();
-		const hook = pool.find((c) => c.url === "/docs/reference/hooks/pre-tool-use");
-		expect(hook?.kind).toBe("hook");
-		expect(hook?.category).toBe("tools"); // hook phase id
 	});
 
 	it("gives a split skill's companion pages their skill's tags and category (QA N02)", () => {

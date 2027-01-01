@@ -27,7 +27,7 @@ const moves = [
   ["distributed-systems", "/ork:python-backend"],
   ["prd-to-goal", "/ork:write-prd goal <PRD path>"],
   ["swarm-migrate", "/ork:conduct migrate <spec path>"],
-  ["telemetry-inspect", "Ask for the analytics telemetry check in chat."],
+  ["telemetry-inspect", "Removed in 13.0.0 with the hooks it read."],
   ["testing-e2e", "/ork:cover"],
   ["dream", "/ork:memory dream"],
   ["explore", "Ask for a map of the repository."],

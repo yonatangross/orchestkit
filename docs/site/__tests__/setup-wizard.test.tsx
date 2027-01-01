@@ -160,7 +160,7 @@ describe("SetupWizard", () => {
 		expect(writeTextMock).toHaveBeenCalledWith(SKILLS_SH_STARTER);
 		expect(writeTextMock.mock.calls[0][0]).not.toMatch(/ork-muse/i);
 		expect(
-			screen.getByText(/Muse hooks stay in \.muse\/hooks\.json/),
+			screen.getByText(/No ork-muse pack\. Skills\.sh writes SKILL\.md\./),
 		).toBeInTheDocument();
 		expect(getCommand("muse skills list")).toBeInTheDocument();
 	});
@@ -226,12 +226,12 @@ describe("SetupWizard", () => {
 	it("shows the selected host what/where, not a second plugin badge", () => {
 		render(<SetupWizard />);
 		expect(
-			screen.getByText("Full ork plugin: skills, agents, hooks."),
+			screen.getByText("Full ork plugin: skills and agents."),
 		).toBeInTheDocument();
 		expect(screen.queryByText("Full toolkit")).not.toBeInTheDocument();
 		fireEvent.click(screen.getByRole("button", { name: "Cursor" }));
 		expect(
-			screen.getByText("Same ork plugin. Claude hook scripts are not registered."),
+			screen.getByText("Same ork plugin: skills and agents."),
 		).toBeInTheDocument();
 	});
 });

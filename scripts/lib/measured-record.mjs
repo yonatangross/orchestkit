@@ -11,7 +11,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
-const SOURCES = ["router-eval", "token-overhead", "guard-scorecard"];
+const SOURCES = ["router-eval", "token-overhead"];
 const STATUSES = ["measured", "not_measured", "unknown"];
 const BASES = ["measured", "construction"];
 const DIRECTIONS = ["higher", "lower"];

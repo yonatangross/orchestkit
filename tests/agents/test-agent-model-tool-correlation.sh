@@ -166,7 +166,7 @@ for agent_file in "$AGENTS_DIR"/*.md; do
   # Non-operational haiku with write tools — must have a guard
   disallowed=$(get_disallowed "$agent_file")
 
-  if echo "$disallowed" | grep -qE "Write|Edit|MultiEdit"; then
+  if [[ $disallowed =~ Write|Edit|MultiEdit ]]; then
     echo "PASS: $agent_name (haiku) — write tools blocked via disallowedTools"
     continue
   fi

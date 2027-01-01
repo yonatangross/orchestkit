@@ -16,7 +16,7 @@ FAIL=0
 ok() { PASS=$((PASS + 1)); echo "  PASS: $1"; }
 bad() { FAIL=$((FAIL + 1)); echo "  FAIL: $1"; }
 
-# scope <event> <head ref> <file>  ->  "deps hooks"
+# scope <event> <head ref> <file>  ->  the deps answer
 scope() {
   printf '%s\n' "$3" > "$TMP/files"
   EVENT_NAME="$1" HEAD_REF="$2" HEAVY_SCOPE_FILES="$TMP/files" bash "$SCOPE" \
@@ -28,22 +28,21 @@ expect() {
   if [[ "$got" == "$want" ]]; then ok "$label"; else bad "$label (want '$want', got '$got')"; fi
 }
 
-echo "1. scope decision (deps hooks)"
-expect "false false" "push to main owes no heavy gate" push "" package.json
-expect "true true" "nightly owes all" schedule "" x
-expect "true true" "dispatch owes all" workflow_dispatch "" x
-expect "true true" "merge queue owes all" merge_group "" x
-expect "true true" "release PR owes all" pull_request release-please--branches--main CHANGELOG.md
-expect "false false" "a docs PR owes none" pull_request fix/docs README.md
-expect "true false" "a lockfile PR owes the audit" pull_request fix/dep docs/site/package-lock.json
-expect "false true" "a hooks PR owes coverage" pull_request fix/hook src/hooks/src/lib/a.ts
-expect "true true" "a ci.yml PR owes all" pull_request ci/x .github/workflows/ci.yml
-expect "true true" "a baseline PR owes all" pull_request fix/w tests/warnings-baselines.txt
-expect "true true" "an empty file list owes all" pull_request fix/e ""
+echo "1. scope decision (deps)"
+expect "false" "push to main owes no heavy gate" push "" package.json
+expect "true" "nightly owes all" schedule "" x
+expect "true" "dispatch owes all" workflow_dispatch "" x
+expect "true" "merge queue owes all" merge_group "" x
+expect "true" "release PR owes all" pull_request release-please--branches--main CHANGELOG.md
+expect "false" "a docs PR owes none" pull_request fix/docs README.md
+expect "true" "a lockfile PR owes the audit" pull_request fix/dep docs/site/package-lock.json
+expect "true" "a ci.yml PR owes all" pull_request ci/x .github/workflows/ci.yml
+expect "true" "a baseline PR owes all" pull_request fix/w tests/warnings-baselines.txt
+expect "true" "an empty file list owes all" pull_request fix/e ""
 # The files endpoint truncates at 3000: a full page set cannot clear a gate.
 big() { awk -v n="$1" 'BEGIN { for (i = 1; i <= n; i++) print "docs/f" i ".md" }'; }
-expect "true true" "a 3000-file list owes all" pull_request fix/big "$(big 3000)"
-expect "false false" "2999 docs files owe none (negative control)" pull_request fix/big "$(big 2999)"
+expect "true" "a 3000-file list owes all" pull_request fix/big "$(big 3000)"
+expect "false" "2999 docs files owe none (negative control)" pull_request fix/big "$(big 2999)"
 rc=0
 EVENT_NAME=pull_request HEAD_REF=fix/x HEAVY_SCOPE_FILES="$TMP/absent" bash "$SCOPE" > "$TMP/out" 2> "$TMP/err" || rc=$?
 if [[ "$rc" -ne 0 && ! -s "$TMP/out" ]]; then ok "an unreadable file list gives no verdict"; else bad "unreadable list: rc=$rc"; fi
@@ -56,11 +55,11 @@ scope_nul() {
     | sed 's/^[a-z]*=//' | tr '\n' ' ' | sed 's/ $//'
 }
 got="$(scope_nul ' \0')"
-if [[ "$got" == "true true" ]]; then ok "a whitespace-only filename owes all"; else bad "whitespace-only filename: '$got'"; fi
+if [[ "$got" == "true" ]]; then ok "a whitespace-only filename owes all"; else bad "whitespace-only filename: '$got'"; fi
 got="$(scope_nul '\0\0')"
-if [[ "$got" == "true true" ]]; then ok "empty records owe all"; else bad "empty records: '$got'"; fi
+if [[ "$got" == "true" ]]; then ok "empty records owe all"; else bad "empty records: '$got'"; fi
 got="$(scope_nul 'docs/a.md\0 \0')"
-if [[ "$got" == "true true" ]]; then ok "a real docs path next to a blank record owes all"; else bad "docs plus blank: '$got'"; fi
+if [[ "$got" == "true" ]]; then ok "a real docs path next to a blank record owes all"; else bad "docs plus blank: '$got'"; fi
 # Every NUL record counts once, so a bad record cannot lower the count under the cap.
 nul_records() { awk -v n="$1" 'BEGIN { for (i = 1; i <= n; i++) printf "docs/f%d.md%c", i, 0 }'; }
 run_nul_file() {
@@ -69,21 +68,21 @@ run_nul_file() {
 }
 nul_records 2999 > "$TMP/nul2999"
 got="$(run_nul_file "$TMP/nul2999")"
-if [[ "$got" == "false false" ]]; then ok "2999 clean NUL records owe none (negative control)"; else bad "2999 NUL records: '$got'"; fi
+if [[ "$got" == "false" ]]; then ok "2999 clean NUL records owe none (negative control)"; else bad "2999 NUL records: '$got'"; fi
 { nul_records 2999; printf ' \0'; } > "$TMP/nul3000"
 got="$(run_nul_file "$TMP/nul3000")"
-if [[ "$got" == "true true" ]]; then ok "a whitespace name among 3000 records owes all"; else bad "3000 with blank: '$got'"; fi
+if [[ "$got" == "true" ]]; then ok "a whitespace name among 3000 records owes all"; else bad "3000 with blank: '$got'"; fi
 { nul_records 2998; printf ' \0'; } > "$TMP/nul2999b"
 got="$(run_nul_file "$TMP/nul2999b")"
-if [[ "$got" == "true true" ]]; then ok "a whitespace name among 2999 records owes all"; else bad "2999 with blank: '$got'"; fi
+if [[ "$got" == "true" ]]; then ok "a whitespace name among 2999 records owes all"; else bad "2999 with blank: '$got'"; fi
 got="$(scope_nul 'docs/a.md\0docs/b.md')"
-if [[ "$got" == "true true" ]]; then ok "an unterminated final record owes all"; else bad "unterminated: '$got'"; fi
+if [[ "$got" == "true" ]]; then ok "an unterminated final record owes all"; else bad "unterminated: '$got'"; fi
 got="$(scope_nul 'docs/a.md')"
-if [[ "$got" == "true true" ]]; then ok "a single unterminated record owes all"; else bad "single unterminated: '$got'"; fi
-got="$(scope_nul 'docs/a\nsrc/hooks/x.ts.md\0')"
-if [[ "$got" == "false false" ]]; then ok "a newline inside one name stays one docs path"; else bad "newline name: '$got'"; fi
-got="$(scope_nul 'docs/a.md\0src/hooks/x.ts\0')"
-if [[ "$got" == "false true" ]]; then ok "NUL list with a hooks path owes coverage"; else bad "NUL hooks: '$got'"; fi
+if [[ "$got" == "true" ]]; then ok "a single unterminated record owes all"; else bad "single unterminated: '$got'"; fi
+got="$(scope_nul 'docs/a\npackage.json.md\0')"
+if [[ "$got" == "false" ]]; then ok "a newline inside one name stays one docs path"; else bad "newline name: '$got'"; fi
+got="$(scope_nul 'docs/a.md\0docs/site/package.json\0')"
+if [[ "$got" == "true" ]]; then ok "NUL list with a manifest path owes the audit"; else bad "NUL manifest: '$got'"; fi
 
 # The real path: git, between the two commit ids the event names.
 G=(git -c user.name=t -c user.email=t@t -c commit.gpgsign=false -c core.hooksPath=/dev/null)
@@ -105,11 +104,11 @@ gitscope() {
     | sed 's/^[a-z]*=//' | tr '\n' ' ' | sed 's/ $//')
 }
 got="$(gitscope "$BASE" "$HEADSHA")"
-if [[ "$got" == "false false" ]]; then ok "git range: a docs change owes none"; else bad "git range: '$got'"; fi
+if [[ "$got" == "false" ]]; then ok "git range: a docs change owes none"; else bad "git range: '$got'"; fi
 got="$(gitscope "$BASE" "0000000000000000000000000000000000000001")"
-if [[ "$got" == "true true" ]]; then ok "a head commit that cannot be resolved owes all"; else bad "moved head: '$got'"; fi
+if [[ "$got" == "true" ]]; then ok "a head commit that cannot be resolved owes all"; else bad "moved head: '$got'"; fi
 got="$(gitscope "" "")"
-if [[ "$got" == "true true" ]]; then ok "no commit ids in the event owes all"; else bad "no ids: '$got'"; fi
+if [[ "$got" == "true" ]]; then ok "no commit ids in the event owes all"; else bad "no ids: '$got'"; fi
 
 echo "2. one fan-in: CI Summary needs every ci.yml job"
 awk '/^jobs:/{on=1; next} on && /^  [A-Za-z0-9_-]+:$/ {sub(/:$/, ""); sub(/^  /, ""); print}' "$CI" > "$TMP/jobs"
@@ -214,15 +213,6 @@ mutate "the train validate is skipped off main" "$TRAIN" '    name: Validate the
     if: github.ref == 'refs/heads/main'"
 mutate "the engine checks out the dispatch ref" "$RP" '          ref: refs/heads/main
 ' ''
-mutate "the rebuild builds on the release branch" "$RP" 'git checkout --quiet --force --detach origin/main' 'git checkout --quiet --force --detach "origin/${BRANCH}"'
-mutate "any bot's PR is rebuilt" "$RP" '"app/orchestkit-release-bot"|"orchestkit-release-bot[bot]"|"orchestkit-release-bot")
-              ;;
-            *)
-              echo "::warning::Release PR #${NUM} on ${BRANCH} is authored by '\''${AUTHOR}'\'', not the release bot. Refusing to touch it."' '*)
-              ;;
-            nobody)
-              echo "::warning::unused"'
-mutate "an unreadable diff reads as allowed" "$RP" 'if ! CHANGED=$(git diff --name-only "origin/main...origin/${BRANCH}"); then' 'if ! CHANGED=$(git diff --name-only "origin/main...origin/${BRANCH}" || true); then'
 CIY=.github/workflows/ci.yml
 mutate "Private names renamed" .github/workflows/private-names.yml '    name: Private names' '    name: Renamed' "FAIL: every required check has a job that reports it (missing ['Private names']"
 mutate "CodeQL loses the required language" .github/workflows/codeql.yml 'language: [javascript-typescript, python, actions]' 'language: [python, actions]' "FAIL: every required check has a job that reports it (missing ['CodeQL Analysis (javascript-typescript)']"
@@ -279,7 +269,6 @@ masked_block Worktree 'tests/worktree --verbose' 'run-tests.sh tests/worktree'
 masked_block External 'tests/external --verbose' 'run-tests.sh tests/external'
 masked_block CI 'tests/ci --verbose --ci-shard "$SHARD" "$PINNED_GATES_OUTCOME"' 'run-tests.sh tests/ci'
 masked_block Security 'tests/security --verbose' security-tests
-masked_block Coverage 'npx vitest run --coverage' coverage-report
 masked_block Agents 'tests/agents --verbose' Agents
 
 QL=.github/workflows/codeql.yml
@@ -298,12 +287,18 @@ mutate "null strategy" "$QL" "    strategy:
         $LANGS" '    strategy: null' 'FAIL: CodeQL Analysis: strategy must be a mapping'
 mutate "null matrix" "$QL" "matrix:
         $LANGS" 'matrix: null' 'FAIL: CodeQL Analysis: matrix must be a nonempty mapping'
+mutate "matrix exclusion ignores case" "$QL" "$LANGS" "$LANGS
+        exclude: [{language: JavaScript-TypeScript}]" "FAIL: every required check has a job that reports it (missing ['CodeQL Analysis (javascript-typescript)']"
 mutate "null exclude" "$QL" "$LANGS" "$LANGS
         exclude: null" 'FAIL: CodeQL Analysis: matrix.exclude must be a list'
 mutate "unrelated include does not affect required checks" .github/workflows/memory-sdk-compat.yml '        end: [floor, newest]' '        end: [floor, newest]
         include: [{end: preview}]' 'PASS: every required check has a job'
 mutate "unsupported include" "$QL" "$LANGS" "$LANGS
         include: [{language: ruby}]" 'FAIL: CodeQL Analysis: matrix.include is unsupported'
+mutate "numeric exclusion removes a text node version" "$CIY" "        node-version: ['22']" "        node-version: ['22']
+        exclude: [{node-version: 22, shard: '4/4'}]" "FAIL: every required check has a job that reports it (missing ['TypeScript Tests (node 22, shard 4/4)']"
+bracket="Unit Tests (node \${{ matrix['node-version'] }})"
+mutate "bracket syntax gets a diagnostic" "$CIY" 'Unit Tests (node ${{ matrix.node-version }})' "$bracket" "FAIL: $bracket: matrix bracket syntax is unsupported"
 mutate "TypeScript loses a shard" "$CIY" "shard: ['1/4', '2/4', '3/4', '4/4']" "shard: ['1/4', '2/4', '3/4']" "FAIL: every required check has a job that reports it (missing ['TypeScript Tests (node 22, shard 4/4)']"
 
 mutate "Unit Tests lose node 22 on PRs" "$CIY" "fromJSON('[\"22\"]')" "fromJSON('[\"20\"]')" "FAIL: every required check has a job that reports it (missing ['Unit Tests (node 22)']"
@@ -335,23 +330,27 @@ mutate "Dependency Audit continues on error" "$CIY" '      - name: Audit the cha
 mutate "the summary forgets an owed audit" "$CIY" 'if [[ "$OWES_DEPS" == "true" && "$DEPENDENCY_AUDIT" != "success" ]]; then' 'if [[ "$OWES_DEPS" == "never" ]]; then'
 mutate "Security Tests are disabled" "$CIY" '    name: Security Tests' '    name: Security Tests
     if: false'
-mutate "Hook Coverage is disabled" "$CIY" "!(needs.heavy-scope.result == 'success' && needs.heavy-scope.outputs.hooks == 'false') }}" 'false }}'
-mutate "the summary forgets owed coverage" "$CIY" 'if [[ "$OWES_HOOKS" == "true" && "$COVERAGE" != "success" ]]; then' 'if [[ "$OWES_HOOKS" == "never" ]]; then'
+# Both jobs hold a check name since 13.0.0; what they run is still pinned.
+NO_HOOKS='        run: bash scripts/ci/check-no-hooks.sh
+
+  # ============================================================================
+  # '
+mutate "TypeScript Tests stub fails open" "$CIY" "${NO_HOOKS}STAGE 3" "${NO_HOOKS/hooks.sh/hooks.sh || true}STAGE 3" 'FAIL: hook-typescript-tests: run block must match exactly once'
+mutate "Hook Coverage stub fails open" "$CIY" "${NO_HOOKS}Final Summary" "${NO_HOOKS/hooks.sh/hooks.sh || true}Final Summary" 'FAIL: coverage-report: run block must match exactly once'
+mutate "Hook Coverage is disabled" "$CIY" '    name: Hook Coverage' '    name: Hook Coverage
+    if: false' 'FAIL: coverage-report: no condition'
 mutate "the Agents ratchet wrapper is dropped" "$CIY" 'ratchet-run.sh Agents bash scripts/ci/run-tests.sh tests/agents' 'run-tests.sh tests/agents'
 mutate "Agents & Skills is disabled" "$CIY" '    name: Agents & Skills' '    name: Agents & Skills
     if: false'
 mutate "a job re-runs the full suite" "$CIY" 'ratchet-run.sh Subagents bash scripts/ci/run-tests.sh tests/subagents --verbose' 'ratchet-run.sh Subagents bash scripts/ci/run-tests.sh tests/subagents --verbose
-          bash tests/run-all-tests.sh'
+          bash tests/run-all-tests.sh' 'FAIL: no job re-runs the full suite'
 mutate "the summary expands an output into the script" "$CIY" 'if [[ "$RP_GATE" != "success" ]]; then' 'if [[ "${{ needs.rp-gate.result }}" != "success" ]]; then'
-mutate "a push heals the release branch again" "$RP" "if: \${{ !cancelled() && github.event_name != 'push' }}" 'if: ${{ !cancelled() }}'
+mutate "a push heals the release branch again" "$RP" "        if: github.event_name != 'push'" '        if: ${{ !cancelled() }}'
 mutate "audit job gets a false conjunct" .github/workflows/ci.yml \
   "needs.heavy-scope.outputs.deps == 'false') }}" "needs.heavy-scope.outputs.deps == 'false') && false }}"
 mutate "audit fails open, old text kept in a comment" .github/workflows/ci.yml \
   "!(needs.heavy-scope.result == 'success' && needs.heavy-scope.outputs.deps == 'false') }}" \
   "needs.heavy-scope.outputs.deps == 'true' }} # !(needs.heavy-scope.result == 'success' && needs.heavy-scope.outputs.deps == 'false')"
-mutate "coverage exempted on the release PR again" .github/workflows/ci.yml \
-  "needs.security-tests.result == 'success' && !(needs.heavy-scope.result == 'success' && needs.heavy-scope.outputs.hooks == 'false')" \
-  "needs.security-tests.result == 'success' && needs.rp-gate.outputs.skip != 'true' && !(needs.heavy-scope.result == 'success' && needs.heavy-scope.outputs.hooks == 'false')"
 mutate "the validate job continues on error" "$TRAIN" '    name: Validate the trigger' '    name: Validate the trigger
     continue-on-error: true'
 mutate "the validate step continues on error" "$TRAIN" '      - name: Only the cron or a reasoned hotfix from main' '      - name: Only the cron or a reasoned hotfix from main
@@ -400,10 +399,10 @@ if (( PASS + FAIL - before_mutations != submitted || submitted == 0 )); then
   bad "incomplete mutation accounting"
 fi
 
-# The scope prints exactly two lines: the unused full= output is gone.
+# The scope prints exactly one line: the unused full= and hooks= outputs are gone.
 printf '%s\n' "README.md" > "$TMP/files"
 lines="$(EVENT_NAME=pull_request HEAD_REF=fix/x HEAVY_SCOPE_FILES="$TMP/files" bash "$SCOPE" | wc -l | tr -d ' ')"
-if [[ "$lines" == "2" ]]; then ok "heavy-scope prints two lines, no full= output"; else bad "heavy-scope prints $lines lines"; fi
+if [[ "$lines" == "1" ]]; then ok "heavy-scope prints one line"; else bad "heavy-scope prints $lines lines"; fi
 if grep -q 'full=' "$SCOPE" "$CI"; then bad "a full= output is still named"; else ok "no full= output is named in the scope script or ci.yml"; fi
 
 echo

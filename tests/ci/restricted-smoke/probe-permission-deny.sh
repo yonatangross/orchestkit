@@ -48,10 +48,14 @@ run_arm() { # $1 arm-name  $2 settings-file
   env -u CLAUDECODE -u CLAUDE_CODE_OAUTH_TOKEN -u CLAUDE_CONFIG_DIR \
     HOME="$fake_home" ANTHROPIC_BASE_URL="http://127.0.0.1:$port" ANTHROPIC_API_KEY="perm-deny-probe" \
     DISABLE_TELEMETRY=1 DISABLE_ERROR_REPORTING=1 \
-    "$CLAUDE_BIN" -p "run the command" --settings "$settings" \
+    node "$HERE/../../fixtures/run-timed.mjs" 90 "permission deny $arm" "$CLAUDE_BIN" -p "run the command" --settings "$settings" \
       --dangerously-skip-permissions --output-format json --max-turns 2 \
       > "$SCRATCH/result-$arm.json" 2> "$SCRATCH/stderr-$arm.txt" < /dev/null
   local rc=$?
+  if [[ "$rc" == 124 || "$rc" == 127 ]]; then
+    cat "$SCRATCH/stderr-$arm.txt" "$SCRATCH/result-$arm.json" >&2
+    exit 2
+  fi
   set -e
   kill "$STUB_PID" 2>/dev/null || true  # silent: post-cleanup
   STUB_PID=""

@@ -55,26 +55,26 @@
     "@testing-library/react": "^16.3.3",
     "@types/node": "^26.6.11",
     "@types/react": "19.3.3",
-    "@types/web": "0.0.368",
+    "@types/web": "0.0.369",
     "@vitest/coverage-v8": "^5.1.2",
     "eslint": "^10.16.0",
     "jsdom": "^31.0.1",
-    "prettier": "3.10.2",
+    "prettier": "3.10.3",
     "tsx": "^4.23.15",
     "typescript": "^6.0.3",
     "vitest": "^5.0.0"
   },
   "_overridesNotes": {
     "ws": "GHSA-37g9-w4hg-h9qr (npm 1251030, high): @remotion/renderer pins ws 8.21.0 exact",
-    "minimatch": "GHSA-cf2h-pxjq-68xw (1251016, high), GHSA-c859-jr93-m5j4 (1251034, moderate), GHSA-hqmv-qgp3-jx75 (1251035, moderate): transitive via eslint and @typescript-eslint/typescript-estree"
+    "minimatch": "GHSA-cf2h-pxjq-68xw (1251016, high), GHSA-c859-jr93-m5j4 (1251034, moderate), GHSA-hqmv-qgp3-jx75 (1251035, moderate): transitive via eslint and @typescript-eslint/typescript-estree. Keep future resolutions at or above 11.0.25, the claimed first fixed version in 11.x for GHSA-p9q2-3w37-w9wr (#5994)."
   },
   "overrides": {
     "webpack": "^5.104.1",
     "ajv": "^8.20.0",
     "yauzl": "^3.2.1",
-    "ws": "^8.23.1",
+    "ws": "^8.23.4",
     "zod": "$zod",
-    "minimatch": "^11.0.10",
+    "minimatch": "^11.0.25",
     "cross-spawn": "^7.1.2",
     "terser": "^5.51.4",
     "semver@>=6 <6.3.2": "^6.3.2",

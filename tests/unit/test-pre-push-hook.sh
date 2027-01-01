@@ -471,79 +471,12 @@ git init -q --bare "$1"
     rm -rf "$tmp"
 }
 
-# Test 9: hook Vitest must not inherit this hook's repository locators.
-test_vitest_git_environment_scrub() {
-    echo ""
-    echo "Test 9: hook Vitest clears inherited repository context (#4070)"
-
-    local hook="${PROJECT_ROOT}/bin/git-hooks/pre-push"
-    local wrapper command tmp caller fake_bin result hook_log output
-    wrapper=$(awk '
-        /if ! \(cd src\/hooks && env -u GIT_DIR/ {
-            print
-            while ($0 ~ /\\$/) {
-                if (getline <= 0) exit
-                print
-            }
-            exit
-        }
-    ' "$hook")
-    if [[ -z "$wrapper" ]]; then
-        log_fail "could not extract the hook Vitest wrapper"
-        return
-    fi
-    command="${wrapper#*&& }"
-    command="${command%); then}"
-
-    tmp=$(mktemp -d "${TMPDIR:-/tmp}/ork-vitest-git-env.XXXXXX")
-    caller="$tmp/caller"
-    fake_bin="$tmp/bin"
-    result="$tmp/fake-npx-result"
-    hook_log="$tmp/hook.log"
-    mkdir -p "$fake_bin"
-    git init -q "$caller"
-    printf '%s\n' \
-        '#!/bin/bash' \
-        'for name in GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_PREFIX GIT_COMMON_DIR GIT_OBJECT_DIRECTORY; do' \
-        '  if printenv "$name" >/dev/null; then echo "still set: $name" >"$FAKE_NPX_RESULT"; exit 1; fi' \
-        'done' \
-        'if [[ "$*" != "vitest run --reporter=dot --maxWorkers=$MAX_JOBS" ]]; then echo "args: $*" >"$FAKE_NPX_RESULT"; exit 1; fi' \
-        'echo ok >"$FAKE_NPX_RESULT"' > "$fake_bin/npx"
-    chmod +x "$fake_bin/npx"
-
-    if output=$(cd "$PROJECT_ROOT/src/hooks" && env \
-        PATH="$fake_bin:$PATH" \
-        FAKE_NPX_RESULT="$result" \
-        HOOK_LOG="$hook_log" \
-        MAX_JOBS=4 \
-        GIT_DIR="$caller/.git" \
-        GIT_WORK_TREE="$caller" \
-        GIT_INDEX_FILE="$caller/.git/index" \
-        GIT_PREFIX="$caller" \
-        GIT_COMMON_DIR="$caller/.git" \
-        GIT_OBJECT_DIRECTORY="$caller/.git/objects" \
-        /bin/bash -c "$command" 2>&1); then
-        :
-    else
-        log_fail "hook Vitest wrapper did not isolate fake npx -> $output"
-        rm -rf "$tmp"
-        return
-    fi
-
-    if [[ "$(<"$result")" == "ok" ]]; then
-        log_pass "hook Vitest invokes fake npx with all repository locators unset"
-    else
-        log_fail "hook Vitest wrapper result: $(<"$result")"
-    fi
-    rm -rf "$tmp"
-}
-
 # Test 10: no pre-push stage inherits a linked worktree's GIT_DIR (#4070).
 #
 # git exports GIT_DIR=<main>/.git/worktrees/<name> (and no GIT_WORK_TREE) to a
 # hook run from a linked worktree. A plain `git init` in a temp dir under that
 # env re-initialises the MAIN repository and writes core.bare=true into its
-# config. Test 9 covers the Vitest stage only; this covers every stage, by
+# config. This covers every stage, by
 # asserting the hook drops the locators once, before the first stage runs.
 test_stages_do_not_inherit_worktree_git_dir() {
     echo ""
@@ -553,7 +486,7 @@ test_stages_do_not_inherit_worktree_git_dir() {
     local drop_fn tmp main wt hook_git_dir fixture_body bare top rc call_line stage_line
     drop_fn=$(sed -n '/^drop_inherited_git_locators()/,/^}/p' "$hook")
 
-    tmp=$(mktemp -d "${TMPDIR:-/tmp}/ork-pre-push-wt-env.XXXXXX")
+    tmp=$(mktemp -d "${TMPDIR:-/tmp}/ork-pre-push-wt-env.XXXXXX") || return 1
     tmp=$(cd "$tmp" && pwd -P)
     main="$tmp/main"
     wt="$main/.worktrees/wt"
@@ -616,7 +549,7 @@ test_stages_do_not_inherit_worktree_git_dir() {
     # Wiring: called right after cd, before the first validation stage.
     # awk, not grep: a no-match grep under pipefail aborts this whole file.
     call_line=$(awk '/^drop_inherited_git_locators$/ { print NR; exit }' "$hook")
-    stage_line=$(awk '/Running TypeScript type check/ { print NR; exit }' "$hook")
+    stage_line=$(awk '/Verifying build/ { print NR; exit }' "$hook")
     if [[ -n "$call_line" && -n "$stage_line" && "$call_line" -lt "$stage_line" ]]; then
         log_pass "scrub is called before the first validation stage"
     else
@@ -646,7 +579,7 @@ test_scrub_keeps_locators_without_rediscovery() {
         return
     fi
 
-    tmp=$(mktemp -d "${TMPDIR:-/tmp}/ork-pre-push-keep-env.XXXXXX")
+    tmp=$(mktemp -d "${TMPDIR:-/tmp}/ork-pre-push-keep-env.XXXXXX") || return 1
     tmp=$(cd "$tmp" && pwd -P)
     main="$tmp/main"
     other="$tmp/other"
@@ -754,9 +687,9 @@ test_resolve_pre_push_jobs() {
     fi
 }
 
-# Test 12: one sustained-load job count reaches unit, security, and vitest (#4238).
+# Test 12: one sustained-load job count reaches unit and security (#4238).
 #
-# The three runners are stubs on PATH. No real suite runs. The 5-minute load
+# The two runners are stubs on PATH. No real suite runs. The 5-minute load
 # is an argument, the same way Test 10 feeds resolve_pre_push_jobs, so the
 # machine's own load cannot leak in.
 test_shared_load_backoff_fixture() {
@@ -768,14 +701,11 @@ test_shared_load_backoff_fixture() {
     bin="$tmp/bin"
     stub_log="$tmp/stub.log"
     mkdir -p "$bin"
-    # The stages run from this fixture root, not PROJECT_ROOT. Both stages
-    # check the tree before they run: security needs an executable
-    # tests/security/run-security-tests.sh, and vitest SKIPs when
-    # src/hooks/node_modules/.bin/vitest is absent (#4220). A worktree with no
-    # src/hooks install used to fail this test on every push, because the vitest
-    # stage skipped and never reached the npx stub.
+    # The stages run from this fixture root, not PROJECT_ROOT: security needs an
+    # executable tests/security/run-security-tests.sh in the tree it runs from.
     root="$tmp/root"
-    mkdir -p "$root/tests/security" "$root/src/hooks/node_modules/.bin"
+    mkdir -p "$root/tests/security" "$root/scripts/ci"
+    cp "$PROJECT_ROOT"/scripts/ci/{in-own-temp,own-temp-folder,own-temp-leader}.mjs "$root/scripts/ci/"
 
     fns=$(sed -n '/^load5_from_uptime_tail()/,/^}/p' "$hook")
     fns+=$'\n'"$(sed -n '/^resolve_pre_push_jobs()/,/^}/p' "$hook")"
@@ -785,11 +715,10 @@ test_shared_load_backoff_fixture() {
     fns+=$'\n'"$(sed -n '/^run_captured()/,/^}/p' "$hook")"
     fns+=$'\n'"$(sed -n '/^run_unit_tests_parallel()/,/^}/p' "$hook")"
     fns+=$'\n'"$(sed -n '/^run_security_stage()/,/^}/p' "$hook")"
-    fns+=$'\n'"$(sed -n '/^run_hooks_vitest_stage()/,/^}/p' "$hook")"
     printf '%s\n' "$fns" > "$tmp/fns.sh"
 
-    if [[ -z "$fns" || "$fns" != *'run_hooks_vitest_stage()'* ]]; then
-        log_fail "could not extract the three stage runners from the hook"
+    if [[ -z "$fns" || "$fns" != *'run_security_stage()'* || "$fns" != *'run_unit_tests_parallel()'* ]]; then
+        log_fail "could not extract the two stage runners from the hook"
         rm -rf "$tmp"
         return
     fi
@@ -803,25 +732,13 @@ test_shared_load_backoff_fixture() {
         '#!/bin/bash' \
         'printf "SECURITY jobs=%s args=%s\n" "${ORK_PRE_PUSH_STAGE_JOBS:-unset}" "$*" >> "$STUB_LOG"' \
         'exit 0' > "$root/tests/security/run-security-tests.sh"
-    printf '%s\n' \
-        '#!/bin/bash' \
-        'printf "NPX %s\n" "$*" >> "$STUB_LOG"' \
-        'exit 0' > "$bin/npx"
-    # Only has to exist and be executable: the stage calls npx, which is stubbed.
-    printf '%s\n' \
-        '#!/bin/bash' \
-        'printf "VITEST-BIN %s\n" "$*" >> "$STUB_LOG"' \
-        'exit 0' > "$root/src/hooks/node_modules/.bin/vitest"
-    chmod +x "$bin/xargs" "$bin/npx" \
-        "$root/tests/security/run-security-tests.sh" \
-        "$root/src/hooks/node_modules/.bin/vitest"
+    chmod +x "$bin/xargs" "$root/tests/security/run-security-tests.sh"
 
     # stub_legs <jobs>: prints the legs of the stub log that do not show <jobs>,
-    # or nothing when unit, security and vitest all received it.
+    # or nothing when unit and security both received it.
     stub_legs() {
         grep -F -q -- "-P $1 " "$stub_log" || printf 'unit(xargs -P %s) ' "$1"
         grep -F -q "SECURITY jobs=$1 args=" "$stub_log" || printf 'security(jobs=%s) ' "$1"
-        grep -F -q -- "--maxWorkers=$1" "$stub_log" || printf 'vitest(--maxWorkers=%s) ' "$1"
     }
 
     local second
@@ -851,7 +768,6 @@ test_shared_load_backoff_fixture() {
                 plan_pre_push_jobs "$2" "$3"
                 run_unit_tests_parallel
                 run_security_stage
-                run_hooks_vitest_stage
             ' _ "$tmp/fns.sh" "$1" "$2")
     }
 
@@ -859,14 +775,14 @@ test_shared_load_backoff_fixture() {
     run_case 16 80
     count=$(printf '%s\n' "$out" | awk -v needle="$notice" \
         'index($0, needle) { count++ } END { print count + 0 }')
-    if [[ "$count" -eq 3 ]]; then
-        log_pass "load 80 on 16 cores: the shared notice is printed by all 3 stages"
+    if [[ "$count" -eq 2 ]]; then
+        log_pass "load 80 on 16 cores: the shared notice is printed by both stages"
     else
-        log_fail "load 80 notice count=$count (want 3). output: $out"
+        log_fail "load 80 notice count=$count (want 2). output: $out"
     fi
     missing=$(stub_legs 1)
     if [[ -z "$missing" ]]; then
-        log_pass "load 80 on 16 cores: unit, security, and vitest all receive jobs=1"
+        log_pass "load 80 on 16 cores: unit and security both receive jobs=1"
     else
         log_fail "load 80: missing ${missing}in stub log: $(cat "$stub_log") output: $out"
     fi
@@ -891,16 +807,11 @@ test_shared_load_backoff_fixture() {
 
 # A captured stage that exits 7 must make the hook exit 7.
 # Reading $? after the if reports 0, so the gate used to pass.
-# The typecheck stage runs src/hooks/node_modules/.bin/tsc directly (#4220),
-# so stub that binary (npx is no longer on this path).
-#
-# Covers both setups the push gate can hit: .bin/tsc as a regular file (an npm
-# shim) and as a relative symlink (npm ci). Both are fakes in a throwaway clone.
-# This checkout's own node_modules is never touched: this case used to move the
-# real tsc aside, and an interrupted run lost it (#5950 review).
+# The build is the first captured stage, so stub npm on PATH and let its
+# "run build" exit 7. Everything runs in a throwaway clone.
 # The nested hook runs in full mode, whatever the caller's ORK_PRE_PUSH_MODE.
 # A lane push exports targeted, and the nested hook inherited it: targeted mode
-# skips the typecheck stage this case plants a tsc stub for (exit 0, want 7),
+# can skip the build stage this case plants an npm stub for (exit 0, want 7),
 # and it takes a machine-wide test slot (#4238) while the push running this
 # suite already holds one, so a second holder anywhere failed the case with
 # "could not acquire a test slot". Full mode runs the stage and takes no slot.
@@ -918,45 +829,29 @@ _run_pre_push_for_exit_status() {
 # (New untracked files must be committed or staged to be visible to the clone.)
 _clone_checkout() {
     git clone --quiet --single-branch --depth 1 "file://$PROJECT_ROOT" "$1"
-    if ! git -C "$PROJECT_ROOT" diff --quiet HEAD; then
-        git -C "$PROJECT_ROOT" diff HEAD | git -C "$1" apply -q
+    if ! git -C "$PROJECT_ROOT" diff --binary HEAD | git -C "$1" apply --allow-empty; then
+        echo "FAIL: could not copy tracked changes into the pre-push fixture at $1" >&2
+        return 1
     fi
 }
 
 test_captured_stage_exit_status() {
     log_section "Test: captured stage exit status is the hook exit status"
 
-    local tmp repo bin kind rc out real before
-    real="$PROJECT_ROOT/src/hooks/node_modules/.bin/tsc"
+    local tmp repo bin rc=0 out
     tmp=$(mktemp -d "${TMPDIR:-/tmp}/ork-pre-push-rc.XXXXXX")
     repo="$tmp/repo"
+    bin="$tmp/bin"
     _clone_checkout "$repo"
-    bin="$repo/src/hooks/node_modules/.bin"
     mkdir -p "$bin"
-    # What the checkout's own compiler looks like before, and while the hook runs.
-    before=$(ls -lid "$real" 2>&1) || true
-
-    for kind in regular-file relative-symlink; do
-        if [[ "$kind" == regular-file ]]; then
-            printf '%s\n' '#!/bin/bash' 'echo "fake tsc ran"' 'ls -lid "$REAL_TSC" > "$SEEN" 2>&1' 'exit 7' > "$bin/tsc"
-            chmod +x "$bin/tsc"
-        else
-            mv "$bin/tsc" "$bin/tsc-real"
-            ln -s ./tsc-real "$bin/tsc"
-        fi
-        rc=0
-        out=$(REAL_TSC="$real" SEEN="$tmp/seen" TMPDIR="$tmp" _run_pre_push_for_exit_status "$repo") || rc=$?
-        if [[ "$rc" -eq 7 && "$out" == *"fake tsc ran"* ]]; then
-            log_pass "$kind tsc: its exit 7 is the hook exit status"
-        else
-            log_fail "$kind tsc: hook exited $rc, want 7 from the fake tsc. output: $out"
-        fi
-        if [[ "$(cat "$tmp/seen" 2>&1)" == "$before" ]]; then
-            log_pass "$kind tsc: this checkout's own tsc stayed in place meanwhile"
-        else
-            log_fail "$kind tsc: this checkout's own tsc changed: was $before, meanwhile $(cat "$tmp/seen" 2>&1)"
-        fi
-    done
+    printf '%s\n' '#!/bin/bash' 'echo "fake npm ran: $*"' 'exit 7' > "$bin/npm"
+    chmod +x "$bin/npm"
+    out=$(PATH="$bin:$PATH" TMPDIR="$tmp" _run_pre_push_for_exit_status "$repo") || rc=$?
+    if [[ "$rc" -eq 7 && "$out" == *"fake npm ran: run build"* ]]; then
+        log_pass "a build that exits 7 makes the hook exit 7"
+    else
+        log_fail "hook exited $rc, want 7 from the fake build. output: $out"
+    fi
     rm -rf "$tmp"
 }
 
@@ -999,16 +894,6 @@ _prepush_stubbed_run() {
     real_node=$(command -v node)
 
     _clone_checkout "$repo"
-    # node_modules is gitignored, so it is never in the clone. The hook now
-    # requires the local .bin binaries before it runs tsc or vitest (npx
-    # must not fetch the unrelated `tsc` package), so stub them here:
-    # tsc is invoked directly, vitest only needs to exist for the -x gate
-    # because the stage still invokes npx, which the PATH stub logs.
-    mkdir -p "$repo/src/hooks/node_modules/.bin"
-    printf '%s\n' '#!/bin/bash' 'printf "TOOL=tsc %s\n" "$*" >> "$STUB_LOG"' \
-        'exit 0' > "$repo/src/hooks/node_modules/.bin/tsc"
-    printf '%s\n' '#!/bin/bash' 'exit 0' > "$repo/src/hooks/node_modules/.bin/vitest"
-    chmod +x "$repo/src/hooks/node_modules/.bin/tsc" "$repo/src/hooks/node_modules/.bin/vitest"
 
     printf '%s\n' \
         '#!/bin/bash' \
@@ -1025,7 +910,7 @@ _prepush_stubbed_run() {
 
     printf '%s\n' \
         '#!/bin/bash' \
-        'printf "BASH %s\n" "$*" >> "$STUB_LOG"' \
+        'printf "BASH %s\n" "$*" >> "$(dirname "$0")/../stub.log"' \
         'if [[ "$1" == "-c" ]]; then' \
         "  exec \"${real_bash}\" \"\$@\"" \
         'fi' \
@@ -1036,11 +921,11 @@ _prepush_stubbed_run() {
     # REAL_WRAPPER=1 the real wrapper does.
     printf '%s\n' \
         '#!/bin/bash' \
-        'if [[ "$1" == scripts/ci/in-own-temp.mjs ]]; then' \
+        'if [[ "$1" == scripts/ci/in-own-temp.mjs || "$1" == ../../scripts/ci/in-own-temp.mjs ]]; then' \
         "  if [[ \"\${REAL_WRAPPER:-0}\" == 1 ]]; then exec \"${real_node}\" \"\$@\"; fi" \
         '  shift; exec "$@"' \
         'fi' \
-        'printf "TOOL=node %s\n" "$*" >> "$STUB_LOG"' \
+        'printf "TOOL=node %s\n" "$*" >> "$(dirname "$0")/../stub.log"' \
         'exit 0' > "$bin/node"
     chmod +x "$bin/node"
 
@@ -1048,6 +933,7 @@ _prepush_stubbed_run() {
     for tool in npx npm; do
         printf '%s\n' \
             '#!/bin/bash' \
+            'STUB_LOG="$(dirname "$0")/../stub.log"' \
             "printf 'TOOL=${tool} %s\n' \"\$*\" >> \"\$STUB_LOG\"" \
             'exit 0' > "$bin/$tool"
         chmod +x "$bin/$tool"
@@ -1179,23 +1065,23 @@ README.md" 0
     fi
     rm -rf "$PP_RUN_TMP"
 
-    # Case C: targeted + a pretool hook diff runs security and src stages.
-    _prepush_stubbed_run "targeted" "src/hooks/src/pretool/fake-lane-hook.ts" 0
+    # Case C: targeted + a git hook and a skill diff runs security and the build.
+    _prepush_stubbed_run "targeted" $'bin/git-hooks/fake-lane-hook\nsrc/skills/commit/SKILL.md' 0
     sec_count=$(_pp_security_ran_count "$PP_RUN_STUB")
     if [[ $PP_RUN_RC -eq 0 && "$sec_count" -gt 0 ]]; then
-        log_pass "targeted pretool diff: security stage ran (${sec_count} stubbed)"
+        log_pass "targeted git hook and skill diff: security stage ran (${sec_count} stubbed)"
     else
-        log_fail "targeted pretool diff: security did not run (rc=${PP_RUN_RC}): ${PP_RUN_OUT}"
+        log_fail "targeted git hook and skill diff: security did not run (rc=${PP_RUN_RC}): ${PP_RUN_OUT}"
     fi
-    if grep -F -q 'TOOL=tsc ' "$PP_RUN_STUB" && grep -F -q 'TOOL=npm run build' "$PP_RUN_STUB"; then
-        log_pass "targeted pretool diff: tsc and build ran (src/ changed)"
+    if grep -F -q 'TOOL=npm run build' "$PP_RUN_STUB"; then
+        log_pass "targeted git hook and skill diff: the build ran (src/ changed)"
     else
-        log_fail "targeted pretool diff: src stages did not run: $(cat "$PP_RUN_STUB")"
+        log_fail "targeted git hook and skill diff: the build did not run: $(cat "$PP_RUN_STUB")"
     fi
     if grep -Fxq '  deferred to CI: Unit Tests (node 22)' <<< "$PP_RUN_OUT"; then
-        log_pass "targeted pretool diff: only the unit suite is deferred"
+        log_pass "targeted git hook and skill diff: only the unit suite is deferred"
     else
-        log_fail "targeted pretool diff: deferral line wrong: ${PP_RUN_OUT}"
+        log_fail "targeted git hook and skill diff: deferral line wrong: ${PP_RUN_OUT}"
     fi
     rm -rf "$PP_RUN_TMP"
 }
@@ -1218,7 +1104,7 @@ test_targeted_mode_fallbacks() {
     fi
     rm -rf "$PP_RUN_TMP"
 
-    _prepush_stubbed_run "targeted" "src/hooks/src/x.ts" 1
+    _prepush_stubbed_run "targeted" "src/skills/commit/SKILL.md" 1
     ran_count=$(_pp_unit_ran_count "$PP_RUN_STUB")
     warn_count=$(printf '%s\n' "$PP_RUN_OUT" | awk '/WARN:/ {n++} END {print n+0}')
     if [[ $PP_RUN_RC -eq 0 && "$ran_count" == "$want_count" && "$warn_count" -eq 1 ]]; then
@@ -1231,7 +1117,7 @@ test_targeted_mode_fallbacks() {
     # origin/main unreadable while HEAD~1 still diffs: CHANGED_FILES then
     # holds only the last commit, which under-selects silently, so this is
     # the full suite too (the CodeRabbit scenario on pre-push:292).
-    _prepush_stubbed_run "targeted" "src/hooks/src/x.ts" 1 "origin/main"
+    _prepush_stubbed_run "targeted" "src/skills/commit/SKILL.md" 1 "origin/main"
     ran_count=$(_pp_unit_ran_count "$PP_RUN_STUB")
     warn_count=$(printf '%s\n' "$PP_RUN_OUT" | awk '/WARN:/ {n++} END {print n+0}')
     if [[ $PP_RUN_RC -eq 0 && "$ran_count" == "$want_count" && "$warn_count" -eq 1 ]]; then
@@ -1285,7 +1171,7 @@ test_selector_picks_matching_tests() {
         set -u
         . scripts/lib/pre-push-select.sh
         CHANGED_FILES="docs/a.md"; pre_push_select_wants_security; echo "docs:$?"
-        CHANGED_FILES="src/hooks/hooks.json"; pre_push_select_wants_security; echo "hooksjson:$?"
+        CHANGED_FILES="mods/x/hooks/hooks.json"; pre_push_select_wants_security; echo "hooksjson:$?"
         CHANGED_FILES="tests/security/test-x.sh"; pre_push_select_wants_security; echo "sectests:$?"
         CHANGED_FILES=".gitleaks.toml"; pre_push_select_wants_security; echo "gitleaks:$?"
     ' || true)
@@ -1380,7 +1266,7 @@ test_security_stage_rejects_path_stub() {
     else
         log_pass "PATH stub was not executed"
     fi
-    if printf '%s\n' "$out" | grep -F -q 'SKIP (not found)'; then
+    if [[ $out == *'SKIP (not found)'* ]]; then
         log_pass "missing checkout script is a skip, not a PATH success"
     else
         log_fail "expected SKIP (not found), got: $out"
@@ -1401,7 +1287,6 @@ main() {
     test_resolve_push_branch
     test_rejects_repo_config_drift
     test_probe_fixture_git_environment_scrub
-    test_vitest_git_environment_scrub
     test_resolve_pre_push_jobs
     test_shared_load_backoff_fixture
     test_captured_stage_exit_status
