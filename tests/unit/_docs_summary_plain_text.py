@@ -8,7 +8,10 @@ left an unclosed brace and failed test-mdx-compile on the implement pages.
 from __future__ import annotations
 
 import importlib.util
+import json
+import re
 import sys
+from pathlib import Path
 
 
 def main(gen_path: str) -> int:
@@ -41,11 +44,53 @@ def main(gen_path: str) -> int:
     if out != "Plain sentence here.":
         fails.append(f"plain text changed: {out!r}")
 
+    # #5946: the docs show metadata.docs-summary when a skill has one.
+    desc = "Call this first when the user asks."
+    for meta, want in (
+        ({"description": desc, "metadata": {"docs-summary": "Reviews a PR."}}, "Reviews a PR."),
+        ({"description": desc, "metadata": {"docs-summary": " "}}, desc),
+        ({"description": desc, "metadata": {"version": "1.0.0"}}, desc),
+        ({"description": desc}, desc),
+        ({}, ""),
+    ):
+        if (out := gen._reader_summary(meta)) != want:
+            fails.append(f"reader summary for {meta!r}: {out!r}")
+
+    # No text for readers may speak to Claude.
+    to_claude = re.compile(r"^Call this|\bthe user (asks|wants|says|types)\b")
+    root = Path(gen_path).resolve().parents[1]
+    skills = root / "src" / "skills"
+    data = (root / "docs/site/lib/generated/skills-data.ts").read_text(encoding="utf-8")
+    for f in sorted(skills.glob("*/SKILL.md")):
+        meta, _ = gen.parse_frontmatter(f.read_text(encoding="utf-8"))
+        # generate-docs-data.js must pick the same text for the site's data.
+        own = isinstance(meta.get("metadata"), dict) and meta["metadata"].get("docs-summary")
+        if own and f'"description": {json.dumps(own, ensure_ascii=False)}' not in data:
+            fails.append(f"{f.parent.name}: skills-data.ts does not show its docs-summary")
+        if to_claude.search(gen._reader_summary(meta)):
+            fails.append(f"{f.parent.name}: the docs summary speaks to Claude, add metadata.docs-summary")
+
+    # The built pages and the site's data, so that one generator call that goes
+    # back to `description` turns this red after the next build.
+    site = root / "docs" / "site"
+    pages = [site / "content/docs/reference/skills/index.mdx", site / "content/docs/reference/skills/review-pr.mdx"]
+    pages += sorted((site / "content/docs/skills").rglob("*.mdx"))
+    for page in pages:
+        if "Call this first when the user" in page.read_text(encoding="utf-8"):
+            fails.append(f"{page.relative_to(root)} shows readers the sentence for Claude")
+    library = (site / "lib/generated/library-data.ts").read_text(encoding="utf-8")
+    if "Call this first when the user" in library:
+        fails.append("library-data.ts shows readers the sentence for Claude")
+    if '"description": "Call this first' in data:
+        fails.append("skills-data.ts: description is the sentence for Claude")
+    if '"agentDescription": "Call this first' not in data:
+        fails.append("skills-data.ts: agentDescription lost the sentence for Claude")
+
     for f in fails:
         print(f"FAIL: {f}")
     if fails:
         return 1
-    print("PASS: first_prose_line returns brace-free plain text (3 cases)")
+    print("PASS: docs summaries are plain text written for readers")
     return 0
 
 

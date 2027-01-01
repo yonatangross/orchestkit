@@ -972,7 +972,7 @@ def generate_skills(skills_src: str, skills_out: str) -> int:
         text = skill_file.read_text(encoding="utf-8")
         meta, body = parse_frontmatter(text)
 
-        description = meta.get("description", "")
+        description = _reader_summary(meta)
         user_invocable = meta.get("user-invocable", False)
         complexity = meta.get("complexity", "")
         skills_list = meta.get("skills", [])
@@ -1515,7 +1515,7 @@ def _collect_skill_metadata(skills_src: str) -> list[dict]:
             {
                 "slug": slug,
                 "title": title_case(slug),
-                "description": meta.get("description", ""),
+                "description": _reader_summary(meta),
                 "tags": set(tags),
                 "user_invocable": meta.get("user-invocable", False),
                 "complexity": meta.get("complexity", ""),
@@ -1523,6 +1523,15 @@ def _collect_skill_metadata(skills_src: str) -> list[dict]:
             }
         )
     return results
+
+
+def _reader_summary(meta: dict) -> str:
+    """What the docs pages say a skill does: `metadata.docs-summary`, else the
+    `description`. A description may speak to Claude ("Call this first when the
+    user asks"), which reads wrongly to a person on the docs site (#5946)."""
+    md = meta.get("metadata")
+    own = (md.get("docs-summary", "") or "").strip() if isinstance(md, dict) else ""
+    return own or (meta.get("description", "") or "")
 
 
 def _skill_owner_agent(meta: dict) -> str:
@@ -1818,7 +1827,7 @@ def generate_reference_skills(skills_src: str, out_file: str, agents_src: str = 
         if meta.get("user-invocable", False):
             continue  # command skill, not a reference skill
         slug = skill_dir.name
-        desc = _ref_table_cell((meta.get("description", "") or "").strip())
+        desc = _ref_table_cell(_reader_summary(meta).strip())
         unique += 1
         owner_agent = _skill_owner_agent(meta)
         owners = sorted(set(preloaded_by.get(slug, [])) | ({owner_agent} if owner_agent else set()))
@@ -2012,7 +2021,7 @@ def generate_command_skills(skills_src: str, out_file: str, reference_count: int
 
     def row(slug: str) -> str:
         meta = commands[slug]
-        desc = _ref_table_cell(_plain_dashes(_first_sentence(meta.get("description", "") or "")))
+        desc = _ref_table_cell(_plain_dashes(_first_sentence(_reader_summary(meta))))
         hint = (meta.get("argument-hint", "") or "").strip()
         usage = _ref_table_cell(f"`/ork:{slug} {hint}`" if hint else f"`/ork:{slug}`")
         cplx = meta.get("complexity", "") or "-"

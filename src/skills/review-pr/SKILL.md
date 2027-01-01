@@ -13,6 +13,7 @@ metadata:
   author: "OrchestKit"
   complexity: "medium"
   tags: "code-review, pull-request, quality, security, testing"
+  docs-summary: "Reviews a PR, branch or diff before you merge it. Gives approve or request changes, with findings. Not for design scores (use assess)."
 triggers:
   keywords: ["review pr", "code review", reveiw, "review pull request", "review the changes", "thorough review", "review of", "look over", "check this pr", "before we merge"]
   examples:

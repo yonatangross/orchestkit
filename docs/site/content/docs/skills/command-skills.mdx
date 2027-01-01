@@ -53,7 +53,7 @@ Commits, pull requests, reviews, and failing CI runs.
 |---------|--------------|------------|-------|
 | [`/ork:commit`](/docs/reference/skills/commit) | Creates Conventional Commits with co-author lines; blocks secrets and generated-only files. | low | `/ork:commit [message]` |
 | [`/ork:create-pr`](/docs/reference/skills/create-pr) | Opens a pull request (PR) after test, lint, type and security checks, with title and body. | medium | `/ork:create-pr [title]` |
-| [`/ork:review-pr`](/docs/reference/skills/review-pr) | Call this first when the user asks for a review of a PR, branch or diff before merging ('review this branch'). | medium | `/ork:review-pr [pr-number-or-branch] [--post] [--post-verdict]` |
+| [`/ork:review-pr`](/docs/reference/skills/review-pr) | Reviews a PR, branch or diff before you merge it. | medium | `/ork:review-pr [pr-number-or-branch] [--post] [--post-verdict]` |
 | [`/ork:ci-debug`](/docs/reference/skills/ci-debug) | Diagnoses a failing CI run or PR check and proposes the fix, never applying it unasked. | medium | `/ork:ci-debug <PR-number \| run-URL \| job-URL> \| sweep [install\|status\|enable\|disable]` |
 
 ---

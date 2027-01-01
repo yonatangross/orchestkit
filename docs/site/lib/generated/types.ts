@@ -4,6 +4,8 @@
 export interface SkillDetail {
   name: string;
   description: string;
+  /** What Claude reads, only when it differs from the text for readers. */
+  agentDescription?: string;
   version: string;
   sha256: string;
   author: string;

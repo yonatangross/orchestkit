@@ -110,6 +110,10 @@ reports any of them at top level. The build and docs readers lift them back out
 of `metadata` through `scripts/lib/parse-frontmatter.js`, so read them through
 that parser rather than grepping for `^tags:`.
 
+Add `docs-summary` under `metadata:` only when the `description` speaks to Claude
+("Call this first when..."). The docs pages then show that text to readers, and
+Claude still gets the `description`.
+
 The `description` is critical — Claude uses it to decide whether to load the skill. Include both **what** (capabilities) and **when** (trigger conditions). Max 1024 chars.
 
 **Good**: "API design patterns for REST/GraphQL framework design, versioning strategies, and RFC 9457 error handling. Use when designing API endpoints, choosing versioning schemes, implementing Problem Details errors, or building OpenAPI specifications."

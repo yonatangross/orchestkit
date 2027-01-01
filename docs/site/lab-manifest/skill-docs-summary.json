@@ -1,0 +1,11 @@
+{
+  "slug": "skill-docs-summary",
+  "source": "docs/fix--small-skills-0101/index.html",
+  "title": "Who reads the skill summary?",
+  "description": "Pick a reader and see which text a skill shows: the docs summary or the description for Claude.",
+  "tags": [
+    "skills",
+    "docs"
+  ],
+  "date": "2027-01-01"
+}

@@ -335,9 +335,17 @@ function extractSkillMetadata(skillName, skillPath) {
   // docs/site/__tests__/agent-skills-digest.test.ts.
   const sha256 = crypto.createHash('sha256').update(raw).digest('hex');
 
+  // Readers of the site get metadata.docs-summary when a skill has one (#5946);
+  // the index for agents keeps the description Claude gets. Same rule as
+  // _reader_summary in _build-docs-generate.py, compared by
+  // tests/unit/_docs_summary_plain_text.py.
+  const forClaude = displayText(frontmatter.description || '');
+  const forReaders = displayText((frontmatter.metadata?.['docs-summary'] || '').trim()) || forClaude;
+
   return {
     name: frontmatter.name || skillName,
-    description: displayText(frontmatter.description || ''),
+    description: forReaders,
+    ...(forReaders === forClaude ? {} : { agentDescription: forClaude }),
     version: frontmatter.version || '1.0.0',
     sha256,
     author: frontmatter.author || 'OrchestKit',
@@ -673,6 +681,8 @@ function generateSplitModules(data) {
     'export interface SkillDetail {',
     '  name: string;',
     '  description: string;',
+    '  /** What Claude reads, only when it differs from the text for readers. */',
+    '  agentDescription?: string;',
     '  version: string;',
     '  sha256: string;',
     '  author: string;',

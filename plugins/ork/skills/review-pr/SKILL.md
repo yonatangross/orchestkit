@@ -13,6 +13,7 @@ metadata:
   author: "OrchestKit"
   complexity: "medium"
   tags: "code-review, pull-request, quality, security, testing"
+  docs-summary: "Reviews a PR, branch or diff before you merge it. Gives approve or request changes, with findings. Not for design scores (use assess)."
 ---
 
 # Review PR

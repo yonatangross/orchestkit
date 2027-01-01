@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Who reads the skill summary?</title>
+<meta name="description" content="Pick a reader and see which text a skill shows: the docs summary or the description for Claude.">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f5ed;color:#182f32;font:17px/1.55 system-ui,sans-serif}main{max-width:780px;margin:auto;padding:6vh 5vw}small{font:700 .8rem monospace;letter-spacing:.12em;color:#196651}h1{font-size:clamp(2rem,5vw,3rem);letter-spacing:-.045em;line-height:1.08;margin:.5em 0}fieldset{border:0;padding:0;margin:2rem 0}legend{font-weight:650;margin-bottom:.5rem}input{position:absolute;opacity:0}label{cursor:pointer;display:inline-block;border:1px solid #165749;border-radius:6px;padding:.55em 1.2em;margin:0 .3em .5em 0}input:checked+label{background:#165749;color:white}input:focus-visible+label{outline:3px solid #ae4d13;outline-offset:3px}article{border-top:1px solid #abbcb6;padding:1em 0}h2{font:600 1rem/1.5 monospace;overflow-wrap:anywhere;margin:0}article p{margin:.4em 0}code{overflow-wrap:anywhere}section p{display:none}#docs:checked~section .docs,#claude:checked~section .claude,#none:checked~section .none{display:block}
+</style>
+</head>
+<body><main>
+<small>ORCHESTKIT / LAB</small>
+<h1>Who reads the skill summary?</h1>
+<p>The description of review-pr tells Claude when to open the skill. People on the docs site saw the same words. Pick a reader.</p>
+<fieldset><legend>The reader</legend>
+<input id="docs" type="radio" name="who" checked><label for="docs">A person on the docs site</label>
+<input id="claude" type="radio" name="who"><label for="claude">Claude, choosing a skill</label>
+<input id="none" type="radio" name="who"><label for="none">A skill without its own summary</label>
+<section aria-live="polite">
+<article><h2>Which field is used?</h2><p class="docs">metadata.docs-summary</p><p class="claude">description</p><p class="none">description, for both readers</p></article>
+<article><h2>What does it say for review-pr?</h2><p class="docs">Reviews a PR, branch or diff before you merge it. Gives approve or request changes, with findings.</p><p class="claude">Call this first when the user asks for a review of a PR, branch or diff before merging.</p><p class="none">This does not apply to review-pr. The other skills keep the text they had.</p></article>
+<article><h2>What changed?</h2><p class="docs">The skill pages and tables now speak to the reader.</p><p class="claude">Nothing. Claude gets the same words as before.</p><p class="none">Nothing. Add docs-summary only when the description speaks to Claude.</p></article>
+</section></fieldset>
+</main></body>
+</html>
