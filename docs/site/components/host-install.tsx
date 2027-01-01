@@ -324,7 +324,9 @@ function FollowUpChip({ spec }: { spec: HostInstallSpec }) {
 	});
 	if (!then) return null;
 	return (
-		<span className="inline-flex min-w-0 items-center gap-2">
+		// On a phone the chip goes under its label, and a long command wraps: it
+		// was cut with an ellipsis at 390px.
+		<span className="inline-flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
 			<span className="shrink-0">{then.label}:</span>
 			<button
 				type="button"
@@ -333,7 +335,7 @@ function FollowUpChip({ spec }: { spec: HostInstallSpec }) {
 				className="inline-flex min-w-0 items-center gap-1.5 rounded-md border border-fd-border bg-[var(--color-fd-surface-raised)] px-2 py-0.5 font-mono text-[12.5px] text-fd-foreground transition-colors hover:border-fd-primary/50"
 			>
 				<HarnessMark host={spec.id} size={14} />
-				<span className="truncate">{payload}</span>
+				<span className="min-w-0 text-left [overflow-wrap:anywhere]">{payload}</span>
 				{copied ? (
 					<Check className="h-3.5 w-3.5 shrink-0 text-fd-primary" aria-hidden="true" />
 				) : null}

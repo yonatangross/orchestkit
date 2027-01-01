@@ -1,0 +1,10 @@
+{
+  "slug": "phone-command-wrap",
+  "source": "docs/fix--site-agy-phone-3112/index.html",
+  "title": "A command that wraps on a phone",
+  "description": "Change the width of the install card and see where its follow-up command goes.",
+  "tags": [
+    "docs"
+  ],
+  "date": "2026-12-31"
+}
