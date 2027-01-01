@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>cross-spawn 7.0.6 to 7.1.2: does each consumer accept the fix?</title>
+<meta name="description" content="Type a cross-spawn version and see whether it falls in the GHSA-ghv9-86vm-4v8m range and whether each consumer in the three OrchestKit lockfiles accepts it.">
+<style>
+  :root { color-scheme: light; --paper:#f6f4ee; --ink:#182c30; --muted:#4f6468; --line:#ccd5d1; --good:#17624c; --bad:#a53232; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--paper); color:var(--ink); font:16px/1.6 system-ui,sans-serif; }
+  main { max-width:960px; margin:auto; padding:48px 24px 72px; }
+  .eyebrow { font-size:.8rem; font-weight:700; letter-spacing:.12em; text-transform:uppercase; color:var(--good); }
+  h1 { font-size:clamp(1.6rem,4vw,2.4rem); line-height:1.15; margin:14px 0 20px; }
+  h2 { font-size:1.2rem; margin:32px 0 10px; padding-top:24px; border-top:1px solid var(--line); }
+  p { max-width:780px; }
+  .muted { color:var(--muted); }
+  label { font-weight:700; }
+  input { font:16px ui-monospace,monospace; padding:8px 10px; border:1px solid var(--line); border-radius:6px; background:#fff; width:12ch; }
+  button { font:14px system-ui,sans-serif; padding:8px 12px; border:1px solid var(--line); border-radius:6px; background:#fff; cursor:pointer; }
+  button[aria-pressed="true"] { background:var(--ink); color:#fff; }
+  .row { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+  .verdict { font-weight:700; margin-top:12px; }
+  .good { color:var(--good); } .bad { color:var(--bad); }
+  .scroll { overflow-x:auto; }
+  table { border-collapse:collapse; width:100%; margin-top:12px; font-size:.92rem; background:#fff; }
+  th, td { border:1px solid var(--line); padding:7px 10px; text-align:left; }
+  code { font-family:ui-monospace,monospace; }
+  footer { margin-top:36px; color:var(--muted); font-size:.9rem; }
+  :focus-visible { outline:3px solid #bf7100; outline-offset:3px; }
+</style>
+</head>
+<body>
+<main>
+  <div class="eyebrow">Dependency playground: fix/osv-cross-spawn-1201</div>
+  <h1>One override, three lockfiles: is the fix accepted everywhere?</h1>
+  <p>GHSA-ghv9-86vm-4v8m is a critical command injection in cross-spawn when Windows runs batch files. The affected range used here is 7.0.0 up to, but not including, 7.1.0. All three lockfiles held 7.0.6. This change adds <code>"cross-spawn": "^7.1.0"</code> to the overrides of each package, and each lockfile now resolves 7.1.2.</p>
+
+  <h2>Try a version</h2>
+  <div class="row">
+    <label for="version">cross-spawn version</label>
+    <input id="version" value="7.1.2" inputmode="decimal" spellcheck="false">
+    <button type="button" data-version="7.0.6">before: 7.0.6</button>
+    <button type="button" data-version="7.1.2">after: 7.1.2</button>
+    <button type="button" data-version="8.0.0">next major: 8.0.0</button>
+  </div>
+  <div class="verdict" id="verdict" aria-live="polite"></div>
+
+  <h2>Who asks for it</h2>
+  <p class="muted">Every consumer is transitive. The declared ranges below come from the three lockfiles.</p>
+  <div class="row" id="filters"></div>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>Lockfile directory</th><th>Consumer</th><th>Declares</th><th>Accepts the typed version</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+
+  <footer>Source of truth: package.json and package-lock.json in docs/site, orchestkit-demos and src/mcp-server on this branch. The override stays inside major 7.</footer>
+</main>
+<script>
+const CONSUMERS = [
+  ["docs/site", "@posthog/plugin-utils", "^7.0.6"],
+  ["orchestkit-demos", "cross-env", "^7.0.1"],
+  ["orchestkit-demos", "eslint", "^7.0.6"],
+  ["orchestkit-demos", "execa", "^7.0.3"],
+  ["src/mcp-server", "@modelcontextprotocol/sdk", "^7.0.5"]
+];
+let filter = "all";
+function parse(text) {
+  const m = /^\s*(\d+)\.(\d+)\.(\d+)\s*$/.exec(text);
+  return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : null;
+}
+function compare(a, b) {
+  for (let i = 0; i < 3; i++) { if (a[i] !== b[i]) return a[i] - b[i]; }
+  return 0;
+}
+function affected(v) { return compare(v, [7, 0, 0]) >= 0 && compare(v, [7, 1, 0]) < 0; }
+function accepts(range, v) {
+  const floor = parse(range.slice(1));
+  return v[0] === floor[0] && compare(v, floor) >= 0;
+}
+function cell(tr, text, cls) {
+  const td = document.createElement("td");
+  td.textContent = text;
+  if (cls) td.className = cls;
+  tr.appendChild(td);
+}
+function render() {
+  const v = parse(document.getElementById("version").value);
+  const verdict = document.getElementById("verdict");
+  if (!v) {
+    verdict.textContent = "Type a version as three numbers, for example 7.1.2.";
+    verdict.className = "verdict muted";
+  } else if (affected(v)) {
+    verdict.textContent = "Inside the affected range: the audit gate fails.";
+    verdict.className = "verdict bad";
+  } else if (v[0] !== 7) {
+    verdict.textContent = "Outside major 7: the override ^7.1.0 does not allow it.";
+    verdict.className = "verdict bad";
+  } else {
+    verdict.textContent = "Outside the affected range and allowed by the override.";
+    verdict.className = "verdict good";
+  }
+  const body = document.getElementById("rows");
+  body.textContent = "";
+  for (const [dir, name, range] of CONSUMERS) {
+    if (filter !== "all" && dir !== filter) continue;
+    const tr = document.createElement("tr");
+    cell(tr, dir);
+    cell(tr, name);
+    cell(tr, range);
+    if (!v) cell(tr, "no version typed", "muted");
+    else if (accepts(range, v)) cell(tr, "yes", "good");
+    else cell(tr, "no", "bad");
+    body.appendChild(tr);
+  }
+}
+for (const name of ["all", "docs/site", "orchestkit-demos", "src/mcp-server"]) {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.textContent = name;
+  b.setAttribute("aria-pressed", String(name === filter));
+  b.addEventListener("click", () => {
+    filter = name;
+    for (const other of document.querySelectorAll("#filters button")) {
+      other.setAttribute("aria-pressed", String(other.textContent === filter));
+    }
+    render();
+  });
+  document.getElementById("filters").appendChild(b);
+}
+for (const b of document.querySelectorAll("button[data-version]")) {
+  b.addEventListener("click", () => {
+    document.getElementById("version").value = b.dataset.version;
+    render();
+  });
+}
+document.getElementById("version").addEventListener("input", render);
+render();
+</script>
+</body>
+</html>
