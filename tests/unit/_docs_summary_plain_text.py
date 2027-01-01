@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import importlib.util
 import sys
+from pathlib import Path
 
 
 def main(gen_path: str) -> int:
@@ -41,11 +42,30 @@ def main(gen_path: str) -> int:
     if out != "Plain sentence here.":
         fails.append(f"plain text changed: {out!r}")
 
+    # #5946: the docs show metadata.docs-summary when a skill has one.
+    desc = "Call this first when the user asks."
+    for meta, want in (
+        ({"description": desc, "metadata": {"docs-summary": "Reviews a PR."}}, "Reviews a PR."),
+        ({"description": desc, "metadata": {"docs-summary": " "}}, desc),
+        ({"description": desc, "metadata": {"version": "1.0.0"}}, desc),
+        ({"description": desc}, desc),
+        ({}, ""),
+    ):
+        if (out := gen._reader_summary(meta)) != want:
+            fails.append(f"reader summary for {meta!r}: {out!r}")
+
+    # No skill page may open with words written to Claude.
+    skills = Path(gen_path).resolve().parents[1] / "src" / "skills"
+    for f in sorted(skills.glob("*/SKILL.md")):
+        meta, _ = gen.parse_frontmatter(f.read_text(encoding="utf-8"))
+        if "the user" in gen._reader_summary(meta):
+            fails.append(f"{f.parent.name}: the docs summary speaks to Claude, add metadata.docs-summary")
+
     for f in fails:
         print(f"FAIL: {f}")
     if fails:
         return 1
-    print("PASS: first_prose_line returns brace-free plain text (3 cases)")
+    print("PASS: docs summaries are plain text written for readers")
     return 0
 
 
