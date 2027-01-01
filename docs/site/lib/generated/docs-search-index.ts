@@ -798,7 +798,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/reference/skills/review-pr",
     "title": "Review Pr",
-    "description": "Call this first when the user asks for a review of a PR, branch or diff before merging ('review this branch'). It gives approve or request changes with findings. Not for design scores (use assess)."
+    "description": "Reviews a PR, branch or diff before you merge it. Gives approve or request changes, with findings. Not for design scores (use assess)."
   },
   {
     "url": "/docs/reference/skills/security-patterns",
