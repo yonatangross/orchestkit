@@ -21,6 +21,7 @@ set -euo pipefail
 # Invariants:
 #   - Only ever touches docs/<type>--<slug>/ dirs (branch-slug naming).
 #   - Hard-excludes the KEEP set below regardless of anything else.
+#   - Never prunes a dir that a test names (see TEST_PATHS).
 #   - A dir is prunable only if NO branch matching its slug exists on origin
 #     (i.e. the PR merged and the branch was deleted).
 
@@ -40,19 +41,32 @@ is_kept() {
 }
 
 # origin branch slugs (branch name with / → -- to match the docs dir convention).
-# A missing/unreachable remote yields an empty set → nothing is treated as merged,
-# so the scan is conservative (prunes nothing) rather than wrong.
+# An unreachable remote is a failure (pipefail), and collect_prunable then stops.
 origin_slugs() {
-  # silent: best-effort — unreachable remote ⇒ empty set ⇒ conservative (prunes nothing)
-  git ls-remote --heads origin 2>/dev/null \
+  git ls-remote --heads origin \
     | sed -E 's#^.*refs/heads/##; s#/#--#g' \
     | sort -u
+}
+
+# Where tests live. Missing paths are fine for git grep.
+TEST_PATHS=(tests docs/site/__tests__ docs/site/e2e mods packages orchestkit-demos)
+
+# True when a file under TEST_PATHS names dir $1. Some tests read their demo page
+# from docs/, so removing the dir would break them (#6021). git grep exits 1 for "no
+# match"; anything higher is a failed look, and then nothing may be pruned.
+named_by_tests() {
+  local rc=0
+  git grep -qF -e "$1" -- "${TEST_PATHS[@]}" || rc=$?
+  [ "${rc}" -le 1 ] || { echo "::error::cannot search the tests for $1 (git grep exit ${rc})" >&2; exit 1; }
+  return "${rc}"
 }
 
 collect_prunable() {
   local cutoff live d name last
   cutoff=$(( $(date +%s) - OLDER_THAN_DAYS * 86400 ))
-  live="$(origin_slugs)"
+  # errexit is off inside $(collect_prunable), so a failed look must exit by hand:
+  # an empty list would make every old dir look merged.
+  live="$(origin_slugs)" || { echo "::error::cannot list the branches on origin" >&2; exit 1; }
   for d in docs/*--*/; do
     [ -d "${d}" ] || continue
     name="$(basename "${d}")"
@@ -65,6 +79,7 @@ collect_prunable() {
     # silent: best-effort — no history for a fresh dir is expected, default 0
     last="$(git log -1 --format=%ct -- "${d}" 2>/dev/null || echo 0)"
     if [ "${last}" -gt "${cutoff}" ]; then continue; fi
+    if named_by_tests "${name}"; then continue; fi
     printf '%s\n' "${name}"
   done
 }

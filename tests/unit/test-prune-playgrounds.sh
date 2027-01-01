@@ -4,6 +4,9 @@
 # The script is sourced for its helpers, so this runs no git push.
 set -euo pipefail
 
+# An exported GIT_DIR would point the fixture git calls below at the real repo.
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_PREFIX GIT_COMMON_DIR GIT_OBJECT_DIRECTORY
+
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 SCRIPT="${ROOT}/scripts/prune-playgrounds.sh"
 T="$(mktemp -d "${TMPDIR:-/tmp}/prune-test.XXXXXX")"
@@ -98,6 +101,30 @@ EOF2
 : > "${GH_LOG}"
 PATH="${T}/bin:${PATH}" open_removal_pr chore/prune-playgrounds-1 3 >/dev/null
 [ ! -s "${GH_LOG}" ] || fail "pr create ran although a PR is already open"
+
+# 2d. #6021: a dir that a test names is never prunable. Nothing is committed in
+# this repo, so all dirs count as old. Real git, no remote.
+mkdir -p "${T}/named/docs/feat--read-by-test" "${T}/named/docs/feat--unused" "${T}/named/tests" \
+  "${T}/named/docs/feat--read-by-site-test" "${T}/named/docs/site/__tests__"
+echo a > "${T}/named/docs/feat--read-by-test/index.html"
+echo a > "${T}/named/docs/feat--unused/index.html"
+echo 'REPO_ROOT / "docs" / "feat--read-by-test" / "index.html"' > "${T}/named/tests/test_page.py"
+echo a > "${T}/named/docs/feat--read-by-site-test/index.html"
+echo "read('docs/feat--read-by-site-test/index.html')" > "${T}/named/docs/site/__tests__/page.test.ts"
+git -C "${T}/named" init -q
+git -C "${T}/named" add docs tests
+prunable() ( cd "$1"; origin_slugs() { :; }; collect_prunable )
+[ "$(prunable "${T}/named")" = "feat--unused" ] || fail "a dir named by a test is prunable, or the unused one is not"
+# Control: without the test files all three dirs are prunable.
+git -C "${T}/named" rm -q --cached tests/test_page.py docs/site/__tests__/page.test.ts
+[ "$(prunable "${T}/named")" = "$(printf 'feat--read-by-site-test\nfeat--read-by-test\nfeat--unused')" ] || fail "control: the test files made no difference"
+# A search that fails must stop the run, not count as "no test names it".
+mkdir -p "${T}/nogit/docs/feat--x"
+if (GIT_CEILING_DIRECTORIES="${T}" prunable "${T}/nogit") >/dev/null 2>&1; then fail "a failed search did not stop the scan"; fi
+
+# 2e. An unreachable origin must stop the scan. This repo has no remote, so the
+# real origin_slugs fails; before, every old dir then counted as merged.
+if OUT="$(cd "${T}/named" && collect_prunable 2>/dev/null)"; then fail "no origin did not stop the scan: ${OUT}"; fi
 
 # 3. apply wires both in: main calls open_removal_pr after the push and the
 # archive loop uses archive_copy, not a bare cp -R.
