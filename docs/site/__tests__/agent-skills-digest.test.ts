@@ -44,6 +44,16 @@ function split(url: string): { name: string; path: string[] } {
 	return { name, path: rest };
 }
 
+// The site shows readers metadata.docs-summary; this index must keep what Claude reads.
+it("lists review-pr with the description from its SKILL.md", async () => {
+	const source = fs.readFileSync(path.join(SKILLS_ROOT, "review-pr", "SKILL.md"), "utf8");
+	const description = source.match(/^description: "(.*)"$/m)?.[1];
+	expect(description).toMatch(/^Call this first/);
+	const { skills } = await readIndex();
+	expect(skills.find((s) => s.name === "review-pr")?.description).toBe(description);
+	expect(SKILLS["review-pr"].description).not.toBe(description);
+});
+
 async function serve(url: string): Promise<Response> {
 	return fileRoute(new Request(`https://orchestkit.dev${url}`), {
 		params: Promise.resolve(split(url)),

@@ -33,7 +33,8 @@ export function GET() {
 		.map((s) => ({
 			name: s.name,
 			type: "skill-md" as const,
-			description: s.description,
+			// This index is for agents: the SKILL.md description, not the text for readers.
+			description: s.agentDescription ?? s.description,
 			url: `${SKILL_ARTIFACT_BASE}/${s.name}/SKILL.md`,
 			digest: `sha256:${s.sha256}`,
 		}));

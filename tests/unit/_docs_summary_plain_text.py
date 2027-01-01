@@ -8,6 +8,7 @@ left an unclosed brace and failed test-mdx-compile on the implement pages.
 from __future__ import annotations
 
 import importlib.util
+import re
 import sys
 from pathlib import Path
 
@@ -54,12 +55,28 @@ def main(gen_path: str) -> int:
         if (out := gen._reader_summary(meta)) != want:
             fails.append(f"reader summary for {meta!r}: {out!r}")
 
-    # No skill page may open with words written to Claude.
-    skills = Path(gen_path).resolve().parents[1] / "src" / "skills"
+    # No text for readers may speak to Claude.
+    to_claude = re.compile(r"^Call this|\bthe user (asks|wants|says|types)\b")
+    root = Path(gen_path).resolve().parents[1]
+    skills = root / "src" / "skills"
     for f in sorted(skills.glob("*/SKILL.md")):
         meta, _ = gen.parse_frontmatter(f.read_text(encoding="utf-8"))
-        if "the user" in gen._reader_summary(meta):
+        if to_claude.search(gen._reader_summary(meta)):
             fails.append(f"{f.parent.name}: the docs summary speaks to Claude, add metadata.docs-summary")
+
+    # The built pages and the site's data, so that one generator call that goes
+    # back to `description` turns this red after the next build.
+    site = root / "docs" / "site"
+    pages = [site / "content/docs/reference/skills/index.mdx", site / "content/docs/reference/skills/review-pr.mdx"]
+    pages += sorted((site / "content/docs/skills").rglob("*.mdx"))
+    for page in pages:
+        if "Call this first when the user" in page.read_text(encoding="utf-8"):
+            fails.append(f"{page.relative_to(root)} shows readers the sentence for Claude")
+    data = (site / "lib/generated/skills-data.ts").read_text(encoding="utf-8")
+    if '"description": "Call this first' in data:
+        fails.append("skills-data.ts: description is the sentence for Claude")
+    if '"agentDescription": "Call this first' not in data:
+        fails.append("skills-data.ts: agentDescription lost the sentence for Claude")
 
     for f in fails:
         print(f"FAIL: {f}")
