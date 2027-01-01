@@ -1,0 +1,8 @@
+# No package version younger than 14 days enters bun.lock, also none pulled in by another package.
+# Bun reads this file only from the folder it installs in. For an urgent security fix, add
+# minimumReleaseAgeExcludes = ["name@1.2.3"] with the reason and take it out after 14 days.
+# List every young version the fix pulls in too: the install stops and names a missing one.
+[install]
+minimumReleaseAge = 1209600
+# Our own package from the private registry. Drop this line only after an install without it is proven.
+minimumReleaseAgeExcludes = ["@yonatan-hq/analytics"]
