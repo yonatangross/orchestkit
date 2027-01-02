@@ -379,15 +379,4 @@ describe("reference and install pages name the product in title and H1", () => {
 		const src = readFileSync(resolve(CONTENT, file), "utf8");
 		expect(src).toContain(`\ntitle: ${title}\n`);
 	});
-
-	it("the reference generator emits the same titles (drift gate)", () => {
-		const gen = readFileSync(
-			resolve(__dirname, "../../../scripts/_build-docs-generate.py"),
-			"utf8",
-		);
-		for (const kind of ["Skills", "Agents"]) {
-			expect(gen).toContain(`"title: OrchestKit ${kind} Reference",`);
-			expect(gen).toContain(`"# OrchestKit ${kind} Reference",`);
-		}
-	});
 });

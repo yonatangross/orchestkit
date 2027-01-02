@@ -145,7 +145,7 @@ model: opus              # Model override
 targets:                 # Library version ranges — warns on mismatch (CC 2.1.80+)
   - library: next.js
     version: ">=16.0.0"
-paths:                   # YAML list of globs — auto-loaded when skill activates (CC 2.1.84+)
+paths:                   # YAML list of globs for the files that activate the skill (CC 2.1.84+)
   - "src/**/*.{ts,tsx}"
   - "package.json"
 path_patterns:           # Globs for file-aware skill suggestions in CwdChanged (CC 2.1.89+)
